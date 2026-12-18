@@ -1,17 +1,20 @@
 package com.amwolfstein.sistrum.parity.security
 
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 class SecurityConfigParityTest {
     @Test
     fun manifest_disables_cleartext_and_declares_backup_rules() {
-        val manifest = DocumentBuilderFactory.newInstance()
-            .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+        val manifest =
+            DocumentBuilderFactory
+                .newInstance()
+                .newDocumentBuilder()
+                .parse(File("src/main/AndroidManifest.xml"))
         val application = manifest.getElementsByTagName("application").item(0) as org.w3c.dom.Element
         assertEquals("false", application.getAttribute("android:usesCleartextTraffic"))
         assertEquals("true", application.getAttribute("android:allowBackup"))
@@ -23,12 +26,15 @@ class SecurityConfigParityTest {
     fun backup_rules_include_library_and_preferences_and_exclude_private_or_transient_files() {
         for (path in listOf("src/main/res/xml/data_extraction_rules.xml", "src/main/res/xml/full_backup_content.xml")) {
             val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(path))
-            val elements = (0 until document.getElementsByTagName("*").length).map {
-                document.getElementsByTagName("*").item(it) as org.w3c.dom.Element
-            }
-            fun values(tag: String) = elements.filter { it.tagName == tag }.map {
-                it.getAttribute("domain") to it.getAttribute("path")
-            }
+            val elements =
+                (0 until document.getElementsByTagName("*").length).map {
+                    document.getElementsByTagName("*").item(it) as org.w3c.dom.Element
+                }
+
+            fun values(tag: String) =
+                elements.filter { it.tagName == tag }.map {
+                    it.getAttribute("domain") to it.getAttribute("path")
+                }
             val includes = values("include").toSet()
             val excludes = values("exclude").toSet()
             assertTrue(path, ("file" to "amwolfstein.sistrum/") in includes)

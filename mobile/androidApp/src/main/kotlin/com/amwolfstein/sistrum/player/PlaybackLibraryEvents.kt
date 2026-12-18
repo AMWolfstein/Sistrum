@@ -6,8 +6,14 @@ import kotlinx.coroutines.flow.asSharedFlow
 
 /** Local-library mutations playback must reconcile while it is alive. */
 internal sealed interface PlaybackLibraryEvent {
-    data class TracksDeleted(val trackIds: Set<String>) : PlaybackLibraryEvent
-    data class FavoriteChanged(val trackId: String, val isFavorite: Boolean) : PlaybackLibraryEvent
+    data class TracksDeleted(
+        val trackIds: Set<String>,
+    ) : PlaybackLibraryEvent
+
+    data class FavoriteChanged(
+        val trackId: String,
+        val isFavorite: Boolean,
+    ) : PlaybackLibraryEvent
 }
 
 /**
@@ -24,7 +30,10 @@ internal object PlaybackLibraryEvents {
         if (trackIds.isNotEmpty()) _events.tryEmit(PlaybackLibraryEvent.TracksDeleted(trackIds))
     }
 
-    fun favoriteChanged(trackId: String, isFavorite: Boolean) {
+    fun favoriteChanged(
+        trackId: String,
+        isFavorite: Boolean,
+    ) {
         _events.tryEmit(PlaybackLibraryEvent.FavoriteChanged(trackId, isFavorite))
     }
 }

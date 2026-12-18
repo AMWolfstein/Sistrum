@@ -13,22 +13,40 @@ object LrcLyricsParser {
 }
 
 private sealed interface LrcToken {
-    data class Time(val value: Int) : LrcToken
-    data class Text(val value: String) : LrcToken
+    data class Time(
+        val value: Int,
+    ) : LrcToken
+
+    data class Text(
+        val value: String,
+    ) : LrcToken
 }
 
 private val LrcToken.text: String? get() = (this as? LrcToken.Text)?.value
 private val LrcToken.time: Int? get() = (this as? LrcToken.Time)?.value
 
-private class LrcWord(var word: String, val startTime: Int, var endTime: Int)
+private class LrcWord(
+    var word: String,
+    val startTime: Int,
+    var endTime: Int,
+)
 
 /** Reference type so translations can target a line by identity. */
-private class LrcLine(val startTime: Int, var endTime: Int, val words: MutableList<LrcWord>) {
+private class LrcLine(
+    val startTime: Int,
+    var endTime: Int,
+    val words: MutableList<LrcWord>,
+) {
     var isBG = false
     val translations = mutableListOf<String>()
 }
 
-private class LineFeatures(val firstTextIndex: Int?, val isWordSync: Boolean, val isBG: Boolean, val text: String)
+private class LineFeatures(
+    val firstTextIndex: Int?,
+    val isWordSync: Boolean,
+    val isBG: Boolean,
+    val text: String,
+)
 
 private class LrcParser {
     private val metadata = mutableListOf<LyricMetadataEntry>()
@@ -80,16 +98,17 @@ private class LrcParser {
         // Repeated lines were expanded, so restore time order (stable sort).
         val sorted = lines.sortedBy(LrcLine::startTime)
         resolveEndTimes(sorted)
-        val output = sorted.map { line ->
-            LyricLine(
-                words = line.words.map { LyricWord(it.startTime, it.endTime, it.word) },
-                translatedLyric = line.translations.firstOrNull().orEmpty(),
-                translations = line.translations.map { LyricAuxiliaryText(null, it) },
-                isBG = line.isBG,
-                startTime = line.startTime,
-                endTime = line.endTime,
-            )
-        }
+        val output =
+            sorted.map { line ->
+                LyricLine(
+                    words = line.words.map { LyricWord(it.startTime, it.endTime, it.word) },
+                    translatedLyric = line.translations.firstOrNull().orEmpty(),
+                    translations = line.translations.map { LyricAuxiliaryText(null, it) },
+                    isBG = line.isBG,
+                    startTime = line.startTime,
+                    endTime = line.endTime,
+                )
+            }
         return LyricParseResult(output, metadata.toList())
     }
 
@@ -102,7 +121,10 @@ private class LrcParser {
     }
 
     /** Repeated keys merge their values in order without duplicates. */
-    private fun merge(key: String, value: String) {
+    private fun merge(
+        key: String,
+        value: String,
+    ) {
         val index = metadata.indexOfFirst { it.key == key }
         if (index >= 0) {
             val entry = metadata[index]
@@ -129,21 +151,26 @@ private class LrcParser {
     private fun features(tokens: List<LrcToken>): LineFeatures {
         val firstTextIndex = tokens.indexOfFirst { it.text != null }.takeIf { it >= 0 }
         // A word-synced line needs a leading timestamp and a timestamp after its first text.
-        val isWordSync = firstTextIndex != null && firstTextIndex > 0 &&
-            tokens.subList(firstTextIndex + 1, tokens.size).any { it.time != null }
+        val isWordSync =
+            firstTextIndex != null && firstTextIndex > 0 &&
+                tokens.subList(firstTextIndex + 1, tokens.size).any { it.time != null }
         val text = tokens.mapNotNull { it.text }.joinToString("")
         return LineFeatures(firstTextIndex, isWordSync, isBackgroundVocalText(text), text)
     }
 
     /** Records `text` as a translation when its timing matches lines already seen. */
-    private fun appendTranslation(text: String, baseTimes: List<Int>): Boolean {
+    private fun appendTranslation(
+        text: String,
+        baseTimes: List<Int>,
+    ): Boolean {
         if (LyricsParsingText.isBlank(text)) return false
-        val targets = if (baseTimes.isEmpty()) {
-            lastMainLines
-        } else {
-            // A repeated-line translation needs a host for every timestamp.
-            baseTimes.map { mainLinesByStartTime[it] ?: return false }
-        }
+        val targets =
+            if (baseTimes.isEmpty()) {
+                lastMainLines
+            } else {
+                // A repeated-line translation needs a host for every timestamp.
+                baseTimes.map { mainLinesByStartTime[it] ?: return false }
+            }
         if (targets.isEmpty()) return false
         for (line in targets) line.translations += text
         return true
@@ -159,7 +186,10 @@ private class LrcParser {
         if (line.endTime == -1 && endTime > line.startTime) line.endTime = endTime
     }
 
-    private fun parsePlainLines(tokens: List<LrcToken>, features: LineFeatures): List<LrcLine> {
+    private fun parsePlainLines(
+        tokens: List<LrcToken>,
+        features: LineFeatures,
+    ): List<LrcLine> {
         val baseTimes = mutableListOf<Int>()
         for (token in tokens.subList(0, features.firstTextIndex ?: tokens.size)) {
             val time = token.time
@@ -169,7 +199,10 @@ private class LrcParser {
         return baseTimes.map { LrcLine(it, -1, mutableListOf(LrcWord(features.text, it, -1))) }
     }
 
-    private fun parseWordSyncLine(tokens: List<LrcToken>, features: LineFeatures): List<LrcLine> {
+    private fun parseWordSyncLine(
+        tokens: List<LrcToken>,
+        features: LineFeatures,
+    ): List<LrcLine> {
         val firstTextIndex = features.firstTextIndex ?: return emptyList()
         val baseTime = tokens.first().time ?: return emptyList()
         val delayTime = tokens[firstTextIndex - 1].time ?: return emptyList()
@@ -183,7 +216,10 @@ private class LrcParser {
         var syllableStart = delayTime
         for (index in firstTextIndex until tokens.size) {
             when (val token = tokens[index]) {
-                is LrcToken.Text -> currentText.append(token.value)
+                is LrcToken.Text -> {
+                    currentText.append(token.value)
+                }
+
                 is LrcToken.Time -> {
                     if (currentText.isNotEmpty()) {
                         syllables += LrcWord(currentText.toString(), syllableStart, token.value)
@@ -204,8 +240,11 @@ private class LrcParser {
         val MetadataLine = Regex("^\\[\\s*([a-zA-Z]+)\\s*:\\s*(.*?)\\s*\\]$")
 
         /** Short millisecond parts are right-padded (`.1` is 100 ms); longer ones are truncated. */
-        fun timestampValue(minutes: String, seconds: String, milliseconds: String): Int =
-            minutes.toInt() * 60_000 + seconds.toInt() * 1000 + (milliseconds + "000").take(3).toInt()
+        fun timestampValue(
+            minutes: String,
+            seconds: String,
+            milliseconds: String,
+        ): Int = minutes.toInt() * 60_000 + seconds.toInt() * 1000 + (milliseconds + "000").take(3).toInt()
 
         /** The whole text is wrapped in half- or full-width parentheses with something inside. */
         fun isBackgroundVocalText(text: String): Boolean {
@@ -219,7 +258,10 @@ private class LrcParser {
             words[words.lastIndex].word = words[words.lastIndex].word.dropLast(1)
         }
 
-        fun isWordSyncLyric(words: List<LrcWord>, startTime: Int): Boolean {
+        fun isWordSyncLyric(
+            words: List<LrcWord>,
+            startTime: Int,
+        ): Boolean {
             val first = words.firstOrNull() ?: return false
             return words.size > 1 || first.startTime != startTime
         }

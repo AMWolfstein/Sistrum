@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,8 +28,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import dev.chrisbanes.haze.HazeState
 
 data class SelectionOption<T>(
     val value: T,
@@ -63,12 +63,17 @@ fun <T> Selection(
         anchor = {
             if (labelRes == null) {
                 SelectionValue(selectedOption, enabled = enabled) { expanded = true }
-            } else ActionList(
-                items = listOf(ActionListItem(labelRes, trailingContent = {
-                    SelectionValue(selectedOption, enabled = enabled) { expanded = true }
-                })),
-                containerStyle = ActionListContainerStyle.Plain,
-            )
+            } else {
+                ActionList(
+                    items =
+                        listOf(
+                            ActionListItem(labelRes, trailingContent = {
+                                SelectionValue(selectedOption, enabled = enabled) { expanded = true }
+                            }),
+                        ),
+                    containerStyle = ActionListContainerStyle.Plain,
+                )
+            }
         },
         menu = {
             SelectionMenu(
@@ -92,17 +97,17 @@ private fun <T> SelectionValue(
 ) {
     val colors = LocalSistrumColors.current
     Box(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .selectable(
-                selected = false,
-                enabled = enabled,
-                onClick = onClick,
-                role = Role.Button,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            )
-            .padding(horizontal = 8.dp),
+        modifier =
+            modifier
+                .heightIn(min = 48.dp)
+                .selectable(
+                    selected = false,
+                    enabled = enabled,
+                    onClick = onClick,
+                    role = Role.Button,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ).padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -136,17 +141,17 @@ private fun <T> SelectionMenu(
         options.forEachIndexed { index, option ->
             val selected = option.value == selectedValue
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 44.dp)
-                    .selectable(
-                        selected = selected,
-                        onClick = { onOptionSelected(option.value) },
-                        role = Role.RadioButton,
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    )
-                    .padding(horizontal = 16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp)
+                        .selectable(
+                            selected = selected,
+                            onClick = { onOptionSelected(option.value) },
+                            role = Role.RadioButton,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (selected) {
@@ -168,11 +173,12 @@ private fun <T> SelectionMenu(
             }
             if (index < options.lastIndex) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 46.dp, end = 16.dp)
-                        .heightIn(min = 1.dp)
-                        .background(colors.borderGlass, RectangleShape),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 46.dp, end = 16.dp)
+                            .heightIn(min = 1.dp)
+                            .background(colors.borderGlass, RectangleShape),
                 )
             }
         }

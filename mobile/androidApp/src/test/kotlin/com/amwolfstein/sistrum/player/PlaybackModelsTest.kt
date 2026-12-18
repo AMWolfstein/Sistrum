@@ -1,12 +1,12 @@
 package com.amwolfstein.sistrum.player
 
 import android.media.AudioManager
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlinx.serialization.json.Json
 
 class PlaybackModelsTest {
     @Test
@@ -50,15 +50,16 @@ class PlaybackModelsTest {
 
     @Test
     fun `playback session persists queue and paused position`() {
-        val session = PlaybackSession(
-            queue = PlaybackQueueSnapshot(originalTrackIds = listOf("track-1"), activeTrackIds = listOf("track-1"), currentIndex = 0),
-            positionMs = 42_000L,
-            trackId = "track-1",
-            maxQueueSize = 500,
-            volume = 0.6f,
-            muted = true,
-            preventSleep = true,
-        )
+        val session =
+            PlaybackSession(
+                queue = PlaybackQueueSnapshot(originalTrackIds = listOf("track-1"), activeTrackIds = listOf("track-1"), currentIndex = 0),
+                positionMs = 42_000L,
+                trackId = "track-1",
+                maxQueueSize = 500,
+                volume = 0.6f,
+                muted = true,
+                preventSleep = true,
+            )
 
         assertEquals(session, decodePlaybackSession(encodePlaybackSession(session)))
     }
@@ -112,17 +113,19 @@ class PlaybackModelsTest {
 
     @Test
     fun `new sessions write lowercase desktop repeat values`() {
-        val session = PlaybackSession(
-            queue = PlaybackQueueSnapshot(
-                originalTrackIds = listOf("a"),
-                activeTrackIds = listOf("a"),
-                currentIndex = 0,
-                shuffle = true,
-                repeatMode = RepeatMode.All,
-            ),
-            positionMs = 7L,
-            trackId = "a",
-        )
+        val session =
+            PlaybackSession(
+                queue =
+                    PlaybackQueueSnapshot(
+                        originalTrackIds = listOf("a"),
+                        activeTrackIds = listOf("a"),
+                        currentIndex = 0,
+                        shuffle = true,
+                        repeatMode = RepeatMode.All,
+                    ),
+                positionMs = 7L,
+                trackId = "a",
+            )
 
         val encoded = encodePlaybackSession(session)
         assertEquals(RepeatMode.All, decodePlaybackSession(encoded).queue.repeatMode)
@@ -131,11 +134,12 @@ class PlaybackModelsTest {
 
     @Test
     fun `queue-only session from an earlier app version remains restorable`() {
-        val legacyQueue = PlaybackQueueSnapshot(
-            originalTrackIds = listOf("track-1"),
-            activeTrackIds = listOf("track-1"),
-            currentIndex = 0,
-        )
+        val legacyQueue =
+            PlaybackQueueSnapshot(
+                originalTrackIds = listOf("track-1"),
+                activeTrackIds = listOf("track-1"),
+                currentIndex = 0,
+            )
 
         assertEquals(PlaybackSession(queue = legacyQueue), decodePlaybackSession(Json.encodeToString(legacyQueue)))
     }
@@ -166,12 +170,13 @@ class PlaybackModelsTest {
 
     @Test
     fun `artwork blend runs for three seconds from the automatic transition`() {
-        val transition = ArtworkCrossfadeTransition(
-            id = 7,
-            fromArtworkPath = "artwork/from.jpg",
-            toArtworkPath = "artwork/to.jpg",
-            startedAtElapsedMs = 10_000L,
-        )
+        val transition =
+            ArtworkCrossfadeTransition(
+                id = 7,
+                fromArtworkPath = "artwork/from.jpg",
+                toArtworkPath = "artwork/to.jpg",
+                startedAtElapsedMs = 10_000L,
+            )
 
         assertEquals(0f, transition.progressAt(9_999L), 0f)
         assertEquals(0f, transition.progressAt(10_000L), 0f)
@@ -224,6 +229,7 @@ class PlaybackModelsTest {
             playbackPollDelayMs(4, positionMs = 115_500, durationMs = 120_000, preloadedNextReady = true),
         )
     }
+
     @Test
     fun `audio becoming noisy pauses playback`() {
         assertTrue(audioBecomingNoisyRequiresPause(AudioManager.ACTION_AUDIO_BECOMING_NOISY))

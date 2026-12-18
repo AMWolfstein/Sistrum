@@ -22,12 +22,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryAlbum
 import com.amwolfstein.sistrum.library.model.LibraryArtist
 import com.amwolfstein.sistrum.library.model.LibraryPlaylist
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.LocalTrackSelectionHost
 import com.amwolfstein.sistrum.ui.components.SelectableTrackList
@@ -67,7 +67,10 @@ class ShellSelectionParityTest {
 
     private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
 
-    private fun show(queue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(), playlist: LibraryPlaylist? = null) {
+    private fun show(
+        queue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(),
+        playlist: LibraryPlaylist? = null,
+    ) {
         val host = TrackSelectionHost(selection)
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
@@ -99,7 +102,11 @@ class ShellSelectionParityTest {
     fun D_22_rows_toggle_and_batch_actions_use_list_order_then_leave_selection() {
         selection.value = TrackSelection("list", setOf("c"))
         show()
-        compose.onNodeWithTag("track.selection.row.a").assertIsOff().performClick().assertIsOn()
+        compose
+            .onNodeWithTag("track.selection.row.a")
+            .assertIsOff()
+            .performClick()
+            .assertIsOn()
         compose.onNodeWithTag(TrackSelectionBarTestTag).assertIsDisplayed()
         openMenu()
         compose.onNodeWithText(text(R.string.track_context_play_next)).performClick()
@@ -135,11 +142,12 @@ class ShellSelectionParityTest {
         val actions = trackSelectionActions(list, TrackSelection("list", setOf("b")), PlaybackQueueSnapshot())
         assertEquals("p", actions.removeFromPlaylistId)
         assertTrue(!actions.canAddToPlaylist)
-        val smart = trackSelectionActions(
-            TrackSelectionList("list", tracks, playlist.copy(isSmart = true)),
-            TrackSelection("list", setOf("b")),
-            PlaybackQueueSnapshot(),
-        )
+        val smart =
+            trackSelectionActions(
+                TrackSelectionList("list", tracks, playlist.copy(isSmart = true)),
+                TrackSelection("list", setOf("b")),
+                PlaybackQueueSnapshot(),
+            )
         assertNull(smart.removeFromPlaylistId)
     }
 
@@ -156,10 +164,11 @@ class ShellSelectionParityTest {
     @Test
     fun D_22_U_LIB_12_album_rows_on_an_artist_page_select_and_show_the_bar() {
         val album = LibraryAlbum("album", "Album")
-        val presentationTracks = listOf(
-            LibraryTrack("a", "Track A", "Artist", album = "Album", albumId = "album", trackNumber = 1),
-            LibraryTrack("b", "Track B", "Artist", album = "Album", albumId = "album", trackNumber = 2),
-        )
+        val presentationTracks =
+            listOf(
+                LibraryTrack("a", "Track A", "Artist", album = "Album", albumId = "album", trackNumber = 1),
+                LibraryTrack("b", "Track B", "Artist", album = "Album", albumId = "album", trackNumber = 2),
+            )
         val selected = mutableStateOf(TrackSelection())
         val host = TrackSelectionHost(selected)
         val actions = mutableListOf<String>()
@@ -169,13 +178,14 @@ class ShellSelectionParityTest {
                     AnchoredPopupMenuHost(hazeState = null) {
                         Box {
                             ArtistDetailsContent(
-                                uiState = ArtistDetailsUiState(
-                                    artist = LibraryArtist("artist", "Artist"),
-                                    albums = listOf(album),
-                                    tracks = presentationTracks,
-                                    // The original artist page lists album rows; loose tracks stay playable and selectable.
-                                    albumlessTracks = presentationTracks,
-                                ),
+                                uiState =
+                                    ArtistDetailsUiState(
+                                        artist = LibraryArtist("artist", "Artist"),
+                                        albums = listOf(album),
+                                        tracks = presentationTracks,
+                                        // The original artist page lists album rows; loose tracks stay playable and selectable.
+                                        albumlessTracks = presentationTracks,
+                                    ),
                                 listState = rememberLazyListState(),
                                 onPlayNext = { actions += "next $it" },
                             )
@@ -209,11 +219,12 @@ class ShellSelectionParityTest {
     @Test
     fun D_22_U_LIB_12_filtering_out_the_selection_ends_it_and_unlocks_rows() {
         val album = LibraryAlbum("album", "Album")
-        val presentationTracks = listOf(
-            LibraryTrack("a", "Alpha", "Artist", album = "Album", albumId = "album", trackNumber = 1),
-            LibraryTrack("b", "Bravo", "Artist", album = "Album", albumId = "album", trackNumber = 2),
-            LibraryTrack("c", "Gamma", "Artist", album = "Album", albumId = "album", trackNumber = 3),
-        )
+        val presentationTracks =
+            listOf(
+                LibraryTrack("a", "Alpha", "Artist", album = "Album", albumId = "album", trackNumber = 1),
+                LibraryTrack("b", "Bravo", "Artist", album = "Album", albumId = "album", trackNumber = 2),
+                LibraryTrack("c", "Gamma", "Artist", album = "Album", albumId = "album", trackNumber = 3),
+            )
         val visibleTracks = mutableStateOf(presentationTracks)
         val selected = mutableStateOf(TrackSelection())
         val host = TrackSelectionHost(selected)

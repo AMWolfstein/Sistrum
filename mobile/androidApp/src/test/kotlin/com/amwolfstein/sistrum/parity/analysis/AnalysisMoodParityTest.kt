@@ -1,18 +1,18 @@
 package com.amwolfstein.sistrum.parity.analysis
 
-import java.io.File
+import com.amwolfstein.sistrum.library.analysis.AnalysisMood
+import com.amwolfstein.sistrum.library.analysis.AnalysisPercentile
+import com.amwolfstein.sistrum.library.analysis.TrackFeatures
+import com.amwolfstein.sistrum.parity.support.repoRoot
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import com.amwolfstein.sistrum.library.analysis.AnalysisMood
-import com.amwolfstein.sistrum.library.analysis.AnalysisPercentile
-import com.amwolfstein.sistrum.library.analysis.TrackFeatures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.amwolfstein.sistrum.parity.support.repoRoot
+import java.io.File
 
 /**
  * Desktop `AnalysisMood` (pinned e03ae81). The literals come from the T001
@@ -25,23 +25,38 @@ class AnalysisMoodParityTest {
 
     private fun vector(): List<String> {
         val file = File(repoRoot(), "mobile/androidApp/src/test/resources/parity/vectors/mood.json")
-        return Json.parseToJsonElement(file.readText()).jsonObject
-            .getValue("AnalysisTests#testMoodPercentilesAndFormulas").jsonArray.map { it.jsonPrimitive.content }
+        return Json
+            .parseToJsonElement(file.readText())
+            .jsonObject
+            .getValue("AnalysisTests#testMoodPercentilesAndFormulas")
+            .jsonArray
+            .map { it.jsonPrimitive.content }
     }
 
-    private fun features(values: List<Double>) = TrackFeatures(
-        rms = values[0], crest = values[1], spectralCentroid = values[2],
-        spectralFlux = values[3], tempo = values[4], onsetVariance = values[5],
-    )
+    private fun features(values: List<Double>) =
+        TrackFeatures(
+            rms = values[0],
+            crest = values[1],
+            spectralCentroid = values[2],
+            spectralFlux = values[3],
+            tempo = values[4],
+            onsetVariance = values[5],
+        )
 
-    private fun assertPercentile(expected: List<Double>, actual: AnalysisPercentile?) {
+    private fun assertPercentile(
+        expected: List<Double>,
+        actual: AnalysisPercentile?,
+    ) {
         requireNotNull(actual)
         listOf(actual.p1, actual.p5, actual.p50, actual.p95, actual.p99).zip(expected).forEach { (value, wanted) ->
             assertEquals(wanted, value, tolerance)
         }
     }
 
-    private fun assertTriple(expected: List<Double>, actual: Triple<Double, Double, Double>) {
+    private fun assertTriple(
+        expected: List<Double>,
+        actual: Triple<Double, Double, Double>,
+    ) {
         assertEquals(expected[0], actual.first, tolerance)
         assertEquals(expected[1], actual.second, tolerance)
         assertEquals(expected[2], actual.third, tolerance)
@@ -68,13 +83,20 @@ class AnalysisMoodParityTest {
 
     @Test
     fun D_ANL_01_D_ANL_17_feature_names_and_version() {
-        assertEquals(listOf("rms", "spectral_centroid", "spectral_flux", "tempo", "crest", "onset_variance", "loudness_range"), AnalysisMood.names)
+        assertEquals(
+            listOf("rms", "spectral_centroid", "spectral_flux", "tempo", "crest", "onset_variance", "loudness_range"),
+            AnalysisMood.names,
+        )
         assertEquals(2, AnalysisMood.Version)
     }
 
     @Test
     fun D_ANL_10_percentiles_interpolate_over_finite_values_only() {
-        val two = AnalysisMood.percentiles(listOf(features(vector().subList(0, 6).map(String::toDouble)), features(vector().subList(6, 12).map(String::toDouble))))
+        val two =
+            AnalysisMood
+                .percentiles(
+                    listOf(features(vector().subList(0, 6).map(String::toDouble)), features(vector().subList(6, 12).map(String::toDouble))),
+                )
         assertPercentile(listOf(-39.65, -38.25, -22.5, -6.75, -5.350000000000001), two["rms"])
         assertPercentile(listOf(149.0, 345.0, 2550.0, 4755.0, 4951.0), two["spectral_centroid"])
         assertPercentile(listOf(60.55, 62.75, 87.5, 112.25, 114.45), two["tempo"])
@@ -108,12 +130,13 @@ class AnalysisMoodParityTest {
     fun D_ANL_12_D_ANL_13_D_ANL_14_D_ANL_15_D_ANL_16_derive_matches_the_source_formulas() {
         val corpus = corpus()
         val p = AnalysisMood.percentiles(corpus)
-        val expected = listOf(
-            listOf(0.10845335965803587, 0.08019947622356195, 0.11162629947186878),
-            listOf(0.7771519644224013, 0.8042536802680296, 0.9603715492229705),
-            listOf(0.47777504537857207, 0.34427790970217426, 0.5),
-            listOf(0.7223523042586923, 0.24865162364457075, 0.7487022826237373),
-        )
+        val expected =
+            listOf(
+                listOf(0.10845335965803587, 0.08019947622356195, 0.11162629947186878),
+                listOf(0.7771519644224013, 0.8042536802680296, 0.9603715492229705),
+                listOf(0.47777504537857207, 0.34427790970217426, 0.5),
+                listOf(0.7223523042586923, 0.24865162364457075, 0.7487022826237373),
+            )
         for (index in expected.indices) {
             val first = AnalysisMood.derive(corpus[index], p)
             assertTriple(expected[index], first)
@@ -128,11 +151,28 @@ class AnalysisMoodParityTest {
     }
 
     /** low, high, mid, fast and one row whose rms and loudness range are not finite. */
-    private fun corpus(): List<TrackFeatures> = listOf(
-        TrackFeatures(rms = -40.0, crest = 12.0, spectralCentroid = 100.0, spectralFlux = 0.1, tempo = 60.0, onsetVariance = 5.0),
-        TrackFeatures(rms = -5.0, crest = 2.0, spectralCentroid = 5000.0, spectralFlux = 5.0, tempo = 115.0, onsetVariance = 0.1),
-        TrackFeatures(rms = -14.0, crest = 6.0, spectralCentroid = 2000.0, spectralFlux = 1.0, tempo = 150.0, onsetVariance = 1.0, loudnessRange = 7.0),
-        TrackFeatures(rms = -9.0, crest = 3.0, spectralCentroid = 3000.0, spectralFlux = 3.0, tempo = 200.0, onsetVariance = 0.5, loudnessRange = 3.0),
-        TrackFeatures(rms = Double.NEGATIVE_INFINITY, loudnessRange = Double.NaN),
-    )
+    private fun corpus(): List<TrackFeatures> =
+        listOf(
+            TrackFeatures(rms = -40.0, crest = 12.0, spectralCentroid = 100.0, spectralFlux = 0.1, tempo = 60.0, onsetVariance = 5.0),
+            TrackFeatures(rms = -5.0, crest = 2.0, spectralCentroid = 5000.0, spectralFlux = 5.0, tempo = 115.0, onsetVariance = 0.1),
+            TrackFeatures(
+                rms = -14.0,
+                crest = 6.0,
+                spectralCentroid = 2000.0,
+                spectralFlux = 1.0,
+                tempo = 150.0,
+                onsetVariance = 1.0,
+                loudnessRange = 7.0,
+            ),
+            TrackFeatures(
+                rms = -9.0,
+                crest = 3.0,
+                spectralCentroid = 3000.0,
+                spectralFlux = 3.0,
+                tempo = 200.0,
+                onsetVariance = 0.5,
+                loudnessRange = 3.0,
+            ),
+            TrackFeatures(rms = Double.NEGATIVE_INFINITY, loudnessRange = Double.NaN),
+        )
 }

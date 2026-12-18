@@ -18,14 +18,18 @@ internal object SettingsDefaults {
  * Desktop `ThemeColor` (pinned e03ae81): `#RRGGBB`, uppercase storage, and a
  * readable foreground chosen from the accent's perceived luminance.
  */
-internal data class AccentColor(val hex: String, val rgb: Int) {
+internal data class AccentColor(
+    val hex: String,
+    val rgb: Int,
+) {
     val color: Color
-        get() = Color(
-            red = ((rgb shr 16) and 0xFF) / 255f,
-            green = ((rgb shr 8) and 0xFF) / 255f,
-            blue = (rgb and 0xFF) / 255f,
-            alpha = 1f,
-        )
+        get() =
+            Color(
+                red = ((rgb shr 16) and 0xFF) / 255f,
+                green = ((rgb shr 8) and 0xFF) / 255f,
+                blue = (rgb and 0xFF) / 255f,
+                alpha = 1f,
+            )
 
     val onColor: Color
         get() {
@@ -37,15 +41,16 @@ internal data class AccentColor(val hex: String, val rgb: Int) {
         }
 
     companion object {
-        val Presets = listOf(
-            "#E11D48",
-            "#2563EB",
-            "#7E22CE",
-            "#DB2777",
-            "#EA580C",
-            "#CA8A04",
-            "#15803D",
-        ).mapNotNull(::parse)
+        val Presets =
+            listOf(
+                "#E11D48",
+                "#2563EB",
+                "#7E22CE",
+                "#DB2777",
+                "#EA580C",
+                "#CA8A04",
+                "#15803D",
+            ).mapNotNull(::parse)
 
         fun parse(value: String?): AccentColor? {
             val hex = value?.trim()?.uppercase().orEmpty()

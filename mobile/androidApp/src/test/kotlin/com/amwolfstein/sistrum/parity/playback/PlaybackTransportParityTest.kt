@@ -1,10 +1,6 @@
 package com.amwolfstein.sistrum.parity.playback
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import com.amwolfstein.sistrum.player.PlaybackEndReason
 import com.amwolfstein.sistrum.player.PlaybackItem
 import com.amwolfstein.sistrum.player.PlaybackQueue
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
@@ -12,8 +8,8 @@ import com.amwolfstein.sistrum.player.PlaybackRequest
 import com.amwolfstein.sistrum.player.PlaybackSession
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.QueueTransition
-import com.amwolfstein.sistrum.player.clampCrossfadeSeconds
 import com.amwolfstein.sistrum.player.RepeatMode
+import com.amwolfstein.sistrum.player.clampCrossfadeSeconds
 import com.amwolfstein.sistrum.player.decodePlaybackSession
 import com.amwolfstein.sistrum.player.encodePlaybackSession
 import com.amwolfstein.sistrum.player.outputGain
@@ -21,22 +17,27 @@ import com.amwolfstein.sistrum.player.rejectedPreloadHandoff
 import com.amwolfstein.sistrum.player.resumePositionMs
 import com.amwolfstein.sistrum.player.savedPositionFor
 import com.amwolfstein.sistrum.player.shouldApplySeek
-import com.amwolfstein.sistrum.player.shouldNotifyTrackChange
 import com.amwolfstein.sistrum.player.shouldLoadSelectedOnResume
+import com.amwolfstein.sistrum.player.shouldNotifyTrackChange
 import com.amwolfstein.sistrum.player.stoppedCurrentPosition
 import com.amwolfstein.sistrum.player.trackIdOrNull
-import com.amwolfstein.sistrum.player.PlaybackEndReason
 import com.amwolfstein.sistrum.player.withFavorite
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 /** T008 transport, saved-state and library-reconciliation cases. */
 class PlaybackTransportParityTest {
-    private fun item(id: String) = PlaybackItem(
-        trackId = id,
-        title = id,
-        artist = id,
-        audioPath = "/Music/$id.flac",
-        isFavorite = false,
-    )
+    private fun item(id: String) =
+        PlaybackItem(
+            trackId = id,
+            title = id,
+            artist = id,
+            audioPath = "/Music/$id.flac",
+            isFavorite = false,
+        )
 
     @Test
     fun D_PLAY_13_playback_errors_keep_the_failed_track_and_transport_states_are_distinct() {
@@ -85,21 +86,23 @@ class PlaybackTransportParityTest {
 
     @Test
     fun D_PLAY_32_saved_playback_keeps_queue_current_position_volume_and_options() {
-        val session = PlaybackSession(
-            queue = PlaybackQueueSnapshot(
-                originalTrackIds = listOf("a", "b"),
-                activeTrackIds = listOf("b", "a"),
-                currentIndex = 0,
-                shuffle = true,
-                repeatMode = RepeatMode.All,
-            ),
-            positionMs = 42_500L,
-            trackId = "b",
-            maxQueueSize = 500,
-            volume = 0.7f,
-            muted = true,
-            preventSleep = true,
-        )
+        val session =
+            PlaybackSession(
+                queue =
+                    PlaybackQueueSnapshot(
+                        originalTrackIds = listOf("a", "b"),
+                        activeTrackIds = listOf("b", "a"),
+                        currentIndex = 0,
+                        shuffle = true,
+                        repeatMode = RepeatMode.All,
+                    ),
+                positionMs = 42_500L,
+                trackId = "b",
+                maxQueueSize = 500,
+                volume = 0.7f,
+                muted = true,
+                preventSleep = true,
+            )
 
         assertEquals(session, decodePlaybackSession(encodePlaybackSession(session)))
         assertEquals(500, session.maxQueueSize)
@@ -108,21 +111,23 @@ class PlaybackTransportParityTest {
 
     @Test
     fun D_DB_15_saved_playback_state_keeps_the_v004_queue_position_and_options() {
-        val session = PlaybackSession(
-            queue = PlaybackQueueSnapshot(
-                originalTrackIds = listOf("a", "b", "c"),
-                activeTrackIds = listOf("c", "b", "a"),
-                currentIndex = 1,
-                shuffle = true,
-                repeatMode = RepeatMode.One,
-            ),
-            positionMs = 9_500L,
-            trackId = "b",
-            maxQueueSize = 2_000,
-            volume = 0.35f,
-            muted = false,
-            preventSleep = true,
-        )
+        val session =
+            PlaybackSession(
+                queue =
+                    PlaybackQueueSnapshot(
+                        originalTrackIds = listOf("a", "b", "c"),
+                        activeTrackIds = listOf("c", "b", "a"),
+                        currentIndex = 1,
+                        shuffle = true,
+                        repeatMode = RepeatMode.One,
+                    ),
+                positionMs = 9_500L,
+                trackId = "b",
+                maxQueueSize = 2_000,
+                volume = 0.35f,
+                muted = false,
+                preventSleep = true,
+            )
         val decoded = decodePlaybackSession(encodePlaybackSession(session))
         assertEquals(listOf("a", "b", "c"), decoded.queue.originalTrackIds)
         assertEquals(listOf("c", "b", "a"), decoded.queue.activeTrackIds)

@@ -1,6 +1,5 @@
 package com.amwolfstein.sistrum.parity.browse
 
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -14,14 +13,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryAlbum
 import com.amwolfstein.sistrum.library.model.LibraryArtist
 import com.amwolfstein.sistrum.library.model.LibraryComposer
 import com.amwolfstein.sistrum.library.model.LibraryGenre
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.components.AlbumContextMenu
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.HomeContent
 import com.amwolfstein.sistrum.ui.components.LibrarySortHeaderButton
 import com.amwolfstein.sistrum.ui.components.LibrarySortOption
@@ -62,7 +62,7 @@ class LibraryScreensDeviceTest {
     private fun string(id: Int) = compose.activity.getString(id)
 
     private fun show(content: @Composable () -> Unit) =
-        compose.setContent { SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) { content()} } }
+        compose.setContent { SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) { content() } } }
 
     @Test
     fun U_SHELL_04_a_library_page_header_offers_play_and_shuffle() {
@@ -128,10 +128,11 @@ class LibraryScreensDeviceTest {
         show {
             LibrarySortHeaderButton(
                 hazeState = null,
-                options = listOf(
-                    LibrarySortOption(AlbumSortOption.Name, R.string.sort_name),
-                    LibrarySortOption(AlbumSortOption.Artist, R.string.sort_artist),
-                ),
+                options =
+                    listOf(
+                        LibrarySortOption(AlbumSortOption.Name, R.string.sort_name),
+                        LibrarySortOption(AlbumSortOption.Artist, R.string.sort_artist),
+                    ),
                 selectedOption = AlbumSortOption.Name,
                 sortOrder = SortOrder.Ascending,
                 onSortOptionSelected = { selectedSort = it },
@@ -264,7 +265,12 @@ class LibraryScreensDeviceTest {
                 onTrackClick = { clicked = it },
             )
         }
-        fun top(title: String) = compose.onNodeWithText(title).getUnclippedBoundsInRoot().top.value
+
+        fun top(title: String) =
+            compose
+                .onNodeWithText(title)
+                .getUnclippedBoundsInRoot()
+                .top.value
         assertEquals(true, top("Bravo") < top("Alpha"))
         compose.onNodeWithTag("column-header-Title").assertDoesNotExist()
         compose.onNodeWithText("Alpha").performClick()

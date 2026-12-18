@@ -15,18 +15,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.library.model.LibraryComposer
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import com.amwolfstein.sistrum.ui.components.ComposerContextMenu
 import com.amwolfstein.sistrum.ui.components.ComposerRow
 import com.amwolfstein.sistrum.ui.components.HeroCard
+import com.amwolfstein.sistrum.ui.components.LibraryTextFilter
+import com.amwolfstein.sistrum.ui.components.LibraryVirtualList
+import com.amwolfstein.sistrum.ui.components.MaterialSymbols
+import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.menuReadEntries
 import com.amwolfstein.sistrum.ui.components.rememberMenuTrackIds
-import com.amwolfstein.sistrum.ui.components.LibraryVirtualList
-import com.amwolfstein.sistrum.ui.components.LibraryTextFilter
-import com.amwolfstein.sistrum.ui.components.MaterialSymbols
-import com.amwolfstein.sistrum.ui.components.ComposerContextMenu
-import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
-import com.amwolfstein.sistrum.library.model.LibraryComposer
 import dev.chrisbanes.haze.HazeState
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 
 @Composable
 internal fun LibraryComposersContent(
@@ -44,14 +44,15 @@ internal fun LibraryComposersContent(
     playbackQueue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(),
 ) {
     var contextComposerId by remember { mutableStateOf<String?>(null) }
-    val listPadding = remember(contentPadding) {
-        PaddingValues(
-            top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding(),
-            start = 0.dp,
-            end = 0.dp,
-        )
-    }
+    val listPadding =
+        remember(contentPadding) {
+            PaddingValues(
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding(),
+                start = 0.dp,
+                end = 0.dp,
+            )
+        }
     LibraryVirtualList(
         items = uiState.composers,
         isLoaded = uiState.isLoaded,
@@ -70,17 +71,31 @@ internal fun LibraryComposersContent(
                 placeholder = stringResource(R.string.filter_placeholder_search),
             )
         },
-        alphabeticalIndexKey = if (uiState.sortOption == ComposerSortOption.Name) ({ composer -> composer.sortName.ifBlank { composer.name } }) else null,
+        alphabeticalIndexKey =
+            if (uiState.sortOption ==
+                ComposerSortOption.Name
+            ) {
+                ({ composer -> composer.sortName.ifBlank { composer.name } })
+            } else {
+                null
+            },
         emptyContent = {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 HeroCard(
-                    title = stringResource(if (uiState.filterQuery.isBlank()) R.string.composers_empty_title else R.string.composers_no_match_title),
-                    description = stringResource(if (uiState.filterQuery.isBlank()) R.string.composers_empty_description else R.string.filter_no_match_description),
+                    title =
+                        stringResource(
+                            if (uiState.filterQuery.isBlank()) R.string.composers_empty_title else R.string.composers_no_match_title,
+                        ),
+                    description =
+                        stringResource(
+                            if (uiState.filterQuery.isBlank()) R.string.composers_empty_description else R.string.filter_no_match_description,
+                        ),
                     symbol = MaterialSymbols.StylusFountainPen,
                 )
             }

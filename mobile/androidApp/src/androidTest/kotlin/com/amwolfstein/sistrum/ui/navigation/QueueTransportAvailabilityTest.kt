@@ -20,11 +20,12 @@ class QueueTransportAvailabilityTest {
 
     @Test
     fun keepsBoundaryTransportEnabledWhenRepeatIsOn() {
-        val queue = PlaybackQueueSnapshot(
-            activeTrackIds = listOf("one", "two"),
-            currentIndex = 0,
-            repeatMode = RepeatMode.All,
-        )
+        val queue =
+            PlaybackQueueSnapshot(
+                activeTrackIds = listOf("one", "two"),
+                currentIndex = 0,
+                repeatMode = RepeatMode.All,
+            )
 
         assertTrue(queue.canNavigatePrevious())
         assertTrue(queue.copy(currentIndex = 1).canNavigateNext())

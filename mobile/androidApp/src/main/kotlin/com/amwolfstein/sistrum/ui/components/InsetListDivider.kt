@@ -15,10 +15,11 @@ import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 fun InsetListDivider(modifier: Modifier = Modifier) {
     val colors = LocalSistrumColors.current
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .height(1.dp)
-            .background(colors.borderGlass),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .height(1.dp)
+                .background(colors.borderGlass),
     )
 }

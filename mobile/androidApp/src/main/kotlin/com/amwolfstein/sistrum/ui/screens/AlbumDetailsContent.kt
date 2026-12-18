@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.ui.components.AlbumContextMenu
@@ -39,6 +38,7 @@ import com.amwolfstein.sistrum.ui.components.TrackContextMenu
 import com.amwolfstein.sistrum.ui.components.TrackContextMenuActions
 import com.amwolfstein.sistrum.ui.components.trackInfoArtworkSize
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import dev.chrisbanes.haze.HazeState
 
 private const val AlbumTrackDividerTag = "album-detail-track-divider"
 
@@ -78,17 +78,19 @@ internal fun AlbumDetailsContent(
     val trackCount = pluralStringResource(R.plurals.album_details_track_count, uiState.tracks.size, uiState.tracks.size)
     val totalDurationSeconds = remember(uiState.tracks) { albumTotalDurationSeconds(uiState.tracks) }
     val duration = formatAlbumTotalDuration(totalDurationSeconds, LocalConfiguration.current.locales[0])
-    val metadata = if (album.year > 0) {
-        stringResource(R.string.album_details_metadata_with_year, album.year, trackCount, duration)
-    } else {
-        stringResource(R.string.album_details_metadata, trackCount, duration)
-    }
-    val listPadding = PaddingValues(
-        top = 0.dp,
-        bottom = contentPadding.calculateBottomPadding(),
-        start = 0.dp,
-        end = 0.dp,
-    )
+    val metadata =
+        if (album.year > 0) {
+            stringResource(R.string.album_details_metadata_with_year, album.year, trackCount, duration)
+        } else {
+            stringResource(R.string.album_details_metadata, trackCount, duration)
+        }
+    val listPadding =
+        PaddingValues(
+            top = 0.dp,
+            bottom = contentPadding.calculateBottomPadding(),
+            start = 0.dp,
+            end = 0.dp,
+        )
     SelectableTrackList("album:${album.id}", uiState.tracks) {
         LazyColumn(modifier.fillMaxSize(), contentPadding = listPadding) {
             item("hero") {

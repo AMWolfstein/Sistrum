@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -47,32 +47,35 @@ fun DiscCard(
 ) {
     val colors = LocalSistrumColors.current
     val bitmap = rememberArtworkThumbnail(artworkPath, targetPx = 250)
-    val clickModifier = remember(onClick, onLongClick) {
-        if (onClick != null || onLongClick != null) {
-            Modifier.combinedClickable(
-                onClick = { onClick?.invoke() },
-                onLongClick = onLongClick,
-                role = Role.Button,
-                interactionSource = MutableInteractionSource(),
-                indication = null,
-            )
-        } else {
-            Modifier
+    val clickModifier =
+        remember(onClick, onLongClick) {
+            if (onClick != null || onLongClick != null) {
+                Modifier.combinedClickable(
+                    onClick = { onClick?.invoke() },
+                    onLongClick = onLongClick,
+                    role = Role.Button,
+                    interactionSource = MutableInteractionSource(),
+                    indication = null,
+                )
+            } else {
+                Modifier
+            }
         }
-    }
 
     Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .then(clickModifier),
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(12.dp))
+                .then(clickModifier),
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(artworkShape)
-                .background(colors.glassElevated)
-                .border(1.dp, colors.borderGlass, artworkShape),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(artworkShape)
+                    .background(colors.glassElevated)
+                    .border(1.dp, colors.borderGlass, artworkShape),
             contentAlignment = Alignment.Center,
         ) {
             if (bitmap != null) {
@@ -96,11 +99,12 @@ fun DiscCard(
 
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                lineHeight = DiscCardTextLineHeight,
-                lineHeightStyle = DiscCardLineHeightStyle,
-            ),
+            style =
+                MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = DiscCardTextLineHeight,
+                    lineHeightStyle = DiscCardLineHeightStyle,
+                ),
             color = colors.textMain,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -109,10 +113,11 @@ fun DiscCard(
 
         Text(
             text = subtitle,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                lineHeight = DiscCardTextLineHeight,
-                lineHeightStyle = DiscCardLineHeightStyle,
-            ),
+            style =
+                MaterialTheme.typography.bodyMedium.copy(
+                    lineHeight = DiscCardTextLineHeight,
+                    lineHeightStyle = DiscCardLineHeightStyle,
+                ),
             color = colors.textMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

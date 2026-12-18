@@ -1,12 +1,12 @@
 package com.amwolfstein.sistrum.library.scan
 
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import com.amwolfstein.sistrum.domain.LibraryError
 import com.amwolfstein.sistrum.domain.LibraryException
 import com.amwolfstein.sistrum.domain.LibraryPolicy
 import com.amwolfstein.sistrum.library.metadata.ScanFile
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /** A platform folder root plus the grant needed to read it again later. */
 internal data class AccessibleFolder(
@@ -32,7 +32,10 @@ internal data class FolderScan(
 )
 
 /** One directory as the walker sees it. [locator] is opaque to the walker. */
-internal data class TreeDirectory(val path: String, val locator: String)
+internal data class TreeDirectory(
+    val path: String,
+    val locator: String,
+)
 
 /**
  * Children of one directory plus whether the provider could prove the list is
@@ -74,7 +77,9 @@ internal class PartialFolderScanException(
     cause: Throwable,
 ) : Exception("Cannot read $directory: ${cause.message ?: cause::class.java.simpleName}", cause)
 
-internal class MetadataFolderFilesException(message: String) : Exception(message)
+internal class MetadataFolderFilesException(
+    message: String,
+) : Exception(message)
 
 /**
  * Port of the directory-walk half of desktop `NativeLibraryFiles.scan`.
@@ -86,16 +91,30 @@ internal class MetadataFolderFilesException(message: String) : Exception(message
  * result is discarded so a partially listable tree can never delete tracks.
  */
 internal object LibraryWalk {
-    val extensions: Set<String> = setOf(
-        "mp3", "flac", "m4a", "wav", "ogg", "opus", "aiff", "aif", "ape", "wv", "dsf", "dff",
-    )
+    val extensions: Set<String> =
+        setOf(
+            "mp3",
+            "flac",
+            "m4a",
+            "wav",
+            "ogg",
+            "opus",
+            "aiff",
+            "aif",
+            "ape",
+            "wv",
+            "dsf",
+            "dff",
+        )
 
     private val artistImageNames = setOf("artist.jpg", "artist.jpeg", "artist.png")
 
-    fun isAudio(path: String): Boolean =
-        path.substringAfterLast('.', "").lowercase() in extensions
+    fun isAudio(path: String): Boolean = path.substringAfterLast('.', "").lowercase() in extensions
 
-    suspend fun scan(folder: AccessibleFolder, tree: FolderTree): FolderScan {
+    suspend fun scan(
+        folder: AccessibleFolder,
+        tree: FolderTree,
+    ): FolderScan {
         val files = mutableListOf<ScanFile>()
         val imageDirectories = sortedSetOf<String>()
         val unverifiedDirectories = sortedSetOf<String>()
@@ -104,13 +123,14 @@ internal object LibraryWalk {
         var failure: Throwable? = null
 
         var directory = TreeDirectory(folder.path, folder.path)
-        var listing = try {
-            tree.list(directory)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Throwable) {
-            throw LibraryException(LibraryError.UnavailableFolder)
-        }
+        var listing =
+            try {
+                tree.list(directory)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                throw LibraryException(LibraryError.UnavailableFolder)
+            }
         while (true) {
             currentCoroutineContext().ensureActive()
             // An incomplete listing cannot authorize deletion. The service
@@ -162,14 +182,15 @@ internal object LibraryWalk {
             }
             if (pending.isEmpty()) break
             directory = pending.removeFirst()
-            listing = try {
-                tree.list(directory)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Throwable) {
-                if (failure == null) failure = error
-                TreeListing(emptyList())
-            }
+            listing =
+                try {
+                    tree.list(directory)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    if (failure == null) failure = error
+                    TreeListing(emptyList())
+                }
         }
         failure?.let { throw PartialFolderScanException(folder.path, it) }
         return FolderScan(

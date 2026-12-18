@@ -36,26 +36,33 @@ fun ArtistRow(
 ) {
     val colors = LocalSistrumColors.current
     val bitmap = rememberArtworkThumbnail(artworkPath)
-    val clickModifier = remember(onClick, onLongClick) {
-        if (onClick != null || onLongClick != null) Modifier.combinedClickable(
-            onClick = { onClick?.invoke() },
-            onLongClick = onLongClick,
-        ) else Modifier
-    }
+    val clickModifier =
+        remember(onClick, onLongClick) {
+            if (onClick != null || onLongClick != null) {
+                Modifier.combinedClickable(
+                    onClick = { onClick?.invoke() },
+                    onLongClick = onLongClick,
+                )
+            } else {
+                Modifier
+            }
+        }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(clickModifier)
-            .padding(top = 6.dp, end = 8.dp, bottom = 6.dp, start = 24.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(clickModifier)
+                .padding(top = 6.dp, end = 8.dp, bottom = 6.dp, start = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(colors.glassElevated)
-                .border(1.dp, colors.borderGlass, CircleShape),
+            modifier =
+                Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(colors.glassElevated)
+                    .border(1.dp, colors.borderGlass, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (bitmap != null) {
@@ -77,9 +84,10 @@ fun ArtistRow(
 
         Text(
             text = name,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 12.dp, end = 8.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp, end = 8.dp),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = colors.textMain,
             maxLines = 1,

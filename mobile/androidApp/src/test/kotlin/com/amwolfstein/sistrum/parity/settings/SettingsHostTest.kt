@@ -31,7 +31,8 @@ class SettingsHostTest {
 
     @Before
     fun resetLocale() {
-        com.amwolfstein.sistrum.settings.AppLocale.resetForTest(org.robolectric.RuntimeEnvironment.getApplication())
+        com.amwolfstein.sistrum.settings.AppLocale
+            .resetForTest(org.robolectric.RuntimeEnvironment.getApplication())
     }
 
     @Test

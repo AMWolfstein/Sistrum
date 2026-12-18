@@ -46,18 +46,21 @@ internal fun IconTile(
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(size * 0.26f)
-    val background = Brush.verticalGradient(
-        listOf(lerp(tint, Color.White, 0.035f), lerp(tint, Color.Black, 0.035f)),
-    )
-    val edge = Brush.verticalGradient(
-        listOf(Color.White.copy(alpha = 0.32f), Color.Transparent, Color.Black.copy(alpha = 0.16f)),
-    )
+    val background =
+        Brush.verticalGradient(
+            listOf(lerp(tint, Color.White, 0.035f), lerp(tint, Color.Black, 0.035f)),
+        )
+    val edge =
+        Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.32f), Color.Transparent, Color.Black.copy(alpha = 0.16f)),
+        )
     Box(
-        modifier = modifier
-            .size(size)
-            .clip(shape)
-            .background(background)
-            .border(0.5.dp, edge, shape),
+        modifier =
+            modifier
+                .size(size)
+                .clip(shape)
+                .background(background)
+                .border(0.5.dp, edge, shape),
         contentAlignment = Alignment.Center,
     ) { content() }
 }

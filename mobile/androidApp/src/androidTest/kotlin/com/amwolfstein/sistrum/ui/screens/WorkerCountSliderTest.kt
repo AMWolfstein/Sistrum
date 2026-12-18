@@ -36,18 +36,29 @@ class WorkerCountSliderTest {
                     enabled = true,
                     onWorkersChanged = { selectedWorkers = it },
                     onWorkersCommitted = { committed++ },
-                    modifier = androidx.compose.ui.Modifier.width(280.dp),
+                    modifier =
+                        androidx.compose.ui.Modifier
+                            .width(280.dp),
                 )
             }
         }
 
-        val trackBounds = composeTestRule.onNodeWithTag(WorkerCountSliderTrackTag)
-            .assertIsEnabled()
-            .fetchSemanticsNode().boundsInRoot
-        val minimumBounds = composeTestRule.onNodeWithTag(WorkerCountSliderMinimumTag)
-            .fetchSemanticsNode().boundsInRoot
-        val maximumBounds = composeTestRule.onNodeWithTag(WorkerCountSliderMaximumTag)
-            .fetchSemanticsNode().boundsInRoot
+        val trackBounds =
+            composeTestRule
+                .onNodeWithTag(WorkerCountSliderTrackTag)
+                .assertIsEnabled()
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val minimumBounds =
+            composeTestRule
+                .onNodeWithTag(WorkerCountSliderMinimumTag)
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val maximumBounds =
+            composeTestRule
+                .onNodeWithTag(WorkerCountSliderMaximumTag)
+                .fetchSemanticsNode()
+                .boundsInRoot
 
         assertTrue(minimumBounds.top >= trackBounds.bottom)
         assertTrue(maximumBounds.top >= trackBounds.bottom)
@@ -56,14 +67,16 @@ class WorkerCountSliderTest {
                 (minimumBounds.right - minimumBounds.left) + (maximumBounds.right - maximumBounds.left),
         )
 
-        composeTestRule.onNodeWithTag(WorkerCountSliderTrackTag)
+        composeTestRule
+            .onNodeWithTag(WorkerCountSliderTrackTag)
             .performTouchInput { click(centerRight - Offset(2f, 0f)) }
         composeTestRule.runOnIdle {
             assertEquals(4, selectedWorkers)
             assertEquals(1, committed)
         }
 
-        composeTestRule.onNodeWithTag(WorkerCountSliderTrackTag)
+        composeTestRule
+            .onNodeWithTag(WorkerCountSliderTrackTag)
             .performTouchInput { click(centerLeft + Offset(2f, 0f)) }
         composeTestRule.runOnIdle {
             assertEquals(1, selectedWorkers)
@@ -84,12 +97,15 @@ class WorkerCountSliderTest {
                     enabled = false,
                     onWorkersChanged = { selectedWorkers = it },
                     onWorkersCommitted = { committed++ },
-                    modifier = androidx.compose.ui.Modifier.width(280.dp),
+                    modifier =
+                        androidx.compose.ui.Modifier
+                            .width(280.dp),
                 )
             }
         }
 
-        composeTestRule.onNodeWithTag(WorkerCountSliderTrackTag)
+        composeTestRule
+            .onNodeWithTag(WorkerCountSliderTrackTag)
             .assertIsNotEnabled()
             .performTouchInput { click(centerRight - Offset(2f, 0f)) }
         composeTestRule.runOnIdle {

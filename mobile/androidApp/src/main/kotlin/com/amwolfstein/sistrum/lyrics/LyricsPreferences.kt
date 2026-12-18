@@ -3,8 +3,8 @@ package com.amwolfstein.sistrum.lyrics
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.map
 
 internal val Context.lyricsDataStore by preferencesDataStore("lyrics")
@@ -12,7 +12,9 @@ internal val LegacyLrclibKey = booleanPreferencesKey("enable_lrclib")
 private val GlowKey = booleanPreferencesKey("lyrics_glow")
 private val PreferredSourceKey = stringPreferencesKey("preferred_source")
 
-internal enum class LyricsSource(val storageValue: String) {
+internal enum class LyricsSource(
+    val storageValue: String,
+) {
     Desktop("desktop"),
     AutoFetch("auto_fetch"),
     ;
@@ -27,18 +29,28 @@ internal data class LyricsSettings(
     val glowEnabled: Boolean = true,
 )
 
-internal fun preferredLyrics(source: LyricsSource, desktop: Lyric?, provider: Lyric?): Lyric? = when (source) {
-    LyricsSource.Desktop -> desktop ?: provider
-    LyricsSource.AutoFetch -> provider ?: desktop
-}
-
-internal class LyricsPreferences(private val context: Context) {
-    val settings = context.lyricsDataStore.data.map {
-        LyricsSettings(
-            preferredSource = LyricsSource.fromStorage(it[PreferredSourceKey]),
-            glowEnabled = it[GlowKey] ?: true,
-        )
+internal fun preferredLyrics(
+    source: LyricsSource,
+    desktop: Lyric?,
+    provider: Lyric?,
+): Lyric? =
+    when (source) {
+        LyricsSource.Desktop -> desktop ?: provider
+        LyricsSource.AutoFetch -> provider ?: desktop
     }
+
+internal class LyricsPreferences(
+    private val context: Context,
+) {
+    val settings =
+        context.lyricsDataStore.data.map {
+            LyricsSettings(
+                preferredSource = LyricsSource.fromStorage(it[PreferredSourceKey]),
+                glowEnabled = it[GlowKey] ?: true,
+            )
+        }
+
     suspend fun setPreferredSource(source: LyricsSource) = context.lyricsDataStore.edit { it[PreferredSourceKey] = source.storageValue }
+
     suspend fun setGlowEnabled(enabled: Boolean) = context.lyricsDataStore.edit { it[GlowKey] = enabled }
 }

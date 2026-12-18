@@ -8,9 +8,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryArtist
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertTrue
@@ -32,11 +32,12 @@ class ArtistArtworkMenuTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     ArtistDetailsContent(
-                        uiState = ArtistDetailsUiState(
-                            artist = LibraryArtist("artist", "Muse"),
-                            allArtists = listOf(LibraryArtist("artist", "Muse")),
-                            tracks = listOf(LibraryTrack("first", "First", "Muse")),
-                        ),
+                        uiState =
+                            ArtistDetailsUiState(
+                                artist = LibraryArtist("artist", "Muse"),
+                                allArtists = listOf(LibraryArtist("artist", "Muse")),
+                                tracks = listOf(LibraryTrack("first", "First", "Muse")),
+                            ),
                         listState = rememberLazyListState(),
                         onEditArtwork = { opened = true },
                     )
@@ -59,9 +60,10 @@ class ArtistArtworkMenuTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     ArtistDetailsContent(
-                        uiState = ArtistDetailsUiState(
-                            artist = LibraryArtist("artist", "Muse"),
-                        ),
+                        uiState =
+                            ArtistDetailsUiState(
+                                artist = LibraryArtist("artist", "Muse"),
+                            ),
                         listState = rememberLazyListState(),
                     )
                 }

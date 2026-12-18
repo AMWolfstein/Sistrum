@@ -6,7 +6,10 @@ import java.util.Locale
  * Desktop `AppLanguage` (pinned e03ae81): twelve languages in the same order,
  * with English as the desktop default. Codes match Android's `values-*` folders.
  */
-enum class AppLanguage(val code: String, val title: String) {
+enum class AppLanguage(
+    val code: String,
+    val title: String,
+) {
     English("en", "English"),
     Chinese("zh", "中文"),
     Vietnamese("vi", "Tiếng Việt"),

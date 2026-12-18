@@ -2,19 +2,28 @@ package com.amwolfstein.sistrum.update
 
 import java.net.URI
 
-internal fun releaseNotesUrl(destination: String, version: String, image: Boolean = false): String? =
+internal fun releaseNotesUrl(
+    destination: String,
+    version: String,
+    image: Boolean = false,
+): String? =
     runCatching {
-        val base = if (image) "https://raw.githubusercontent.com/AMWolfstein/Sistrum/android-v$version/"
-            else "https://github.com/AMWolfstein/Sistrum/blob/android-v$version/"
-        val resolved = URI(base).resolve(destination)
-        resolved.takeIf {
+        val base =
             if (image) {
-                it.scheme == "https" && !it.host.isNullOrBlank() && it.userInfo == null &&
-                    isAllowedReleaseImage(it)
+                "https://raw.githubusercontent.com/AMWolfstein/Sistrum/android-v$version/"
             } else {
-                it.scheme == "https" && !it.host.isNullOrBlank() && it.userInfo == null
+                "https://github.com/AMWolfstein/Sistrum/blob/android-v$version/"
             }
-        }?.toString()
+        val resolved = URI(base).resolve(destination)
+        resolved
+            .takeIf {
+                if (image) {
+                    it.scheme == "https" && !it.host.isNullOrBlank() && it.userInfo == null &&
+                        isAllowedReleaseImage(it)
+                } else {
+                    it.scheme == "https" && !it.host.isNullOrBlank() && it.userInfo == null
+                }
+            }?.toString()
     }.getOrNull()
 
 /** Release notes are trusted GitHub content, but images are fetched by the app itself. */

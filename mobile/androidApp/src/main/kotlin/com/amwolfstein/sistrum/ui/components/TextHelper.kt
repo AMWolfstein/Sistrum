@@ -10,7 +10,10 @@ import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Muted, wrapping annotation aligned with section labels below a settings card. */
 @Composable
-fun TextHelper(text: String, modifier: Modifier = Modifier) {
+fun TextHelper(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = text,
         modifier = modifier.padding(horizontal = 18.dp),

@@ -12,11 +12,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.edit
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.App
 import com.amwolfstein.sistrum.AppDestination
 import com.amwolfstein.sistrum.AppDestinationModels
@@ -29,6 +24,11 @@ import com.amwolfstein.sistrum.settings.SettingsDefaults
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.settings.ThemeModeStore
 import com.amwolfstein.sistrum.update.AppUpdatePreferences
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,16 +46,23 @@ class UpdateSettingsHostTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val viewModel = MainViewModel(object : ThemeModeStore {
-        override val themeMode: Flow<ThemeMode> = flowOf(ThemeMode.Dark)
-        override val reduceTransparency: Flow<Boolean> = flowOf(true)
-        override val accentColor: Flow<String> = flowOf(SettingsDefaults.AccentHex)
-        override val language: Flow<AppLanguage> = flowOf(SettingsDefaults.Language)
-        override suspend fun setThemeMode(themeMode: ThemeMode) = Unit
-        override suspend fun setReduceTransparency(enabled: Boolean) = Unit
-        override suspend fun setAccentColor(hex: String) = Unit
-        override suspend fun setLanguage(language: AppLanguage) = Unit
-    })
+    private val viewModel =
+        MainViewModel(
+            object : ThemeModeStore {
+                override val themeMode: Flow<ThemeMode> = flowOf(ThemeMode.Dark)
+                override val reduceTransparency: Flow<Boolean> = flowOf(true)
+                override val accentColor: Flow<String> = flowOf(SettingsDefaults.AccentHex)
+                override val language: Flow<AppLanguage> = flowOf(SettingsDefaults.Language)
+
+                override suspend fun setThemeMode(themeMode: ThemeMode) = Unit
+
+                override suspend fun setReduceTransparency(enabled: Boolean) = Unit
+
+                override suspend fun setAccentColor(hex: String) = Unit
+
+                override suspend fun setLanguage(language: AppLanguage) = Unit
+            },
+        )
 
     private fun savedAutomaticChecks(preferences: AppUpdatePreferences): Boolean =
         runBlocking { preferences.automaticChecks.first { it != null } == true }
@@ -74,15 +81,17 @@ class UpdateSettingsHostTest {
             val scope = rememberCoroutineScope()
             App(
                 uiState = state,
-                destinations = AppDestinationModels(
-                    settings = SettingsDestinationModel(
-                        automaticUpdates = automaticUpdateChecks ?: AppUpdatePreferences.DefaultAutomaticChecks,
-                        onAutomaticUpdatesChanged = { enabled ->
-                            scope.launch { preferences.setAutomaticChecks(enabled) }
-                        },
-                        onCheckForUpdates = { manualChecks++ },
+                destinations =
+                    AppDestinationModels(
+                        settings =
+                            SettingsDestinationModel(
+                                automaticUpdates = automaticUpdateChecks ?: AppUpdatePreferences.DefaultAutomaticChecks,
+                                onAutomaticUpdatesChanged = { enabled ->
+                                    scope.launch { preferences.setAutomaticChecks(enabled) }
+                                },
+                                onCheckForUpdates = { manualChecks++ },
+                            ),
                     ),
-                ),
                 onIntent = viewModel::dispatch,
             )
         }

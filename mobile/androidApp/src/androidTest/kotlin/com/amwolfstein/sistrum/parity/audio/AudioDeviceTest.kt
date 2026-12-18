@@ -4,17 +4,17 @@ import android.content.Context
 import android.media.AudioManager
 import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
-import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import kotlin.math.PI
-import kotlin.math.sin
+import com.amwolfstein.sistrum.parity.support.awaitDeviceCondition
 import com.amwolfstein.sistrum.player.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import com.amwolfstein.sistrum.parity.support.awaitDeviceCondition
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** Uses the installed FFmpeg and AAudio output. Never run by the host gate. */
 class AudioDeviceTest {
@@ -23,9 +23,19 @@ class AudioDeviceTest {
     private fun tone(frequency: Int): PlaybackSource.Path {
         val frames = 144000
         val data = ByteBuffer.allocate(44 + 2 * frames).order(ByteOrder.LITTLE_ENDIAN)
-        data.put("RIFF".toByteArray()).putInt(36 + 2 * frames).put("WAVEfmt ".toByteArray())
-            .putInt(16).putShort(1).putShort(1).putInt(48000).putInt(96000).putShort(2).putShort(16)
-            .put("data".toByteArray()).putInt(frames * 2)
+        data
+            .put("RIFF".toByteArray())
+            .putInt(36 + 2 * frames)
+            .put("WAVEfmt ".toByteArray())
+            .putInt(16)
+            .putShort(1)
+            .putShort(1)
+            .putInt(48000)
+            .putInt(96000)
+            .putShort(2)
+            .putShort(16)
+            .put("data".toByteArray())
+            .putInt(frames * 2)
         repeat(frames) { data.putShort((512 * sin(2 * PI * frequency * it / 48000)).toInt().toShort()) }
         return PlaybackSource.Path(files.newFile().apply { writeBytes(data.array()) })
     }
@@ -40,11 +50,11 @@ class AudioDeviceTest {
                 player.prepare(PlaybackSource.Path(File(files.root, "missing")))
             }
             player.prepare(tone(440))
-            player.setGlobalDspConfig(GlobalDspConfig(-3f,1.5f,EqualizerPresets[1].gainsDb.toFloatArray()))
+            player.setGlobalDspConfig(GlobalDspConfig(-3f, 1.5f, EqualizerPresets[1].gainsDb.toFloatArray()))
             player.setGapless(false)
             player.play()
             await { player.positionMs() > 0 }
-            player.openDeck(tone(660),0f).use { assertTrue(player.preload(it)) }
+            player.openDeck(tone(660), 0f).use { assertTrue(player.preload(it)) }
             assertTrue(player.beginCrossfade(500, 0f))
             assertEquals(NativeTransition.CrossfadeStarted, player.consumeTransition())
             assertTrue(player.isCrossfading())
@@ -64,11 +74,13 @@ class AudioDeviceTest {
             player.prepare(tone(330))
             player.play()
             await { player.positionMs() >= 100 }
-            assertEquals(AudioFocusChangeAction.PauseAndResumeOnGain,
-                audioFocusChangeAction(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT))
+            assertEquals(
+                AudioFocusChangeAction.PauseAndResumeOnGain,
+                audioFocusChangeAction(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT),
+            )
             player.pause()
             val paused = awaitPausedPosition(player)
-            assertEquals(paused,player.positionMs())
+            assertEquals(paused, player.positionMs())
             player.play()
             await { player.positionMs() > paused }
         }

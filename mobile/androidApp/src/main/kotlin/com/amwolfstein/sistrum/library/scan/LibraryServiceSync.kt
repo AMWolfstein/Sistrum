@@ -1,9 +1,18 @@
 package com.amwolfstein.sistrum.library.scan
+import com.amwolfstein.sistrum.domain.ArtworkCache
+import com.amwolfstein.sistrum.domain.LibraryError
+import com.amwolfstein.sistrum.domain.LibraryException
+import com.amwolfstein.sistrum.domain.LibraryPolicy
+import com.amwolfstein.sistrum.domain.LibrarySettings
+import com.amwolfstein.sistrum.domain.MetadataRead
+import com.amwolfstein.sistrum.domain.WatchedFolder
+import com.amwolfstein.sistrum.library.Md5LibraryIdentity
+import com.amwolfstein.sistrum.library.metadata.MetadataExtractor
+import com.amwolfstein.sistrum.library.metadata.MetadataImporter
+import com.amwolfstein.sistrum.library.metadata.ScanFile
 import com.amwolfstein.sistrum.library.scan.LibraryService.ScanOwner
-
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.time.Duration.Companion.seconds
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.library.storage.LocalLibraryState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -22,29 +31,22 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.domain.ArtworkCache
-import com.amwolfstein.sistrum.domain.LibraryError
-import com.amwolfstein.sistrum.domain.LibraryException
-import com.amwolfstein.sistrum.domain.LibraryPolicy
-import com.amwolfstein.sistrum.domain.LibrarySettings
-import com.amwolfstein.sistrum.domain.MetadataRead
-import com.amwolfstein.sistrum.domain.WatchedFolder
-import com.amwolfstein.sistrum.library.Md5LibraryIdentity
-import com.amwolfstein.sistrum.library.metadata.MetadataExtractor
-import com.amwolfstein.sistrum.library.metadata.MetadataImporter
-import com.amwolfstein.sistrum.library.metadata.ScanFile
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.storage.LocalLibraryState
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Duration.Companion.seconds
 
-internal suspend fun LibraryService.addFolderNow(locator: String, id: Long) {
+internal suspend fun LibraryService.addFolderNow(
+    locator: String,
+    id: Long,
+) {
     if (!markWorkStarted(id)) return
     if (stopped) {
         failIfCurrent(id, LibraryPhase.Cancelled)
@@ -59,9 +61,10 @@ internal suspend fun LibraryService.addFolderNow(locator: String, id: Long) {
                 currentCoroutineContext().ensureActive()
                 if (stopped) throw CancellationException("The library service is shutting down")
                 val current = repository.state()
-                val children = current.folders
-                    .filter { LibraryPolicy.contains(root = folder.path, path = it.path) }
-                    .map { it.id }
+                val children =
+                    current.folders
+                        .filter { LibraryPolicy.contains(root = folder.path, path = it.path) }
+                        .map { it.id }
                 repository.addFolder(WatchedFolder(folder.id, folder.path), folder.bookmark, children)
             } catch (error: Throwable) {
                 discardRejected(folder)
@@ -87,7 +90,11 @@ internal suspend fun LibraryService.addFolderNow(locator: String, id: Long) {
     }
 }
 
-internal suspend fun LibraryService.restoreAccessNow(folder: WatchedFolder, locator: String, id: Long) {
+internal suspend fun LibraryService.restoreAccessNow(
+    folder: WatchedFolder,
+    locator: String,
+    id: Long,
+) {
     if (!markWorkStarted(id)) return
     if (stopped) {
         failIfCurrent(id, LibraryPhase.Cancelled)
@@ -153,13 +160,14 @@ internal suspend fun LibraryService.timerPass(): Boolean {
         if (active != null) completedAdmission.first { it >= active }
         return true
     }
-    val accepted = try {
-        foregroundOwner.request(ForegroundScanRequest.FullSync(id, true))
-    } catch (error: Throwable) {
-        report(error, "")
-        failIfCurrent(id, LibraryPhase.Failed)
-        return true
-    }
+    val accepted =
+        try {
+            foregroundOwner.request(ForegroundScanRequest.FullSync(id, true))
+        } catch (error: Throwable) {
+            report(error, "")
+            failIfCurrent(id, LibraryPhase.Failed)
+            return true
+        }
     if (!accepted) {
         failIfCurrent(id, LibraryPhase.Cancelled)
         return false
@@ -168,7 +176,11 @@ internal suspend fun LibraryService.timerPass(): Boolean {
     return true
 }
 
-internal suspend fun LibraryService.syncNow(background: Boolean, admitted: Boolean, admission: Long) {
+internal suspend fun LibraryService.syncNow(
+    background: Boolean,
+    admitted: Boolean,
+    admission: Long,
+) {
     if (!markWorkStarted(admission)) {
         if (!admitted) failIfCurrent(admission, LibraryPhase.Cancelled)
         return
@@ -183,9 +195,10 @@ internal suspend fun LibraryService.syncNow(background: Boolean, admitted: Boole
         refresh()
         currentCoroutineContext().ensureActive()
         if (stopped) throw CancellationException("The library service is shutting down")
-        val folders = repository.folderGrants().map {
-            AccessibleFolder(it.id, it.path, it.bookmark)
-        }
+        val folders =
+            repository.folderGrants().map {
+                AccessibleFolder(it.id, it.path, it.bookmark)
+            }
         // A cancel during state/grant reads is remembered by the token,
         // even though the scan job does not exist yet.
         if (!admissionCancelled(admission)) {
@@ -243,7 +256,10 @@ internal fun LibraryService.applyScheduling(settings: LibrarySettings) {
     }
 }
 
-internal fun LibraryService.report(error: Throwable, path: String) {
+internal fun LibraryService.report(
+    error: Throwable,
+    path: String,
+) {
     report(LibraryIssue(path, error.message?.takeIf { it.isNotBlank() } ?: error::class.java.simpleName))
 }
 

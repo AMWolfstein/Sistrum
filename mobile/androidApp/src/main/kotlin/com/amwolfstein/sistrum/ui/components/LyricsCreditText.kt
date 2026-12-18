@@ -19,7 +19,12 @@ import com.amwolfstein.sistrum.R
 
 /** `Credit: ` followed by provider markdown; only http(s) links stay tappable and images are dropped. */
 @Composable
-internal fun LyricsCreditText(credit: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+internal fun LyricsCreditText(
+    credit: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
     val prefix = stringResource(R.string.player_lyrics_credit_prefix)
     val text = remember(credit, prefix, color) { lyricsCreditText(prefix, credit, color) } ?: return
     Text(text, style = style, color = color, modifier = modifier.fillMaxWidth())
@@ -29,7 +34,11 @@ private val CreditImage = Regex("""(?<!\\)!\[(?:\\.|[^\]\\])*]\((?:\\.|[^()\\]|\
 private val CreditLink = Regex("""(?<!\\)\[((?:\\.|[^\]\\])*)]\(([^()\s]*)\)""")
 private val CreditEscape = Regex("""\\([\\`*_{}\[\]()#+\-.!])""")
 
-internal fun lyricsCreditText(prefix: String, credit: String, color: Color): AnnotatedString? {
+internal fun lyricsCreditText(
+    prefix: String,
+    credit: String,
+    color: Color,
+): AnnotatedString? {
     val markdown = credit.trim().replace(CreditImage, "")
     if (markdown.isBlank()) return null
     return buildAnnotatedString {

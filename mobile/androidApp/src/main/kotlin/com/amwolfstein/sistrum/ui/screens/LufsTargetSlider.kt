@@ -34,26 +34,32 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import kotlin.math.roundToInt
 
 /** Desktop `PlaybackNormalizationSection` slider range and marks. */
 internal val LufsTargetRange = -24f..-6f
 
-internal val LufsTargetMarks = listOf(
-    -20f to R.string.normalization_mark_quiet,
-    -14f to R.string.normalization_mark_balanced,
-    -10f to R.string.normalization_mark_loud,
-    -8f to R.string.normalization_mark_very_loud,
-)
+internal val LufsTargetMarks =
+    listOf(
+        -20f to R.string.normalization_mark_quiet,
+        -14f to R.string.normalization_mark_balanced,
+        -10f to R.string.normalization_mark_loud,
+        -8f to R.string.normalization_mark_very_loud,
+    )
 
 /** Desktop displays `min(-6, max(-24, target))`. */
 internal fun lufsSliderValue(target: Float): Float = minOf(-6f, maxOf(-24f, target))
 
 /** Theme-aware one-dB slider for the desktop target LUFS range -24...-6 with its marks. */
 @Composable
-internal fun LufsTargetSlider(targetLufs: Float, enabled: Boolean, onTargetChanged: (Float) -> Unit, modifier: Modifier = Modifier) {
+internal fun LufsTargetSlider(
+    targetLufs: Float,
+    enabled: Boolean,
+    onTargetChanged: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalSistrumColors.current
     val range = LufsTargetRange
     val value = lufsSliderValue(targetLufs)
@@ -62,33 +68,64 @@ internal fun LufsTargetSlider(targetLufs: Float, enabled: Boolean, onTargetChang
     // second gesture cannot replay a lambda captured before another control
     // changed the stored settings.
     val currentOnTargetChanged by rememberUpdatedState(onTargetChanged)
-    fun updateAt(x: Float, width: Float) {
-        if (enabled && width > 0f) currentOnTargetChanged((range.start + (range.endInclusive - range.start) * (x / width).coerceIn(0f, 1f)).roundToInt().toFloat())
+
+    fun updateAt(
+        x: Float,
+        width: Float,
+    ) {
+        if (enabled &&
+            width > 0f
+        ) {
+            currentOnTargetChanged(
+                (range.start + (range.endInclusive - range.start) * (x / width).coerceIn(0f, 1f)).roundToInt().toFloat(),
+            )
+        }
     }
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("-24", modifier = Modifier.padding(top = 16.dp), style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Box(
-                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("normalization.target").semantics {
-                    contentDescription = label
-                    progressBarRangeInfo = ProgressBarRangeInfo(value, range, 17)
-                    if (enabled) setProgress { requested -> currentOnTargetChanged(requested.roundToInt().toFloat().coerceIn(range.start, range.endInclusive)); true }
-                    else disabled()
-                }.pointerInput(enabled) {
-                    if (!enabled) return@pointerInput
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        updateAt(down.position.x, size.width.toFloat())
-                        horizontalDrag(down.id) { change -> change.consume(); updateAt(change.position.x, size.width.toFloat()) }
-                    }
-                },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("normalization.target")
+                        .semantics {
+                            contentDescription = label
+                            progressBarRangeInfo = ProgressBarRangeInfo(value, range, 17)
+                            if (enabled) {
+                                setProgress { requested ->
+                                    currentOnTargetChanged(requested.roundToInt().toFloat().coerceIn(range.start, range.endInclusive))
+                                    true
+                                }
+                            } else {
+                                disabled()
+                            }
+                        }.pointerInput(enabled) {
+                            if (!enabled) return@pointerInput
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                updateAt(down.position.x, size.width.toFloat())
+                                horizontalDrag(down.id) { change ->
+                                    change.consume()
+                                    updateAt(change.position.x, size.width.toFloat())
+                                }
+                            }
+                        },
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.fillMaxWidth().height(48.dp)) {
                     val fraction = (value - range.start) / (range.endInclusive - range.start)
-                    val height = 6.dp.toPx(); val centerY = 24.dp.toPx(); val radius = height / 2f
+                    val height = 6.dp.toPx()
+                    val centerY = 24.dp.toPx()
+                    val radius = height / 2f
                     val active = if (enabled) colors.primary else colors.textMuted
-                    drawRoundRect(colors.buttonSecondary, Offset(0f, centerY - radius), Size(size.width, height), CornerRadius(radius, radius))
+                    drawRoundRect(
+                        colors.buttonSecondary,
+                        Offset(0f, centerY - radius),
+                        Size(size.width, height),
+                        CornerRadius(radius, radius),
+                    )
                     val thumbX = size.width * fraction
                     drawRoundRect(active, Offset(0f, centerY - radius), Size(thumbX, height), CornerRadius(radius, radius))
                     drawCircle(active, radius = 10.dp.toPx(), center = Offset(thumbX, centerY))

@@ -1,19 +1,19 @@
 package com.amwolfstein.sistrum.ui.screens
 
-import androidx.compose.ui.test.onNodeWithContentDescription
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryAlbum
 import com.amwolfstein.sistrum.library.model.LibraryGenre
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -27,19 +27,22 @@ class GenreDetailsContentTest {
         var playCount = 0
         var shuffleCount = 0
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                GenreDetailsContent(
-                    uiState = GenreDetailsUiState(
-                        genre = LibraryGenre("electronic", "Electronic"),
-                        albums = listOf(LibraryAlbum("album", "Untrue", "Burial"), LibraryAlbum("album-2", "Archangel", "Burial")),
-                        tracks = List(3) { index -> LibraryTrack("$index", "Track $index", "Burial") },
-                    ),
-                    listState = rememberLazyListState(),
-                    onPlay = { playCount++ },
-                    onShuffle = { shuffleCount++ },
-                    onAlbumClick = { selectedAlbumId = it.id },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    GenreDetailsContent(
+                        uiState =
+                            GenreDetailsUiState(
+                                genre = LibraryGenre("electronic", "Electronic"),
+                                albums = listOf(LibraryAlbum("album", "Untrue", "Burial"), LibraryAlbum("album-2", "Archangel", "Burial")),
+                                tracks = List(3) { index -> LibraryTrack("$index", "Track $index", "Burial") },
+                            ),
+                        listState = rememberLazyListState(),
+                        onPlay = { playCount++ },
+                        onShuffle = { shuffleCount++ },
+                        onAlbumClick = { selectedAlbumId = it.id },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Electronic").assertExists()
@@ -56,9 +59,11 @@ class GenreDetailsContentTest {
     @Test
     fun displaysUnavailableStateWhenGenreIsMissing() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                GenreDetailsContent(GenreDetailsUiState(), listState = rememberLazyListState())
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    GenreDetailsContent(GenreDetailsUiState(), listState = rememberLazyListState())
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Genre unavailable").assertExists()
@@ -67,15 +72,18 @@ class GenreDetailsContentTest {
     @Test
     fun doesNotDisplayAnAlbumDividerForOneAlbum() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                GenreDetailsContent(
-                    uiState = GenreDetailsUiState(
-                        genre = LibraryGenre("electronic", "Electronic"),
-                        albums = listOf(LibraryAlbum("album", "Untrue", "Burial")),
-                    ),
-                    listState = rememberLazyListState(),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    GenreDetailsContent(
+                        uiState =
+                            GenreDetailsUiState(
+                                genre = LibraryGenre("electronic", "Electronic"),
+                                albums = listOf(LibraryAlbum("album", "Untrue", "Burial")),
+                            ),
+                        listState = rememberLazyListState(),
+                    )
+                }
+            }
         }
 
         composeTestRule.onAllNodesWithTag("genre-detail-album-divider").assertCountEquals(2)
@@ -86,22 +94,26 @@ class GenreDetailsContentTest {
         var nextIds: List<String>? = null
         var playlistIds: List<String>? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                GenreDetailsContent(
-                    uiState = GenreDetailsUiState(
-                        genre = LibraryGenre("electronic", "Electronic"),
-                        tracks = listOf(
-                            LibraryTrack("first", "First", "Artist"),
-                            LibraryTrack("second", "Second", "Artist"),
-                        ),
-                    ),
-                    listState = rememberLazyListState(),
-                    onPlayNext = { nextIds = it },
-                    onTrackContextBottomSheet = { request ->
-                        playlistIds = (request as TrackContextBottomSheetRequest.Playlist).trackIds
-                    },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    GenreDetailsContent(
+                        uiState =
+                            GenreDetailsUiState(
+                                genre = LibraryGenre("electronic", "Electronic"),
+                                tracks =
+                                    listOf(
+                                        LibraryTrack("first", "First", "Artist"),
+                                        LibraryTrack("second", "Second", "Artist"),
+                                    ),
+                            ),
+                        listState = rememberLazyListState(),
+                        onPlayNext = { nextIds = it },
+                        onTrackContextBottomSheet = { request ->
+                            playlistIds = (request as TrackContextBottomSheetRequest.Playlist).trackIds
+                        },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithContentDescription("Genre options").performClick()

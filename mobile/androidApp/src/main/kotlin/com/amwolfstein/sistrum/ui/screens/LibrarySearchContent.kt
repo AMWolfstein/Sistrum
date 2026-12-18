@@ -1,9 +1,5 @@
 package com.amwolfstein.sistrum.ui.screens
 
-import com.amwolfstein.sistrum.ui.shell.LocalSearchFocus
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,28 +14,29 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.ui.components.AlbumContextMenu
 import com.amwolfstein.sistrum.ui.components.DiscCard
 import com.amwolfstein.sistrum.ui.components.HeroCard
@@ -48,7 +45,10 @@ import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.TrackContextMenu
 import com.amwolfstein.sistrum.ui.components.TrackRow
+import com.amwolfstein.sistrum.ui.shell.LocalSearchFocus
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.items as rowItems
 
 @Composable
 internal fun LibrarySearchContent(
@@ -84,94 +84,131 @@ internal fun LibrarySearchContent(
         }
     }
     BoxWithConstraints(modifier.fillMaxSize()) {
-    val trackDividerWidth = maxWidth * 0.8f
-    Column(Modifier.fillMaxSize()) {
-        LibraryTextFilter(
-            value = uiState.query,
-            onValueChange = onQueryChange,
-            placeholder = stringResource(R.string.library_search_placeholder),
-            modifier = Modifier.padding(top = contentPadding.calculateTopPadding()).focusRequester(searchFocusRequester),
-        )
-        LazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
-            val trimmed = uiState.query.trim()
-            if (trimmed.isEmpty()) {
-                item { SearchEmptyState(R.string.library_search_empty_title, R.string.library_search_empty_description) }
-            } else if (uiState.failed) {
-                item {
-                    Column(Modifier.testTag("search-error")) {
-                        SearchEmptyState(R.string.library_search_error_title, R.string.library_search_error_description)
-                        TextButton(onClick = onRetry) { Text(stringResource(R.string.storage_retry)) }
+        val trackDividerWidth = maxWidth * 0.8f
+        Column(Modifier.fillMaxSize()) {
+            LibraryTextFilter(
+                value = uiState.query,
+                onValueChange = onQueryChange,
+                placeholder = stringResource(R.string.library_search_placeholder),
+                modifier = Modifier.padding(top = contentPadding.calculateTopPadding()).focusRequester(searchFocusRequester),
+            )
+            LazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
+                val trimmed = uiState.query.trim()
+                if (trimmed.isEmpty()) {
+                    item { SearchEmptyState(R.string.library_search_empty_title, R.string.library_search_empty_description) }
+                } else if (uiState.failed) {
+                    item {
+                        Column(Modifier.testTag("search-error")) {
+                            SearchEmptyState(R.string.library_search_error_title, R.string.library_search_error_description)
+                            TextButton(onClick = onRetry) { Text(stringResource(R.string.storage_retry)) }
+                        }
                     }
-                }
-            } else if (uiState.loading || uiState.resultsQuery != trimmed) {
-                item { SearchEmptyState(R.string.library_search_loading_title, R.string.library_search_loading_description) }
-            } else if (uiState.isLoaded && uiState.tracks.isEmpty() && uiState.albums.isEmpty() && uiState.artists.isEmpty() && uiState.playlists.isEmpty() && uiState.composers.isEmpty()) {
-                item { SearchEmptyState(R.string.library_search_no_results_title, R.string.library_search_no_results_description) }
-            } else {
-                searchSection(R.string.library_tracks, uiState.tracks, { it.id }, rows = 3, topPadding = 20.dp) { track ->
-                    TrackContextMenu(
-                        track = track, expanded = contextTrack?.id == track.id,
-                        onDismiss = { contextTrack = null }, playbackQueue = playbackQueue,
-                        onPlayNext = onTrackPlayNext, onAddToQueue = onTrackAddToQueue,
-                        onFavoriteChange = onTrackFavoriteToggle, onBottomSheetRequested = onTrackContextBottomSheet,
-                    ) {
-                        Column {
-                            TrackRow(track.title, track.artists, artworkPath = track.artworkPath, contentPadding = PaddingValues(vertical = 6.dp), onClick = { onTrackClick(track.id) }, onMoreClick = { contextTrack = track }, onLongClick = { contextTrack = track })
-                            val trackIndex = uiState.tracks.indexOfFirst { it.id == track.id }
-                            if (trackHasDivider(trackIndex, uiState.tracks.lastIndex)) {
-                                HorizontalDivider(
-                                    color = colors.borderGlass,
-                                    modifier = Modifier.width(trackDividerWidth).align(Alignment.CenterHorizontally),
+                } else if (uiState.loading || uiState.resultsQuery != trimmed) {
+                    item { SearchEmptyState(R.string.library_search_loading_title, R.string.library_search_loading_description) }
+                } else if (uiState.isLoaded && uiState.tracks.isEmpty() && uiState.albums.isEmpty() && uiState.artists.isEmpty() &&
+                    uiState.playlists.isEmpty() &&
+                    uiState.composers.isEmpty()
+                ) {
+                    item { SearchEmptyState(R.string.library_search_no_results_title, R.string.library_search_no_results_description) }
+                } else {
+                    searchSection(R.string.library_tracks, uiState.tracks, { it.id }, rows = 3, topPadding = 20.dp) { track ->
+                        TrackContextMenu(
+                            track = track,
+                            expanded = contextTrack?.id == track.id,
+                            onDismiss = { contextTrack = null },
+                            playbackQueue = playbackQueue,
+                            onPlayNext = onTrackPlayNext,
+                            onAddToQueue = onTrackAddToQueue,
+                            onFavoriteChange = onTrackFavoriteToggle,
+                            onBottomSheetRequested = onTrackContextBottomSheet,
+                        ) {
+                            Column {
+                                TrackRow(
+                                    track.title,
+                                    track.artists,
+                                    artworkPath = track.artworkPath,
+                                    contentPadding = PaddingValues(vertical = 6.dp),
+                                    onClick = { onTrackClick(track.id) },
+                                    onMoreClick = { contextTrack = track },
+                                    onLongClick = { contextTrack = track },
                                 )
+                                val trackIndex = uiState.tracks.indexOfFirst { it.id == track.id }
+                                if (trackHasDivider(trackIndex, uiState.tracks.lastIndex)) {
+                                    HorizontalDivider(
+                                        color = colors.borderGlass,
+                                        modifier = Modifier.width(trackDividerWidth).align(Alignment.CenterHorizontally),
+                                    )
+                                }
                             }
                         }
                     }
-                }
-                searchSection(R.string.library_albums, uiState.albums, { it.id }, topPadding = 32.dp) { album ->
-                    AlbumContextMenu(
-                        tracks = emptyList(), albumId = album.id,
-                        expanded = contextAlbumId == album.id, onDismiss = { contextAlbumId = null }, playbackQueue = playbackQueue,
-                        onPlay = { onAlbumPlay(album.id, false) },
-                        onShuffle = { onAlbumPlay(album.id, true) },
-                        onAlbumPlayNext = onAlbumPlayNext,
-                        onAlbumAddToQueue = onAlbumAddToQueue,
-                        onAlbumAddToFavorites = onAlbumAddToFavorites,
-                        onBottomSheetRequested = onTrackContextBottomSheet,
-                    ) {
+                    searchSection(R.string.library_albums, uiState.albums, { it.id }, topPadding = 32.dp) { album ->
+                        AlbumContextMenu(
+                            tracks = emptyList(),
+                            albumId = album.id,
+                            expanded = contextAlbumId == album.id,
+                            onDismiss = { contextAlbumId = null },
+                            playbackQueue = playbackQueue,
+                            onPlay = { onAlbumPlay(album.id, false) },
+                            onShuffle = { onAlbumPlay(album.id, true) },
+                            onAlbumPlayNext = onAlbumPlayNext,
+                            onAlbumAddToQueue = onAlbumAddToQueue,
+                            onAlbumAddToFavorites = onAlbumAddToFavorites,
+                            onBottomSheetRequested = onTrackContextBottomSheet,
+                        ) {
+                            DiscCard(
+                                title = album.title,
+                                subtitle = album.artist,
+                                artworkPath = album.artworkPath,
+                                fallbackSymbol = MaterialSymbols.Album,
+                                onClick = { onAlbumClick(album.id) },
+                                onLongClick = { contextAlbumId = album.id },
+                            )
+                        }
+                    }
+                    searchSection(R.string.library_artists, uiState.artists, { it.id }, topPadding = 16.dp) { artist ->
                         DiscCard(
-                            title = album.title,
-                            subtitle = album.artist,
-                            artworkPath = album.artworkPath,
-                            fallbackSymbol = MaterialSymbols.Album,
-                            onClick = { onAlbumClick(album.id) },
-                            onLongClick = { contextAlbumId = album.id },
+                            artist.name,
+                            "",
+                            artworkPath = artist.artworkPath,
+                            fallbackSymbol = MaterialSymbols.Person,
+                            artworkShape = CircleShape,
+                            onClick = { onArtistClick(artist.id) },
                         )
                     }
-                }
-                searchSection(R.string.library_artists, uiState.artists, { it.id }, topPadding = 16.dp) { artist ->
-                    DiscCard(artist.name, "", artworkPath = artist.artworkPath, fallbackSymbol = MaterialSymbols.Person, artworkShape = CircleShape, onClick = { onArtistClick(artist.id) })
-                }
-                searchSection(R.string.library_playlists, uiState.playlists, { it.id }, topPadding = 16.dp) { playlist ->
-                    DiscCard(
-                        title = playlist.name,
-                        subtitle = "",
-                        artworkPath = playlist.artworkPath,
-                        artworkPaths = if (playlist.artworkPath == null) playlist.artworkPaths else emptyList(),
-                        fallbackSymbol = MaterialSymbols.QueueMusic,
-                        onClick = { onPlaylistClick(playlist.id) },
-                    )
-                }
-                searchSection(R.string.library_composers, uiState.composers, { it.id }, topPadding = 16.dp) { composer ->
-                    DiscCard(composer.name, "", artworkPath = composer.artworkPath, fallbackSymbol = MaterialSymbols.StylusFountainPen, artworkShape = CircleShape, onClick = { onComposerClick(composer.id) })
+                    searchSection(R.string.library_playlists, uiState.playlists, { it.id }, topPadding = 16.dp) { playlist ->
+                        DiscCard(
+                            title = playlist.name,
+                            subtitle = "",
+                            artworkPath = playlist.artworkPath,
+                            artworkPaths = if (playlist.artworkPath == null) playlist.artworkPaths else emptyList(),
+                            fallbackSymbol = MaterialSymbols.QueueMusic,
+                            onClick = { onPlaylistClick(playlist.id) },
+                        )
+                    }
+                    searchSection(R.string.library_composers, uiState.composers, { it.id }, topPadding = 16.dp) { composer ->
+                        DiscCard(
+                            composer.name,
+                            "",
+                            artworkPath = composer.artworkPath,
+                            fallbackSymbol = MaterialSymbols.StylusFountainPen,
+                            artworkShape = CircleShape,
+                            onClick = { onComposerClick(composer.id) },
+                        )
+                    }
                 }
             }
         }
     }
-    }
 }
 
 private fun <T> LazyListScope.searchSection(
-    title: Int, values: List<T>, key: (T) -> String, rows: Int = 1, topPadding: androidx.compose.ui.unit.Dp = 16.dp, row: @Composable (T) -> Unit,
+    title: Int,
+    values: List<T>,
+    key: (T) -> String,
+    rows: Int = 1,
+    topPadding: androidx.compose.ui.unit.Dp = 16.dp,
+    row: @Composable (T) -> Unit,
 ) {
     if (values.isEmpty()) return
     item("section_$title") {
@@ -208,15 +245,24 @@ private fun <T> LazyListScope.searchSection(
     }
 }
 
-internal fun searchItemKey(section: Int, id: String): String = "search_$section:$id"
+internal fun searchItemKey(
+    section: Int,
+    id: String,
+): String = "search_$section:$id"
 
 private val SearchTrackColumnMaxWidth = 320.dp
 
-internal fun trackHasDivider(index: Int, lastIndex: Int): Boolean = index >= 0 && index < lastIndex && index % 3 != 2
+internal fun trackHasDivider(
+    index: Int,
+    lastIndex: Int,
+): Boolean = index >= 0 && index < lastIndex && index % 3 != 2
 
 internal const val SearchEmptyStateTag = "search-empty-state"
 
-@Composable private fun SearchEmptyState(title: Int, description: Int) = Box(
+@Composable private fun SearchEmptyState(
+    title: Int,
+    description: Int,
+) = Box(
     Modifier.padding(24.dp).testTag(SearchEmptyStateTag),
 ) {
     HeroCard(

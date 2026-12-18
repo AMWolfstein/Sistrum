@@ -17,16 +17,24 @@ internal class NavigationChromeScrollAccumulator {
         private set
     private var accumulatedDistancePx: Float = 0f
 
-    fun update(delta: ContentScrollDelta, thresholdPx: Float): Boolean {
+    fun update(
+        delta: ContentScrollDelta,
+        thresholdPx: Float,
+    ): Boolean {
         val targetCompact = delta.direction == ContentScrollDirection.Up
         if (targetCompact == compact) {
             accumulatedDistancePx = 0f
             return false
         }
         val signedDistance = if (targetCompact) -delta.distancePx else delta.distancePx
-        accumulatedDistancePx = if (
-            accumulatedDistancePx != 0f && accumulatedDistancePx * signedDistance < 0f
-        ) signedDistance else accumulatedDistancePx + signedDistance
+        accumulatedDistancePx =
+            if (
+                accumulatedDistancePx != 0f && accumulatedDistancePx * signedDistance < 0f
+            ) {
+                signedDistance
+            } else {
+                accumulatedDistancePx + signedDistance
+            }
         if (abs(accumulatedDistancePx) < thresholdPx) return false
         compact = targetCompact
         accumulatedDistancePx = 0f
@@ -51,17 +59,21 @@ internal fun reduceNavigationChromeScroll(
         // instance instead of allocating a value that the state equality policy
         // would immediately discard. A pending reversal still needs to reset its
         // threshold accumulation.
-        return if (state.accumulatedDistancePx == 0f) state
-        else state.copy(accumulatedDistancePx = 0f)
+        return if (state.accumulatedDistancePx == 0f) {
+            state
+        } else {
+            state.copy(accumulatedDistancePx = 0f)
+        }
     }
     val signedDistance = if (targetCompact) -delta.distancePx else delta.distancePx
-    val accumulatedDistance = if (
-        state.accumulatedDistancePx != 0f && state.accumulatedDistancePx * signedDistance < 0f
-    ) {
-        signedDistance
-    } else {
-        state.accumulatedDistancePx + signedDistance
-    }
+    val accumulatedDistance =
+        if (
+            state.accumulatedDistancePx != 0f && state.accumulatedDistancePx * signedDistance < 0f
+        ) {
+            signedDistance
+        } else {
+            state.accumulatedDistancePx + signedDistance
+        }
     return if (abs(accumulatedDistance) >= thresholdPx) {
         NavigationChromeScrollState(compact = targetCompact)
     } else {

@@ -19,7 +19,10 @@ internal data class ScanFile(
     val accessPath: String = path,
 )
 
-internal class MetadataReadException(message: String, cause: Throwable? = null) : Exception(message, cause)
+internal class MetadataReadException(
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause)
 
 /**
  * The one JNI entry point for the pinned NativeTagLib shim. The native side
@@ -52,7 +55,10 @@ internal object NativeTagLib {
      * every extension in the supported set readable (DSDIFF content detection
      * is the one that otherwise fails).
      */
-    external fun nativeReadTyped(path: ByteArray, type: Int): Array<Any?>?
+    external fun nativeReadTyped(
+        path: ByteArray,
+        type: Int,
+    ): Array<Any?>?
 
     /**
      * Writes canonical tags to [path]. Empty values remove their property. `artwork` replaces the
@@ -70,18 +76,19 @@ internal object NativeTagLib {
     ): Boolean
 
     /** Values from the pinned TagLib 2.3.2 `TagLib_File_Type` enum. */
-    fun fileType(path: String): Int = when (path.substringAfterLast('.', "").lowercase()) {
-        "mp3" -> 0 // TagLib_File_MPEG
-        "ogg" -> 1 // TagLib_File_OggVorbis
-        "flac" -> 2 // TagLib_File_FLAC
-        "wv" -> 5 // TagLib_File_WavPack
-        "m4a" -> 8 // TagLib_File_MP4
-        "aiff", "aif" -> 10 // TagLib_File_AIFF
-        "wav" -> 11 // TagLib_File_WAV
-        "ape" -> 12 // TagLib_File_APE
-        "opus" -> 17 // TagLib_File_Opus
-        "dsf" -> 18 // TagLib_File_DSF
-        "dff" -> 19 // TagLib_File_DSDIFF
-        else -> -1 // content detection, matching taglib_file_new
-    }
+    fun fileType(path: String): Int =
+        when (path.substringAfterLast('.', "").lowercase()) {
+            "mp3" -> 0 // TagLib_File_MPEG
+            "ogg" -> 1 // TagLib_File_OggVorbis
+            "flac" -> 2 // TagLib_File_FLAC
+            "wv" -> 5 // TagLib_File_WavPack
+            "m4a" -> 8 // TagLib_File_MP4
+            "aiff", "aif" -> 10 // TagLib_File_AIFF
+            "wav" -> 11 // TagLib_File_WAV
+            "ape" -> 12 // TagLib_File_APE
+            "opus" -> 17 // TagLib_File_Opus
+            "dsf" -> 18 // TagLib_File_DSF
+            "dff" -> 19 // TagLib_File_DSDIFF
+            else -> -1 // content detection, matching taglib_file_new
+        }
 }

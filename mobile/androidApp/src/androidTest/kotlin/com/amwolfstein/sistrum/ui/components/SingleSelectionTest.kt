@@ -29,9 +29,10 @@ class SelectionTest {
                 AnchoredPopupMenuHost(hazeState = null) {
                     Selection(
                         labelRes = R.string.appearance_theme_title,
-                        options = ThemeMode.entries.map { mode ->
-                            SelectionOption(value = mode, labelRes = mode.labelRes)
-                        },
+                        options =
+                            ThemeMode.entries.map { mode ->
+                                SelectionOption(value = mode, labelRes = mode.labelRes)
+                            },
                         selectedValue = selectedValue,
                         onValueSelected = { selectedValue = it },
                     )
@@ -53,6 +54,5 @@ class SelectionTest {
         composeTestRule.onNodeWithText(darkLabel).assertIsDisplayed()
     }
 
-    private fun string(resourceId: Int): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.getString(resourceId)
+    private fun string(resourceId: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(resourceId)
 }

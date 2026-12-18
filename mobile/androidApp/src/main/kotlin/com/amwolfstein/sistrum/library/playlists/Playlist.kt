@@ -30,7 +30,9 @@ internal data class Playlist(
 }
 
 /** Desktop `PlaylistError`; equality and names are part of the tested contract. */
-internal enum class PlaylistError(val raw: String) {
+internal enum class PlaylistError(
+    val raw: String,
+) {
     EmptyName("emptyName"),
     NotFound("notFound"),
     NotSmart("notSmart"),
@@ -44,11 +46,19 @@ internal enum class PlaylistError(val raw: String) {
     InvalidRank("invalidRank"),
 }
 
-internal class PlaylistException(val error: PlaylistError) : Exception(error.raw)
+internal class PlaylistException(
+    val error: PlaylistError,
+) : Exception(error.raw)
 
 /** Desktop `PlaylistChange`; T012 subscribes to [Rules] as well. */
 internal sealed interface PlaylistChange {
     data object Playlists : PlaylistChange
-    data class Tracks(val playlistID: String) : PlaylistChange
-    data class Rules(val playlistID: String) : PlaylistChange
+
+    data class Tracks(
+        val playlistID: String,
+    ) : PlaylistChange
+
+    data class Rules(
+        val playlistID: String,
+    ) : PlaylistChange
 }

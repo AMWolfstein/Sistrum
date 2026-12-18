@@ -18,7 +18,10 @@ class FullScreenLyricsPresentationTest {
         assertEquals(LyricRowAppearance(1f, 0.dp, 1.06f), LyricRowAppearance.of(0, highlighted = true, browsing = false, enhanced = false))
         assertEquals(LyricRowAppearance(1f, 0.dp, 1f), LyricRowAppearance.of(0, highlighted = true, browsing = false, enhanced = true))
         assertEquals(LyricRowAppearance(0.25f, 1.dp, 1f), LyricRowAppearance.of(1, highlighted = false, browsing = false, enhanced = false))
-        assertEquals(LyricRowAppearance(0.1f, 3.5.dp, 1f), LyricRowAppearance.of(4, highlighted = false, browsing = false, enhanced = false))
+        assertEquals(
+            LyricRowAppearance(0.1f, 3.5.dp, 1f),
+            LyricRowAppearance.of(4, highlighted = false, browsing = false, enhanced = false),
+        )
         assertEquals(6.dp, LyricRowAppearance.of(20, highlighted = false, browsing = false, enhanced = false).blur)
         assertEquals(LyricRowAppearance(1f, 0.dp, 1f), LyricRowAppearance.of(3, highlighted = false, browsing = true, enhanced = false))
     }
@@ -75,7 +78,12 @@ class FullScreenLyricsPresentationTest {
 
     @Test
     fun creditKeepsOnlyWebLinksAndDropsImages() {
-        val text = lyricsCreditText("Credit: ", "![logo](https://x/logo.png)[lrc.red](https://lrc.red) via [local](file:///etc) \\*", Color.White)!!
+        val text =
+            lyricsCreditText(
+                "Credit: ",
+                "![logo](https://x/logo.png)[lrc.red](https://lrc.red) via [local](file:///etc) \\*",
+                Color.White,
+            )!!
         assertEquals("Credit: lrc.red via local *", text.text)
         val links = text.getLinkAnnotations(0, text.length).map { it.item }
         assertEquals(listOf("https://lrc.red"), links.map { (it as LinkAnnotation.Url).url })

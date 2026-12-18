@@ -38,11 +38,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 
 private val artworkCache = LruCache<String, ImageBitmap>(250)
 
@@ -53,37 +53,40 @@ internal fun rememberArtworkThumbnail(
 ): ImageBitmap? {
     if (artworkPath.isNullOrBlank()) return null
     val context = LocalContext.current
-    val absolutePath = remember(artworkPath, context) {
-        val file = File(artworkPath)
-        if (file.isAbsolute) file.absolutePath else File(context.filesDir, artworkPath).absolutePath
-    }
+    val absolutePath =
+        remember(artworkPath, context) {
+            val file = File(artworkPath)
+            if (file.isAbsolute) file.absolutePath else File(context.filesDir, artworkPath).absolutePath
+        }
     val cacheKey = "$absolutePath:$targetPx"
 
     var bitmap by remember(cacheKey) { mutableStateOf(artworkCache.get(cacheKey)) }
 
     LaunchedEffect(cacheKey) {
         if (bitmap == null) {
-            val loaded = withContext(Dispatchers.IO) {
-                val file = File(absolutePath)
-                if (!file.isFile) return@withContext null
-                runCatching {
-                    val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeFile(file.absolutePath, boundsOptions)
+            val loaded =
+                withContext(Dispatchers.IO) {
+                    val file = File(absolutePath)
+                    if (!file.isFile) return@withContext null
+                    runCatching {
+                        val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(file.absolutePath, boundsOptions)
 
-                    var sampleSize = 1
-                    while (boundsOptions.outWidth / (sampleSize * 2) >= targetPx &&
-                        boundsOptions.outHeight / (sampleSize * 2) >= targetPx
-                    ) {
-                        sampleSize *= 2
-                    }
+                        var sampleSize = 1
+                        while (boundsOptions.outWidth / (sampleSize * 2) >= targetPx &&
+                            boundsOptions.outHeight / (sampleSize * 2) >= targetPx
+                        ) {
+                            sampleSize *= 2
+                        }
 
-                    val decodeOptions = BitmapFactory.Options().apply {
-                        inSampleSize = sampleSize
-                        inPreferredConfig = Bitmap.Config.RGB_565
-                    }
-                    BitmapFactory.decodeFile(file.absolutePath, decodeOptions)?.asImageBitmap()
-                }.getOrNull()
-            }
+                        val decodeOptions =
+                            BitmapFactory.Options().apply {
+                                inSampleSize = sampleSize
+                                inPreferredConfig = Bitmap.Config.RGB_565
+                            }
+                        BitmapFactory.decodeFile(file.absolutePath, decodeOptions)?.asImageBitmap()
+                    }.getOrNull()
+                }
             if (loaded != null) {
                 artworkCache.put(cacheKey, loaded)
                 bitmap = loaded
@@ -107,34 +110,41 @@ fun TrackRow(
 ) {
     val colors = LocalSistrumColors.current
     val bitmap = rememberArtworkThumbnail(artworkPath)
-    val clickModifier = remember(onClick, onLongClick) {
-        if (onClick != null || onLongClick != null) {
-            Modifier.combinedClickable(
-                onClick = { onClick?.invoke() },
-                onLongClick = onLongClick,
-            )
-        } else {
-            Modifier
+    val clickModifier =
+        remember(onClick, onLongClick) {
+            if (onClick != null || onLongClick != null) {
+                Modifier.combinedClickable(
+                    onClick = { onClick?.invoke() },
+                    onLongClick = onLongClick,
+                )
+            } else {
+                Modifier
+            }
         }
-    }
-    val handleMoreClick = remember(onMoreClick) {
-        { onMoreClick?.invoke(); Unit }
-    }
+    val handleMoreClick =
+        remember(onMoreClick) {
+            {
+                onMoreClick?.invoke()
+                Unit
+            }
+        }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(clickModifier)
-            .padding(contentPadding),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(clickModifier)
+                .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 1. Artwork
         Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.glassElevated)
-                .border(1.dp, colors.borderGlass, RoundedCornerShape(8.dp)),
+            modifier =
+                Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colors.glassElevated)
+                    .border(1.dp, colors.borderGlass, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
             if (bitmap != null) {
@@ -156,9 +166,10 @@ fun TrackRow(
 
         // 2. Title & Artist Column
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 12.dp, end = 8.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp, end = 8.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             Text(

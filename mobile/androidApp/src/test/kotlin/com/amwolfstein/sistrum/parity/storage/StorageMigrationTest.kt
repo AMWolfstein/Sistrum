@@ -5,8 +5,19 @@ import androidx.room.Room
 import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
 import androidx.sqlite.db.SupportSQLiteDatabase
-import java.io.File
-import java.io.RandomAccessFile
+import com.amwolfstein.sistrum.domain.LibraryError
+import com.amwolfstein.sistrum.domain.LibraryException
+import com.amwolfstein.sistrum.domain.LibrarySettings
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.library.storage.LocalMigration
+import com.amwolfstein.sistrum.library.storage.LocalSchemaMigrator
+import com.amwolfstein.sistrum.library.storage.SchemaHistoryException
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabaseIdentity
+import com.amwolfstein.sistrum.library.storage.SistrumLocalSchema
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
+import com.amwolfstein.sistrum.library.storage.StoragePaths
+import com.amwolfstein.sistrum.library.storage.StorageStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -18,19 +29,6 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import com.amwolfstein.sistrum.domain.LibraryError
-import com.amwolfstein.sistrum.domain.LibraryException
-import com.amwolfstein.sistrum.domain.LibrarySettings
-import com.amwolfstein.sistrum.library.storage.SistrumDatabaseIdentity
-import com.amwolfstein.sistrum.library.storage.SistrumLocalSchema
-import com.amwolfstein.sistrum.library.storage.SistrumStorage
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.storage.LocalMigration
-import com.amwolfstein.sistrum.library.storage.LocalSchemaMigrator
-import com.amwolfstein.sistrum.library.storage.SchemaHistoryException
-import com.amwolfstein.sistrum.library.storage.StoragePaths
-import com.amwolfstein.sistrum.library.storage.StorageStatus
-import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,6 +43,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
+import java.io.RandomAccessFile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
@@ -68,17 +68,23 @@ class StorageMigrationTest {
         runBlocking { storage.start() }
     }
 
-    private fun <T> db(storage: SistrumStorage, block: (android.database.sqlite.SQLiteDatabase) -> T): T =
-        dbAt(root, block)
+    private fun <T> db(
+        storage: SistrumStorage,
+        block: (android.database.sqlite.SQLiteDatabase) -> T,
+    ): T = dbAt(root, block)
 
-    private fun <T> dbAt(folder: File, block: (android.database.sqlite.SQLiteDatabase) -> T): T =
+    private fun <T> dbAt(
+        folder: File,
+        block: (android.database.sqlite.SQLiteDatabase) -> T,
+    ): T =
         runBlocking(Dispatchers.IO) {
             val file = StoragePaths.databaseFile(folder, development = false)
-            val raw = android.database.sqlite.SQLiteDatabase.openDatabase(
-                file.path,
-                null,
-                android.database.sqlite.SQLiteDatabase.OPEN_READWRITE,
-            )
+            val raw =
+                android.database.sqlite.SQLiteDatabase.openDatabase(
+                    file.path,
+                    null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READWRITE,
+                )
             try {
                 raw.execSQL("PRAGMA foreign_keys = ON")
                 block(raw)
@@ -87,8 +93,7 @@ class StorageMigrationTest {
             }
         }
 
-    private fun repository(storage: SistrumStorage) =
-        LocalLibraryRepository(storage.database)
+    private fun repository(storage: SistrumStorage) = LocalLibraryRepository(storage.database)
 
     @Test
     fun D_DB_01_single_app_scoped_database_instance() {
@@ -206,9 +211,12 @@ class StorageMigrationTest {
         open(storage)
         assertEquals(StorageStatus.Ready, storage.status.value)
         db(storage) { database ->
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
-            })
+            assertEquals(
+                listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+                database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+                },
+            )
         }
         storage.close()
     }
@@ -227,11 +235,16 @@ class StorageMigrationTest {
         var rootPage = 0L
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
             database.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).close()
-            pageSize = database.rawQuery("PRAGMA page_size", null).use { it.moveToFirst(); it.getInt(0) }
-            rootPage = database.rawQuery("SELECT rootpage FROM sqlite_master WHERE name = 'room_master_table'", null).use {
-                it.moveToFirst()
-                it.getLong(0)
-            }
+            pageSize =
+                database.rawQuery("PRAGMA page_size", null).use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                }
+            rootPage =
+                database.rawQuery("SELECT rootpage FROM sqlite_master WHERE name = 'room_master_table'", null).use {
+                    it.moveToFirst()
+                    it.getLong(0)
+                }
         }
         corruptPage(file, rootPage, pageSize)
         val before = file.readBytes()
@@ -247,22 +260,36 @@ class StorageMigrationTest {
     fun D_DB_07_open_helper_corruption_callback_rethrows_without_deleting() {
         val file = File(root, "callback-corrupt.db")
         SQLiteDatabase.openOrCreateDatabase(file, null).close()
-        val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
-            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(RuntimeEnvironment.getApplication())
-                .name(file.absolutePath)
-                .callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(1) {
-                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
-                    override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
-                })
-                .build(),
-        )
+        val helper =
+            androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+                androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration
+                    .builder(RuntimeEnvironment.getApplication())
+                    .name(file.absolutePath)
+                    .callback(
+                        object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(1) {
+                            override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
+
+                            override fun onUpgrade(
+                                db: androidx.sqlite.db.SupportSQLiteDatabase,
+                                oldVersion: Int,
+                                newVersion: Int,
+                            ) = Unit
+                        },
+                    ).build(),
+            )
         val database = helper.writableDatabase
-        val callback = com.amwolfstein.sistrum.library.storage.NoDeleteCallback(
-            object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(1) {
-                override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
-                override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
-            },
-        )
+        val callback =
+            com.amwolfstein.sistrum.library.storage.NoDeleteCallback(
+                object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(1) {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
+
+                    override fun onUpgrade(
+                        db: androidx.sqlite.db.SupportSQLiteDatabase,
+                        oldVersion: Int,
+                        newVersion: Int,
+                    ) = Unit
+                },
+            )
         assertThrows(android.database.sqlite.SQLiteDatabaseCorruptException::class.java) {
             callback.onCorruption(database)
         }
@@ -273,7 +300,8 @@ class StorageMigrationTest {
     }
 
     @Test
-    fun D_DB_08_future_gapped_and_disordered_history_is_rejected() {        assertRejected(listOf(LocalMigration(1, "one", listOf("SELECT 1")))) // valid single
+    fun D_DB_08_future_gapped_and_disordered_history_is_rejected() {
+        assertRejected(listOf(LocalMigration(1, "one", listOf("SELECT 1")))) // valid single
         try {
             LocalSchemaMigrator.validatePlan(listOf(LocalMigration(1, "one", emptyList()), LocalMigration(3, "gap", emptyList())))
             fail("A gap must be rejected")
@@ -347,9 +375,15 @@ class StorageMigrationTest {
             val reopened = SistrumStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
             open(reopened)
             assertTrue("$label ledger must fail startup", reopened.status.value is StorageStatus.Failed)
-            assertTrue("$label: no caller may receive a rejected database", runCatching { reopened.database.openHelper.writableDatabase }.isFailure)
+            assertTrue(
+                "$label: no caller may receive a rejected database",
+                runCatching { reopened.database.openHelper.writableDatabase }.isFailure,
+            )
             val direct = SistrumStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
-            assertTrue("$label: a query before start() is refused too", runCatching { direct.database.openHelper.writableDatabase }.isFailure)
+            assertTrue(
+                "$label: a query before start() is refused too",
+                runCatching { direct.database.openHelper.writableDatabase }.isFailure,
+            )
             assertTrue(direct.status.value is StorageStatus.Failed)
             direct.close()
             assertSame("the same one instance is retried", reopened.database, reopened.database)
@@ -395,9 +429,12 @@ class StorageMigrationTest {
         open(storage)
         assertEquals(StorageStatus.Ready, storage.status.value)
         db(storage) { database ->
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
-            })
+            assertEquals(
+                listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+                database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+                },
+            )
         }
         storage.close()
     }
@@ -407,7 +444,9 @@ class StorageMigrationTest {
         val folder = File(root, "cancelled-open").apply { mkdirs() }
         val file = StoragePaths.databaseFile(folder, development = false)
         Version13Database.create(file)
-        val attempt = com.amwolfstein.sistrum.library.storage.StorageOpenAttempt()
+        val attempt =
+            com.amwolfstein.sistrum.library.storage
+                .StorageOpenAttempt()
         // Versions 13 and 14 share one Room hash, so plant a stale one: only
         // Room's own post-migration identity update replaces it.
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
@@ -417,25 +456,41 @@ class StorageMigrationTest {
         attempt.beforeCommit = { database ->
             attempt.beforeCommit = null
             // Room has already validated and recorded the new schema here.
-            hashAtCancel = database.query("SELECT identity_hash FROM room_master_table").use { it.moveToFirst(); it.getString(0) }
+            hashAtCancel =
+                database.query("SELECT identity_hash FROM room_master_table").use {
+                    it.moveToFirst()
+                    it.getString(0)
+                }
             attempt.job?.cancel()
         }
-        val storage = SistrumStorage(
-            RuntimeEnvironment.getApplication(),
-            folder,
-            development = false,
-            ioDispatcher = Dispatchers.IO,
-            openAttempt = attempt,
-        )
-        val bootstrap = com.amwolfstein.sistrum.library.storage.LibraryBootstrap(storage)
+        val storage =
+            SistrumStorage(
+                RuntimeEnvironment.getApplication(),
+                folder,
+                development = false,
+                ioDispatcher = Dispatchers.IO,
+                openAttempt = attempt,
+            )
+        val bootstrap =
+            com.amwolfstein.sistrum.library.storage
+                .LibraryBootstrap(storage)
         runBlocking { bootstrap.start().join() }
         assertTrue("cancel must be injected after Room's work", hashAtCancel != null && hashAtCancel != "stale")
         val failed = bootstrap.status.value
-        assertTrue("cancelled attempt must publish a terminal state: $failed", failed is com.amwolfstein.sistrum.library.storage.BootstrapStatus.Failed)
+        assertTrue(
+            "cancelled attempt must publish a terminal state: $failed",
+            failed is com.amwolfstein.sistrum.library.storage.BootstrapStatus.Failed,
+        )
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
             assertEquals(13, database.intPragma("user_version"))
             assertEquals(0, database.intPragma("application_id"))
-            assertEquals(0, database.query("SELECT count(*) FROM sqlite_master WHERE name = 'schema_migrations'").use { it.moveToFirst(); it.getInt(0) })
+            assertEquals(
+                0,
+                database.query("SELECT count(*) FROM sqlite_master WHERE name = 'schema_migrations'").use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
             assertEquals(2, database.count("sync_tracks"))
         }
         // Retry on the same owner finishes the upgrade and keeps the rows.
@@ -443,9 +498,12 @@ class StorageMigrationTest {
         assertEquals(com.amwolfstein.sistrum.library.storage.BootstrapStatus.Ready, bootstrap.status.value)
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
             assertEquals(16, database.intPragma("user_version"))
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
-            })
+            assertEquals(
+                listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+                database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+                },
+            )
             assertEquals(2, database.count("tracks"))
             assertEquals(0, database.count("sqlite_master WHERE name = 'sync_tracks'"))
         }
@@ -456,21 +514,29 @@ class StorageMigrationTest {
     @Test
     fun D_DB_09_pending_migrations_commit_together_with_one_row_per_version() {
         val atomic = supportDatabase(File(root, "atomic.db"))
-        val migrations = listOf(
-            LocalMigration(
-                1,
-                "parent",
-                listOf(
-                    "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL DEFAULT '')",
-                    "CREATE TABLE parent (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)",
+        val migrations =
+            listOf(
+                LocalMigration(
+                    1,
+                    "parent",
+                    listOf(
+                        "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL DEFAULT '')",
+                        "CREATE TABLE parent (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)",
+                    ),
                 ),
-            ),
-            LocalMigration(2, "child", listOf("CREATE TABLE child (id INTEGER PRIMARY KEY, parent_id INTEGER NOT NULL REFERENCES parent(id))")),
-        )
+                LocalMigration(
+                    2,
+                    "child",
+                    listOf("CREATE TABLE child (id INTEGER PRIMARY KEY, parent_id INTEGER NOT NULL REFERENCES parent(id))"),
+                ),
+            )
         LocalSchemaMigrator.apply(atomic, migrations)
-        assertEquals(listOf(1, 2), atomic.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
-            buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
-        })
+        assertEquals(
+            listOf(1, 2),
+            atomic.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+            },
+        )
         // A later broken migration does not disturb the committed versions.
         try {
             LocalSchemaMigrator.apply(
@@ -480,9 +546,12 @@ class StorageMigrationTest {
             fail("The broken migration must roll back")
         } catch (_: Throwable) {
         }
-        assertEquals(listOf(1, 2), atomic.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
-            buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
-        })
+        assertEquals(
+            listOf(1, 2),
+            atomic.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+            },
+        )
         assertEquals(0, atomic.count("sqlite_schema WHERE name = 'partial'"))
         atomic.close()
 
@@ -494,16 +563,47 @@ class StorageMigrationTest {
         db(storage) { database ->
             assertEquals(16, database.intPragma("user_version"))
             assertEquals(SistrumDatabaseIdentity.ApplicationId, database.intPragma("application_id"))
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
-            })
-            assertEquals(2, database.query("SELECT count(*) FROM tracks").use { cursor -> cursor.moveToFirst(); cursor.getInt(0) })
-            assertEquals(3, database.query("SELECT count(*) FROM playlists").use { cursor -> cursor.moveToFirst(); cursor.getInt(0) })
-            assertEquals(1, database.query("SELECT count(*) FROM listening_sessions").use { cursor -> cursor.moveToFirst(); cursor.getInt(0) })
-            assertEquals(0, database.query("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name LIKE 'sync_%'").use { cursor -> cursor.moveToFirst(); cursor.getInt(0) })
-            assertEquals(1, database.query("SELECT count(*) FROM app_settings").use { cursor ->
-                cursor.moveToFirst(); cursor.getInt(0)
-            })
+            assertEquals(
+                listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+                database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+                },
+            )
+            assertEquals(
+                2,
+                database.query("SELECT count(*) FROM tracks").use { cursor ->
+                    cursor.moveToFirst()
+                    cursor.getInt(0)
+                },
+            )
+            assertEquals(
+                3,
+                database.query("SELECT count(*) FROM playlists").use { cursor ->
+                    cursor.moveToFirst()
+                    cursor.getInt(0)
+                },
+            )
+            assertEquals(
+                1,
+                database.query("SELECT count(*) FROM listening_sessions").use { cursor ->
+                    cursor.moveToFirst()
+                    cursor.getInt(0)
+                },
+            )
+            assertEquals(
+                0,
+                database.query("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name LIKE 'sync_%'").use { cursor ->
+                    cursor.moveToFirst()
+                    cursor.getInt(0)
+                },
+            )
+            assertEquals(
+                1,
+                database.query("SELECT count(*) FROM app_settings").use { cursor ->
+                    cursor.moveToFirst()
+                    cursor.getInt(0)
+                },
+            )
         }
         storage.close()
 
@@ -523,14 +623,26 @@ class StorageMigrationTest {
                 val engine = LocalSchemaMigrator
                 val migration = LocalMigration(1, "broken", listOf("INVALID SQL"))
                 // execute the same transaction discipline through a SupportSQLiteDatabase
-                val support = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory()
-                val helper = support.create(androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(RuntimeEnvironment.getApplication())
-                    .name(file.absolutePath)
-                    .callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(1) {
-                        override fun onCreate(db: SupportSQLiteDatabase) = Unit
-                        override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
-                    })
-                    .build())
+                val support =
+                    androidx.sqlite.db.framework
+                        .FrameworkSQLiteOpenHelperFactory()
+                val helper =
+                    support.create(
+                        androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration
+                            .builder(RuntimeEnvironment.getApplication())
+                            .name(file.absolutePath)
+                            .callback(
+                                object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(1) {
+                                    override fun onCreate(db: SupportSQLiteDatabase) = Unit
+
+                                    override fun onUpgrade(
+                                        db: SupportSQLiteDatabase,
+                                        oldVersion: Int,
+                                        newVersion: Int,
+                                    ) = Unit
+                                },
+                            ).build(),
+                    )
                 val opened = helper.writableDatabase
                 try {
                     engine.apply(opened, listOf(migration))
@@ -539,11 +651,20 @@ class StorageMigrationTest {
                     failed = true
                 }
                 assertEquals(0, opened.intPragma("application_id"))
-                assertEquals(0, opened.query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' AND name != 'android_metadata'").use { it.moveToFirst(); it.getInt(0) })
+                assertEquals(
+                    0,
+                    opened.query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' AND name != 'android_metadata'").use {
+                        it.moveToFirst()
+                        it.getInt(0)
+                    },
+                )
                 engine.apply(opened, SistrumLocalSchema.migrations)
-                assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), opened.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
-                    buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
-                })
+                assertEquals(
+                    listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+                    opened.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+                        buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+                    },
+                )
                 helper.close()
             } finally {
                 assertTrue(failed)
@@ -554,15 +675,23 @@ class StorageMigrationTest {
     @Test
     fun D_DB_11_cancellation_before_commit_rolls_back() {
         val file = File(root, "cancel.db")
-        val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
-            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(RuntimeEnvironment.getApplication())
-                .name(file.absolutePath)
-                .callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(1) {
-                    override fun onCreate(db: SupportSQLiteDatabase) = Unit
-                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
-                })
-                .build(),
-        )
+        val helper =
+            androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+                androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration
+                    .builder(RuntimeEnvironment.getApplication())
+                    .name(file.absolutePath)
+                    .callback(
+                        object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(1) {
+                            override fun onCreate(db: SupportSQLiteDatabase) = Unit
+
+                            override fun onUpgrade(
+                                db: SupportSQLiteDatabase,
+                                oldVersion: Int,
+                                newVersion: Int,
+                            ) = Unit
+                        },
+                    ).build(),
+            )
         val database = helper.writableDatabase
         var calls = 0
         try {
@@ -577,43 +706,68 @@ class StorageMigrationTest {
             fail("Cancellation must stop the migration")
         } catch (_: kotlinx.coroutines.CancellationException) {
         }
-        assertEquals(0, database.query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' AND name != 'android_metadata'").use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(
+            0,
+            database.query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' AND name != 'android_metadata'").use {
+                it.moveToFirst()
+                it.getInt(0)
+            },
+        )
         // A later attempt starts from a clean file.
         LocalSchemaMigrator.apply(database, SistrumLocalSchema.migrations)
-        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
-            buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
-        })
+        assertEquals(
+            listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+            database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+            },
+        )
         helper.close()
     }
 
     @Test
     fun D_DB_12_v001_v002_tables_and_columns_exist() {
         withDatabase { database ->
-            val expected = mapOf(
-                "schema_migrations" to listOf("version", "name", "applied_at"),
-                "artists" to listOf("id", "name", "sort_name", "normalization_key", "artwork_key_manual", "created_at", "updated_at"),
-                "albums" to listOf("id", "title", "sort_title", "normalization_key", "release_date", "artwork_key"),
-                "genres" to listOf("id", "name", "normalization_key"),
-                "composers" to listOf("id", "name", "normalization_key"),
-                "tracks" to listOf("id", "path", "title", "sort_title", "album_id", "is_favorite", "file_size", "mtime"),
-                "watched_folders" to listOf("id", "path", "bookmark_data", "created_at"),
-                "track_artists" to listOf("track_id", "artist_id", "position"),
-                "track_album_artists" to listOf("track_id", "artist_id", "position"),
-                "track_genres" to listOf("track_id", "genre_id", "position"),
-                "track_composers" to listOf("track_id", "composer_id", "position"),
-                "album_artists" to listOf("album_id", "artist_id", "position"),
-                "lyrics" to listOf("track_id", "meta_content"),
-                "app_settings" to listOf("id", "library_sync_interval", "artist_delimiters", "album_artist_delimiters", "genre_delimiters", "composer_delimiters"),
-                "library_sync_state" to listOf("id", "delimiters_signature", "metadata_schema_version"),
-            )
+            val expected =
+                mapOf(
+                    "schema_migrations" to listOf("version", "name", "applied_at"),
+                    "artists" to listOf("id", "name", "sort_name", "normalization_key", "artwork_key_manual", "created_at", "updated_at"),
+                    "albums" to listOf("id", "title", "sort_title", "normalization_key", "release_date", "artwork_key"),
+                    "genres" to listOf("id", "name", "normalization_key"),
+                    "composers" to listOf("id", "name", "normalization_key"),
+                    "tracks" to listOf("id", "path", "title", "sort_title", "album_id", "is_favorite", "file_size", "mtime"),
+                    "watched_folders" to listOf("id", "path", "bookmark_data", "created_at"),
+                    "track_artists" to listOf("track_id", "artist_id", "position"),
+                    "track_album_artists" to listOf("track_id", "artist_id", "position"),
+                    "track_genres" to listOf("track_id", "genre_id", "position"),
+                    "track_composers" to listOf("track_id", "composer_id", "position"),
+                    "album_artists" to listOf("album_id", "artist_id", "position"),
+                    "lyrics" to listOf("track_id", "meta_content"),
+                    "app_settings" to
+                        listOf(
+                            "id",
+                            "library_sync_interval",
+                            "artist_delimiters",
+                            "album_artist_delimiters",
+                            "genre_delimiters",
+                            "composer_delimiters",
+                        ),
+                    "library_sync_state" to listOf("id", "delimiters_signature", "metadata_schema_version"),
+                )
             for ((table, columns) in expected) {
-                val actual = database.query("PRAGMA table_info($table)").use { cursor ->
-                    buildList { while (cursor.moveToNext()) add(cursor.getString(1)) }
-                }
+                val actual =
+                    database.query("PRAGMA table_info($table)").use { cursor ->
+                        buildList { while (cursor.moveToNext()) add(cursor.getString(1)) }
+                    }
                 assertTrue("$table columns: $actual", actual.containsAll(columns))
             }
             // The ledger records the ten local migrations (V003 analysis through V010 lyrics plugins), one row each.
-            assertEquals(10, database.query("SELECT count(*) FROM schema_migrations").use { it.moveToFirst(); it.getInt(0) })
+            assertEquals(
+                10,
+                database.query("SELECT count(*) FROM schema_migrations").use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
         }
     }
 
@@ -624,21 +778,30 @@ class StorageMigrationTest {
         val repository = repository(storage)
         runBlocking(Dispatchers.IO) {
             repository.addFolder(
-                com.amwolfstein.sistrum.domain.WatchedFolder("folder-1", "/Music"),
+                com.amwolfstein.sistrum.domain
+                    .WatchedFolder("folder-1", "/Music"),
                 byteArrayOf(1, 2, 3),
             )
             val folders = repository.folders()
             assertEquals(listOf("/Music"), folders.map { it.path })
         }
         db(storage) { database ->
-            assertEquals(1, database.query("SELECT count(*) FROM watched_folders WHERE hex(bookmark_data) = '010203'").use { it.moveToFirst(); it.getInt(0) })
-            val trackColumns = database.query("PRAGMA table_info(tracks)").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getString(1)) }
-            }
+            assertEquals(
+                1,
+                database.query("SELECT count(*) FROM watched_folders WHERE hex(bookmark_data) = '010203'").use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
+            val trackColumns =
+                database.query("PRAGMA table_info(tracks)").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getString(1)) }
+                }
             assertTrue(trackColumns.containsAll(listOf("path", "file_size", "mtime")))
-            val syncColumns = database.query("PRAGMA table_info(library_sync_state)").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getString(1)) }
-            }
+            val syncColumns =
+                database.query("PRAGMA table_info(library_sync_state)").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getString(1)) }
+                }
             assertTrue(syncColumns.contains("metadata_schema_version"))
         }
         storage.close()
@@ -649,22 +812,29 @@ class StorageMigrationTest {
         val storage = storage()
         open(storage)
         runBlocking(Dispatchers.IO) {
-            val repository = com.amwolfstein.sistrum.library.listening.LocalListeningRepository(
-                storage.database,
-                sourceDeviceId = { "phone" },
-            )
+            val repository =
+                com.amwolfstein.sistrum.library.listening.LocalListeningRepository(
+                    storage.database,
+                    sourceDeviceId = { "phone" },
+                )
             val subscribed = kotlinx.coroutines.CompletableDeferred<Unit>()
-            val emissions = async {
-                repository.dailyTrackStats
-                    .onEach { subscribed.complete(Unit) }
-                    .take(2)
-                    .toList()
-            }
+            val emissions =
+                async {
+                    repository.dailyTrackStats
+                        .onEach { subscribed.complete(Unit) }
+                        .take(2)
+                        .toList()
+                }
             // The first emission proves the collector is subscribed and has read the current snapshot.
             kotlinx.coroutines.withTimeout(5_000) { subscribed.await() }
             repository.recordSession(
                 com.amwolfstein.sistrum.library.listening.ListeningSession(
-                    "session", "track", 1_700_000_000_000, 1_700_000_020_000, 10, qualifiedPlay = true,
+                    "session",
+                    "track",
+                    1_700_000_000_000,
+                    1_700_000_020_000,
+                    10,
+                    qualifiedPlay = true,
                 ),
             )
             val seen = kotlinx.coroutines.withTimeout(5_000) { emissions.await() }
@@ -679,7 +849,8 @@ class StorageMigrationTest {
         Version13Database.create(file)
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
             database.execSQL("DROP TABLE provider_lyrics")
-            database.execSQL("CREATE TABLE provider_lyrics (trackId TEXT NOT NULL PRIMARY KEY, content TEXT NOT NULL, source TEXT NOT NULL)")
+            database
+                .execSQL("CREATE TABLE provider_lyrics (trackId TEXT NOT NULL PRIMARY KEY, content TEXT NOT NULL, source TEXT NOT NULL)")
             database.execSQL("INSERT INTO provider_lyrics VALUES ('track-1', 'Old lyrics', 'lrclib-plain')")
             database.execSQL("PRAGMA user_version = 12")
         }
@@ -688,10 +859,19 @@ class StorageMigrationTest {
         assertEquals(StorageStatus.Ready, storage.status.value)
         db(storage) { database ->
             assertEquals(16, database.intPragma("user_version"))
-            assertEquals("Old lyrics", database.query("SELECT content FROM lyrics WHERE track_id = 'track-1'").use { it.moveToFirst(); it.getString(0) })
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
-            })
+            assertEquals(
+                "Old lyrics",
+                database.query("SELECT content FROM lyrics WHERE track_id = 'track-1'").use {
+                    it.moveToFirst()
+                    it.getString(0)
+                },
+            )
+            assertEquals(
+                listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+                database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+                },
+            )
         }
         storage.close()
     }
@@ -729,11 +909,16 @@ class StorageMigrationTest {
         runBlocking(Dispatchers.IO) {
             // A read and a write issued together both go through the one
             // connection; the framework pool has no second reader.
-            val writer = async {
-                storage.database.localLibraryDao().upsertArtist(
-                    id = "concurrent", name = "C", sortName = "C", normalizationKey = "concurrent", now = "2026-01-01",
-                )
-            }
+            val writer =
+                async {
+                    storage.database.localLibraryDao().upsertArtist(
+                        id = "concurrent",
+                        name = "C",
+                        sortName = "C",
+                        normalizationKey = "concurrent",
+                        now = "2026-01-01",
+                    )
+                }
             val reader = async { storage.database.localLibraryDao().trackCount() }
             writer.await()
             assertEquals(0, reader.await())
@@ -742,9 +927,13 @@ class StorageMigrationTest {
         storage.close()
 
         // The same file reopened keeps the desktop settings on its one connection.
-        val reopened = SistrumStorage(
-            RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO,
-        )
+        val reopened =
+            SistrumStorage(
+                RuntimeEnvironment.getApplication(),
+                root,
+                development = false,
+                ioDispatcher = Dispatchers.IO,
+            )
         open(reopened)
         assertSingleConnectionWithPragmas(reopened)
         reopened.close()
@@ -767,11 +956,18 @@ class StorageMigrationTest {
     @Test
     fun D_DB_27_settings_single_row_defaults_and_ordered_json() {
         withDatabase { database ->
-            assertEquals(1, database.query("SELECT count(*) FROM app_settings").use { it.moveToFirst(); it.getInt(0) })
+            assertEquals(
+                1,
+                database.query("SELECT count(*) FROM app_settings").use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
             assertEquals(
                 "[\";\",\"\\\\\\\\\",\",\"]",
                 database.query("SELECT artist_delimiters FROM app_settings WHERE id = 1").use { cursor ->
-                    cursor.moveToFirst(); cursor.getString(0)
+                    cursor.moveToFirst()
+                    cursor.getString(0)
                 },
             )
             try {
@@ -837,8 +1033,20 @@ class StorageMigrationTest {
             assertEquals("1h", repository.settings().interval)
         }
         db(storage) { database ->
-            assertEquals(0, database.query("SELECT count(*) FROM track_artists").use { it.moveToFirst(); it.getInt(0) })
-            assertEquals(1, database.query("SELECT count(*) FROM artists WHERE id = 'conflict-a'").use { it.moveToFirst(); it.getInt(0) })
+            assertEquals(
+                0,
+                database.query("SELECT count(*) FROM track_artists").use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
+            assertEquals(
+                1,
+                database.query("SELECT count(*) FROM artists WHERE id = 'conflict-a'").use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
         }
 
         // Remove the injected conflict and prove a successful save rebuilds the junctions.
@@ -855,7 +1063,13 @@ class StorageMigrationTest {
             assertEquals("", state.appliedSignature)
         }
         db(storage) { database ->
-            assertEquals(2, database.query("SELECT count(*) FROM track_artists").use { it.moveToFirst(); it.getInt(0) })
+            assertEquals(
+                2,
+                database.query("SELECT count(*) FROM track_artists").use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
         }
         storage.close()
     }
@@ -879,11 +1093,18 @@ class StorageMigrationTest {
             repository.saveSettings(LibrarySettings(interval = "manual"))
         }
         db(storage) { database ->
-            val artists = database.query("SELECT name FROM artists ORDER BY name").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
-            }
+            val artists =
+                database.query("SELECT name FROM artists ORDER BY name").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+                }
             assertEquals(listOf("B"), artists)
-            assertEquals(1, database.query("SELECT count(*) FROM album_artists WHERE artist_id = ?", arrayOf(repositoryArtistId("b"))).use { it.moveToFirst(); it.getInt(0) })
+            assertEquals(
+                1,
+                database.query("SELECT count(*) FROM album_artists WHERE artist_id = ?", arrayOf(repositoryArtistId("b"))).use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
         }
         storage.close()
     }
@@ -912,14 +1133,54 @@ class StorageMigrationTest {
         val expectedA = albumId("Shared", repositoryArtistId("a"))
         val expectedB = albumId("Shared", repositoryArtistId("b"))
         db(storage) { database ->
-            val albumForA = database.query("SELECT album_id FROM tracks WHERE id = 'track-a'").use { it.moveToFirst(); it.getString(0) }
-            val albumForB = database.query("SELECT album_id FROM tracks WHERE id = 'track-b'").use { it.moveToFirst(); it.getString(0) }
+            val albumForA =
+                database.query("SELECT album_id FROM tracks WHERE id = 'track-a'").use {
+                    it.moveToFirst()
+                    it.getString(0)
+                }
+            val albumForB =
+                database.query("SELECT album_id FROM tracks WHERE id = 'track-b'").use {
+                    it.moveToFirst()
+                    it.getString(0)
+                }
             assertEquals(expectedA, albumForA)
             assertEquals(expectedB, albumForB)
-            assertEquals(0, database.query("SELECT count(*) FROM tracks WHERE album_id = 'shared'").use { it.moveToFirst(); it.getInt(0) })
-            assertEquals(0, database.query("SELECT count(*) FROM albums WHERE id = 'shared'").use { it.moveToFirst(); it.getInt(0) })
-            assertEquals(1, database.query("SELECT count(*) FROM album_artists WHERE album_id = ? AND artist_id = ?", arrayOf(expectedA, repositoryArtistId("a"))).use { it.moveToFirst(); it.getInt(0) })
-            assertEquals(1, database.query("SELECT count(*) FROM album_artists WHERE album_id = ? AND artist_id = ?", arrayOf(expectedB, repositoryArtistId("b"))).use { it.moveToFirst(); it.getInt(0) })
+            assertEquals(
+                0,
+                database.query("SELECT count(*) FROM tracks WHERE album_id = 'shared'").use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
+            assertEquals(
+                0,
+                database.query("SELECT count(*) FROM albums WHERE id = 'shared'").use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
+            assertEquals(
+                1,
+                database
+                    .query(
+                        "SELECT count(*) FROM album_artists WHERE album_id = ? AND artist_id = ?",
+                        arrayOf(expectedA, repositoryArtistId("a")),
+                    ).use {
+                        it.moveToFirst()
+                        it.getInt(0)
+                    },
+            )
+            assertEquals(
+                1,
+                database
+                    .query(
+                        "SELECT count(*) FROM album_artists WHERE album_id = ? AND artist_id = ?",
+                        arrayOf(expectedB, repositoryArtistId("b")),
+                    ).use {
+                        it.moveToFirst()
+                        it.getInt(0)
+                    },
+            )
         }
         storage.close()
     }
@@ -967,17 +1228,18 @@ class StorageMigrationTest {
         // separate. Each row is track art, source album art, destination
         // album state (missing / with art / with empty art), expected track
         // key and expected destination album key.
-        val cases = listOf(
-            ArtworkCase("track art, source art, no destination", "track-art", "source-art", null, "track-art", "source-art"),
-            ArtworkCase("track art, source art, destination art", "track-art", "source-art", "dest-art", "track-art", "source-art"),
-            ArtworkCase("track art, no source art, destination art", "track-art", "", "dest-art", "track-art", ""),
-            ArtworkCase("no track art, source art, no destination", "", "source-art", null, "", "source-art"),
-            ArtworkCase("no track art, source art, destination art", "", "source-art", "dest-art", "dest-art", "dest-art"),
-            ArtworkCase("no track art, source art, destination empty", "", "source-art", "", "", ""),
-            ArtworkCase("no track art, no source art, no destination", "", "", null, "", ""),
-            ArtworkCase("no track art, no source art, destination art", "", "", "dest-art", "dest-art", "dest-art"),
-            ArtworkCase("no track art, no source art, destination empty", "", "", "", "", ""),
-        )
+        val cases =
+            listOf(
+                ArtworkCase("track art, source art, no destination", "track-art", "source-art", null, "track-art", "source-art"),
+                ArtworkCase("track art, source art, destination art", "track-art", "source-art", "dest-art", "track-art", "source-art"),
+                ArtworkCase("track art, no source art, destination art", "track-art", "", "dest-art", "track-art", ""),
+                ArtworkCase("no track art, source art, no destination", "", "source-art", null, "", "source-art"),
+                ArtworkCase("no track art, source art, destination art", "", "source-art", "dest-art", "dest-art", "dest-art"),
+                ArtworkCase("no track art, source art, destination empty", "", "source-art", "", "", ""),
+                ArtworkCase("no track art, no source art, no destination", "", "", null, "", ""),
+                ArtworkCase("no track art, no source art, destination art", "", "", "dest-art", "dest-art", "dest-art"),
+                ArtworkCase("no track art, no source art, destination empty", "", "", "", "", ""),
+            )
         for ((index, case) in cases.withIndex()) {
             val folder = File(root, "artwork-$index").apply { mkdirs() }
             val storage = SistrumStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
@@ -1030,20 +1292,29 @@ class StorageMigrationTest {
     )
 
     private fun repositoryArtistId(name: String): String =
-        com.amwolfstein.sistrum.library.Md5LibraryIdentity.id(com.amwolfstein.sistrum.domain.LibraryPolicy.normalizationKey(name))
+        com.amwolfstein.sistrum.library.Md5LibraryIdentity
+            .id(
+                com.amwolfstein.sistrum.domain.LibraryPolicy
+                    .normalizationKey(name),
+            )
 
-    private fun albumId(title: String, artistId: String): String =
+    private fun albumId(
+        title: String,
+        artistId: String,
+    ): String =
         com.amwolfstein.sistrum.library.Md5LibraryIdentity.id(
-            com.amwolfstein.sistrum.domain.LibraryPolicy.normalizationKey(title) + "|" + artistId,
+            com.amwolfstein.sistrum.domain.LibraryPolicy
+                .normalizationKey(title) + "|" + artistId,
         )
 
     @Test
     fun D_DB_30_typed_accessors_keep_raw_settings_sql_in_storage() {
         val rootSources = mainSourceFiles()
-        val offenders = rootSources.filter { file ->
-            !file.path.contains("${File.separator}library${File.separator}storage${File.separator}") &&
-                file.readText().contains("app_settings", ignoreCase = false)
-        }
+        val offenders =
+            rootSources.filter { file ->
+                !file.path.contains("${File.separator}library${File.separator}storage${File.separator}") &&
+                    file.readText().contains("app_settings", ignoreCase = false)
+            }
         assertEquals(emptyList<File>(), offenders)
         val storage = storage()
         open(storage)
@@ -1072,8 +1343,20 @@ class StorageMigrationTest {
         }
         val hex = name.toByteArray(Charsets.UTF_8).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
         db(storage) { database ->
-            assertEquals(1, database.query("SELECT count(*) FROM artists WHERE hex(name) = ?", arrayOf(hex)).use { it.moveToFirst(); it.getInt(0) })
-            assertEquals(1, database.query("SELECT count(*) FROM artists").use { it.moveToFirst(); it.getInt(0) })
+            assertEquals(
+                1,
+                database.query("SELECT count(*) FROM artists WHERE hex(name) = ?", arrayOf(hex)).use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
+            assertEquals(
+                1,
+                database.query("SELECT count(*) FROM artists").use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
         }
         storage.close()
     }
@@ -1091,31 +1374,54 @@ class StorageMigrationTest {
             runBlocking(Dispatchers.IO) {
                 try {
                     storage.database.useWriterConnection { connection ->
-                        connection.usePrepared("INSERT INTO track_artists (track_id, artist_id, position) VALUES ('missing-track','missing-artist',0)") { it.step() }
+                        connection
+                            .usePrepared(
+                                "INSERT INTO track_artists (track_id, artist_id, position) VALUES ('missing-track','missing-artist',0)",
+                            ) { it.step() }
                     }
                     fail("Room's writer connection must enforce foreign keys")
                 } catch (_: android.database.sqlite.SQLiteConstraintException) {
                 }
             }
-            database.execSQL("INSERT INTO artists (id,name,sort_name,normalization_key,created_at,updated_at) VALUES ('a','A','A','a','x','x')")
+            database
+                .execSQL("INSERT INTO artists (id,name,sort_name,normalization_key,created_at,updated_at) VALUES ('a','A','A','a','x','x')")
             try {
-                database.execSQL("INSERT INTO artists (id,name,sort_name,normalization_key,created_at,updated_at) VALUES ('b','B','B','a','x','x')")
+                database
+                    .execSQL(
+                        "INSERT INTO artists (id,name,sort_name,normalization_key,created_at,updated_at) VALUES ('b','B','B','a','x','x')",
+                    )
                 fail("Normalization keys must be unique")
             } catch (_: android.database.sqlite.SQLiteConstraintException) {
             }
             // The connection is still usable after statement-level failures.
-            database.execSQL("INSERT INTO artists (id,name,sort_name,normalization_key,created_at,updated_at) VALUES ('b','B','B','b','x','x')")
-            assertEquals(2, database.query("SELECT count(*) FROM artists").use { it.moveToFirst(); it.getInt(0) })
+            database
+                .execSQL("INSERT INTO artists (id,name,sort_name,normalization_key,created_at,updated_at) VALUES ('b','B','B','b','x','x')")
+            assertEquals(
+                2,
+                database.query("SELECT count(*) FROM artists").use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
 
             database.beginTransaction()
             try {
-                database.execSQL("INSERT INTO artists (id,name,sort_name,normalization_key,created_at,updated_at) VALUES ('c','C','C','c','x','x')")
+                database
+                    .execSQL(
+                        "INSERT INTO artists (id,name,sort_name,normalization_key,created_at,updated_at) VALUES ('c','C','C','c','x','x')",
+                    )
                 database.execSQL("INSERT INTO track_artists (track_id, artist_id, position) VALUES ('missing-track','c',0)")
                 database.setTransactionSuccessful()
             } catch (_: android.database.sqlite.SQLiteConstraintException) {
                 database.endTransaction()
             }
-            assertEquals(2, database.query("SELECT count(*) FROM artists").use { it.moveToFirst(); it.getInt(0) })
+            assertEquals(
+                2,
+                database.query("SELECT count(*) FROM artists").use {
+                    it.moveToFirst()
+                    it.getInt(0)
+                },
+            )
         }
         storage.close()
     }
@@ -1130,16 +1436,22 @@ class StorageMigrationTest {
         assertEquals(1, pragmas[1])
         assertEquals("wal", (pragmas[2] as String).lowercase())
         db(storage) { database ->
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
-            })
+            assertEquals(
+                listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+                database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+                },
+            )
         }
         storage.close()
 
         // Rollback on failure.
         val rollbackFile = File(root, "rollback.db")
         SQLiteDatabase.openOrCreateDatabase(rollbackFile, null).use { database ->
-            database.execSQL("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL DEFAULT '')")
+            database
+                .execSQL(
+                    "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL DEFAULT '')",
+                )
             database.execSQL("INSERT INTO schema_migrations (version, name) VALUES (1, 'one')")
             database.execSQL("CREATE TABLE parent (id INTEGER PRIMARY KEY)")
             database.execSQL("INSERT INTO parent (id) VALUES (1)")
@@ -1192,45 +1504,68 @@ class StorageMigrationTest {
     @Test
     fun G_05_local_relational_schema() {
         withDatabase { database ->
-            val tables = database.query("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
-            }
+            val tables =
+                database.query("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+                }
             assertTrue(
                 "core local tables: $tables",
                 tables.containsAll(
                     listOf(
-                        "tracks", "albums", "artists", "genres", "composers",
-                        "track_artists", "track_album_artists", "track_genres", "track_composers", "album_artists",
-                        "watched_folders", "app_settings",
+                        "tracks",
+                        "albums",
+                        "artists",
+                        "genres",
+                        "composers",
+                        "track_artists",
+                        "track_album_artists",
+                        "track_genres",
+                        "track_composers",
+                        "album_artists",
+                        "watched_folders",
+                        "app_settings",
                     ),
                 ),
             )
-            val trackColumns = database.query("PRAGMA table_info(tracks)").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getString(1)) }
-            }
+            val trackColumns =
+                database.query("PRAGMA table_info(tracks)").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getString(1)) }
+                }
             assertTrue(trackColumns.contains("is_favorite"))
-            val foreignKeys = database.query("PRAGMA foreign_key_list(track_artists)").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getString(2)) }
-            }
+            val foreignKeys =
+                database.query("PRAGMA foreign_key_list(track_artists)").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getString(2)) }
+                }
             assertTrue(foreignKeys.containsAll(listOf("tracks", "artists")))
-            val uniqueIndexes = database.query("PRAGMA index_list(artists)").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getString(1) to cursor.getInt(2)) }
-            }
+            val uniqueIndexes =
+                database.query("PRAGMA index_list(artists)").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getString(1) to cursor.getInt(2)) }
+                }
             assertTrue(uniqueIndexes.any { it.second == 1 })
         }
     }
 
-    private fun corruptPage(file: File, rootPage: Long = 0L, pageSize: Int = 0, table: String = "room_master_table") {
+    private fun corruptPage(
+        file: File,
+        rootPage: Long = 0L,
+        pageSize: Int = 0,
+        table: String = "room_master_table",
+    ) {
         var page = rootPage
         var size = pageSize
         if (page == 0L || size == 0) {
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
                 database.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).close()
-                size = database.rawQuery("PRAGMA page_size", null).use { it.moveToFirst(); it.getInt(0) }
-                page = database.rawQuery("SELECT rootpage FROM sqlite_master WHERE name = ?", arrayOf(table)).use {
-                    it.moveToFirst()
-                    it.getLong(0)
-                }
+                size =
+                    database.rawQuery("PRAGMA page_size", null).use {
+                        it.moveToFirst()
+                        it.getInt(0)
+                    }
+                page =
+                    database.rawQuery("SELECT rootpage FROM sqlite_master WHERE name = ?", arrayOf(table)).use {
+                        it.moveToFirst()
+                        it.getLong(0)
+                    }
             }
         }
         File(file.path + "-wal").delete()
@@ -1241,40 +1576,52 @@ class StorageMigrationTest {
         }
     }
 
-    private fun writerPragmas(storage: SistrumStorage): List<Any> = runBlocking(Dispatchers.IO) {
-        storage.database.useWriterConnection { connection ->
-            connection.usePrepared("BEGIN IMMEDIATE") { it.step() }
-            try {
-                suspend fun readInt(sql: String): Int = connection.usePrepared(sql) { statement ->
-                    if (statement.step()) statement.getInt(0) else -1
+    private fun writerPragmas(storage: SistrumStorage): List<Any> =
+        runBlocking(Dispatchers.IO) {
+            storage.database.useWriterConnection { connection ->
+                connection.usePrepared("BEGIN IMMEDIATE") { it.step() }
+                try {
+                    suspend fun readInt(sql: String): Int =
+                        connection.usePrepared(sql) { statement ->
+                            if (statement.step()) statement.getInt(0) else -1
+                        }
+
+                    suspend fun readText(sql: String): String =
+                        connection.usePrepared(sql) { statement ->
+                            if (statement.step()) statement.getText(0).orEmpty() else ""
+                        }
+                    listOf(
+                        readInt("PRAGMA busy_timeout"),
+                        readInt("PRAGMA foreign_keys"),
+                        readText("PRAGMA journal_mode"),
+                        readInt("PRAGMA synchronous"),
+                        readInt("PRAGMA application_id"),
+                        readInt("PRAGMA user_version"),
+                    )
+                } finally {
+                    connection.usePrepared("COMMIT") { it.step() }
                 }
-                suspend fun readText(sql: String): String = connection.usePrepared(sql) { statement ->
-                    if (statement.step()) statement.getText(0).orEmpty() else ""
-                }
-                listOf(
-                    readInt("PRAGMA busy_timeout"),
-                    readInt("PRAGMA foreign_keys"),
-                    readText("PRAGMA journal_mode"),
-                    readInt("PRAGMA synchronous"),
-                    readInt("PRAGMA application_id"),
-                    readInt("PRAGMA user_version"),
-                )
-            } finally {
-                connection.usePrepared("COMMIT") { it.step() }
             }
         }
-    }
 
     private fun supportDatabase(file: File): SupportSQLiteDatabase {
-        val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
-            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(RuntimeEnvironment.getApplication())
-                .name(file.absolutePath)
-                .callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(1) {
-                    override fun onCreate(db: SupportSQLiteDatabase) = Unit
-                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
-                })
-                .build(),
-        )
+        val helper =
+            androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+                androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration
+                    .builder(RuntimeEnvironment.getApplication())
+                    .name(file.absolutePath)
+                    .callback(
+                        object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(1) {
+                            override fun onCreate(db: SupportSQLiteDatabase) = Unit
+
+                            override fun onUpgrade(
+                                db: SupportSQLiteDatabase,
+                                oldVersion: Int,
+                                newVersion: Int,
+                            ) = Unit
+                        },
+                    ).build(),
+            )
         return helper.writableDatabase
     }
 
@@ -1289,11 +1636,16 @@ class StorageMigrationTest {
     }
 
     private fun mainSourceFiles(): List<File> {
-        val candidates = listOf(
-            File("src/main/kotlin/com/amwolfstein/sistrum"),
-            File("androidApp/src/main/kotlin/com/amwolfstein/sistrum"),
-        )
-        return candidates.firstOrNull { it.isDirectory }?.walkTopDown()?.filter { it.isFile && it.extension == "kt" }?.toList()
+        val candidates =
+            listOf(
+                File("src/main/kotlin/com/amwolfstein/sistrum"),
+                File("androidApp/src/main/kotlin/com/amwolfstein/sistrum"),
+            )
+        return candidates
+            .firstOrNull { it.isDirectory }
+            ?.walkTopDown()
+            ?.filter { it.isFile && it.extension == "kt" }
+            ?.toList()
             ?: emptyList()
     }
 }

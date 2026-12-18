@@ -16,17 +16,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.library.model.LibraryGenre
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import com.amwolfstein.sistrum.ui.components.GenreContextMenu
 import com.amwolfstein.sistrum.ui.components.GenreRow
 import com.amwolfstein.sistrum.ui.components.HeroCard
+import com.amwolfstein.sistrum.ui.components.LibraryTextFilter
+import com.amwolfstein.sistrum.ui.components.LibraryVirtualList
+import com.amwolfstein.sistrum.ui.components.MaterialSymbols
+import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.menuReadEntries
 import com.amwolfstein.sistrum.ui.components.rememberMenuTrackIds
-import com.amwolfstein.sistrum.ui.components.LibraryVirtualList
-import com.amwolfstein.sistrum.ui.components.LibraryTextFilter
-import com.amwolfstein.sistrum.ui.components.MaterialSymbols
-import com.amwolfstein.sistrum.ui.components.GenreContextMenu
-import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import dev.chrisbanes.haze.HazeState
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 
 @Composable
 internal fun LibraryGenresContent(
@@ -44,14 +44,15 @@ internal fun LibraryGenresContent(
     playbackQueue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(),
 ) {
     var contextGenreId by remember { mutableStateOf<String?>(null) }
-    val listPadding = remember(contentPadding) {
-        PaddingValues(
-            top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding(),
-            start = 0.dp,
-            end = 0.dp,
-        )
-    }
+    val listPadding =
+        remember(contentPadding) {
+            PaddingValues(
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding(),
+                start = 0.dp,
+                end = 0.dp,
+            )
+        }
     LibraryVirtualList(
         items = uiState.genres,
         isLoaded = uiState.isLoaded,
@@ -70,17 +71,31 @@ internal fun LibraryGenresContent(
                 placeholder = stringResource(R.string.filter_placeholder_search),
             )
         },
-        alphabeticalIndexKey = if (uiState.sortOption == GenreSortOption.Name) ({ genre -> genre.sortName.ifBlank { genre.name } }) else null,
+        alphabeticalIndexKey =
+            if (uiState.sortOption ==
+                GenreSortOption.Name
+            ) {
+                ({ genre -> genre.sortName.ifBlank { genre.name } })
+            } else {
+                null
+            },
         emptyContent = {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 HeroCard(
-                    title = stringResource(if (uiState.filterQuery.isBlank()) R.string.genres_empty_title else R.string.genres_no_match_title),
-                    description = stringResource(if (uiState.filterQuery.isBlank()) R.string.genres_empty_description else R.string.filter_no_match_description),
+                    title =
+                        stringResource(
+                            if (uiState.filterQuery.isBlank()) R.string.genres_empty_title else R.string.genres_no_match_title,
+                        ),
+                    description =
+                        stringResource(
+                            if (uiState.filterQuery.isBlank()) R.string.genres_empty_description else R.string.filter_no_match_description,
+                        ),
                     symbol = MaterialSymbols.Label,
                 )
             }

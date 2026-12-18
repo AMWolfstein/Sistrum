@@ -26,8 +26,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -36,8 +36,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import dev.chrisbanes.haze.HazeState
 import kotlin.math.roundToInt
 
 private data class AnchoredPopupMenuRequest(
@@ -130,13 +130,18 @@ private fun AnchoredPopupMenuOverlay(
     val activeRequest = retainedRequest ?: return
 
     BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .clickable(
-                onClick = activeRequest.onDismissRequest,
-                indication = null,
-                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-            ),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .clickable(
+                    onClick = activeRequest.onDismissRequest,
+                    indication = null,
+                    interactionSource =
+                        remember {
+                            androidx.compose.foundation.interaction
+                                .MutableInteractionSource()
+                        },
+                ),
     ) {
         val density = androidx.compose.ui.platform.LocalDensity.current
         val edgeInsetPx = with(density) { 16.dp.roundToPx() }
@@ -159,26 +164,24 @@ private fun AnchoredPopupMenuOverlay(
         val maxY = (hostHeightPx - menuHeightPx - bottomInsetPx).coerceAtLeast(topInsetPx)
         val constrainedY = preferredY.coerceIn(topInsetPx, maxY)
         Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .offset {
-                    IntOffset(constrainedX, constrainedY)
-                }
-                .width(activeRequest.width)
-                .heightIn(max = with(density) { (hostHeightPx - topInsetPx - bottomInsetPx).coerceAtLeast(0).toDp() })
-                .onSizeChanged { size -> if (menuHeightPx != size.height) menuHeightPx = size.height }
-                .graphicsLayer {
-                    alpha = progress.value
-                    scaleX = 0.94f + (0.06f * progress.value)
-                    scaleY = 0.94f + (0.06f * progress.value)
-                    transformOrigin = TransformOrigin(1f, if (renderAbove) 1f else 0f)
-                }
-                .clip(activeRequest.shape)
-                .liquidGlassBackground(
-                    hazeState = if (hazeEnabled) activeRequest.hazeState ?: defaultHazeState else null,
-                    colors = colors,
-                )
-                .border(1.dp, colors.borderGlass, activeRequest.shape),
+            modifier =
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset {
+                        IntOffset(constrainedX, constrainedY)
+                    }.width(activeRequest.width)
+                    .heightIn(max = with(density) { (hostHeightPx - topInsetPx - bottomInsetPx).coerceAtLeast(0).toDp() })
+                    .onSizeChanged { size -> if (menuHeightPx != size.height) menuHeightPx = size.height }
+                    .graphicsLayer {
+                        alpha = progress.value
+                        scaleX = 0.94f + (0.06f * progress.value)
+                        scaleY = 0.94f + (0.06f * progress.value)
+                        transformOrigin = TransformOrigin(1f, if (renderAbove) 1f else 0f)
+                    }.clip(activeRequest.shape)
+                    .liquidGlassBackground(
+                        hazeState = if (hazeEnabled) activeRequest.hazeState ?: defaultHazeState else null,
+                        colors = colors,
+                    ).border(1.dp, colors.borderGlass, activeRequest.shape),
         ) {
             activeRequest.menu()
         }
@@ -239,13 +242,14 @@ fun AnchoredPopupMenu(
     }
 
     Box(
-        modifier = modifier.onGloballyPositioned { coordinates ->
-            coordinates.boundsInRoot().let { bounds ->
-                anchorRightPx = bounds.right
-                anchorTopPx = bounds.top
-                anchorBottomPx = bounds.bottom
-            }
-        },
+        modifier =
+            modifier.onGloballyPositioned { coordinates ->
+                coordinates.boundsInRoot().let { bounds ->
+                    anchorRightPx = bounds.right
+                    anchorTopPx = bounds.top
+                    anchorBottomPx = bounds.bottom
+                }
+            },
     ) {
         anchor()
     }

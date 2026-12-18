@@ -2,41 +2,35 @@ package com.amwolfstein.sistrum.parity.standalone
 
 import android.database.sqlite.SQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import java.awt.image.BufferedImage
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.net.URI
-import java.security.MessageDigest
-import java.util.zip.ZipFile
-import javax.imageio.ImageIO
-import javax.xml.parsers.DocumentBuilderFactory
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.artwork.PlaylistCover
 import com.amwolfstein.sistrum.domain.ArtworkSize
 import com.amwolfstein.sistrum.domain.WatchedFolder
+import com.amwolfstein.sistrum.library.listening.ListeningSnapshotData
+import com.amwolfstein.sistrum.library.listening.ListeningValidation
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
 import com.amwolfstein.sistrum.library.playlists.FavoritesPlaylistID
 import com.amwolfstein.sistrum.library.playlists.LocalPlaylistRepository
 import com.amwolfstein.sistrum.library.playlists.Playlist
 import com.amwolfstein.sistrum.library.playlists.PlaylistException
 import com.amwolfstein.sistrum.library.playlists.PlaylistOrdering
-import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.StoragePaths
 import com.amwolfstein.sistrum.library.storage.StorageStatus
-import com.amwolfstein.sistrum.library.listening.ListeningSnapshotData
-import com.amwolfstein.sistrum.library.listening.ListeningValidation
 import com.amwolfstein.sistrum.lyrics.FilesystemLocalLyricsFiles
 import com.amwolfstein.sistrum.lyrics.LyricsLibraryService
 import com.amwolfstein.sistrum.lyrics.checkPluginUri
 import com.amwolfstein.sistrum.parity.storage.Version13Database
+import com.amwolfstein.sistrum.parity.support.repoRoot
+import com.amwolfstein.sistrum.parity.support.sha256
 import com.amwolfstein.sistrum.player.DailyPlaybackAttemptStat
 import com.amwolfstein.sistrum.player.LocalPlaybackLibrary
 import com.amwolfstein.sistrum.player.PlaybackQueue
 import com.amwolfstein.sistrum.player.PlaybackRequest
 import com.amwolfstein.sistrum.smart.SmartPlaylistConfig
 import com.amwolfstein.sistrum.smart.SmartPlaylistJson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,8 +44,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import com.amwolfstein.sistrum.parity.support.repoRoot
-import com.amwolfstein.sistrum.parity.support.sha256
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.URI
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+import javax.imageio.ImageIO
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * T023 standalone authority checks: legacy sync data converts into the local
@@ -64,72 +64,86 @@ import com.amwolfstein.sistrum.parity.support.sha256
 class StandaloneParityTest {
     private val app get() = RuntimeEnvironment.getApplication()
 
-    private val approvedHosts = setOf(
-        "api.github.com",
-        "commons.wikimedia.org",
-        "github.com",
-        "lrclib.net",
-        "lrc.red",
-        "music.apple.com",
-        "musicbrainz.org",
-        "raw.githubusercontent.com",
-        "www.wikidata.org",
-    )
+    private val approvedHosts =
+        setOf(
+            "api.github.com",
+            "commons.wikimedia.org",
+            "github.com",
+            "lrclib.net",
+            "lrc.red",
+            "music.apple.com",
+            "musicbrainz.org",
+            "raw.githubusercontent.com",
+            "www.wikidata.org",
+        )
 
-    private val forbiddenPermissions = setOf(
-        "android.permission.CAMERA",
-        "android.permission.ACCESS_LOCAL_NETWORK",
-        "android.permission.ACCESS_NETWORK_STATE",
-        "android.permission.CHANGE_WIFI_MULTICAST_STATE",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.READ_CONTACTS",
-        "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_BACKGROUND_LOCATION",
-    )
+    private val forbiddenPermissions =
+        setOf(
+            "android.permission.CAMERA",
+            "android.permission.ACCESS_LOCAL_NETWORK",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+            "android.permission.RECORD_AUDIO",
+            "android.permission.READ_CONTACTS",
+            "android.permission.ACCESS_FINE_LOCATION",
+            "android.permission.ACCESS_COARSE_LOCATION",
+            "android.permission.ACCESS_BACKGROUND_LOCATION",
+        )
 
-    private val forbiddenClassNames = listOf(
-        "SyncContent", "SyncScannerContent", "SyncViewModel", "LocalNetworkAccess",
-        "SyncedLyricsRepository", "SyncDatabase", "LibrarySyncService", "PairingPreferences",
-        "TrustedDesktopDiscovery", "AndroidPairingPlatform", "HiveMq", "AndroidLibrarySyncPuller",
-        "AndroidPlaylistReconciliation", "PlaylistArtworkStorage",
-    )
+    private val forbiddenClassNames =
+        listOf(
+            "SyncContent",
+            "SyncScannerContent",
+            "SyncViewModel",
+            "LocalNetworkAccess",
+            "SyncedLyricsRepository",
+            "SyncDatabase",
+            "LibrarySyncService",
+            "PairingPreferences",
+            "TrustedDesktopDiscovery",
+            "AndroidPairingPlatform",
+            "HiveMq",
+            "AndroidLibrarySyncPuller",
+            "AndroidPlaylistReconciliation",
+            "PlaylistArtworkStorage",
+        )
 
     @Test
     fun D_DOM_31_D_DB_21_D_TST_23_D_SYN_22_D_SYN_23_D_SYN_24_D_SYN_26_D_SYN_28_D_SYN_30_D_SYN_31_D_SYN_32_D_SYN_33_D_SYN_34_legacy_data_migrates_to_local_authority() {
         val folder = tempDir("standalone-upgrade")
         Version13Database.create(StoragePaths.databaseFile(folder, development = false))
-        SQLiteDatabase.openDatabase(
-            StoragePaths.databaseFile(folder, development = false).path,
-            null,
-            SQLiteDatabase.OPEN_READWRITE,
-        ).use { database ->
-            database.execSQL(
-                "INSERT INTO sync_playlists (planId, playlistId, name, trackIdsJson, rawJson) VALUES " +
-                    "('plan-1','favorites','Favorites','[\"track-2\"]','{\"playlist\":{\"id\":\"favorites\",\"name\":\"Favorites\",\"is_smart\":false}}')",
-            )
-            database.execSQL(
-                "INSERT INTO sync_playlists (planId, playlistId, name, trackIdsJson, rawJson) VALUES " +
-                    "('plan-1','pl1','Road Trip','[\"track-1\",\"track-2\"]','{\"playlist\":{\"id\":\"pl1\",\"name\":\"Road Trip\",\"is_smart\":false}}')",
-            )
-            database.execSQL(
-                "DELETE FROM playlist_mutations WHERE mutationId='mutation-1'",
-            )
-            database.execSQL(
-                "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
-                    "('mutation-1','favorites','SET_FAVORITE',1,'{\"track_id\":\"track-1\",\"is_favorite\":true}','pending')",
-            )
-            database.execSQL(
-                "UPDATE provider_lyrics SET content='[00:01.00]legacy', source='lrclib', format='LRC', credit='Legacy' WHERE trackId='track-1'",
-            )
-            database.execSQL(
-                "INSERT INTO sync_documents (planId, kind, documentKey, rawJson) VALUES ('plan-1','lyric','track-2'," +
-                    "'{\"content\":\"[00:02.00]desktop\",\"source\":\"desktop\",\"format\":\"LRC\",\"meta\":{\"credit\":\"desk\"}}')",
-            )
-            database.execSQL(
-                "UPDATE sync_tracks SET rawJson = '{\"title\":\"One\",\"artists\":[{\"name\":\"Artist\"}],\"album\":{\"title\":\"Album\"},\"is_favorite\":false,\"track_number\":1,\"duration\":200}' WHERE trackId='track-1'",
-            )
-        }
+        SQLiteDatabase
+            .openDatabase(
+                StoragePaths.databaseFile(folder, development = false).path,
+                null,
+                SQLiteDatabase.OPEN_READWRITE,
+            ).use { database ->
+                database.execSQL(
+                    "INSERT INTO sync_playlists (planId, playlistId, name, trackIdsJson, rawJson) VALUES " +
+                        "('plan-1','favorites','Favorites','[\"track-2\"]','{\"playlist\":{\"id\":\"favorites\",\"name\":\"Favorites\",\"is_smart\":false}}')",
+                )
+                database.execSQL(
+                    "INSERT INTO sync_playlists (planId, playlistId, name, trackIdsJson, rawJson) VALUES " +
+                        "('plan-1','pl1','Road Trip','[\"track-1\",\"track-2\"]','{\"playlist\":{\"id\":\"pl1\",\"name\":\"Road Trip\",\"is_smart\":false}}')",
+                )
+                database.execSQL(
+                    "DELETE FROM playlist_mutations WHERE mutationId='mutation-1'",
+                )
+                database.execSQL(
+                    "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
+                        "('mutation-1','favorites','SET_FAVORITE',1,'{\"track_id\":\"track-1\",\"is_favorite\":true}','pending')",
+                )
+                database.execSQL(
+                    "UPDATE provider_lyrics SET content='[00:01.00]legacy', source='lrclib', format='LRC', credit='Legacy' WHERE trackId='track-1'",
+                )
+                database.execSQL(
+                    "INSERT INTO sync_documents (planId, kind, documentKey, rawJson) VALUES ('plan-1','lyric','track-2'," +
+                        "'{\"content\":\"[00:02.00]desktop\",\"source\":\"desktop\",\"format\":\"LRC\",\"meta\":{\"credit\":\"desk\"}}')",
+                )
+                database.execSQL(
+                    "UPDATE sync_tracks SET rawJson = '{\"title\":\"One\",\"artists\":[{\"name\":\"Artist\"}],\"album\":{\"title\":\"Album\"},\"is_favorite\":false,\"track_number\":1,\"duration\":200}' WHERE trackId='track-1'",
+                )
+            }
 
         val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
         try {
@@ -192,10 +206,11 @@ class StandaloneParityTest {
             assertEquals(1, database.int("SELECT completed FROM daily_playback_attempt_stats"))
 
             // Local listening validation keeps the exact diagnostic without an upload path.
-            val invalid = ListeningSnapshotData(
-                reconciliationId = "r",
-                dailyAttempts = listOf(DailyPlaybackAttemptStat("m", "2027-01-15", 1, 1, 1, 0, 3)),
-            )
+            val invalid =
+                ListeningSnapshotData(
+                    reconciliationId = "r",
+                    dailyAttempts = listOf(DailyPlaybackAttemptStat("m", "2027-01-15", 1, 1, 1, 0, 3)),
+                )
             assertEquals(
                 "daily_attempt[0] 2027-01-15: more ended than attempts 1, completed 1, skipped 1, stopped 0, listened_seconds 3",
                 ListeningValidation.validationFailure(invalid, 1_800_000_000_000L),
@@ -206,7 +221,8 @@ class StandaloneParityTest {
             val repository = LocalLibraryRepository(storage.database)
             runBlocking {
                 repository.saveLyrics(
-                    com.amwolfstein.sistrum.lyrics.Lyric("[00:03.00]local", "manual", com.amwolfstein.sistrum.lyrics.LyricsFormat.LRC),
+                    com.amwolfstein.sistrum.lyrics
+                        .Lyric("[00:03.00]local", "manual", com.amwolfstein.sistrum.lyrics.LyricsFormat.LRC),
                     "track-1",
                     manual = true,
                 )
@@ -225,39 +241,41 @@ class StandaloneParityTest {
         val folder = tempDir("standalone-shared-audio")
         val relativePath = "library-sync/assets/shared-${System.nanoTime()}"
         val audio = "shared audio bytes".toByteArray()
-        val audioFile = File(app.filesDir, relativePath).apply {
-            parentFile?.mkdirs()
-            writeBytes(audio)
-        }
+        val audioFile =
+            File(app.filesDir, relativePath).apply {
+                parentFile?.mkdirs()
+                writeBytes(audio)
+            }
         Version13Database.create(StoragePaths.databaseFile(folder, development = false))
-        SQLiteDatabase.openDatabase(
-            StoragePaths.databaseFile(folder, development = false).path,
-            null,
-            SQLiteDatabase.OPEN_READWRITE,
-        ).use { database ->
-            database.execSQL(
-                "UPDATE sync_assets SET sha256 = ?, size = ?, relativePath = ? WHERE planId = 'plan-1' AND assetId = 'audio:track-1'",
-                arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
-            )
-            database.execSQL(
-                "INSERT INTO sync_assets (planId, assetId, kind, sha256, size, relativePath) VALUES ('plan-1','audio:track-2','audio',?,?,?)",
-                arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
-            )
-            database.execSQL(
-                "INSERT INTO sync_playlists (planId, playlistId, name, trackIdsJson, rawJson) VALUES " +
-                    "('plan-1','favorites','Favorites','[\"track-1\",\"track-2\"]','{\"playlist\":{\"id\":\"favorites\",\"name\":\"Favorites\",\"is_smart\":false}}')",
-            )
-            database.execSQL(
-                "INSERT INTO sync_playlists (planId, playlistId, name, trackIdsJson, rawJson) VALUES " +
-                    "('plan-1','pl-shared','Shared Files','[\"track-1\",\"track-2\"]','{\"playlist\":{\"id\":\"pl-shared\",\"name\":\"Shared Files\",\"is_smart\":false}}')",
-            )
-            database.execSQL(
-                "UPDATE sync_tracks SET rawJson = '{\"title\":\"One\",\"artists\":[{\"name\":\"Artist\"}],\"album\":{\"title\":\"Album\"},\"is_favorite\":false,\"track_number\":1,\"duration\":200}' WHERE trackId = 'track-1'",
-            )
-            database.execSQL(
-                "UPDATE sync_tracks SET rawJson = '{\"title\":\"Two\",\"artists\":[{\"name\":\"Artist\"}],\"album\":{\"title\":\"Album\"},\"is_favorite\":false,\"track_number\":2,\"duration\":200}' WHERE trackId = 'track-2'",
-            )
-        }
+        SQLiteDatabase
+            .openDatabase(
+                StoragePaths.databaseFile(folder, development = false).path,
+                null,
+                SQLiteDatabase.OPEN_READWRITE,
+            ).use { database ->
+                database.execSQL(
+                    "UPDATE sync_assets SET sha256 = ?, size = ?, relativePath = ? WHERE planId = 'plan-1' AND assetId = 'audio:track-1'",
+                    arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
+                )
+                database.execSQL(
+                    "INSERT INTO sync_assets (planId, assetId, kind, sha256, size, relativePath) VALUES ('plan-1','audio:track-2','audio',?,?,?)",
+                    arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
+                )
+                database.execSQL(
+                    "INSERT INTO sync_playlists (planId, playlistId, name, trackIdsJson, rawJson) VALUES " +
+                        "('plan-1','favorites','Favorites','[\"track-1\",\"track-2\"]','{\"playlist\":{\"id\":\"favorites\",\"name\":\"Favorites\",\"is_smart\":false}}')",
+                )
+                database.execSQL(
+                    "INSERT INTO sync_playlists (planId, playlistId, name, trackIdsJson, rawJson) VALUES " +
+                        "('plan-1','pl-shared','Shared Files','[\"track-1\",\"track-2\"]','{\"playlist\":{\"id\":\"pl-shared\",\"name\":\"Shared Files\",\"is_smart\":false}}')",
+                )
+                database.execSQL(
+                    "UPDATE sync_tracks SET rawJson = '{\"title\":\"One\",\"artists\":[{\"name\":\"Artist\"}],\"album\":{\"title\":\"Album\"},\"is_favorite\":false,\"track_number\":1,\"duration\":200}' WHERE trackId = 'track-1'",
+                )
+                database.execSQL(
+                    "UPDATE sync_tracks SET rawJson = '{\"title\":\"Two\",\"artists\":[{\"name\":\"Artist\"}],\"album\":{\"title\":\"Album\"},\"is_favorite\":false,\"track_number\":2,\"duration\":200}' WHERE trackId = 'track-2'",
+                )
+            }
 
         val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
         try {
@@ -291,39 +309,40 @@ class StandaloneParityTest {
     fun legacy_upgrade_applies_only_pending_and_awaiting_playlist_mutations() {
         val folder = tempDir("standalone-mutation-status")
         Version13Database.create(StoragePaths.databaseFile(folder, development = false))
-        SQLiteDatabase.openDatabase(
-            StoragePaths.databaseFile(folder, development = false).path,
-            null,
-            SQLiteDatabase.OPEN_READWRITE,
-        ).use { database ->
-            database.execSQL(
-                "INSERT INTO sync_playlists (planId, playlistId, name, trackIdsJson, rawJson) VALUES " +
-                    "('plan-1','favorites','Favorites','[\"track-1\"]','{\"playlist\":{\"id\":\"favorites\",\"name\":\"Favorites\",\"is_smart\":false}}')",
-            )
-            database.execSQL(
-                "UPDATE sync_tracks SET rawJson = '{\"title\":\"One\",\"artists\":[{\"name\":\"Artist\"}],\"album\":{\"title\":\"Album\"},\"is_favorite\":false,\"track_number\":1,\"duration\":200}' WHERE trackId = 'track-1'",
-            )
-            database.execSQL(
-                "UPDATE sync_tracks SET rawJson = '{\"title\":\"Two\",\"artists\":[{\"name\":\"Artist\"}],\"album\":{\"title\":\"Album\"},\"is_favorite\":false,\"track_number\":2,\"duration\":200}' WHERE trackId = 'track-2'",
-            )
-            database.execSQL("DELETE FROM playlist_mutations")
-            database.execSQL(
-                "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
-                    "('pending-fav','favorites','SET_FAVORITE',10,'{\"track_id\":\"track-2\",\"is_favorite\":true}','pending')",
-            )
-            database.execSQL(
-                "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
-                    "('awaiting-rename','playlist-1','UPDATE',20,'{\"name\":\"Road Trip Renamed\"}','awaiting_sync')",
-            )
-            database.execSQL(
-                "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
-                    "('rejected-favorite','favorites','SET_FAVORITE',30,'{\"track_id\":\"track-1\",\"is_favorite\":false}','acknowledged')",
-            )
-            database.execSQL(
-                "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
-                    "('rejected-rename','playlist-1','UPDATE',40,'{\"name\":\"Rejected Name\"}','acknowledged')",
-            )
-        }
+        SQLiteDatabase
+            .openDatabase(
+                StoragePaths.databaseFile(folder, development = false).path,
+                null,
+                SQLiteDatabase.OPEN_READWRITE,
+            ).use { database ->
+                database.execSQL(
+                    "INSERT INTO sync_playlists (planId, playlistId, name, trackIdsJson, rawJson) VALUES " +
+                        "('plan-1','favorites','Favorites','[\"track-1\"]','{\"playlist\":{\"id\":\"favorites\",\"name\":\"Favorites\",\"is_smart\":false}}')",
+                )
+                database.execSQL(
+                    "UPDATE sync_tracks SET rawJson = '{\"title\":\"One\",\"artists\":[{\"name\":\"Artist\"}],\"album\":{\"title\":\"Album\"},\"is_favorite\":false,\"track_number\":1,\"duration\":200}' WHERE trackId = 'track-1'",
+                )
+                database.execSQL(
+                    "UPDATE sync_tracks SET rawJson = '{\"title\":\"Two\",\"artists\":[{\"name\":\"Artist\"}],\"album\":{\"title\":\"Album\"},\"is_favorite\":false,\"track_number\":2,\"duration\":200}' WHERE trackId = 'track-2'",
+                )
+                database.execSQL("DELETE FROM playlist_mutations")
+                database.execSQL(
+                    "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
+                        "('pending-fav','favorites','SET_FAVORITE',10,'{\"track_id\":\"track-2\",\"is_favorite\":true}','pending')",
+                )
+                database.execSQL(
+                    "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
+                        "('awaiting-rename','playlist-1','UPDATE',20,'{\"name\":\"Road Trip Renamed\"}','awaiting_sync')",
+                )
+                database.execSQL(
+                    "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
+                        "('rejected-favorite','favorites','SET_FAVORITE',30,'{\"track_id\":\"track-1\",\"is_favorite\":false}','acknowledged')",
+                )
+                database.execSQL(
+                    "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
+                        "('rejected-rename','playlist-1','UPDATE',40,'{\"name\":\"Rejected Name\"}','acknowledged')",
+                )
+            }
 
         val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
         try {
@@ -352,37 +371,39 @@ class StandaloneParityTest {
         val bytes = testJpeg()
         val digest = sha256(bytes)
         val relativePath = "playlist-artwork/$digest.jpg"
-        val stagedFile = File(app.filesDir, relativePath).apply {
-            parentFile?.mkdirs()
-            writeBytes(bytes)
-        }
+        val stagedFile =
+            File(app.filesDir, relativePath).apply {
+                parentFile?.mkdirs()
+                writeBytes(bytes)
+            }
         Version13Database.create(StoragePaths.databaseFile(folder, development = false))
-        SQLiteDatabase.openDatabase(
-            StoragePaths.databaseFile(folder, development = false).path,
-            null,
-            SQLiteDatabase.OPEN_READWRITE,
-        ).use { database ->
-            database.execSQL("DELETE FROM playlist_mutations")
-            database.execSQL("DELETE FROM local_playlists")
-            database.execSQL(
-                "INSERT INTO local_playlists (playlistId, name, mutationId, syncState, artworkSha256) VALUES " +
-                    "('local-1','Phone Mix','create-1','pending',?)",
-                arrayOf<Any?>(digest),
-            )
-            database.execSQL(
-                "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
-                    "('create-1','local-1','CREATE',1,'{\"name\":\"Phone Mix\"}','pending')",
-            )
-            database.execSQL(
-                "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
-                    "('artwork-1','local-1','SET_ARTWORK',2,?,'pending')",
-                arrayOf<Any?>("{\"artwork_sha256\":\"$digest\"}"),
-            )
-            database.execSQL(
-                "INSERT INTO playlist_artwork_staging (sha256, mime, size, relativePath) VALUES (?,?,?,?)",
-                arrayOf<Any?>(digest, "image/jpeg", bytes.size.toLong(), relativePath),
-            )
-        }
+        SQLiteDatabase
+            .openDatabase(
+                StoragePaths.databaseFile(folder, development = false).path,
+                null,
+                SQLiteDatabase.OPEN_READWRITE,
+            ).use { database ->
+                database.execSQL("DELETE FROM playlist_mutations")
+                database.execSQL("DELETE FROM local_playlists")
+                database.execSQL(
+                    "INSERT INTO local_playlists (playlistId, name, mutationId, syncState, artworkSha256) VALUES " +
+                        "('local-1','Phone Mix','create-1','pending',?)",
+                    arrayOf<Any?>(digest),
+                )
+                database.execSQL(
+                    "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
+                        "('create-1','local-1','CREATE',1,'{\"name\":\"Phone Mix\"}','pending')",
+                )
+                database.execSQL(
+                    "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
+                        "('artwork-1','local-1','SET_ARTWORK',2,?,'pending')",
+                    arrayOf<Any?>("{\"artwork_sha256\":\"$digest\"}"),
+                )
+                database.execSQL(
+                    "INSERT INTO playlist_artwork_staging (sha256, mime, size, relativePath) VALUES (?,?,?,?)",
+                    arrayOf<Any?>(digest, "image/jpeg", bytes.size.toLong(), relativePath),
+                )
+            }
 
         val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
         try {
@@ -413,39 +434,41 @@ class StandaloneParityTest {
         val bytes = testJpeg()
         val digest = sha256(bytes)
         val relativePath = "playlist-artwork/$digest.jpg"
-        val stagedFile = File(app.filesDir, relativePath).apply {
-            parentFile?.mkdirs()
-            writeBytes(bytes)
-        }
+        val stagedFile =
+            File(app.filesDir, relativePath).apply {
+                parentFile?.mkdirs()
+                writeBytes(bytes)
+            }
         val artworkDir = File(folder, "amwolfstein.sistrum/artwork")
         try {
             Version13Database.create(StoragePaths.databaseFile(folder, development = false))
-            SQLiteDatabase.openDatabase(
-                StoragePaths.databaseFile(folder, development = false).path,
-                null,
-                SQLiteDatabase.OPEN_READWRITE,
-            ).use { database ->
-                database.execSQL("DELETE FROM playlist_mutations")
-                database.execSQL("DELETE FROM local_playlists")
-                database.execSQL(
-                    "INSERT INTO local_playlists (playlistId, name, mutationId, syncState, artworkSha256) VALUES " +
-                        "('local-1','Phone Mix','create-1','pending',?)",
-                    arrayOf<Any?>(digest),
-                )
-                database.execSQL(
-                    "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
-                        "('create-1','local-1','CREATE',1,'{\"name\":\"Phone Mix\"}','pending')",
-                )
-                database.execSQL(
-                    "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
-                        "('artwork-1','local-1','SET_ARTWORK',2,?,'pending')",
-                    arrayOf<Any?>("{\"artwork_sha256\":\"$digest\"}"),
-                )
-                database.execSQL(
-                    "INSERT INTO playlist_artwork_staging (sha256, mime, size, relativePath) VALUES (?,?,?,?)",
-                    arrayOf<Any?>(digest, "image/jpeg", bytes.size.toLong(), relativePath),
-                )
-            }
+            SQLiteDatabase
+                .openDatabase(
+                    StoragePaths.databaseFile(folder, development = false).path,
+                    null,
+                    SQLiteDatabase.OPEN_READWRITE,
+                ).use { database ->
+                    database.execSQL("DELETE FROM playlist_mutations")
+                    database.execSQL("DELETE FROM local_playlists")
+                    database.execSQL(
+                        "INSERT INTO local_playlists (playlistId, name, mutationId, syncState, artworkSha256) VALUES " +
+                            "('local-1','Phone Mix','create-1','pending',?)",
+                        arrayOf<Any?>(digest),
+                    )
+                    database.execSQL(
+                        "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
+                            "('create-1','local-1','CREATE',1,'{\"name\":\"Phone Mix\"}','pending')",
+                    )
+                    database.execSQL(
+                        "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES " +
+                            "('artwork-1','local-1','SET_ARTWORK',2,?,'pending')",
+                        arrayOf<Any?>("{\"artwork_sha256\":\"$digest\"}"),
+                    )
+                    database.execSQL(
+                        "INSERT INTO playlist_artwork_staging (sha256, mime, size, relativePath) VALUES (?,?,?,?)",
+                        arrayOf<Any?>(digest, "image/jpeg", bytes.size.toLong(), relativePath),
+                    )
+                }
             artworkDir.writeText("blocked")
             // A directory where the old side file used to live must not matter:
             // the deferred record lives in the database.
@@ -504,29 +527,30 @@ class StandaloneParityTest {
             track2Alias.writeBytes(audio.copyOf(4))
             track3Alias.writeBytes(ByteArray(audio.size) { 0x7F })
             Version13Database.create(StoragePaths.databaseFile(folder, development = false))
-            SQLiteDatabase.openDatabase(
-                StoragePaths.databaseFile(folder, development = false).path,
-                null,
-                SQLiteDatabase.OPEN_READWRITE,
-            ).use { database ->
-                database.execSQL(
-                    "UPDATE sync_assets SET sha256 = ?, size = ?, relativePath = ? WHERE planId = 'plan-1' AND assetId = 'audio:track-1'",
-                    arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
-                )
-                database.execSQL(
-                    "INSERT INTO sync_assets (planId, assetId, kind, sha256, size, relativePath) VALUES ('plan-1','audio:track-2','audio',?,?,?)",
-                    arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
-                )
-                database.execSQL(
-                    "INSERT INTO sync_assets (planId, assetId, kind, sha256, size, relativePath) VALUES ('plan-1','audio:track-3','audio',?,?,?)",
-                    arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
-                )
-                database.execSQL(
-                    "INSERT INTO sync_tracks (planId, trackId, title, artists, album, albumId, artworkKey, playCount, createdAt, discNumber, trackNumber, syncOrder, rawJson) " +
-                        "VALUES ('plan-1','track-3','Three','Artist','Album','album-1',NULL,0,'2026-01-03',1,3,2," +
-                        "'{\"title\":\"Three\",\"artists\":[{\"name\":\"Artist\"}],\"album\":{\"title\":\"Album\"},\"is_favorite\":false,\"track_number\":3,\"duration\":200}')",
-                )
-            }
+            SQLiteDatabase
+                .openDatabase(
+                    StoragePaths.databaseFile(folder, development = false).path,
+                    null,
+                    SQLiteDatabase.OPEN_READWRITE,
+                ).use { database ->
+                    database.execSQL(
+                        "UPDATE sync_assets SET sha256 = ?, size = ?, relativePath = ? WHERE planId = 'plan-1' AND assetId = 'audio:track-1'",
+                        arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
+                    )
+                    database.execSQL(
+                        "INSERT INTO sync_assets (planId, assetId, kind, sha256, size, relativePath) VALUES ('plan-1','audio:track-2','audio',?,?,?)",
+                        arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
+                    )
+                    database.execSQL(
+                        "INSERT INTO sync_assets (planId, assetId, kind, sha256, size, relativePath) VALUES ('plan-1','audio:track-3','audio',?,?,?)",
+                        arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
+                    )
+                    database.execSQL(
+                        "INSERT INTO sync_tracks (planId, trackId, title, artists, album, albumId, artworkKey, playCount, createdAt, discNumber, trackNumber, syncOrder, rawJson) " +
+                            "VALUES ('plan-1','track-3','Three','Artist','Album','album-1',NULL,0,'2026-01-03',1,3,2," +
+                            "'{\"title\":\"Three\",\"artists\":[{\"name\":\"Artist\"}],\"album\":{\"title\":\"Album\"},\"is_favorite\":false,\"track_number\":3,\"duration\":200}')",
+                    )
+                }
 
             val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
             try {
@@ -570,20 +594,21 @@ class StandaloneParityTest {
             audioFile.writeBytes(audio)
             assertTrue("alias obstruction directory must be created", track2Alias.mkdirs())
             Version13Database.create(StoragePaths.databaseFile(folder, development = false))
-            SQLiteDatabase.openDatabase(
-                StoragePaths.databaseFile(folder, development = false).path,
-                null,
-                SQLiteDatabase.OPEN_READWRITE,
-            ).use { database ->
-                database.execSQL(
-                    "UPDATE sync_assets SET sha256 = ?, size = ?, relativePath = ? WHERE planId = 'plan-1' AND assetId = 'audio:track-1'",
-                    arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
-                )
-                database.execSQL(
-                    "INSERT INTO sync_assets (planId, assetId, kind, sha256, size, relativePath) VALUES ('plan-1','audio:track-2','audio',?,?,?)",
-                    arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
-                )
-            }
+            SQLiteDatabase
+                .openDatabase(
+                    StoragePaths.databaseFile(folder, development = false).path,
+                    null,
+                    SQLiteDatabase.OPEN_READWRITE,
+                ).use { database ->
+                    database.execSQL(
+                        "UPDATE sync_assets SET sha256 = ?, size = ?, relativePath = ? WHERE planId = 'plan-1' AND assetId = 'audio:track-1'",
+                        arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
+                    )
+                    database.execSQL(
+                        "INSERT INTO sync_assets (planId, assetId, kind, sha256, size, relativePath) VALUES ('plan-1','audio:track-2','audio',?,?,?)",
+                        arrayOf<Any?>(sha256(audio), audio.size.toLong(), relativePath),
+                    )
+                }
 
             val failing = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
             try {
@@ -601,13 +626,29 @@ class StandaloneParityTest {
             )
             val databaseFile = StoragePaths.databaseFile(folder, development = false)
             SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
-                assertEquals(13, database.rawQuery("PRAGMA user_version", null).use { it.moveToFirst(); it.getInt(0) })
+                assertEquals(
+                    13,
+                    database.rawQuery("PRAGMA user_version", null).use {
+                        it.moveToFirst()
+                        it.getInt(0)
+                    },
+                )
                 assertEquals(
                     0,
-                    database.rawQuery("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'tracks'", null)
-                        .use { it.moveToFirst(); it.getInt(0) },
+                    database
+                        .rawQuery("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'tracks'", null)
+                        .use {
+                            it.moveToFirst()
+                            it.getInt(0)
+                        },
                 )
-                assertEquals(2, database.rawQuery("SELECT count(*) FROM sync_tracks", null).use { it.moveToFirst(); it.getInt(0) })
+                assertEquals(
+                    2,
+                    database.rawQuery("SELECT count(*) FROM sync_tracks", null).use {
+                        it.moveToFirst()
+                        it.getInt(0)
+                    },
+                )
             }
 
             assertTrue("alias obstruction directory must be removable", track2Alias.delete())
@@ -638,12 +679,25 @@ class StandaloneParityTest {
         val productionFiles = productionKotlinFiles()
         assertTrue(productionFiles.isNotEmpty())
         val forbiddenPackages = listOf("com.amwolfstein.sistrum.sync", "com.amwolfstein.sistrum.pairing")
-        val forbiddenTokens = listOf(
-            "LibrarySyncProtocol", "MobilePairingUseCase", "HiveMqPairingTransport", "HiveMqSyncSession",
-            "MQTTSyncBroker", "SyncContent", "SyncScannerContent", "SyncViewModel", "LibrarySyncService",
-            "SyncDatabase", "AndroidLibrarySyncStore", "LocalNetworkAccess", "SyncedLyricsRepository",
-            "TrustedDesktopDiscovery", "PairingPreferences", "PairingBroadcastResolver",
-        )
+        val forbiddenTokens =
+            listOf(
+                "LibrarySyncProtocol",
+                "MobilePairingUseCase",
+                "HiveMqPairingTransport",
+                "HiveMqSyncSession",
+                "MQTTSyncBroker",
+                "SyncContent",
+                "SyncScannerContent",
+                "SyncViewModel",
+                "LibrarySyncService",
+                "SyncDatabase",
+                "AndroidLibrarySyncStore",
+                "LocalNetworkAccess",
+                "SyncedLyricsRepository",
+                "TrustedDesktopDiscovery",
+                "PairingPreferences",
+                "PairingBroadcastResolver",
+            )
         for (file in productionFiles) {
             val text = file.readText()
             for (forbidden in forbiddenPackages) {
@@ -663,10 +717,13 @@ class StandaloneParityTest {
         )) {
             assertFalse(relative, File(repoRoot(), relative).exists())
         }
-        val testSources = listOf(
-            File(moduleDir(), "src/test/kotlin"),
-            File(moduleDir(), "src/androidTest/kotlin"),
-        ).flatMap { root -> if (root.isDirectory) root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() else emptyList() }
+        val testSources =
+            listOf(
+                File(moduleDir(), "src/test/kotlin"),
+                File(moduleDir(), "src/androidTest/kotlin"),
+            ).flatMap { root ->
+                if (root.isDirectory) root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() else emptyList()
+            }
         assertTrue("test sources must exist", testSources.isNotEmpty())
         assertTrue(
             "test source still declares the removed sync package",
@@ -716,19 +773,29 @@ class StandaloneParityTest {
             assertManifestHasNoSyncSurfaces(parsed)
         }
 
-        val gradleFiles = listOf(
-            File(repoRoot(), "mobile/androidApp/build.gradle.kts"),
-            File(repoRoot(), "mobile/sharedLogic/build.gradle.kts"),
-            File(repoRoot(), "mobile/gradle/libs.versions.toml"),
-        ).joinToString("\n") { it.readText().lowercase() }
+        val gradleFiles =
+            listOf(
+                File(repoRoot(), "mobile/androidApp/build.gradle.kts"),
+                File(repoRoot(), "mobile/sharedLogic/build.gradle.kts"),
+                File(repoRoot(), "mobile/gradle/libs.versions.toml"),
+            ).joinToString("\n") { it.readText().lowercase() }
         listOf("camerax", "camera-", "mlkit", "hivemq", "eddsa", "zxing", "bouncycastle", "mqtt").forEach { forbidden ->
             assertFalse("dependency catalog still contains $forbidden", gradleFiles.contains(forbidden))
         }
         val production = productionKotlinFiles().joinToString("\n") { it.readText() }
         listOf(
-            "insufficient_storage", "_sistrum-pair._tcp", "sistrum://pair", "/mobile-sync/",
-            "MQTT", "MQTTSyncBroker", "Ed25519", "Curve25519", "NsdManager", "HiveMq",
-            "ACCESS_LOCAL_NETWORK", "CHANGE_WIFI_MULTICAST_STATE",
+            "insufficient_storage",
+            "_sistrum-pair._tcp",
+            "sistrum://pair",
+            "/mobile-sync/",
+            "MQTT",
+            "MQTTSyncBroker",
+            "Ed25519",
+            "Curve25519",
+            "NsdManager",
+            "HiveMq",
+            "ACCESS_LOCAL_NETWORK",
+            "CHANGE_WIFI_MULTICAST_STATE",
         ).forEach { token ->
             assertFalse("production source still has $token", production.contains(token))
         }
@@ -750,9 +817,16 @@ class StandaloneParityTest {
         assertFalse(settings.contains("onSyncSelected"))
         val allProduction = productionKotlinFiles().joinToString("\n") { it.readText() }
         listOf(
-            "R.string.settings_sync", "R.string.sync_title", "R.string.sync_add_device",
-            "SyncContent(", "SyncScannerContent(", "PairingRequestModal", "MobileDevicesSettingsView",
-            "MobileLibrarySyncView", "sync_empty_title", "sync_scan_title",
+            "R.string.settings_sync",
+            "R.string.sync_title",
+            "R.string.sync_add_device",
+            "SyncContent(",
+            "SyncScannerContent(",
+            "PairingRequestModal",
+            "MobileDevicesSettingsView",
+            "MobileLibrarySyncView",
+            "sync_empty_title",
+            "sync_scan_title",
         ).forEach { token -> assertFalse("standalone UI still references $token", allProduction.contains(token)) }
         val classes = productionClassNames()
         listOf("SyncContent", "SyncScannerContent", "PairingRequestModal", "MobileDevicesSettingsView", "MobileLibrarySyncView")
@@ -764,10 +838,13 @@ class StandaloneParityTest {
         assertTrue(librarySettings.contains("onSync"))
         assertTrue(librarySettings.contains("library_sync_library"))
 
-        val stringFiles = File(moduleDir(), "src/main/res").listFiles().orEmpty()
-            .filter { it.name.startsWith("values") }
-            .map { File(it, "strings.xml") }
-            .filter { it.isFile }
+        val stringFiles =
+            File(moduleDir(), "src/main/res")
+                .listFiles()
+                .orEmpty()
+                .filter { it.name.startsWith("values") }
+                .map { File(it, "strings.xml") }
+                .filter { it.isFile }
         assertTrue("localized string resources must exist", stringFiles.isNotEmpty())
         for (file in stringFiles) {
             val text = file.readText()
@@ -794,20 +871,38 @@ class StandaloneParityTest {
         assertTrue(hosts.keys.containsAll(setOf("musicbrainz.org")))
         val production = productionKotlinFiles().joinToString("\n") { it.readText() }
         listOf(
-            "telemetry", "firebase", "crashlytics", "sentry", "amplitude", "mixpanel",
-            "appsflyer", "admob", "play-services-ads", "mobile-sync", "_sistrum-pair",
-            "account.sistrum", "sync.sistrum",
+            "telemetry",
+            "firebase",
+            "crashlytics",
+            "sentry",
+            "amplitude",
+            "mixpanel",
+            "appsflyer",
+            "admob",
+            "play-services-ads",
+            "mobile-sync",
+            "_sistrum-pair",
+            "account.sistrum",
+            "sync.sistrum",
         ).forEach { token ->
             assertFalse("production source still has $token", production.contains(token, ignoreCase = true))
         }
-        val gradle = listOf(
-            File(repoRoot(), "mobile/androidApp/build.gradle.kts"),
-            File(repoRoot(), "mobile/sharedLogic/build.gradle.kts"),
-            File(repoRoot(), "mobile/gradle/libs.versions.toml"),
-        ).joinToString("\n") { it.readText().lowercase() }
+        val gradle =
+            listOf(
+                File(repoRoot(), "mobile/androidApp/build.gradle.kts"),
+                File(repoRoot(), "mobile/sharedLogic/build.gradle.kts"),
+                File(repoRoot(), "mobile/gradle/libs.versions.toml"),
+            ).joinToString("\n") { it.readText().lowercase() }
         listOf(
-            "firebase", "crashlytics", "sentry", "amplitude", "mixpanel", "appsflyer", "admob",
-            "play-services-ads", "telemetry",
+            "firebase",
+            "crashlytics",
+            "sentry",
+            "amplitude",
+            "mixpanel",
+            "appsflyer",
+            "admob",
+            "play-services-ads",
+            "telemetry",
         ).forEach { token -> assertFalse("telemetry/ads dependency present: $token", gradle.contains(token)) }
 
         // Plugins can only reach their manifest allowlist; redirect handling stays bounded.
@@ -825,14 +920,18 @@ class StandaloneParityTest {
         assertTrue(wikimedia.contains("\"allowed_hosts\": [\"www.wikidata.org\", \"commons.wikimedia.org\"]"))
         val lyricsHttp = File(moduleDir(), "src/main/kotlin/com/amwolfstein/sistrum/lyrics/LyricsPluginHttp.kt").readText()
         assertTrue(lyricsHttp.contains("require(redirects < 4)"))
-        val artworkHttp = File(moduleDir(), "src/main/kotlin/com/amwolfstein/sistrum/artistartwork/ArtistArtworkPluginService.kt").readText()
+        val artworkHttp =
+            File(moduleDir(), "src/main/kotlin/com/amwolfstein/sistrum/artistartwork/ArtistArtworkPluginService.kt").readText()
         assertTrue(artworkHttp.contains("require(redirects < 4)"))
 
         val manifests = listOf(File(moduleDir(), "src/main/AndroidManifest.xml")) + mergedMainManifests()
         assertTrue(manifests.isNotEmpty())
         for (manifest in manifests) {
             val permissions = manifestPermissions(parseXml(manifest)).filter { it.second != "remove" }.map { it.first }.toSet()
-            assertTrue("${manifest.path} still has camera/microphone/location: $permissions", permissions.intersect(forbiddenPermissions).isEmpty())
+            assertTrue(
+                "${manifest.path} still has camera/microphone/location: $permissions",
+                permissions.intersect(forbiddenPermissions).isEmpty(),
+            )
         }
     }
 
@@ -872,145 +971,190 @@ class StandaloneParityTest {
 
     // Replacements for the removed PlaylistReconciliationHostTest (local playlists are authoritative).
     @Test
-    fun localPlaylistArtworkFallbackTracksCurrentMembershipOrder() = withStorage { storage ->
-        val library = LocalLibraryRepository(storage.database)
-        val repository = LocalPlaylistRepository(storage.database, library)
-        runBlocking {
-            insertTracks(storage.database, "a", "b", "c")
-            repository.create(Playlist("p", "P", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"), listOf("a", "b", "c"))
-            repository.setArtwork("p", "cover-key")
-            assertEquals("cover-key", repository.playlist("p")?.artworkKey)
-            assertEquals(listOf("a", "b", "c", "d"), PlaylistCover.fallbackKeys(listOf("a", "b", "c", "d", "e")))
-            assertEquals(listOf("a"), PlaylistCover.fallbackKeys(listOf("a", "a", "b", "c")))
-        }
-    }
-
-    @Test
-    fun localPlaylistRemoveTrackProjectsImmediately() = withStorage { storage ->
-        val library = LocalLibraryRepository(storage.database)
-        val repository = LocalPlaylistRepository(storage.database, library)
-        runBlocking {
-            insertTracks(storage.database, "a", "b", "c")
-            repository.create(Playlist("p", "Original", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"), listOf("a", "b", "c"))
-            repository.removeTracks("p", listOf("b"))
-            assertEquals(listOf("a", "c"), repository.trackIDs("p"))
-        }
-    }
-
-    @Test
-    fun localPlaylistEditArtworkAndDeleteCommitImmediately() = withStorage { storage ->
-        val library = LocalLibraryRepository(storage.database)
-        val repository = LocalPlaylistRepository(storage.database, library)
-        runBlocking {
-            insertTracks(storage.database, "a")
-            repository.create(Playlist("p", "Original", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"), listOf("a"))
-            repository.updateDetails("p", "Edited", "Description")
-            repository.setArtwork("p", "a".repeat(64))
-            val edited = repository.playlist("p")
-            assertEquals("Edited", edited?.name)
-            assertEquals("a".repeat(64), edited?.artworkKey)
-            repository.deletePlaylist("p")
-            assertNull(repository.playlist("p"))
-        }
-    }
-
-    @Test
-    fun localPlaylistChangesPersistWithoutReconciliationQueue() = withStorage { storage ->
-        val library = LocalLibraryRepository(storage.database)
-        val repository = LocalPlaylistRepository(storage.database, library)
-        runBlocking {
-            insertTracks(storage.database, "a", "b")
-            repository.create(Playlist("p", "Keep", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"), listOf("a"))
-            repository.updateDetails("p", "Kept", "")
-            val reopened = LocalPlaylistRepository(storage.database, LocalLibraryRepository(storage.database))
-            assertEquals("Kept", reopened.playlist("p")?.name)
-            assertEquals(listOf("a"), reopened.trackIDs("p"))
-            assertFalse(storage.database.openHelper.readableDatabase.tableExists("playlist_mutations"))
-        }
-    }
-
-    @Test
-    fun localPlaylistMoveMergesInOrderAndHonorsScope() = withStorage { storage ->
-        val library = LocalLibraryRepository(storage.database)
-        val repository = LocalPlaylistRepository(storage.database, library)
-        runBlocking {
-            insertTracks(storage.database, "a", "b", "c", "d", "x", "y")
-            repository.create(Playlist("p", "P", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"), listOf("a", "b", "c"))
-            repository.create(Playlist("q", "Q", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"), listOf("x", "y"))
-            repository.appendTracks("p", listOf("d"))
-            repository.moveTrack("p", "d", after = "a", before = "c")
-            assertEquals(listOf("a", "b", "d", "c"), repository.trackIDs("p"))
-            assertEquals(listOf("x", "y"), repository.trackIDs("q"))
-        }
-    }
-
-    @Test
-    fun stagedArtworkRejectsMissingAndCorruptFilesReplacedByLocalArtworkChecks() = withStorage { storage ->
-        val library = LocalLibraryRepository(storage.database)
-        val repository = LocalPlaylistRepository(storage.database, library)
-        runBlocking {
-            insertTracks(storage.database, "a")
-            repository.create(Playlist("p", "P", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"), listOf("a"))
-            try {
-                repository.setArtwork("missing", "key")
-                fail("missing playlist must be rejected")
-            } catch (error: PlaylistException) {
-                assertEquals("notFound", error.error.raw)
-            }
-            assertEquals(emptyList<String>(), PlaylistCover.fallbackKeys(listOf("", "")))
-            assertEquals(listOf("a"), PlaylistCover.fallbackKeys(listOf("a", "b", "c")))
-        }
-    }
-
-    @Test
-    fun artworkUploadsBeforeSetArtworkMutationBatchReplacedByLocalArtworkWrite() = withStorage { storage ->
-        val library = LocalLibraryRepository(storage.database)
-        val repository = LocalPlaylistRepository(storage.database, library)
-        runBlocking {
-            insertTracks(storage.database, "a", "b")
-            repository.create(Playlist("favs", "Favorites", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"), listOf("a"))
-            repository.create(Playlist("p", "P", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"), listOf("a", "b"))
-            storage.database.openHelper.writableDatabase.execSQL("UPDATE tracks SET is_favorite=1 WHERE id='a'")
-            assertEquals(listOf("a"), repository.trackIDs(FavoritesPlaylistID))
-            val ranks = PlaylistOrdering.appended(null, 2)
-            assertEquals(2, ranks.size)
-            assertTrue(ranks[0] < ranks[1])
-            repository.setArtwork("p", "custom-cover")
-            assertEquals("custom-cover", repository.playlist("p")?.artworkKey)
-        }
-    }
-
-    @Test
-    fun offline_local_library_lyrics_and_playback_work_from_local_files_only() = withStorage { storage ->
-        val music = tempDir("standalone-offline")
-        try {
-            val audio = File(music, "Song.flac").apply { writeBytes("fLaC-local-file".toByteArray()) }
-            File(music, "Song.lrc").writeText("[00:01.00]offline line")
+    fun localPlaylistArtworkFallbackTracksCurrentMembershipOrder() =
+        withStorage { storage ->
             val library = LocalLibraryRepository(storage.database)
-            library.addFolder(WatchedFolder("offline-music", music.path), "grant".toByteArray())
-            storage.database.openHelper.writableDatabase.execSQL(
-                "INSERT INTO tracks (id,path,title,sort_title,mtime,created_at,updated_at) VALUES (?,?,?,?,0,'2026-01-01','2026-01-01')",
-                arrayOf<Any?>("offline", audio.path, "Song", "song"),
-            )
-
-            val playbackLibrary = LocalPlaybackLibrary(app, library, DiskArtworkCache(File(music, "artwork")))
-            val item = runBlocking { playbackLibrary.item("offline") }
-            assertNotNull("local track resolves for playback", item)
-            assertEquals(audio.absolutePath, item!!.audioPath)
-            assertTrue("local audio file exists", File(item.audioPath).isFile)
-
-            val queue = PlaybackQueue()
-            queue.play(PlaybackRequest(listOf(item.trackId)))
-            assertEquals("offline", queue.snapshot().currentTrackId)
-
-            val lyric = runBlocking { LyricsLibraryService(library, FilesystemLocalLyricsFiles()).resolve("offline") }
-            assertNotNull("local sidecar lyrics resolve without plugins", lyric)
-            assertEquals("[00:01.00]offline line", lyric!!.content)
-            assertEquals("local-lrc", lyric.source)
-        } finally {
-            music.deleteRecursively()
+            val repository = LocalPlaylistRepository(storage.database, library)
+            runBlocking {
+                insertTracks(storage.database, "a", "b", "c")
+                repository
+                    .create(
+                        Playlist("p", "P", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"),
+                        listOf("a", "b", "c"),
+                    )
+                repository.setArtwork("p", "cover-key")
+                assertEquals("cover-key", repository.playlist("p")?.artworkKey)
+                assertEquals(listOf("a", "b", "c", "d"), PlaylistCover.fallbackKeys(listOf("a", "b", "c", "d", "e")))
+                assertEquals(listOf("a"), PlaylistCover.fallbackKeys(listOf("a", "a", "b", "c")))
+            }
         }
-    }
+
+    @Test
+    fun localPlaylistRemoveTrackProjectsImmediately() =
+        withStorage { storage ->
+            val library = LocalLibraryRepository(storage.database)
+            val repository = LocalPlaylistRepository(storage.database, library)
+            runBlocking {
+                insertTracks(storage.database, "a", "b", "c")
+                repository
+                    .create(
+                        Playlist("p", "Original", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"),
+                        listOf("a", "b", "c"),
+                    )
+                repository.removeTracks("p", listOf("b"))
+                assertEquals(listOf("a", "c"), repository.trackIDs("p"))
+            }
+        }
+
+    @Test
+    fun localPlaylistEditArtworkAndDeleteCommitImmediately() =
+        withStorage { storage ->
+            val library = LocalLibraryRepository(storage.database)
+            val repository = LocalPlaylistRepository(storage.database, library)
+            runBlocking {
+                insertTracks(storage.database, "a")
+                repository
+                    .create(
+                        Playlist("p", "Original", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"),
+                        listOf("a"),
+                    )
+                repository.updateDetails("p", "Edited", "Description")
+                repository.setArtwork("p", "a".repeat(64))
+                val edited = repository.playlist("p")
+                assertEquals("Edited", edited?.name)
+                assertEquals("a".repeat(64), edited?.artworkKey)
+                repository.deletePlaylist("p")
+                assertNull(repository.playlist("p"))
+            }
+        }
+
+    @Test
+    fun localPlaylistChangesPersistWithoutReconciliationQueue() =
+        withStorage { storage ->
+            val library = LocalLibraryRepository(storage.database)
+            val repository = LocalPlaylistRepository(storage.database, library)
+            runBlocking {
+                insertTracks(storage.database, "a", "b")
+                repository
+                    .create(
+                        Playlist("p", "Keep", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"),
+                        listOf("a"),
+                    )
+                repository.updateDetails("p", "Kept", "")
+                val reopened = LocalPlaylistRepository(storage.database, LocalLibraryRepository(storage.database))
+                assertEquals("Kept", reopened.playlist("p")?.name)
+                assertEquals(listOf("a"), reopened.trackIDs("p"))
+                assertFalse(
+                    storage.database.openHelper.readableDatabase
+                        .tableExists("playlist_mutations"),
+                )
+            }
+        }
+
+    @Test
+    fun localPlaylistMoveMergesInOrderAndHonorsScope() =
+        withStorage { storage ->
+            val library = LocalLibraryRepository(storage.database)
+            val repository = LocalPlaylistRepository(storage.database, library)
+            runBlocking {
+                insertTracks(storage.database, "a", "b", "c", "d", "x", "y")
+                repository
+                    .create(
+                        Playlist("p", "P", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"),
+                        listOf("a", "b", "c"),
+                    )
+                repository
+                    .create(
+                        Playlist("q", "Q", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"),
+                        listOf("x", "y"),
+                    )
+                repository.appendTracks("p", listOf("d"))
+                repository.moveTrack("p", "d", after = "a", before = "c")
+                assertEquals(listOf("a", "b", "d", "c"), repository.trackIDs("p"))
+                assertEquals(listOf("x", "y"), repository.trackIDs("q"))
+            }
+        }
+
+    @Test
+    fun stagedArtworkRejectsMissingAndCorruptFilesReplacedByLocalArtworkChecks() =
+        withStorage { storage ->
+            val library = LocalLibraryRepository(storage.database)
+            val repository = LocalPlaylistRepository(storage.database, library)
+            runBlocking {
+                insertTracks(storage.database, "a")
+                repository
+                    .create(Playlist("p", "P", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"), listOf("a"))
+                try {
+                    repository.setArtwork("missing", "key")
+                    fail("missing playlist must be rejected")
+                } catch (error: PlaylistException) {
+                    assertEquals("notFound", error.error.raw)
+                }
+                assertEquals(emptyList<String>(), PlaylistCover.fallbackKeys(listOf("", "")))
+                assertEquals(listOf("a"), PlaylistCover.fallbackKeys(listOf("a", "b", "c")))
+            }
+        }
+
+    @Test
+    fun artworkUploadsBeforeSetArtworkMutationBatchReplacedByLocalArtworkWrite() =
+        withStorage { storage ->
+            val library = LocalLibraryRepository(storage.database)
+            val repository = LocalPlaylistRepository(storage.database, library)
+            runBlocking {
+                insertTracks(storage.database, "a", "b")
+                repository
+                    .create(
+                        Playlist("favs", "Favorites", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"),
+                        listOf("a"),
+                    )
+                repository
+                    .create(
+                        Playlist("p", "P", createdAt = "2026-01-01T00:00:00.000Z", updatedAt = "2026-01-01T00:00:00.000Z"),
+                        listOf("a", "b"),
+                    )
+                storage.database.openHelper.writableDatabase
+                    .execSQL("UPDATE tracks SET is_favorite=1 WHERE id='a'")
+                assertEquals(listOf("a"), repository.trackIDs(FavoritesPlaylistID))
+                val ranks = PlaylistOrdering.appended(null, 2)
+                assertEquals(2, ranks.size)
+                assertTrue(ranks[0] < ranks[1])
+                repository.setArtwork("p", "custom-cover")
+                assertEquals("custom-cover", repository.playlist("p")?.artworkKey)
+            }
+        }
+
+    @Test
+    fun offline_local_library_lyrics_and_playback_work_from_local_files_only() =
+        withStorage { storage ->
+            val music = tempDir("standalone-offline")
+            try {
+                val audio = File(music, "Song.flac").apply { writeBytes("fLaC-local-file".toByteArray()) }
+                File(music, "Song.lrc").writeText("[00:01.00]offline line")
+                val library = LocalLibraryRepository(storage.database)
+                library.addFolder(WatchedFolder("offline-music", music.path), "grant".toByteArray())
+                storage.database.openHelper.writableDatabase.execSQL(
+                    "INSERT INTO tracks (id,path,title,sort_title,mtime,created_at,updated_at) VALUES (?,?,?,?,0,'2026-01-01','2026-01-01')",
+                    arrayOf<Any?>("offline", audio.path, "Song", "song"),
+                )
+
+                val playbackLibrary = LocalPlaybackLibrary(app, library, DiskArtworkCache(File(music, "artwork")))
+                val item = runBlocking { playbackLibrary.item("offline") }
+                assertNotNull("local track resolves for playback", item)
+                assertEquals(audio.absolutePath, item!!.audioPath)
+                assertTrue("local audio file exists", File(item.audioPath).isFile)
+
+                val queue = PlaybackQueue()
+                queue.play(PlaybackRequest(listOf(item.trackId)))
+                assertEquals("offline", queue.snapshot().currentTrackId)
+
+                val lyric = runBlocking { LyricsLibraryService(library, FilesystemLocalLyricsFiles()).resolve("offline") }
+                assertNotNull("local sidecar lyrics resolve without plugins", lyric)
+                assertEquals("[00:01.00]offline line", lyric!!.content)
+                assertEquals("local-lrc", lyric.source)
+            } finally {
+                music.deleteRecursively()
+            }
+        }
 
     @Test
     fun localSmartPlaylistRulesRoundTripAndValidate() {
@@ -1021,27 +1165,35 @@ class StandaloneParityTest {
         assertEquals(config.root.ruleCount, decoded.root.ruleCount)
         assertTrue(decoded.dependsOnFavorites)
         try {
-            SmartPlaylistConfig(root = com.amwolfstein.sistrum.smart.SmartRuleGroup()).validate()
+            SmartPlaylistConfig(
+                root =
+                    com.amwolfstein.sistrum.smart
+                        .SmartRuleGroup(),
+            ).validate()
             fail("empty rules must be rejected")
         } catch (error: com.amwolfstein.sistrum.smart.SmartPlaylistException) {
             assertEquals("noRules", error.error.raw)
         }
     }
 
-    private fun <T> withStorage(block: suspend (SistrumStorage) -> T): T = runBlocking {
-        val folder = tempDir("standalone-local")
-        val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
-        try {
-            storage.start()
-            assertEquals(StorageStatus.Ready, storage.status.value)
-            block(storage)
-        } finally {
-            storage.close()
-            folder.deleteRecursively()
+    private fun <T> withStorage(block: suspend (SistrumStorage) -> T): T =
+        runBlocking {
+            val folder = tempDir("standalone-local")
+            val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
+            try {
+                storage.start()
+                assertEquals(StorageStatus.Ready, storage.status.value)
+                block(storage)
+            } finally {
+                storage.close()
+                folder.deleteRecursively()
+            }
         }
-    }
 
-    private suspend fun insertTracks(db: com.amwolfstein.sistrum.library.storage.SistrumDatabase, vararg ids: String) {
+    private suspend fun insertTracks(
+        db: com.amwolfstein.sistrum.library.storage.SistrumDatabase,
+        vararg ids: String,
+    ) {
         val writable = db.openHelper.writableDatabase
         for (id in ids) {
             writable.execSQL(
@@ -1069,10 +1221,11 @@ class StandaloneParityTest {
     private fun moduleDir(): File = File(repoRoot(), "mobile/androidApp")
 
     private fun productionKotlinFiles(): List<File> {
-        val roots = listOf(
-            File(moduleDir(), "src/main/kotlin"),
-            File(repoRoot(), "mobile/sharedLogic/src/main/kotlin"),
-        )
+        val roots =
+            listOf(
+                File(moduleDir(), "src/main/kotlin"),
+                File(repoRoot(), "mobile/sharedLogic/src/main/kotlin"),
+            )
         return roots.flatMap { root ->
             root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
         }
@@ -1081,13 +1234,23 @@ class StandaloneParityTest {
     private fun productionClassNames(): List<String> {
         val base = File(moduleDir(), "build/intermediates/built_in_kotlinc")
         if (!base.isDirectory) return emptyList()
-        val roots = base.walkTopDown()
-            .filter { it.isDirectory && it.name == "classes" && it.parentFile?.name?.matches(Regex("compile(Dev|Prod)DebugKotlin")) == true }
-            .toList()
+        val roots =
+            base
+                .walkTopDown()
+                .filter {
+                    it.isDirectory && it.name == "classes" && it.parentFile?.name?.matches(Regex("compile(Dev|Prod)DebugKotlin")) == true
+                }.toList()
         return roots.flatMap { root ->
-            root.walkTopDown().filter { it.isFile && it.name.endsWith(".class") }.map { file ->
-                root.toPath().relativize(file.toPath()).toString().replace(File.separatorChar, '/')
-            }.toList()
+            root
+                .walkTopDown()
+                .filter { it.isFile && it.name.endsWith(".class") }
+                .map { file ->
+                    root
+                        .toPath()
+                        .relativize(file.toPath())
+                        .toString()
+                        .replace(File.separatorChar, '/')
+                }.toList()
         }
     }
 
@@ -1096,7 +1259,12 @@ class StandaloneParityTest {
         assertTrue("built dev debug APK is required for the dex audit: ${apk.path}", apk.isFile)
         val strings = StringBuilder()
         ZipFile(apk).use { zip ->
-            val dexEntries = zip.entries().asSequence().filter { it.name.matches(Regex("classes\\d*\\.dex")) }.toList()
+            val dexEntries =
+                zip
+                    .entries()
+                    .asSequence()
+                    .filter { it.name.matches(Regex("classes\\d*\\.dex")) }
+                    .toList()
             assertTrue("APK has no dex files", dexEntries.isNotEmpty())
             for (entry in dexEntries) {
                 val bytes = zip.getInputStream(entry).use { it.readBytes() }
@@ -1107,7 +1275,11 @@ class StandaloneParityTest {
     }
 
     private fun parseXml(file: File) =
-        DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(file)
+        DocumentBuilderFactory
+            .newInstance()
+            .apply { isNamespaceAware = true }
+            .newDocumentBuilder()
+            .parse(file)
 
     private fun manifestPermissions(document: org.w3c.dom.Document): List<Pair<String, String?>> {
         val android = "http://schemas.android.com/apk/res/android"
@@ -1126,11 +1298,15 @@ class StandaloneParityTest {
     private fun mergedMainManifests(): List<File> {
         val intermediates = File(moduleDir(), "build/intermediates")
         if (!intermediates.isDirectory) return emptyList()
-        return intermediates.walkTopDown().filter { file ->
-            file.isFile && file.name == "AndroidManifest.xml" &&
-                (file.path.contains("/merged_manifest/devDebug/") || file.path.contains("/merged_manifest/prodDebug/") ||
-                    file.path.contains("/merged_manifests/devDebug/") || file.path.contains("/merged_manifests/prodDebug/"))
-        }.toList()
+        return intermediates
+            .walkTopDown()
+            .filter { file ->
+                file.isFile && file.name == "AndroidManifest.xml" &&
+                    (
+                        file.path.contains("/merged_manifest/devDebug/") || file.path.contains("/merged_manifest/prodDebug/") ||
+                            file.path.contains("/merged_manifests/devDebug/") || file.path.contains("/merged_manifests/prodDebug/")
+                    )
+            }.toList()
     }
 
     private fun assertManifestHasNoSyncSurfaces(document: org.w3c.dom.Document) {
@@ -1140,7 +1316,10 @@ class StandaloneParityTest {
             for (index in 0 until nodes.length) {
                 val element = nodes.item(index) as org.w3c.dom.Element
                 val name = element.getAttributeNS(android, "name")
-                assertFalse("$tag still declares sync/pairing component: $name", name.contains(".sync.") || name.contains(".pairing.") || name.endsWith("LibrarySyncService"))
+                assertFalse(
+                    "$tag still declares sync/pairing component: $name",
+                    name.contains(".sync.") || name.contains(".pairing.") || name.endsWith("LibrarySyncService"),
+                )
             }
         }
         val dataNodes = document.getElementsByTagName("data")
@@ -1162,10 +1341,16 @@ class StandaloneParityTest {
     }
 
     private fun SupportSQLiteDatabase.int(sql: String): Int =
-        query(sql).use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
+        query(sql).use { cursor ->
+            cursor.moveToFirst()
+            cursor.getInt(0)
+        }
 
     private fun SupportSQLiteDatabase.string(sql: String): String =
-        query(sql).use { cursor -> cursor.moveToFirst(); if (cursor.isNull(0)) "" else cursor.getString(0).orEmpty() }
+        query(sql).use { cursor ->
+            cursor.moveToFirst()
+            if (cursor.isNull(0)) "" else cursor.getString(0).orEmpty()
+        }
 
     private fun SupportSQLiteDatabase.strings(sql: String): List<String> =
         query(sql).use { cursor ->

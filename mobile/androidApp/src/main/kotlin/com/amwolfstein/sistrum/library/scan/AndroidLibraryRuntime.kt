@@ -1,8 +1,23 @@
 package com.amwolfstein.sistrum.library.scan
 
 import android.content.Context
-import java.io.File
-import kotlin.time.Duration.Companion.minutes
+import com.amwolfstein.sistrum.BuildConfig
+import com.amwolfstein.sistrum.library.Md5LibraryIdentity
+import com.amwolfstein.sistrum.library.analysis.AnalysisForeground
+import com.amwolfstein.sistrum.library.analysis.AnalysisPowerMonitor
+import com.amwolfstein.sistrum.library.analysis.AnalysisService
+import com.amwolfstein.sistrum.library.analysis.NativeAudioAnalyzer
+import com.amwolfstein.sistrum.library.artwork.ArtworkPalettePublisher
+import com.amwolfstein.sistrum.library.artwork.ArtworkPaletteReader
+import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
+import com.amwolfstein.sistrum.library.metadata.MetadataRecoveryGate
+import com.amwolfstein.sistrum.library.metadata.TagLibMetadataExtractor
+import com.amwolfstein.sistrum.library.storage.LibraryGraph
+import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.library.storage.StoragePaths
+import com.amwolfstein.sistrum.player.NormalizationPreferences
+import com.amwolfstein.sistrum.player.PlaybackAnalysisEvents
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,32 +28,19 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import com.amwolfstein.sistrum.BuildConfig
-import com.amwolfstein.sistrum.library.Md5LibraryIdentity
-import com.amwolfstein.sistrum.library.analysis.AnalysisForeground
-import com.amwolfstein.sistrum.library.analysis.AnalysisPowerMonitor
-import com.amwolfstein.sistrum.library.analysis.AnalysisService
-import com.amwolfstein.sistrum.library.metadata.MetadataRecoveryGate
-import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.analysis.NativeAudioAnalyzer
-import com.amwolfstein.sistrum.library.artwork.ArtworkPalettePublisher
-import com.amwolfstein.sistrum.library.artwork.ArtworkPaletteReader
-import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
-import com.amwolfstein.sistrum.library.metadata.TagLibMetadataExtractor
-import com.amwolfstein.sistrum.library.storage.LibraryGraph
-import com.amwolfstein.sistrum.library.storage.StoragePaths
-import com.amwolfstein.sistrum.player.NormalizationPreferences
-import com.amwolfstein.sistrum.player.PlaybackAnalysisEvents
+import java.io.File
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * One app-scoped scanner. The database graph is published by
  * `LibraryBootstrap`; the scanner is built only after the storage layer is
  * Ready, and foreground work and WorkManager share this same instance.
  */
+
 /** Application surface used by scan services; test hosts can supply a fixed runtime. */
 internal interface LibraryRuntimeHost {
     val libraryRuntime: AndroidLibraryRuntime
+
     /** The one library repository owned by the application graph. */
     val libraryRepository: LocalLibraryRepository
 }
@@ -51,10 +53,11 @@ internal open class AndroidLibraryRuntime(
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val ready = CompletableDeferred<LibraryService>()
-    private val dataDirectory = StoragePaths
-        .databaseFile(appContext.filesDir, BuildConfig.FLAVOR == "dev")
-        .parentFile
-        ?: appContext.filesDir
+    private val dataDirectory =
+        StoragePaths
+            .databaseFile(appContext.filesDir, BuildConfig.FLAVOR == "dev")
+            .parentFile
+            ?: appContext.filesDir
 
     /** The one content-addressed artwork cache shared by scanning and palette reads. */
     internal val artworkDirectory: File = File(dataDirectory, "artwork")
@@ -63,8 +66,12 @@ internal open class AndroidLibraryRuntime(
     internal val palettePublisher: ArtworkPalettePublisher =
         ArtworkPalettePublisher(artworkPalette, scope) { artworkPalette.paletteForFile(it) }
 
-    internal val metadataEditRegistry = com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry()
+    internal val metadataEditRegistry =
+        com.amwolfstein.sistrum.library.metadata
+            .MetadataEditRegistry()
+
     @Volatile private var instance: LibraryService? = null
+
     @Volatile private var analysisInstance: AnalysisService? = null
     private val analysisEnabledState = MutableStateFlow<Boolean?>(null)
 
@@ -117,34 +124,37 @@ internal open class AndroidLibraryRuntime(
         }
         val gate = appContext as? MetadataRecoveryGate
         val files = RecoveryGatedFiles(SafFolderFiles(appContext)) { gate?.awaitRecovery(it) }
-        val analysis = AnalysisService(
-            repository = LocalAnalysisRepository(
-                database = graph.database,
-                // Desktop clears playback normalization in the same transaction.
-                onAnalysisDisabled = { analysisCommittedOff { NormalizationPreferences(appContext).disable() } },
-            ),
-            analyzer = NativeAudioAnalyzer(),
-            files = files,
-            onEnabledChanged = { publishAnalysisEnabled(it) },
-            onAnalysisResultsChanged = { PlaybackAnalysisEvents.resultsChanged() },
-            // REFERENCE "Long analysis and scans": no foreground owner, no
-            // long analysis. Tracks stay pending when Android refuses it.
-            foreground = AnalysisForeground.owner(appContext),
-        )
+        val analysis =
+            AnalysisService(
+                repository =
+                    LocalAnalysisRepository(
+                        database = graph.database,
+                        // Desktop clears playback normalization in the same transaction.
+                        onAnalysisDisabled = { analysisCommittedOff { NormalizationPreferences(appContext).disable() } },
+                    ),
+                analyzer = NativeAudioAnalyzer(),
+                files = files,
+                onEnabledChanged = { publishAnalysisEnabled(it) },
+                onAnalysisResultsChanged = { PlaybackAnalysisEvents.resultsChanged() },
+                // REFERENCE "Long analysis and scans": no foreground owner, no
+                // long analysis. Tracks stay pending when Android refuses it.
+                foreground = AnalysisForeground.owner(appContext),
+            )
         analysisInstance = analysis
-        val scan = LibraryService(
-            repository = graph.library,
-            files = files,
-            extractor = TagLibMetadataExtractor(),
-            artwork = artworkCache,
-            identity = Md5LibraryIdentity::id,
-            scheduling = WorkManagerScanScheduling(appContext),
-            foregroundOwner = ServiceForegroundScanOwner(appContext),
-            onTracksDeleted = onTracksDeleted,
-            onFavoriteChanged = onFavoriteChanged,
-            onChanged = { analysis.libraryChanged() },
-            editRegistry = metadataEditRegistry,
-        )
+        val scan =
+            LibraryService(
+                repository = graph.library,
+                files = files,
+                extractor = TagLibMetadataExtractor(),
+                artwork = artworkCache,
+                identity = Md5LibraryIdentity::id,
+                scheduling = WorkManagerScanScheduling(appContext),
+                foregroundOwner = ServiceForegroundScanOwner(appContext),
+                onTracksDeleted = onTracksDeleted,
+                onFavoriteChanged = onFavoriteChanged,
+                onChanged = { analysis.libraryChanged() },
+                editRegistry = metadataEditRegistry,
+            )
         instance = scan
         // D-16 Android form: battery saver or severe thermal status pauses analysis.
         val throttled = MutableStateFlow(false)
@@ -163,15 +173,16 @@ internal open class AndroidLibraryRuntime(
         }
     }
 
-    open suspend fun awaitService(): LibraryService? = try {
-        withTimeoutOrNull(2.minutes) { ready.await() }
-    } catch (cancelled: kotlinx.coroutines.CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        // The bootstrap reports the real startup error. WorkManager/foreground
-        // callers just need a bounded null so they can retry or stop.
-        null
-    }
+    open suspend fun awaitService(): LibraryService? =
+        try {
+            withTimeoutOrNull(2.minutes) { ready.await() }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // The bootstrap reports the real startup error. WorkManager/foreground
+            // callers just need a bounded null so they can retry or stop.
+            null
+        }
 
     /** The analysis service once it has started (desktop bootstrap order). */
     open suspend fun awaitAnalysis(): AnalysisService? = if (awaitService() != null) analysis else null

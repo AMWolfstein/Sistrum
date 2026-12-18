@@ -1,6 +1,5 @@
 package com.amwolfstein.sistrum.player
 
-import kotlin.random.Random
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -8,6 +7,7 @@ import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlin.random.Random
 
 /** Maximum number of distinct tracks retained by an active playback queue. */
 const val MaxPlaybackQueueSize = 1_000
@@ -20,24 +20,29 @@ val PlaybackQueueSizeChoices = setOf(100, 500, 1_000, 2_000, 3_000)
 enum class RepeatMode {
     Off,
     One,
-    All;
+    All,
+    ;
 
     /** Desktop raw value, persisted on the wire. */
     val raw: String get() = name.lowercase()
 
     /** Repeat control cycles off -> all -> one -> off. */
-    fun next(): RepeatMode = when (this) {
-        Off -> All
-        All -> One
-        One -> Off
-    }
+    fun next(): RepeatMode =
+        when (this) {
+            Off -> All
+            All -> One
+            One -> Off
+        }
 }
 
 /** Encodes desktop lowercase values and still accepts the legacy Kotlin names. */
 object RepeatModeSerializer : KSerializer<RepeatMode> {
     override val descriptor = PrimitiveSerialDescriptor("RepeatMode", PrimitiveKind.STRING)
 
-    override fun serialize(encoder: Encoder, value: RepeatMode) = encoder.encodeString(value.raw)
+    override fun serialize(
+        encoder: Encoder,
+        value: RepeatMode,
+    ) = encoder.encodeString(value.raw)
 
     override fun deserialize(decoder: Decoder): RepeatMode {
         val text = decoder.decodeString()
@@ -69,10 +74,15 @@ data class PlaybackQueueSnapshot(
 }
 
 sealed interface QueueTransition {
-    data class Play(val trackId: String) : QueueTransition
+    data class Play(
+        val trackId: String,
+    ) : QueueTransition
+
     /** Playback reached the final item with repeat disabled; the cursor moves one past the end. */
     data object StopAtCurrent : QueueTransition
+
     data object Stop : QueueTransition
+
     data object Unchanged : QueueTransition
 }
 
@@ -81,7 +91,9 @@ sealed interface QueueTransition {
  * Ported from `Airmedy/Domain/Playback/PlaybackQueue.swift`. Callers serialize
  * mutations; the class deliberately has no Android/iOS dependencies.
  */
-class PlaybackQueue(private val random: Random = Random.Default) {
+class PlaybackQueue(
+    private val random: Random = Random.Default,
+) {
     private var original = mutableListOf<String>()
     private var active = mutableListOf<String>()
     private var currentIndex = -1
@@ -90,13 +102,14 @@ class PlaybackQueue(private val random: Random = Random.Default) {
     var maxSize = MaxPlaybackQueueSize
         private set
 
-    fun snapshot(): PlaybackQueueSnapshot = PlaybackQueueSnapshot(
-        originalTrackIds = original.toList(),
-        activeTrackIds = active.toList(),
-        currentIndex = currentIndex,
-        shuffle = shuffle,
-        repeatMode = repeatMode,
-    )
+    fun snapshot(): PlaybackQueueSnapshot =
+        PlaybackQueueSnapshot(
+            originalTrackIds = original.toList(),
+            activeTrackIds = active.toList(),
+            currentIndex = currentIndex,
+            shuffle = shuffle,
+            repeatMode = repeatMode,
+        )
 
     fun setMaxSize(size: Int) {
         maxSize = size
@@ -104,13 +117,15 @@ class PlaybackQueue(private val random: Random = Random.Default) {
     }
 
     /** Read-only: the item that would follow the current one after [setMaxSize]. */
-    fun peekNextAtMaxSize(size: Int): String? = PlaybackQueue().also { copy ->
-        copy.original = original.toMutableList()
-        copy.active = active.toMutableList()
-        copy.currentIndex = currentIndex
-        copy.repeatMode = repeatMode
-        copy.setMaxSize(size)
-    }.peekNext()
+    fun peekNextAtMaxSize(size: Int): String? =
+        PlaybackQueue()
+            .also { copy ->
+                copy.original = original.toMutableList()
+                copy.active = active.toMutableList()
+                copy.currentIndex = currentIndex
+                copy.repeatMode = repeatMode
+                copy.setMaxSize(size)
+            }.peekNext()
 
     fun restore(snapshot: PlaybackQueueSnapshot) {
         val source = distinct(snapshot.originalTrackIds).take(maxSize)
@@ -125,13 +140,15 @@ class PlaybackQueue(private val random: Random = Random.Default) {
         repeatMode = snapshot.repeatMode
         // An explicit past-end marker is index == active.size. A missing or
         // ordinary unselected ID follows Swift and stays at -1.
-        val savedPastEnd = snapshot.activeTrackIds.isNotEmpty() &&
-            snapshot.currentIndex == snapshot.activeTrackIds.size && active.isNotEmpty()
-        currentIndex = when {
-            snapshot.currentTrackId != null -> active.indexOf(snapshot.currentTrackId).takeIf { it >= 0 } ?: -1
-            savedPastEnd -> active.size
-            else -> -1
-        }
+        val savedPastEnd =
+            snapshot.activeTrackIds.isNotEmpty() &&
+                snapshot.currentIndex == snapshot.activeTrackIds.size && active.isNotEmpty()
+        currentIndex =
+            when {
+                snapshot.currentTrackId != null -> active.indexOf(snapshot.currentTrackId).takeIf { it >= 0 } ?: -1
+                savedPastEnd -> active.size
+                else -> -1
+            }
     }
 
     fun play(request: PlaybackRequest): QueueTransition {
@@ -139,11 +156,12 @@ class PlaybackQueue(private val random: Random = Random.Default) {
         original = selected.toMutableList()
         active = selected.toMutableList()
         shuffle = false
-        currentIndex = when {
-            active.isEmpty() -> -1
-            request.startIndex in active.indices -> request.startIndex
-            else -> 0
-        }
+        currentIndex =
+            when {
+                active.isEmpty() -> -1
+                request.startIndex in active.indices -> request.startIndex
+                else -> 0
+            }
         return active.getOrNull(currentIndex)?.let { QueueTransition.Play(it) } ?: QueueTransition.Stop
     }
 
@@ -186,7 +204,9 @@ class PlaybackQueue(private val random: Random = Random.Default) {
         return QueueTransition.Unchanged
     }
 
-    fun setRepeatMode(mode: RepeatMode) { repeatMode = mode }
+    fun setRepeatMode(mode: RepeatMode) {
+        repeatMode = mode
+    }
 
     /** Selects an entry already present in the active playback order. */
     fun select(trackId: String): QueueTransition {
@@ -253,7 +273,10 @@ class PlaybackQueue(private val random: Random = Random.Default) {
      * repeat-one does not hold the cursor on the broken track; it wraps like
      * repeat-all. [QueueTransition.StopAtCurrent] leaves the cursor in place.
      */
-    fun skipUnplayable(failed: Set<String>, backwards: Boolean): QueueTransition {
+    fun skipUnplayable(
+        failed: Set<String>,
+        backwards: Boolean,
+    ): QueueTransition {
         val step = if (backwards) -1 else 1
         for (offset in 1..active.size) {
             var index = currentIndex + step * offset
@@ -274,11 +297,12 @@ class PlaybackQueue(private val random: Random = Random.Default) {
         // Mirrors Swift `previous`: at index 0, repeat-all wraps to the end and
         // repeat-off replays the first item. A past-the-end cursor steps back
         // onto the final track.
-        currentIndex = when {
-            currentIndex > 0 -> currentIndex - 1
-            repeatMode == RepeatMode.All -> active.lastIndex
-            else -> 0
-        }
+        currentIndex =
+            when {
+                currentIndex > 0 -> currentIndex - 1
+                repeatMode == RepeatMode.All -> active.lastIndex
+                else -> 0
+            }
         return QueueTransition.Play(active[currentIndex])
     }
 
@@ -353,13 +377,15 @@ class PlaybackQueue(private val random: Random = Random.Default) {
     }
 
     private fun currentTrackId(): String? = active.getOrNull(currentIndex)
-    private fun selectFirstOrStop(): QueueTransition = active.firstOrNull()?.let {
-        currentIndex = 0; QueueTransition.Play(it)
-    } ?: QueueTransition.Stop
+
+    private fun selectFirstOrStop(): QueueTransition =
+        active.firstOrNull()?.let {
+            currentIndex = 0
+            QueueTransition.Play(it)
+        } ?: QueueTransition.Stop
 
     /** Desktop `incomingCapacity`: reserve the current slot unless there is none. */
-    private fun incomingCapacity(): Int =
-        if (maxSize > 0) maxSize - (if (currentTrackId() == null) 0 else 1) else Int.MAX_VALUE
+    private fun incomingCapacity(): Int = if (maxSize > 0) maxSize - (if (currentTrackId() == null) 0 else 1) else Int.MAX_VALUE
 
     private fun trimToMax() {
         if (maxSize > 0) trimTo(maxSize)
@@ -386,7 +412,14 @@ class PlaybackQueue(private val random: Random = Random.Default) {
         active.removeAll(ids::contains)
         original.removeAll(ids::contains)
         if (removesCurrent && index >= active.size) {
-            index = if (active.isEmpty()) -1 else if (repeatMode == RepeatMode.All) 0 else active.size
+            index =
+                if (active.isEmpty()) {
+                    -1
+                } else if (repeatMode == RepeatMode.All) {
+                    0
+                } else {
+                    active.size
+                }
         }
         currentIndex = index
     }

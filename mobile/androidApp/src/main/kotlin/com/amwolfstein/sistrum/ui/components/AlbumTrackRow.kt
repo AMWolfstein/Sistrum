@@ -36,29 +36,35 @@ fun AlbumTrackRow(
         modifier
             .fillMaxWidth()
             .then(
-                if (onClick == null && onLongClick == null) Modifier else Modifier.combinedClickable(
-                    onClick = { onClick?.invoke() },
-                    onLongClick = onLongClick,
-                ),
-            )
-            .padding(start = 22.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
+                if (onClick == null && onLongClick == null) {
+                    Modifier
+                } else {
+                    Modifier.combinedClickable(
+                        onClick = { onClick?.invoke() },
+                        onLongClick = onLongClick,
+                    )
+                },
+            ).padding(start = 22.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             number.toString(),
             Modifier.width(36.dp),
             style = MaterialTheme.typography.bodyMedium,
-            color = colors.textMuted
+            color = colors.textMuted,
         )
-        Column(Modifier
-            .weight(1f)
-            .padding(end = 8.dp), verticalArrangement = Arrangement.Center) {
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(end = 8.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
             Text(
                 title,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = colors.textMain,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 artist,
@@ -66,7 +72,7 @@ fun AlbumTrackRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textMuted,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         }
         IconButton(onClick = { onMoreClick?.invoke() }, modifier = Modifier.padding(0.dp)) {
@@ -74,7 +80,7 @@ fun AlbumTrackRow(
                 MaterialSymbols.MoreVert,
                 stringResource(R.string.album_track_row_more_options),
                 size = 20.dp,
-                tint = colors.textMuted
+                tint = colors.textMuted,
             )
         }
     }

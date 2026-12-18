@@ -14,17 +14,19 @@ import kotlinx.coroutines.flow.onSubscription
  * the table again whenever one of its tables changed.
  */
 internal object LocalDataInvalidation {
-    private val changes = MutableSharedFlow<Set<String>>(
-        extraBufferCapacity = 64,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
+    private val changes =
+        MutableSharedFlow<Set<String>>(
+            extraBufferCapacity = 64,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
 
     fun changed(vararg tables: String) {
         changes.tryEmit(tables.toSet())
     }
 
     fun observe(vararg tables: String): Flow<Unit> =
-        changes.onSubscription { emit(emptySet()) }
+        changes
+            .onSubscription { emit(emptySet()) }
             .filter { set -> set.isEmpty() || tables.any(set::contains) }
             .map { }
 }

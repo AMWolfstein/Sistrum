@@ -15,10 +15,11 @@ import kotlin.random.Random
 /** Procedural achromatic pixel noise, not a UI/theme color. Never scale or blur this layer. */
 @Composable
 internal fun ArtworkDither() {
-    val brush = remember {
-        val bitmap = Bitmap.createBitmap(artworkDitherPixels(), 128, 128, Bitmap.Config.ARGB_8888)
-        ShaderBrush(ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
-    }
+    val brush =
+        remember {
+            val bitmap = Bitmap.createBitmap(artworkDitherPixels(), 128, 128, Bitmap.Config.ARGB_8888)
+            ShaderBrush(ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
+        }
     Canvas(Modifier.fillMaxSize()) {
         // Apply after blur at display resolution; earlier noise gets averaged away.
         drawRect(brush, alpha = 2f / 255f)

@@ -131,7 +131,11 @@ internal interface LocalLibraryDao {
         WHERE id = 1
         """,
     )
-    suspend fun updateSyncState(signature: String, metadataVersion: Int?, updatedAt: String): Int
+    suspend fun updateSyncState(
+        signature: String,
+        metadataVersion: Int?,
+        updatedAt: String,
+    ): Int
 
     @Query("SELECT count(*) FROM tracks")
     suspend fun trackCount(): Int
@@ -190,7 +194,12 @@ internal interface LocalLibraryDao {
         VALUES (:id, :path, :bookmark, :createdAt)
         """,
     )
-    suspend fun insertFolder(id: String, path: String, bookmark: ByteArray, createdAt: String)
+    suspend fun insertFolder(
+        id: String,
+        path: String,
+        bookmark: ByteArray,
+        createdAt: String,
+    )
 
     @Query("DELETE FROM watched_folders WHERE id = :id")
     suspend fun deleteFolder(id: String)
@@ -257,7 +266,10 @@ internal interface LocalLibraryDao {
         ORDER BY t.id
         """,
     )
-    suspend fun rawTracksUnder(root: String, prefix: String): List<RawTrackRow>
+    suspend fun rawTracksUnder(
+        root: String,
+        prefix: String,
+    ): List<RawTrackRow>
 
     @Query(
         """
@@ -354,7 +366,10 @@ internal interface LocalLibraryDao {
         ORDER BY t.sort_title, t.id LIMIT :limit OFFSET :offset
         """,
     )
-    suspend fun browseTrackPage(offset: Int, limit: Int): List<RawTrackRow>
+    suspend fun browseTrackPage(
+        offset: Int,
+        limit: Int,
+    ): List<RawTrackRow>
 
     // Text ordering is not safe for timestamps written before the fixed-width
     // format: "12:00:00Z" sorts after "12:00:00.001Z". Compare parsed instants
@@ -448,7 +463,9 @@ internal interface LocalLibraryDao {
     )
     suspend fun albumCreditsByIds(ids: List<String>): List<LocalAlbumCreditRow>
 
-    @Query("SELECT id, name, sort_name AS sortName, normalization_key AS normalizationKey FROM artists ORDER BY sort_name COLLATE NOCASE, id")
+    @Query(
+        "SELECT id, name, sort_name AS sortName, normalization_key AS normalizationKey FROM artists ORDER BY sort_name COLLATE NOCASE, id",
+    )
     suspend fun artists(): List<LocalArtistRow>
 
     @Query("SELECT id, name, sort_name AS sortName, normalization_key AS normalizationKey FROM artists WHERE id IN (:ids)")
@@ -564,7 +581,10 @@ internal interface LocalLibraryDao {
         WHERE path = :root OR substr(path, 1, length(:prefix)) = :prefix
         """,
     )
-    suspend fun trackStamps(root: String, prefix: String): List<LocalTrackStampRow>
+    suspend fun trackStamps(
+        root: String,
+        prefix: String,
+    ): List<LocalTrackStampRow>
 
     @Query(
         """
@@ -572,13 +592,20 @@ internal interface LocalLibraryDao {
         WHERE path = :root OR substr(path, 1, length(:prefix)) = :prefix
         """,
     )
-    suspend fun trackPathsUnder(root: String, prefix: String): List<LocalTrackPathRow>
+    suspend fun trackPathsUnder(
+        root: String,
+        prefix: String,
+    ): List<LocalTrackPathRow>
 
     @Query("SELECT id FROM tracks WHERE path = :path LIMIT 1")
     suspend fun trackID(path: String): String?
 
     @Query("SELECT path FROM tracks WHERE album_id = :albumId AND id <> :exceptId AND artwork_key = :key")
-    suspend fun albumTrackPathsWithArtwork(albumId: String, exceptId: String, key: String): List<String>
+    suspend fun albumTrackPathsWithArtwork(
+        albumId: String,
+        exceptId: String,
+        key: String,
+    ): List<String>
 
     @Query("SELECT artwork_key FROM tracks WHERE id = :id LIMIT 1")
     suspend fun trackArtworkKey(id: String): String?
@@ -591,7 +618,11 @@ internal interface LocalLibraryDao {
         ORDER BY disc_number, track_number, id LIMIT 1
         """,
     )
-    suspend fun otherTrackArtworkKey(albumId: String, exceptId: String, inheritedKey: String): String?
+    suspend fun otherTrackArtworkKey(
+        albumId: String,
+        exceptId: String,
+        inheritedKey: String,
+    ): String?
 
     @Query(
         """
@@ -702,13 +733,20 @@ internal interface LocalLibraryDao {
             meta_content = excluded.meta_content, updated_at = excluded.updated_at
         """,
     )
-    suspend fun upsertLyrics(trackId: String, content: String, now: String)
+    suspend fun upsertLyrics(
+        trackId: String,
+        content: String,
+        now: String,
+    )
 
     @Query(
         "UPDATE tracks SET is_favorite = CASE WHEN :setTo IS NULL THEN 1 - is_favorite ELSE :setTo END " +
             "WHERE id = :id",
     )
-    suspend fun setFavorite(id: String, setTo: Boolean?): Int
+    suspend fun setFavorite(
+        id: String,
+        setTo: Boolean?,
+    ): Int
 
     @Query("SELECT id, is_favorite AS isFavorite FROM tracks")
     suspend fun favorites(): List<LocalFavoriteRow>
@@ -717,7 +755,10 @@ internal interface LocalLibraryDao {
     suspend fun isFavorite(id: String): Boolean?
 
     @Query("UPDATE watched_folders SET bookmark_data = :bookmark WHERE id = :id")
-    suspend fun updateBookmark(id: String, bookmark: ByteArray)
+    suspend fun updateBookmark(
+        id: String,
+        bookmark: ByteArray,
+    )
 
     @Query(
         """
@@ -726,13 +767,20 @@ internal interface LocalLibraryDao {
         WHERE t.path = :root OR substr(t.path, 1, length(:prefix)) = :prefix
         """,
     )
-    suspend fun albumArtistIDsUnder(root: String, prefix: String): List<LocalArtistIDRow>
+    suspend fun albumArtistIDsUnder(
+        root: String,
+        prefix: String,
+    ): List<LocalArtistIDRow>
 
     @Query("SELECT id AS id FROM artists WHERE normalization_key = :key")
     suspend fun artistsByNormalizationKey(key: String): List<LocalArtistIDRow>
 
     @Query("UPDATE artists SET artwork_key_local = :key, updated_at = :now WHERE id = :id")
-    suspend fun updateArtistLocalArtwork(id: String, key: String, now: String)
+    suspend fun updateArtistLocalArtwork(
+        id: String,
+        key: String,
+        now: String,
+    )
 
     @Query(
         """
@@ -749,10 +797,18 @@ internal interface LocalLibraryDao {
     suspend fun artistArtwork(id: String): LocalArtistArtworkRow?
 
     @Query("UPDATE artists SET artwork_key_manual = :key, updated_at = :now WHERE id = :id")
-    suspend fun updateArtistManualArtwork(id: String, key: String, now: String)
+    suspend fun updateArtistManualArtwork(
+        id: String,
+        key: String,
+        now: String,
+    )
 
     @Query("UPDATE artists SET artwork_key_online = :key, updated_at = :now WHERE id = :id")
-    suspend fun updateArtistOnlineArtwork(id: String, key: String, now: String)
+    suspend fun updateArtistOnlineArtwork(
+        id: String,
+        key: String,
+        now: String,
+    )
 
     /**
      * Desktop `SQLiteArtistArtworkPlugins.finishArtistArtwork`: the write re-checks the artist name,
@@ -803,7 +859,10 @@ internal interface LocalLibraryDao {
     suspend fun lyricsPluginSettings(): LocalLyricsPluginSettingsRow?
 
     @Query("UPDATE app_settings SET lyrics_providers = :providers, lyrics_format_order = :formats WHERE id = 1")
-    suspend fun updateLyricsPluginSettings(providers: String, formats: String): Int
+    suspend fun updateLyricsPluginSettings(
+        providers: String,
+        formats: String,
+    ): Int
 
     @Query("UPDATE app_settings SET lyrics_plugins_migrated = 1 WHERE id = 1")
     suspend fun markLyricsPluginsMigrated(): Int
@@ -830,19 +889,31 @@ internal interface LocalLibraryDao {
     suspend fun artworkKeys(): List<String?>
 
     @Query("UPDATE library_sync_state SET delimiters_signature = :signature, updated_at = :now WHERE id = 1")
-    suspend fun updateSyncSignature(signature: String, now: String): Int
+    suspend fun updateSyncSignature(
+        signature: String,
+        now: String,
+    ): Int
 
     @Query("UPDATE library_sync_state SET metadata_schema_version = :version, updated_at = :now WHERE id = 1")
-    suspend fun updateSyncMetadataVersion(version: Int, now: String): Int
+    suspend fun updateSyncMetadataVersion(
+        version: Int,
+        now: String,
+    ): Int
 
     @Query("UPDATE library_sync_state SET updated_at = :now WHERE id = 1")
     suspend fun touchSyncState(now: String): Int
 
     @Query("UPDATE tracks SET album_id = :albumId WHERE id = :trackId")
-    suspend fun updateTrackAlbum(trackId: String, albumId: String?)
+    suspend fun updateTrackAlbum(
+        trackId: String,
+        albumId: String?,
+    )
 
     @Query("UPDATE tracks SET artwork_key = :artworkKey WHERE id = :trackId")
-    suspend fun updateTrackArtwork(trackId: String, artworkKey: String)
+    suspend fun updateTrackArtwork(
+        trackId: String,
+        artworkKey: String,
+    )
 
     @Query("SELECT artwork_key FROM albums WHERE id = :id")
     suspend fun albumArtworkKey(id: String): String?
@@ -886,7 +957,13 @@ internal interface LocalLibraryDao {
             updated_at = excluded.updated_at
         """,
     )
-    suspend fun upsertArtist(id: String, name: String, sortName: String, normalizationKey: String, now: String)
+    suspend fun upsertArtist(
+        id: String,
+        name: String,
+        sortName: String,
+        normalizationKey: String,
+        now: String,
+    )
 
     @Query(
         """
@@ -895,7 +972,11 @@ internal interface LocalLibraryDao {
         ON CONFLICT(id) DO UPDATE SET name = excluded.name
         """,
     )
-    suspend fun upsertGenre(id: String, name: String, normalizationKey: String)
+    suspend fun upsertGenre(
+        id: String,
+        name: String,
+        normalizationKey: String,
+    )
 
     @Query(
         """
@@ -904,37 +985,61 @@ internal interface LocalLibraryDao {
         ON CONFLICT(id) DO UPDATE SET name = excluded.name
         """,
     )
-    suspend fun upsertComposer(id: String, name: String, normalizationKey: String)
+    suspend fun upsertComposer(
+        id: String,
+        name: String,
+        normalizationKey: String,
+    )
 
     @Query("DELETE FROM track_artists WHERE track_id = :trackId")
     suspend fun clearTrackArtists(trackId: String)
 
     @Query("INSERT INTO track_artists (track_id, artist_id, position) VALUES (:trackId, :artistId, :position)")
-    suspend fun insertTrackArtist(trackId: String, artistId: String, position: Int)
+    suspend fun insertTrackArtist(
+        trackId: String,
+        artistId: String,
+        position: Int,
+    )
 
     @Query("DELETE FROM track_album_artists WHERE track_id = :trackId")
     suspend fun clearTrackAlbumArtists(trackId: String)
 
     @Query("INSERT INTO track_album_artists (track_id, artist_id, position) VALUES (:trackId, :artistId, :position)")
-    suspend fun insertTrackAlbumArtist(trackId: String, artistId: String, position: Int)
+    suspend fun insertTrackAlbumArtist(
+        trackId: String,
+        artistId: String,
+        position: Int,
+    )
 
     @Query("DELETE FROM track_genres WHERE track_id = :trackId")
     suspend fun clearTrackGenres(trackId: String)
 
     @Query("INSERT INTO track_genres (track_id, genre_id, position) VALUES (:trackId, :genreId, :position)")
-    suspend fun insertTrackGenre(trackId: String, genreId: String, position: Int)
+    suspend fun insertTrackGenre(
+        trackId: String,
+        genreId: String,
+        position: Int,
+    )
 
     @Query("DELETE FROM track_composers WHERE track_id = :trackId")
     suspend fun clearTrackComposers(trackId: String)
 
     @Query("INSERT INTO track_composers (track_id, composer_id, position) VALUES (:trackId, :composerId, :position)")
-    suspend fun insertTrackComposer(trackId: String, composerId: String, position: Int)
+    suspend fun insertTrackComposer(
+        trackId: String,
+        composerId: String,
+        position: Int,
+    )
 
     @Query("DELETE FROM album_artists WHERE album_id = :albumId")
     suspend fun clearAlbumArtists(albumId: String)
 
     @Query("INSERT INTO album_artists (album_id, artist_id, position) VALUES (:albumId, :artistId, :position)")
-    suspend fun insertAlbumArtist(albumId: String, artistId: String, position: Int)
+    suspend fun insertAlbumArtist(
+        albumId: String,
+        artistId: String,
+        position: Int,
+    )
 
     @Query(
         """

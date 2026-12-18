@@ -6,7 +6,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.driver.SupportSQLiteConnection
 import androidx.sqlite.execSQL
 
-internal class SchemaHistoryException(message: String) : IllegalStateException(message)
+internal class SchemaHistoryException(
+    message: String,
+) : IllegalStateException(message)
 
 /**
  * Applies native migrations in one SQLite transaction and records exactly one
@@ -35,8 +37,7 @@ internal object LocalSchemaMigrator {
         }
     }
 
-    fun appliedVersions(db: SupportSQLiteDatabase): List<Int> =
-        appliedVersions(SupportSQLiteConnection(db))
+    fun appliedVersions(db: SupportSQLiteDatabase): List<Int> = appliedVersions(SupportSQLiteConnection(db))
 
     /**
      * Checks that an already-open database carries the complete native
@@ -44,7 +45,10 @@ internal object LocalSchemaMigrator {
      * so the production open path calls this after Room is open; a removed,
      * gapped or future ledger must stop startup instead of reaching Ready.
      */
-    fun validate(connection: SQLiteConnection, migrations: List<LocalMigration> = SistrumLocalSchema.migrations) {
+    fun validate(
+        connection: SQLiteConnection,
+        migrations: List<LocalMigration> = SistrumLocalSchema.migrations,
+    ) {
         validatePlan(migrations)
         val applied = appliedVersions(connection)
         if (applied != migrations.take(applied.size).map { it.version }) {
@@ -55,8 +59,10 @@ internal object LocalSchemaMigrator {
         }
     }
 
-    fun validate(db: SupportSQLiteDatabase, migrations: List<LocalMigration> = SistrumLocalSchema.migrations) =
-        validate(SupportSQLiteConnection(db), migrations)
+    fun validate(
+        db: SupportSQLiteDatabase,
+        migrations: List<LocalMigration> = SistrumLocalSchema.migrations,
+    ) = validate(SupportSQLiteConnection(db), migrations)
 
     /**
      * The desktop `SQLiteMigrations.apply` runs every newer native migration
@@ -83,11 +89,15 @@ internal object LocalSchemaMigrator {
      * Room hands to `useWriterConnection` is a [androidx.room.PooledConnection],
      * not a raw `SQLiteConnection`).
      */
-    suspend fun validate(connection: androidx.room.PooledConnection, migrations: List<LocalMigration> = SistrumLocalSchema.migrations) {
+    suspend fun validate(
+        connection: androidx.room.PooledConnection,
+        migrations: List<LocalMigration> = SistrumLocalSchema.migrations,
+    ) {
         validatePlan(migrations)
-        val applied = connection.usePrepared("SELECT version FROM schema_migrations ORDER BY version") { statement ->
-            buildList { while (statement.step()) add(statement.getInt(0)) }
-        }
+        val applied =
+            connection.usePrepared("SELECT version FROM schema_migrations ORDER BY version") { statement ->
+                buildList { while (statement.step()) add(statement.getInt(0)) }
+            }
         if (applied != migrations.take(applied.size).map { it.version }) {
             throw SchemaHistoryException("Unsupported or inconsistent native schema history")
         }
@@ -151,14 +161,19 @@ internal object LocalSchemaMigrator {
         checkBeforeCommit: () -> Unit = checkCancelled,
     ) = apply(SupportSQLiteConnection(db), migrations, ownsTransaction, checkCancelled, checkBeforeCommit)
 
-    fun tableExists(connection: SQLiteConnection, name: String): Boolean =
+    fun tableExists(
+        connection: SQLiteConnection,
+        name: String,
+    ): Boolean =
         connection.prepare("SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND name = ? LIMIT 1").useStatement { statement ->
             statement.bindText(1, name)
             statement.step()
         }
 
-    fun tableExists(db: SupportSQLiteDatabase, name: String): Boolean =
-        tableExists(SupportSQLiteConnection(db), name)
+    fun tableExists(
+        db: SupportSQLiteDatabase,
+        name: String,
+    ): Boolean = tableExists(SupportSQLiteConnection(db), name)
 
     private inline fun <T> SQLiteStatement.useStatement(block: (SQLiteStatement) -> T): T =
         try {

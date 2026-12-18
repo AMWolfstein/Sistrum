@@ -8,9 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -25,23 +25,27 @@ import androidx.compose.ui.unit.sp
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
-val MaterialSymbolsFilledFontFamily = FontFamily(
-    Font(
-        resId = R.font.material_symbols_rounded,
-        variationSettings = FontVariation.Settings(
-            FontVariation.Setting("FILL", 1f),
+val MaterialSymbolsFilledFontFamily =
+    FontFamily(
+        Font(
+            resId = R.font.material_symbols_rounded,
+            variationSettings =
+                FontVariation.Settings(
+                    FontVariation.Setting("FILL", 1f),
+                ),
         ),
-    ),
-)
+    )
 
-val MaterialSymbolsOutlinedFontFamily = FontFamily(
-    Font(
-        resId = R.font.material_symbols_rounded,
-        variationSettings = FontVariation.Settings(
-            FontVariation.Setting("FILL", 0f),
+val MaterialSymbolsOutlinedFontFamily =
+    FontFamily(
+        Font(
+            resId = R.font.material_symbols_rounded,
+            variationSettings =
+                FontVariation.Settings(
+                    FontVariation.Setting("FILL", 0f),
+                ),
         ),
-    ),
-)
+    )
 
 object MaterialSymbols {
     const val Home = "home"
@@ -127,29 +131,38 @@ fun MaterialSymbol(
     Text(
         text = if (symbol == MaterialSymbols.StarMinus) MaterialSymbols.Star else symbol,
         fontFamily = if (filled) MaterialSymbolsFilledFontFamily else MaterialSymbolsOutlinedFontFamily,
-        style = TextStyle(
-            fontSize = size.value.sp,
-            color = tint,
-            textAlign = TextAlign.Center,
-        ),
-        modifier = modifier.then(
-            if (symbol == MaterialSymbols.StarMinus) Modifier.drawWithContent {
-                // The bundled font has no star-minus glyph; retain its star and add the minus.
-                clipRect(left = this.size.width * 0.55f, top = this.size.height * 0.55f, clipOp = ClipOp.Difference) {
-                    this@drawWithContent.drawContent()
-                }
-                drawLine(
-                    color = tint,
-                    start = Offset(this.size.width * 0.64f, this.size.height * 0.75f),
-                    end = Offset(this.size.width * 0.94f, this.size.height * 0.75f),
-                    strokeWidth = size.toPx() / 12f,
-                    cap = StrokeCap.Round,
-                )
-            } else Modifier,
-        ).then(
-            if (contentDescription != null) {
-                Modifier.semantics { this.contentDescription = contentDescription }
-            } else Modifier,
-        ),
+        style =
+            TextStyle(
+                fontSize = size.value.sp,
+                color = tint,
+                textAlign = TextAlign.Center,
+            ),
+        modifier =
+            modifier
+                .then(
+                    if (symbol == MaterialSymbols.StarMinus) {
+                        Modifier.drawWithContent {
+                            // The bundled font has no star-minus glyph; retain its star and add the minus.
+                            clipRect(left = this.size.width * 0.55f, top = this.size.height * 0.55f, clipOp = ClipOp.Difference) {
+                                this@drawWithContent.drawContent()
+                            }
+                            drawLine(
+                                color = tint,
+                                start = Offset(this.size.width * 0.64f, this.size.height * 0.75f),
+                                end = Offset(this.size.width * 0.94f, this.size.height * 0.75f),
+                                strokeWidth = size.toPx() / 12f,
+                                cap = StrokeCap.Round,
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                ).then(
+                    if (contentDescription != null) {
+                        Modifier.semantics { this.contentDescription = contentDescription }
+                    } else {
+                        Modifier
+                    },
+                ),
     )
 }

@@ -1,9 +1,9 @@
 package com.amwolfstein.sistrum.library.playlists
 
-import kotlin.text.CharacterCodingException
+import com.amwolfstein.sistrum.domain.Track
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import com.amwolfstein.sistrum.domain.Track
+import kotlin.text.CharacterCodingException
 
 /** Port of desktop `M3U8Playlist`. */
 internal data class M3U8Playlist(
@@ -17,7 +17,9 @@ internal data class M3U8Entry(
     val artist: String = "",
 )
 
-internal enum class PlaylistFileError(val raw: String) {
+internal enum class PlaylistFileError(
+    val raw: String,
+) {
     UnsupportedScheme("unsupportedScheme"),
     Corrupt("corrupt"),
     TooLarge("tooLarge"),
@@ -66,11 +68,12 @@ internal object M3U8Codec {
             val end = indexOfLf(data, start).let { if (it < 0) data.size else it }
             val length = end - start
             if (length >= MaxLineBytes) throw PlaylistFileException(PlaylistFileError.Corrupt)
-            var line = try {
-                data.decodeToString(start, end, throwOnInvalidSequence = true)
-            } catch (_: CharacterCodingException) {
-                throw PlaylistFileException(PlaylistFileError.Corrupt)
-            }
+            var line =
+                try {
+                    data.decodeToString(start, end, throwOnInvalidSequence = true)
+                } catch (_: CharacterCodingException) {
+                    throw PlaylistFileException(PlaylistFileError.Corrupt)
+                }
             start = end + 1
             // Desktop splits on LF and strips a trailing CR before its blank
             // check, so both LF and CRLF blank lines are skipped, including a
@@ -91,8 +94,14 @@ internal object M3U8Codec {
                 throw PlaylistFileException(PlaylistFileError.Corrupt, "Missing #EXTM3U header")
             }
             when {
-                line.startsWith("#PLAYLIST:") -> name = line.removePrefix("#PLAYLIST:")
-                line.startsWith("#EXTART:") -> entry = entry.copy(artist = line.removePrefix("#EXTART:"))
+                line.startsWith("#PLAYLIST:") -> {
+                    name = line.removePrefix("#PLAYLIST:")
+                }
+
+                line.startsWith("#EXTART:") -> {
+                    entry = entry.copy(artist = line.removePrefix("#EXTART:"))
+                }
+
                 line.startsWith("#EXTINF:") -> {
                     val comma = line.indexOf(',')
                     if (comma >= 0) {
@@ -108,6 +117,7 @@ internal object M3U8Codec {
                         }
                     }
                 }
+
                 !line.startsWith("#") -> {
                     entry = entry.copy(path = line)
                     entries.add(entry)
@@ -122,7 +132,10 @@ internal object M3U8Codec {
         return M3U8Playlist(name = name, entries = entries)
     }
 
-    suspend fun write(name: String, tracks: List<Track>): ByteArray {
+    suspend fun write(
+        name: String,
+        tracks: List<Track>,
+    ): ByteArray {
         val context = currentCoroutineContext()
         val builder = StringBuilder()
         builder.append(Header)
@@ -134,8 +147,12 @@ internal object M3U8Codec {
             }
             val artist = singleLine(track.rawArtistNames)
             val title = singleLine(track.title)
-            builder.append("#EXTINF:").append(track.duration).append(',')
-                .append(if (artist.isEmpty()) title else "$artist - $title").append('\n')
+            builder
+                .append("#EXTINF:")
+                .append(track.duration)
+                .append(',')
+                .append(if (artist.isEmpty()) title else "$artist - $title")
+                .append('\n')
             if (track.albumTitle.isNotEmpty()) {
                 builder.append("#EXTALB:").append(singleLine(track.albumTitle)).append('\n')
             }
@@ -150,7 +167,10 @@ internal object M3U8Codec {
         return builder.toString().toByteArray(Charsets.UTF_8)
     }
 
-    private fun indexOfLf(data: ByteArray, start: Int): Int {
+    private fun indexOfLf(
+        data: ByteArray,
+        start: Int,
+    ): Int {
         for (index in start until data.size) if (data[index] == '\n'.code.toByte()) return index
         return -1
     }
@@ -161,9 +181,10 @@ internal object M3U8Codec {
         character == '\n' || character == '\r' || character == '\u000B' || character == '\u000C' ||
             character == '\u0085' || character == '\u2028' || character == '\u2029'
 
-    private fun singleLine(value: String): String = buildString(value.length) {
-        for (character in value) {
-            append(if (isNewline(character)) ' ' else character)
+    private fun singleLine(value: String): String =
+        buildString(value.length) {
+            for (character in value) {
+                append(if (isNewline(character)) ' ' else character)
+            }
         }
-    }
 }

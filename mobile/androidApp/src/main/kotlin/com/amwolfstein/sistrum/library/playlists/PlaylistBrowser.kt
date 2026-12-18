@@ -1,16 +1,19 @@
 package com.amwolfstein.sistrum.library.playlists
 
+import com.amwolfstein.sistrum.domain.LibraryPolicy
 import java.text.Collator
 import java.util.Locale
-import com.amwolfstein.sistrum.domain.LibraryPolicy
 
 /**
  * Port of desktop `PlaylistBrowserFilter` plus `Playlist.displayName`.
  * Favorites is localized, always first, and duplicate names are broken by ID.
  */
 internal object PlaylistBrowser {
-    fun displayName(playlist: Playlist, favoritesLabel: String, playlistLabel: String): String =
-        if (playlist.isFavorites) favoritesLabel else playlist.name.ifEmpty { playlistLabel }
+    fun displayName(
+        playlist: Playlist,
+        favoritesLabel: String,
+        playlistLabel: String,
+    ): String = if (playlist.isFavorites) favoritesLabel else playlist.name.ifEmpty { playlistLabel }
 
     fun apply(
         playlists: List<Playlist>,

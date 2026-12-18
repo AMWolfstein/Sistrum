@@ -57,11 +57,16 @@ fun ActionList(
     modifier: Modifier = Modifier,
 ) {
     when (containerStyle) {
-        ActionListContainerStyle.Card -> Card(modifier = modifier) {
-            ActionListItems(items, dividerStyle, horizontalContentPadding, showTrailingDivider)
+        ActionListContainerStyle.Card -> {
+            Card(modifier = modifier) {
+                ActionListItems(items, dividerStyle, horizontalContentPadding, showTrailingDivider)
+            }
         }
-        ActionListContainerStyle.Plain -> Column(modifier = modifier.fillMaxWidth()) {
-            ActionListItems(items, dividerStyle, horizontalContentPadding, showTrailingDivider)
+
+        ActionListContainerStyle.Plain -> {
+            Column(modifier = modifier.fillMaxWidth()) {
+                ActionListItems(items, dividerStyle, horizontalContentPadding, showTrailingDivider)
+            }
         }
     }
 }
@@ -92,21 +97,23 @@ private fun ActionListRow(
 ) {
     val colors = LocalSistrumColors.current
     val label = stringResource(item.labelRes)
-    val clickModifier = item.onClick?.let { onClick ->
-        Modifier.clickable(
-            onClick = onClick,
-            role = Role.Button,
-            interactionSource = remember { MutableInteractionSource() },
-        )
-    } ?: Modifier
+    val clickModifier =
+        item.onClick?.let { onClick ->
+            Modifier.clickable(
+                onClick = onClick,
+                role = Role.Button,
+                interactionSource = remember { MutableInteractionSource() },
+            )
+        } ?: Modifier
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .semantics(mergeDescendants = true) { contentDescription = label }
-            .then(clickModifier)
-            .padding(horizontal = horizontalContentPadding),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .semantics(mergeDescendants = true) { contentDescription = label }
+                .then(clickModifier)
+                .padding(horizontal = horizontalContentPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         item.leadingSymbol?.let { symbol ->
@@ -118,20 +125,26 @@ private fun ActionListRow(
         }
         Text(
             text = label,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = if (item.leadingSymbol != null) 16.dp else 0.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(start = if (item.leadingSymbol != null) 16.dp else 0.dp),
             style = MaterialTheme.typography.bodyLarge,
             color = colors.textMain,
         )
         when {
-            item.trailingContent != null -> Row(modifier = Modifier.padding(start = 12.dp), content = item.trailingContent)
-            item.onClick != null -> MaterialSymbol(
-                symbol = MaterialSymbols.ChevronRight,
-                contentDescription = null,
-                size = 20.dp,
-                tint = colors.textMuted,
-            )
+            item.trailingContent != null -> {
+                Row(modifier = Modifier.padding(start = 12.dp), content = item.trailingContent)
+            }
+
+            item.onClick != null -> {
+                MaterialSymbol(
+                    symbol = MaterialSymbols.ChevronRight,
+                    contentDescription = null,
+                    size = 20.dp,
+                    tint = colors.textMuted,
+                )
+            }
         }
     }
 }
@@ -145,14 +158,20 @@ fun ActionListDivider(
 ) {
     val colors = LocalSistrumColors.current
     androidx.compose.foundation.layout.Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                start = if (style == ActionListDividerStyle.InsetForLeadingIcon) leadingIconWidth + 16.dp + horizontalContentPadding else 0.dp,
-                end = if (style == ActionListDividerStyle.InsetForLeadingIcon) horizontalContentPadding else 0.dp,
-            )
-            .height(1.dp)
-            .background(colors.borderGlass),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    start =
+                        if (style ==
+                            ActionListDividerStyle.InsetForLeadingIcon
+                        ) {
+                            leadingIconWidth + 16.dp + horizontalContentPadding
+                        } else {
+                            0.dp
+                        },
+                    end = if (style == ActionListDividerStyle.InsetForLeadingIcon) horizontalContentPadding else 0.dp,
+                ).height(1.dp)
+                .background(colors.borderGlass),
     )
 }
-

@@ -7,6 +7,7 @@ import kotlin.test.assertTrue
 
 class ListeningTrackerTest {
     private var id = 0
+
     private fun tracker() = ListeningTracker("phone") { "id-${++id}" }
 
     @Test

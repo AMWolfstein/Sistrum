@@ -20,13 +20,18 @@ internal class AnalysisPowerMonitor(
     private var thermalStatus = power?.currentThermalStatus ?: PowerManager.THERMAL_STATUS_NONE
     private var last: Boolean? = null
 
-    private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = publish()
-    }
-    private val thermal = PowerManager.OnThermalStatusChangedListener { status ->
-        thermalStatus = status
-        publish()
-    }
+    private val receiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) = publish()
+        }
+    private val thermal =
+        PowerManager.OnThermalStatusChangedListener { status ->
+            thermalStatus = status
+            publish()
+        }
 
     val throttled: Boolean
         get() = power != null && (power.isPowerSaveMode || thermalStatus >= PowerManager.THERMAL_STATUS_SEVERE)

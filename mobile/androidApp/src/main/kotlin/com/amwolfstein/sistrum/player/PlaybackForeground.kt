@@ -38,7 +38,10 @@ internal class PlaybackForeground(
 
     /** [whenIdle] runs once the last outstanding command has finished. */
     @Synchronized
-    fun commandFinished(hasPlayback: () -> Boolean, whenIdle: () -> Unit) {
+    fun commandFinished(
+        hasPlayback: () -> Boolean,
+        whenIdle: () -> Unit,
+    ) {
         outstandingCommands--
         if (outstandingCommands > 0) return
         if (placeholderShown && !hasPlayback()) remove()

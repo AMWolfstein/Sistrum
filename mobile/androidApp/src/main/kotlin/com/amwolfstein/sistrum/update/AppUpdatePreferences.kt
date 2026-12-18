@@ -5,13 +5,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
+import com.amwolfstein.sistrum.settings.resumeAfterReadFailure
+import com.amwolfstein.sistrum.settings.savePreference
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import com.amwolfstein.sistrum.settings.resumeAfterReadFailure
-import com.amwolfstein.sistrum.settings.savePreference
 
 private val Context.updateSettingsDataStore by preferencesDataStore(name = "update_settings")
 private val AutomaticChecksKey = booleanPreferencesKey("updates.auto_check")
@@ -22,19 +22,20 @@ internal class AppUpdatePreferences(
     private val source: Flow<Preferences>? = null,
 ) {
     internal val dataStore = context.updateSettingsDataStore
-    /** The leading null is the explicit not-loaded state; it never starts a check. */
-    val automaticChecks: Flow<Boolean?> = flow {
-        emit(null)
-        emitAll(
-            (source ?: dataStore.data)
-                .map<Preferences, Boolean?> { it[AutomaticChecksKey] ?: DefaultAutomaticChecks }
-                // An unreadable choice may have been "off": do not check automatically.
-                .resumeAfterReadFailure(false),
-        )
-    }
 
-    suspend fun setAutomaticChecks(enabled: Boolean): Boolean =
-        savePreference { dataStore.edit { it[AutomaticChecksKey] = enabled } }
+    /** The leading null is the explicit not-loaded state; it never starts a check. */
+    val automaticChecks: Flow<Boolean?> =
+        flow {
+            emit(null)
+            emitAll(
+                (source ?: dataStore.data)
+                    .map<Preferences, Boolean?> { it[AutomaticChecksKey] ?: DefaultAutomaticChecks }
+                    // An unreadable choice may have been "off": do not check automatically.
+                    .resumeAfterReadFailure(false),
+            )
+        }
+
+    suspend fun setAutomaticChecks(enabled: Boolean): Boolean = savePreference { dataStore.edit { it[AutomaticChecksKey] = enabled } }
 
     companion object {
         const val DefaultAutomaticChecks = true

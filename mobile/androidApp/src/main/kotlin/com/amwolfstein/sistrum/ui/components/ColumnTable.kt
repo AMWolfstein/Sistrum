@@ -98,33 +98,68 @@ internal fun <K> ColumnTableHeader(
                     .testTag("column-header-${column.id}")
                     .semantics(mergeDescendants = true) {
                         if (sorted == column.key) stateDescription = if (descending) descendingState else ascendingState
-                        customActions = buildList {
-                            movableLeft?.let { add(CustomAccessibilityAction(moveLeft) { onMove(column.key, it.key); true }) }
-                            movableRight?.let { add(CustomAccessibilityAction(moveRight) { onMove(column.key, it.key); true }) }
-                            if (column.resizable) {
-                                add(CustomAccessibilityAction(widen) { resizeTo(column, column.width + ResizeStep); true })
-                                add(CustomAccessibilityAction(narrow) { resizeTo(column, column.width - ResizeStep); true })
+                        customActions =
+                            buildList {
+                                movableLeft?.let {
+                                    add(
+                                        CustomAccessibilityAction(moveLeft) {
+                                            onMove(column.key, it.key)
+                                            true
+                                        },
+                                    )
+                                }
+                                movableRight?.let {
+                                    add(
+                                        CustomAccessibilityAction(moveRight) {
+                                            onMove(column.key, it.key)
+                                            true
+                                        },
+                                    )
+                                }
+                                if (column.resizable) {
+                                    add(
+                                        CustomAccessibilityAction(widen) {
+                                            resizeTo(column, column.width + ResizeStep)
+                                            true
+                                        },
+                                    )
+                                    add(
+                                        CustomAccessibilityAction(narrow) {
+                                            resizeTo(column, column.width - ResizeStep)
+                                            true
+                                        },
+                                    )
+                                }
                             }
-                        }
-                    }
-                    .then(if (column.sortable) Modifier.clickable { onSort(column.key) } else Modifier)
+                    }.then(if (column.sortable) Modifier.clickable { onSort(column.key) } else Modifier)
                     .then(
-                        if (!column.movable) Modifier else Modifier.pointerInput(column.key) {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = { dragged = it.x },
-                                onDrag = { change, amount -> change.consume(); dragged += amount.x },
-                                onDragEnd = {
-                                    // Positions are relative to this cell's left edge.
-                                    val all = current
-                                    val from = all.indexOfFirst { it.key == latest.key }
-                                    if (from >= 0) {
-                                        val x = all.take(from).sumOf { it.width.toDouble() } + dragged / density
-                                        var end = 0.0
-                                        val target = all.firstOrNull { end += it.width; x < end } ?: all.last()
-                                        if (target.movable && target.key != latest.key) onMove(latest.key, target.key)
-                                    }
-                                },
-                            )
+                        if (!column.movable) {
+                            Modifier
+                        } else {
+                            Modifier.pointerInput(column.key) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { dragged = it.x },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        dragged += amount.x
+                                    },
+                                    onDragEnd = {
+                                        // Positions are relative to this cell's left edge.
+                                        val all = current
+                                        val from = all.indexOfFirst { it.key == latest.key }
+                                        if (from >= 0) {
+                                            val x = all.take(from).sumOf { it.width.toDouble() } + dragged / density
+                                            var end = 0.0
+                                            val target =
+                                                all.firstOrNull {
+                                                    end += it.width
+                                                    x < end
+                                                } ?: all.last()
+                                            if (target.movable && target.key != latest.key) onMove(latest.key, target.key)
+                                        }
+                                    },
+                                )
+                            }
                         },
                     ),
                 contentAlignment = Alignment.CenterStart,

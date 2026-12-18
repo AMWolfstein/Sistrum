@@ -7,23 +7,40 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ComposerDetailsViewModelTest {
-        // The name is pinned by the M001 baseline gate; desktop orders by year, then display title.
+    // The name is pinned by the M001 baseline gate; desktop orders by year, then display title.
     @Test
     fun detailsMatchManifestComposerObjectsAndSortAlbumsAndTracks() {
-        val state = ComposerDetailsUiState(
-            allComposers = listOf(LibraryComposer("philip glass", "Philip Glass")),
-            allAlbums = listOf(
-                LibraryAlbum("z", "Alpha", "Artist", sortTitle = "Zulu", sortArtist = "Zulu Artist"),
-                LibraryAlbum("a", "Zulu", "Artist", sortTitle = "Alpha", sortArtist = "Alpha Artist"),
-            ),
-            tracks = listOf(
-                track("z-two", "z", "{\"composers\":[{\"id\":\"philip glass\",\"name\":\"Philip Glass\"}]}", disc = 1, number = 2, order = 2),
-                track("a-raw", "a", "{\"raw_composer_names\":\"Philip Glass / Steve Reich\"}", disc = 1, number = 2, order = 2),
-                track("z-raw", "z", "{\"composer\":\"Philip Glass\"}", disc = 1, number = 1, order = 1),
-                track("a-one", "a", "{\"composers\":[{\"id\":\"philip glass\",\"name\":\"Philip Glass\"}]}", disc = 1, number = 1, order = 1),
-                track("other", "a", "{\"composers\":[\"Steve Reich\"]}", disc = 1, number = 3, order = 3),
-            ),
-        )
+        val state =
+            ComposerDetailsUiState(
+                allComposers = listOf(LibraryComposer("philip glass", "Philip Glass")),
+                allAlbums =
+                    listOf(
+                        LibraryAlbum("z", "Alpha", "Artist", sortTitle = "Zulu", sortArtist = "Zulu Artist"),
+                        LibraryAlbum("a", "Zulu", "Artist", sortTitle = "Alpha", sortArtist = "Alpha Artist"),
+                    ),
+                tracks =
+                    listOf(
+                        track(
+                            "z-two",
+                            "z",
+                            "{\"composers\":[{\"id\":\"philip glass\",\"name\":\"Philip Glass\"}]}",
+                            disc = 1,
+                            number = 2,
+                            order = 2,
+                        ),
+                        track("a-raw", "a", "{\"raw_composer_names\":\"Philip Glass / Steve Reich\"}", disc = 1, number = 2, order = 2),
+                        track("z-raw", "z", "{\"composer\":\"Philip Glass\"}", disc = 1, number = 1, order = 1),
+                        track(
+                            "a-one",
+                            "a",
+                            "{\"composers\":[{\"id\":\"philip glass\",\"name\":\"Philip Glass\"}]}",
+                            disc = 1,
+                            number = 1,
+                            order = 1,
+                        ),
+                        track("other", "a", "{\"composers\":[\"Steve Reich\"]}", disc = 1, number = 3, order = 3),
+                    ),
+            )
 
         val details = composerDetailsUiStateFor(state, "philip glass")
 
@@ -34,14 +51,16 @@ class ComposerDetailsViewModelTest {
 
     @Test
     fun detailsUseCanonicalComposerIdsRatherThanDisplayNames() {
-        val state = ComposerDetailsUiState(
-            allComposers = listOf(LibraryComposer("glass", "Philip Glass")),
-            allAlbums = listOf(LibraryAlbum("album", "Album")),
-            tracks = listOf(
-                track("match", "album", "{\"composers\":[{\"id\":\"glass\",\"name\":\"Philip Glass\"}]}", order = 0),
-                track("different", "album", "{\"composers\":[{\"id\":\"reich\",\"name\":\"Philip Glass\"}]}", order = 1),
-            ),
-        )
+        val state =
+            ComposerDetailsUiState(
+                allComposers = listOf(LibraryComposer("glass", "Philip Glass")),
+                allAlbums = listOf(LibraryAlbum("album", "Album")),
+                tracks =
+                    listOf(
+                        track("match", "album", "{\"composers\":[{\"id\":\"glass\",\"name\":\"Philip Glass\"}]}", order = 0),
+                        track("different", "album", "{\"composers\":[{\"id\":\"reich\",\"name\":\"Philip Glass\"}]}", order = 1),
+                    ),
+            )
 
         assertEquals(listOf("match"), composerDetailsUiStateFor(state, "glass").tracks.map { it.id })
     }

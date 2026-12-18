@@ -1,7 +1,12 @@
 package com.amwolfstein.sistrum.parity.storage
 
 import androidx.room.Room
-import java.io.File
+import com.amwolfstein.sistrum.library.storage.BootstrapStatus
+import com.amwolfstein.sistrum.library.storage.LibraryBootstrap
+import com.amwolfstein.sistrum.library.storage.LibraryStorage
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
+import com.amwolfstein.sistrum.library.storage.StorageStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,12 +14,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
-import com.amwolfstein.sistrum.library.storage.SistrumStorage
-import com.amwolfstein.sistrum.library.storage.BootstrapStatus
-import com.amwolfstein.sistrum.library.storage.LibraryBootstrap
-import com.amwolfstein.sistrum.library.storage.LibraryStorage
-import com.amwolfstein.sistrum.library.storage.StorageStatus
-import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -26,6 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
@@ -65,10 +65,11 @@ class LibraryBootstrapTest {
     fun D_APP_02_constructor_is_synchronous_and_start_publishes_ready() {
         val fakeDatabase = database("fake.db")
         val gate = CompletableDeferred<Unit>()
-        val fake = FakeStorage(fakeDatabase) {
-            gate.await()
-            StorageStatus.Ready
-        }
+        val fake =
+            FakeStorage(fakeDatabase) {
+                gate.await()
+                StorageStatus.Ready
+            }
         val bootstrap = LibraryBootstrap(fake)
         // Constructing the bootstrap does not open or migrate anything.
         assertEquals(BootstrapStatus.Loading, bootstrap.status.value)
@@ -99,10 +100,11 @@ class LibraryBootstrapTest {
     fun D_APP_03_failed_startup_retries_on_the_same_owner() {
         val fakeDatabase = database("retry.db")
         var attempt = 0
-        val fake = FakeStorage(fakeDatabase) {
-            attempt++
-            if (attempt == 1) StorageStatus.Failed("database is locked") else StorageStatus.Ready
-        }
+        val fake =
+            FakeStorage(fakeDatabase) {
+                attempt++
+                if (attempt == 1) StorageStatus.Failed("database is locked") else StorageStatus.Ready
+            }
         val bootstrap = LibraryBootstrap(fake)
         runBlocking { bootstrap.start().join() }
         assertEquals(BootstrapStatus.Failed("database is locked"), bootstrap.status.value)

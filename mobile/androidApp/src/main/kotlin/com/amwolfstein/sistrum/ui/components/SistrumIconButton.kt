@@ -17,8 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import dev.chrisbanes.haze.HazeState
 
 enum class SistrumIconButtonVariant { Ghost, Glass }
 
@@ -42,23 +42,28 @@ fun SistrumIconButton(
     suppressPressedIndication: Boolean = false,
 ) {
     val colors = LocalSistrumColors.current
+
     @Composable fun Content() {
         Box(
-            modifier = Modifier
-                .size(circleSize)
-                .then(
-                    if (variant == SistrumIconButtonVariant.Glass) {
-                        Modifier
-                            .clip(CircleShape)
-                            .then(if (showGlassBorder) Modifier.border(1.dp, colors.borderGlass, CircleShape) else Modifier)
-                            .then(
-                                if (glassColor != null) Modifier.background(glassColor)
-                                else Modifier.liquidGlassBackground(hazeState, colors)
-                            )
-                    } else {
-                        Modifier
-                    },
-                ),
+            modifier =
+                Modifier
+                    .size(circleSize)
+                    .then(
+                        if (variant == SistrumIconButtonVariant.Glass) {
+                            Modifier
+                                .clip(CircleShape)
+                                .then(if (showGlassBorder) Modifier.border(1.dp, colors.borderGlass, CircleShape) else Modifier)
+                                .then(
+                                    if (glassColor != null) {
+                                        Modifier.background(glassColor)
+                                    } else {
+                                        Modifier.liquidGlassBackground(hazeState, colors)
+                                    },
+                                )
+                        } else {
+                            Modifier
+                        },
+                    ),
             contentAlignment = Alignment.Center,
         ) {
             MaterialSymbol(
@@ -72,15 +77,16 @@ fun SistrumIconButton(
     }
     if (suppressPressedIndication) {
         Box(
-            modifier = modifier
-                .size(size.coerceAtLeast(48.dp))
-                .clickable(
-                    enabled = enabled,
-                    role = Role.Button,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onClick,
-                ),
+            modifier =
+                modifier
+                    .size(size.coerceAtLeast(48.dp))
+                    .clickable(
+                        enabled = enabled,
+                        role = Role.Button,
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onClick,
+                    ),
             contentAlignment = Alignment.Center,
         ) { Content() }
     } else {

@@ -25,7 +25,11 @@ internal class PlainHttpPluginClient(
     private val resolveHost: (String) -> InetAddress = InetAddress::getByName,
     private val newSocket: () -> Socket = ::Socket,
 ) {
-    internal data class Response(val status: Int, val location: String?, val body: ByteArray)
+    internal data class Response(
+        val status: Int,
+        val location: String?,
+        val body: ByteArray,
+    )
 
     fun send(
         method: PluginHttpMethod,
@@ -63,17 +67,18 @@ internal class PlainHttpPluginClient(
                 while (true) {
                     if (control.shouldStop()) throw LyricsPluginException("HTTP request timed out")
                     if (deadlineNanos - System.nanoTime() <= 0) throw LyricsPluginException("HTTP request timed out")
-                    val count = try {
-                        input.read(buffer)
-                    } catch (timeout: SocketTimeoutException) {
-                        if (System.nanoTime() >= deadlineNanos || control.shouldStop()) {
-                            throw LyricsPluginException("HTTP request timed out")
+                    val count =
+                        try {
+                            input.read(buffer)
+                        } catch (timeout: SocketTimeoutException) {
+                            if (System.nanoTime() >= deadlineNanos || control.shouldStop()) {
+                                throw LyricsPluginException("HTTP request timed out")
+                            }
+                            continue
+                        } catch (failure: java.io.IOException) {
+                            if (control.shouldStop()) throw LyricsPluginException("HTTP request timed out", failure)
+                            throw failure
                         }
-                        continue
-                    } catch (failure: java.io.IOException) {
-                        if (control.shouldStop()) throw LyricsPluginException("HTTP request timed out", failure)
-                        throw failure
-                    }
                     if (count < 0) {
                         val finished = parser.result(atEnd = true)
                         if (finished != null) return finished
@@ -90,8 +95,11 @@ internal class PlainHttpPluginClient(
     }
 
     /** The system resolver cannot be interrupted, so it is waited for, never called, on this thread. */
-    private fun resolve(host: String, deadlineNanos: Long, control: PluginCallControl): InetAddress =
-        await(submitBlocking { resolveHost(host) }, deadlineNanos, control) {}
+    private fun resolve(
+        host: String,
+        deadlineNanos: Long,
+        control: PluginCallControl,
+    ): InetAddress = await(submitBlocking { resolveHost(host) }, deadlineNanos, control) {}
 
     private fun writeWithDeadline(
         socket: Socket,
@@ -99,12 +107,13 @@ internal class PlainHttpPluginClient(
         deadlineNanos: Long,
         control: PluginCallControl,
     ) {
-        val task = submitBlocking {
-            socket.getOutputStream().apply {
-                write(request)
-                flush()
+        val task =
+            submitBlocking {
+                socket.getOutputStream().apply {
+                    write(request)
+                    flush()
+                }
             }
-        }
         await(task, deadlineNanos, control) { runCatching { socket.close() } }
     }
 
@@ -149,7 +158,9 @@ internal class PlainHttpPluginClient(
      * Incremental response parser: headers are scanned once, framed bodies accumulate directly in
      * a bounded buffer, and only the final body is copied out.
      */
-    private class ResponseParser(private val limit: Int) {
+    private class ResponseParser(
+        private val limit: Int,
+    ) {
         private enum class State { Headers, ContentLength, ChunkSize, ChunkData, ChunkCrlf, ChunkEnd, CloseBody, Done }
 
         private var buffer = ByteArray(8192)
@@ -163,7 +174,11 @@ internal class PlainHttpPluginClient(
         private val body = ByteArrayOutputStream()
         private var result: Response? = null
 
-        fun append(data: ByteArray, offset: Int, length: Int) {
+        fun append(
+            data: ByteArray,
+            offset: Int,
+            length: Int,
+        ) {
             if (length <= 0) return
             if (end + length > buffer.size) {
                 compact()
@@ -192,8 +207,14 @@ internal class PlainHttpPluginClient(
         private fun parseAvailable(atEnd: Boolean) {
             while (result == null) {
                 when (state) {
-                    State.Done -> return
-                    State.Headers -> if (!parseHeaders()) return
+                    State.Done -> {
+                        return
+                    }
+
+                    State.Headers -> {
+                        if (!parseHeaders()) return
+                    }
+
                     State.ContentLength -> {
                         val available = end - start
                         if (available <= 0) return
@@ -207,7 +228,11 @@ internal class PlainHttpPluginClient(
                         compact()
                         if (result == null) return
                     }
-                    State.ChunkSize -> if (!parseChunkSize()) return
+
+                    State.ChunkSize -> {
+                        if (!parseChunkSize()) return
+                    }
+
                     State.ChunkData -> {
                         val available = end - start
                         if (available <= 0) return
@@ -219,6 +244,7 @@ internal class PlainHttpPluginClient(
                         compact()
                         if (chunkRemaining > 0) return
                     }
+
                     State.ChunkCrlf -> {
                         if (end - start < 2) return
                         require(buffer[start] == 13.toByte() && buffer[start + 1] == 10.toByte()) {
@@ -228,7 +254,11 @@ internal class PlainHttpPluginClient(
                         state = State.ChunkSize
                         compact()
                     }
-                    State.ChunkEnd -> if (!parseChunkEnd()) return
+
+                    State.ChunkEnd -> {
+                        if (!parseChunkEnd()) return
+                    }
+
                     State.CloseBody -> {
                         val available = end - start
                         if (available > 0) {
@@ -244,10 +274,11 @@ internal class PlainHttpPluginClient(
         }
 
         private fun parseHeaders(): Boolean {
-            val headerEnd = find(buffer, CRLFCRLF, start, end) ?: run {
-                if (end - start > MaxHeaderBytes) throw LyricsPluginException("HTTP headers too large")
-                return false
-            }
+            val headerEnd =
+                find(buffer, CRLFCRLF, start, end) ?: run {
+                    if (end - start > MaxHeaderBytes) throw LyricsPluginException("HTTP headers too large")
+                    return false
+                }
             if (headerEnd - start > MaxHeaderBytes) throw LyricsPluginException("HTTP headers too large")
             val lines = buffer.copyOfRange(start, headerEnd).decodeToString().split("\r\n")
             val parts = lines.firstOrNull()?.split(' ', limit = 3).orEmpty()
@@ -276,12 +307,14 @@ internal class PlainHttpPluginClient(
                     result = Response(status, location, ByteArray(0))
                     state = State.Done
                 }
+
                 fields["transfer-encoding"] != null -> {
                     require(fields.getValue("transfer-encoding").lowercase() == "chunked") {
                         "unsupported HTTP transfer encoding"
                     }
                     state = State.ChunkSize
                 }
+
                 fields["content-length"] != null -> {
                     val length = fields.getValue("content-length").toIntOrNull()
                     require(length != null && length >= 0) { "invalid HTTP content length" }
@@ -294,19 +327,27 @@ internal class PlainHttpPluginClient(
                         state = State.ContentLength
                     }
                 }
-                else -> state = State.CloseBody
+
+                else -> {
+                    state = State.CloseBody
+                }
             }
             compact()
             return true
         }
 
         private fun parseChunkSize(): Boolean {
-            val lineEnd = find(buffer, CRLF, start, end) ?: run {
-                if (end - start > 64) throw LyricsPluginException("invalid HTTP chunk")
-                return false
-            }
-            val sizeText = buffer.copyOfRange(start, lineEnd).decodeToString()
-                .substringBefore(';').trim()
+            val lineEnd =
+                find(buffer, CRLF, start, end) ?: run {
+                    if (end - start > 64) throw LyricsPluginException("invalid HTTP chunk")
+                    return false
+                }
+            val sizeText =
+                buffer
+                    .copyOfRange(start, lineEnd)
+                    .decodeToString()
+                    .substringBefore(';')
+                    .trim()
             require(sizeText.isNotEmpty() && sizeText.length <= 8) { "invalid HTTP chunk" }
             val size = sizeText.toIntOrNull(16)
             require(size != null && size >= 0) { "invalid HTTP chunk" }
@@ -350,15 +391,16 @@ internal class PlainHttpPluginClient(
         private const val MaxBlockingThreads = 4
         private val CRLF = byteArrayOf(13, 10)
         private val CRLFCRLF = byteArrayOf(13, 10, 13, 10)
-        private val BlockingExecutor = ThreadPoolExecutor(
-            MaxBlockingThreads,
-            MaxBlockingThreads,
-            30L,
-            TimeUnit.SECONDS,
-            SynchronousQueue(),
-        ) { work ->
-            Thread(work, "sistrum-plain-http").apply { isDaemon = true }
-        }.apply { allowCoreThreadTimeOut(true) }
+        private val BlockingExecutor =
+            ThreadPoolExecutor(
+                MaxBlockingThreads,
+                MaxBlockingThreads,
+                30L,
+                TimeUnit.SECONDS,
+                SynchronousQueue(),
+            ) { work ->
+                Thread(work, "sistrum-plain-http").apply { isDaemon = true }
+            }.apply { allowCoreThreadTimeOut(true) }
 
         fun request(
             uri: URI,
@@ -381,22 +423,32 @@ internal class PlainHttpPluginClient(
             require(fields.all { (name, value) -> !unsafe(name) && ':' !in name && !unsafe(value) }) {
                 "invalid plugin HTTP request"
             }
-            val text = buildString {
-                append(method.name).append(' ').append(target).append(" HTTP/1.1\r\n")
-                fields.forEach { (name, value) -> append(name).append(": ").append(value).append("\r\n") }
-                append("\r\n")
-            }.encodeToByteArray()
+            val text =
+                buildString {
+                    append(method.name).append(' ').append(target).append(" HTTP/1.1\r\n")
+                    fields.forEach { (name, value) -> append(name).append(": ").append(value).append("\r\n") }
+                    append("\r\n")
+                }.encodeToByteArray()
             return if (body == null) text else text + body
         }
 
         /** Parses one complete response, or null while more bytes are needed. */
-        fun parse(raw: ByteArray, atEnd: Boolean, limit: Int): Response? {
+        fun parse(
+            raw: ByteArray,
+            atEnd: Boolean,
+            limit: Int,
+        ): Response? {
             val parser = ResponseParser(limit)
             parser.append(raw, 0, raw.size)
             return parser.result(atEnd)
         }
 
-        private fun find(haystack: ByteArray, needle: ByteArray, from: Int, to: Int): Int? {
+        private fun find(
+            haystack: ByteArray,
+            needle: ByteArray,
+            from: Int,
+            to: Int,
+        ): Int? {
             if (to - from < needle.size) return null
             for (index in from..to - needle.size) {
                 if (haystack[index] != needle[0]) continue

@@ -28,10 +28,10 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Integer step slider for Library Analysis concurrent workers, styled like the crossfade slider. */
 @Composable
@@ -60,67 +60,69 @@ internal fun WorkerCountSlider(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Box(
-            modifier = Modifier
-                .padding(horizontal = 10.dp)
-                .fillMaxWidth()
-                .height(48.dp)
-                .testTag(WorkerCountSliderTrackTag)
-                .semantics {
-                    this.contentDescription = contentDescription
-                    progressBarRangeInfo = ProgressBarRangeInfo(selected.toFloat(), range, 0)
-                    if (!enabled) disabled()
-                    if (enabled) {
-                        setProgress { requested ->
-                            val next = requested.roundToInt().coerceIn(1, maximum)
-                            if (next != currentSelected) currentOnWorkersChanged(next)
-                            currentOnWorkersCommitted()
-                            true
-                        }
-                    }
-                }
-                .pointerInput(enabled, maximum) {
-                    if (!enabled || maximum <= 1) return@pointerInput
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        val width = size.width.toFloat()
-                        var gestureValue = currentSelected
-                        var changed = false
-                        var dragging = false
-                        fun selectAt(x: Float) {
-                            if (width <= 0f) return
-                            val next = (1f + (maximum - 1f) * (x / width).coerceIn(0f, 1f))
-                                .roundToInt()
-                                .coerceIn(1, maximum)
-                            if (next != gestureValue) {
-                                gestureValue = next
-                                changed = true
-                                currentOnWorkersChanged(next)
+            modifier =
+                Modifier
+                    .padding(horizontal = 10.dp)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag(WorkerCountSliderTrackTag)
+                    .semantics {
+                        this.contentDescription = contentDescription
+                        progressBarRangeInfo = ProgressBarRangeInfo(selected.toFloat(), range, 0)
+                        if (!enabled) disabled()
+                        if (enabled) {
+                            setProgress { requested ->
+                                val next = requested.roundToInt().coerceIn(1, maximum)
+                                if (next != currentSelected) currentOnWorkersChanged(next)
+                                currentOnWorkersCommitted()
+                                true
                             }
                         }
-                        try {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (change.isConsumed) break
-                                if (!change.pressed) {
-                                    if (!dragging) selectAt(change.position.x)
-                                    break
-                                }
-                                val dx = abs(change.position.x - down.position.x)
-                                val dy = abs(change.position.y - down.position.y)
-                                if (!dragging && dx > viewConfiguration.touchSlop && dx > dy) {
-                                    dragging = true
-                                }
-                                if (dragging) {
-                                    change.consume()
-                                    selectAt(change.position.x)
+                    }.pointerInput(enabled, maximum) {
+                        if (!enabled || maximum <= 1) return@pointerInput
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val width = size.width.toFloat()
+                            var gestureValue = currentSelected
+                            var changed = false
+                            var dragging = false
+
+                            fun selectAt(x: Float) {
+                                if (width <= 0f) return
+                                val next =
+                                    (1f + (maximum - 1f) * (x / width).coerceIn(0f, 1f))
+                                        .roundToInt()
+                                        .coerceIn(1, maximum)
+                                if (next != gestureValue) {
+                                    gestureValue = next
+                                    changed = true
+                                    currentOnWorkersChanged(next)
                                 }
                             }
-                        } finally {
-                            if (changed) currentOnWorkersCommitted()
+                            try {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (change.isConsumed) break
+                                    if (!change.pressed) {
+                                        if (!dragging) selectAt(change.position.x)
+                                        break
+                                    }
+                                    val dx = abs(change.position.x - down.position.x)
+                                    val dy = abs(change.position.y - down.position.y)
+                                    if (!dragging && dx > viewConfiguration.touchSlop && dx > dy) {
+                                        dragging = true
+                                    }
+                                    if (dragging) {
+                                        change.consume()
+                                        selectAt(change.position.x)
+                                    }
+                                }
+                            } finally {
+                                if (changed) currentOnWorkersCommitted()
+                            }
                         }
-                    }
-                },
+                    },
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxWidth().height(48.dp)) {

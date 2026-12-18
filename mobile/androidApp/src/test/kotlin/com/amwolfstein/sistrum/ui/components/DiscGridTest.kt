@@ -8,10 +8,15 @@ class DiscGridTest {
     @Test
     fun computesColumnsFromAvailableContentWidth() {
         listOf(
-            0f to 1, 100f to 1, 150f to 1,
-            311.9f to 1, 312f to 2,
-            473.9f to 2, 474f to 3,
-            635.9f to 3, 636f to 4,
+            0f to 1,
+            100f to 1,
+            150f to 1,
+            311.9f to 1,
+            312f to 2,
+            473.9f to 2,
+            474f to 3,
+            635.9f to 3,
+            636f to 4,
         ).forEach { (width, expected) ->
             assertEquals("content width $width dp", expected, discGridColumnCount(width.dp))
         }

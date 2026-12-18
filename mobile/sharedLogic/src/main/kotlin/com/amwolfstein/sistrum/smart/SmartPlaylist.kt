@@ -16,7 +16,10 @@ import kotlinx.serialization.json.put
  * e03ae81. Raw values are the persisted JSON names; unknown names are
  * rejected rather than reaching storage queries.
  */
-enum class SmartRuleField(val raw: String, val valueKind: SmartRuleValueKind) {
+enum class SmartRuleField(
+    val raw: String,
+    val valueKind: SmartRuleValueKind,
+) {
     Genre("genre", SmartRuleValueKind.Text),
     Artist("artist", SmartRuleValueKind.Text),
     Year("year", SmartRuleValueKind.Number),
@@ -28,21 +31,34 @@ enum class SmartRuleField(val raw: String, val valueKind: SmartRuleValueKind) {
     Danceability("danceability", SmartRuleValueKind.Number),
     Brightness("brightness", SmartRuleValueKind.Number),
     IsFavorite("is_favorite", SmartRuleValueKind.Bool),
-    AddedAt("added_at", SmartRuleValueKind.Number);
+    AddedAt("added_at", SmartRuleValueKind.Number),
+    ;
 
     val operators: Set<SmartRuleOperator>
-        get() = when (this) {
-            Genre, Artist -> setOf(SmartRuleOperator.Is, SmartRuleOperator.IsNot, SmartRuleOperator.Contains)
-            IsFavorite -> setOf(SmartRuleOperator.Is)
-            AddedAt -> setOf(SmartRuleOperator.InLastDays)
-            else -> setOf(
-                SmartRuleOperator.Gt,
-                SmartRuleOperator.Lt,
-                SmartRuleOperator.Gte,
-                SmartRuleOperator.Lte,
-                SmartRuleOperator.Between,
-            )
-        }
+        get() =
+            when (this) {
+                Genre, Artist -> {
+                    setOf(SmartRuleOperator.Is, SmartRuleOperator.IsNot, SmartRuleOperator.Contains)
+                }
+
+                IsFavorite -> {
+                    setOf(SmartRuleOperator.Is)
+                }
+
+                AddedAt -> {
+                    setOf(SmartRuleOperator.InLastDays)
+                }
+
+                else -> {
+                    setOf(
+                        SmartRuleOperator.Gt,
+                        SmartRuleOperator.Lt,
+                        SmartRuleOperator.Gte,
+                        SmartRuleOperator.Lte,
+                        SmartRuleOperator.Between,
+                    )
+                }
+            }
 
     companion object {
         fun fromRaw(raw: String): SmartRuleField? = entries.firstOrNull { it.raw == raw }
@@ -51,7 +67,9 @@ enum class SmartRuleField(val raw: String, val valueKind: SmartRuleValueKind) {
 
 enum class SmartRuleValueKind { Text, Number, Bool }
 
-enum class SmartRuleOperator(val raw: String) {
+enum class SmartRuleOperator(
+    val raw: String,
+) {
     Is("is"),
     Contains("contains"),
     Gt("gt"),
@@ -60,7 +78,8 @@ enum class SmartRuleOperator(val raw: String) {
     Lte("lte"),
     Between("between"),
     IsNot("is_not"),
-    InLastDays("in_last_days");
+    InLastDays("in_last_days"),
+    ;
 
     companion object {
         fun fromRaw(raw: String): SmartRuleOperator? = entries.firstOrNull { it.raw == raw }
@@ -69,26 +88,50 @@ enum class SmartRuleOperator(val raw: String) {
 
 /** JSON rule value: a string, number, bool, or `[min, max]` list. */
 sealed interface SmartRuleValue {
-    data class Text(val value: String) : SmartRuleValue
-    data class Number(val value: Double) : SmartRuleValue
-    data class Bool(val value: Boolean) : SmartRuleValue
-    data class ListValue(val values: List<SmartRuleValue>) : SmartRuleValue
+    data class Text(
+        val value: String,
+    ) : SmartRuleValue
+
+    data class Number(
+        val value: Double,
+    ) : SmartRuleValue
+
+    data class Bool(
+        val value: Boolean,
+    ) : SmartRuleValue
+
+    data class ListValue(
+        val values: List<SmartRuleValue>,
+    ) : SmartRuleValue
 
     /** Desktop `toFloat`: numbers, or numeric strings from form input. */
     val number: Double?
-        get() = when (this) {
-            is Number -> value.takeIf(Double::isFinite)
-            is Text -> value.toDoubleOrNull()?.takeIf(Double::isFinite)
-            else -> null
-        }
+        get() =
+            when (this) {
+                is Number -> value.takeIf(Double::isFinite)
+                is Text -> value.toDoubleOrNull()?.takeIf(Double::isFinite)
+                else -> null
+            }
 }
 
 /** A rule checked against the allowlist and its value shape. */
 sealed interface SmartRuleOperand {
-    data class Text(val value: String) : SmartRuleOperand
-    data class Number(val value: Double) : SmartRuleOperand
-    data class Range(val lower: Double, val upper: Double) : SmartRuleOperand
-    data class Bool(val value: Boolean) : SmartRuleOperand
+    data class Text(
+        val value: String,
+    ) : SmartRuleOperand
+
+    data class Number(
+        val value: Double,
+    ) : SmartRuleOperand
+
+    data class Range(
+        val lower: Double,
+        val upper: Double,
+    ) : SmartRuleOperand
+
+    data class Bool(
+        val value: Boolean,
+    ) : SmartRuleOperand
 }
 
 data class SmartRule(
@@ -100,41 +143,51 @@ data class SmartRule(
         if (op !in field.operators) throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
         return when (field.valueKind) {
             SmartRuleValueKind.Text -> {
-                val text = (value as? SmartRuleValue.Text)?.value
-                    ?: throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
+                val text =
+                    (value as? SmartRuleValue.Text)?.value
+                        ?: throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
                 SmartRuleOperand.Text(text)
             }
+
             SmartRuleValueKind.Bool -> {
-                val flag = (value as? SmartRuleValue.Bool)?.value
-                    ?: throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
+                val flag =
+                    (value as? SmartRuleValue.Bool)?.value
+                        ?: throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
                 SmartRuleOperand.Bool(flag)
             }
-            SmartRuleValueKind.Number -> if (op == SmartRuleOperator.Between) {
-                val list = (value as? SmartRuleValue.ListValue)?.values
-                if (list == null || list.size != 2) throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
-                val lower = list[0].number ?: throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
-                val upper = list[1].number ?: throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
-                SmartRuleOperand.Range(lower, upper)
-            } else {
-                val number = value.number ?: throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
-                SmartRuleOperand.Number(number)
+
+            SmartRuleValueKind.Number -> {
+                if (op == SmartRuleOperator.Between) {
+                    val list = (value as? SmartRuleValue.ListValue)?.values
+                    if (list == null || list.size != 2) throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
+                    val lower = list[0].number ?: throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
+                    val upper = list[1].number ?: throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
+                    SmartRuleOperand.Range(lower, upper)
+                } else {
+                    val number = value.number ?: throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
+                    SmartRuleOperand.Number(number)
+                }
             }
         }
     }
 
     /** Creation's editor checks, separate from decoding and evaluating saved rules. */
     val isValidInFilterEditor: Boolean
-        get() = when (val operand = runCatching { operand() }.getOrNull()) {
-            null -> false
-            is SmartRuleOperand.Text -> operand.value.trim().isNotEmpty()
-            is SmartRuleOperand.Range -> operand.lower <= operand.upper
-            is SmartRuleOperand.Number, is SmartRuleOperand.Bool -> true
-        }
+        get() =
+            when (val operand = runCatching { operand() }.getOrNull()) {
+                null -> false
+                is SmartRuleOperand.Text -> operand.value.trim().isNotEmpty()
+                is SmartRuleOperand.Range -> operand.lower <= operand.upper
+                is SmartRuleOperand.Number, is SmartRuleOperand.Bool -> true
+            }
 }
 
-enum class SmartRuleMatch(val raw: String) {
+enum class SmartRuleMatch(
+    val raw: String,
+) {
     All("all"),
-    Any("any");
+    Any("any"),
+    ;
 
     companion object {
         fun fromRaw(raw: String): SmartRuleMatch? = entries.firstOrNull { it.raw == raw }
@@ -153,13 +206,16 @@ data class SmartRuleGroup(
         get() = rules.any { it.field == SmartRuleField.IsFavorite } || groups.any(SmartRuleGroup::containsFavoriteRule)
 }
 
-enum class SmartPlaylistOrder(val raw: String) {
+enum class SmartPlaylistOrder(
+    val raw: String,
+) {
     Random("random"),
     Album("album"),
     Artist("artist"),
     Genre("genre"),
     Title("title"),
-    MostPlayed("most_played");
+    MostPlayed("most_played"),
+    ;
 
     companion object {
         fun fromRaw(raw: String): SmartPlaylistOrder? = entries.firstOrNull { it.raw == raw }
@@ -210,21 +266,26 @@ data class SmartPlaylistConfig(
         const val MaxRules = 16
 
         /** Favorites as a live rule, so it shares the bounded rule query (desktop preview path). */
-        val Favorites = SmartPlaylistConfig(
-            root = SmartRuleGroup(rules = listOf(SmartRule( SmartRuleField.IsFavorite, SmartRuleOperator.Is, SmartRuleValue.Bool(true)))),
-            liveUpdating = true,
-        )
+        val Favorites =
+            SmartPlaylistConfig(
+                root = SmartRuleGroup(rules = listOf(SmartRule(SmartRuleField.IsFavorite, SmartRuleOperator.Is, SmartRuleValue.Bool(true)))),
+                liveUpdating = true,
+            )
     }
 }
 
-enum class SmartPlaylistError(val raw: String) {
+enum class SmartPlaylistError(
+    val raw: String,
+) {
     InvalidRule("invalidRule"),
     NoRules("noRules"),
     TooManyRules("tooManyRules"),
     InvalidLimit("invalidLimit"),
 }
 
-class SmartPlaylistException(val error: SmartPlaylistError) : Exception(error.raw)
+class SmartPlaylistException(
+    val error: SmartPlaylistError,
+) : Exception(error.raw)
 
 /** Port of the pinned desktop Codable shape; unknown keys are tolerated, unknown names are not. */
 object SmartPlaylistJson {
@@ -232,8 +293,9 @@ object SmartPlaylistJson {
     private val JsonNumber = Regex("""(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?""")
 
     fun decode(text: String): SmartPlaylistConfig {
-        val root = runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
-            ?: throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
+        val root =
+            runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
+                ?: throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
         return decodeConfig(root)
     }
 
@@ -242,17 +304,22 @@ object SmartPlaylistJson {
     private fun decodeConfig(value: JsonObject): SmartPlaylistConfig {
         // Swift `decodeIfPresent` treats both a missing key and JSON null as absent.
         val root = value.objectOrNull("root")?.let(::decodeGroup) ?: SmartRuleGroup()
-        val limit = value.objectOrNull("limit")?.let(::decodeLimit)
-            ?: SmartPlaylistLimit(enabled = false, count = 0, by = SmartPlaylistOrder.Title)
+        val limit =
+            value.objectOrNull("limit")?.let(::decodeLimit)
+                ?: SmartPlaylistLimit(enabled = false, count = 0, by = SmartPlaylistOrder.Title)
         val live = value.boolOrNull("live_updating") ?: false
         return SmartPlaylistConfig(root = root, limit = limit, liveUpdating = live)
     }
 
     private fun decodeGroup(value: JsonObject): SmartRuleGroup {
-        val match = value.stringOrNull("match")?.let { raw ->
-            if (raw.isEmpty()) SmartRuleMatch.All
-            else SmartRuleMatch.fromRaw(raw) ?: invalid()
-        } ?: SmartRuleMatch.All
+        val match =
+            value.stringOrNull("match")?.let { raw ->
+                if (raw.isEmpty()) {
+                    SmartRuleMatch.All
+                } else {
+                    SmartRuleMatch.fromRaw(raw) ?: invalid()
+                }
+            } ?: SmartRuleMatch.All
         // A wrong-typed collection is a malformed rule tree, never an empty one.
         val rules = value.arrayOrNull("rules")?.map { decodeRule(it as? JsonObject ?: invalid()) } ?: emptyList()
         val groups = value.arrayOrNull("groups")?.map { decodeGroup(it as? JsonObject ?: invalid()) } ?: emptyList()
@@ -269,26 +336,40 @@ object SmartPlaylistJson {
     private fun decodeLimit(value: JsonObject): SmartPlaylistLimit {
         val enabled = value.boolOrNull("enabled") ?: false
         val count = value.longOrNull("count") ?: 0L
-        val by = value.stringOrNull("by")?.let { raw ->
-            if (raw.isEmpty()) SmartPlaylistOrder.Title
-            else SmartPlaylistOrder.fromRaw(raw) ?: throw SmartPlaylistException(SmartPlaylistError.InvalidLimit)
-        } ?: SmartPlaylistOrder.Title
+        val by =
+            value.stringOrNull("by")?.let { raw ->
+                if (raw.isEmpty()) {
+                    SmartPlaylistOrder.Title
+                } else {
+                    SmartPlaylistOrder.fromRaw(raw) ?: throw SmartPlaylistException(SmartPlaylistError.InvalidLimit)
+                }
+            } ?: SmartPlaylistOrder.Title
         return SmartPlaylistLimit(enabled = enabled, count = count, by = by)
     }
 
-    private fun decodeValue(element: JsonElement): SmartRuleValue {
-        return when (element) {
-            is JsonObject -> invalid()
-            is JsonArray -> SmartRuleValue.ListValue(element.map(::decodeValue))
-            is JsonNull -> invalid()
-            is JsonPrimitive -> when {
-                !element.isString && element.content == "true" -> SmartRuleValue.Bool(true)
-                !element.isString && element.content == "false" -> SmartRuleValue.Bool(false)
-                !element.isString -> element.doubleOrNull?.let(SmartRuleValue::Number) ?: invalid()
-                else -> SmartRuleValue.Text(element.content)
+    private fun decodeValue(element: JsonElement): SmartRuleValue =
+        when (element) {
+            is JsonObject -> {
+                invalid()
+            }
+
+            is JsonArray -> {
+                SmartRuleValue.ListValue(element.map(::decodeValue))
+            }
+
+            is JsonNull -> {
+                invalid()
+            }
+
+            is JsonPrimitive -> {
+                when {
+                    !element.isString && element.content == "true" -> SmartRuleValue.Bool(true)
+                    !element.isString && element.content == "false" -> SmartRuleValue.Bool(false)
+                    !element.isString -> element.doubleOrNull?.let(SmartRuleValue::Number) ?: invalid()
+                    else -> SmartRuleValue.Text(element.content)
+                }
             }
         }
-    }
 
     private fun JsonObject.objectOrNull(key: String): JsonObject? {
         val element = this[key] ?: return null
@@ -349,34 +430,41 @@ object SmartPlaylistJson {
         return (sign + digits).toLongOrNull()
     }
 
-    private fun encodeConfig(config: SmartPlaylistConfig): JsonObject = buildJsonObject {
-        put("root", encodeGroup(config.root))
-        put("limit", buildJsonObject {
-            put("enabled", config.limit.enabled)
-            put("count", config.limit.count)
-            put("by", config.limit.by.raw)
-        })
-        put("live_updating", config.liveUpdating)
-    }
+    private fun encodeConfig(config: SmartPlaylistConfig): JsonObject =
+        buildJsonObject {
+            put("root", encodeGroup(config.root))
+            put(
+                "limit",
+                buildJsonObject {
+                    put("enabled", config.limit.enabled)
+                    put("count", config.limit.count)
+                    put("by", config.limit.by.raw)
+                },
+            )
+            put("live_updating", config.liveUpdating)
+        }
 
-    private fun encodeGroup(group: SmartRuleGroup): JsonObject = buildJsonObject {
-        put("match", group.match.raw)
-        put("rules", buildJsonArray { for (rule in group.rules) add(encodeRule(rule)) })
-        put("groups", buildJsonArray { for (child in group.groups) add(encodeGroup(child)) })
-    }
+    private fun encodeGroup(group: SmartRuleGroup): JsonObject =
+        buildJsonObject {
+            put("match", group.match.raw)
+            put("rules", buildJsonArray { for (rule in group.rules) add(encodeRule(rule)) })
+            put("groups", buildJsonArray { for (child in group.groups) add(encodeGroup(child)) })
+        }
 
-    private fun encodeRule(rule: SmartRule): JsonObject = buildJsonObject {
-        put("field", rule.field.raw)
-        put("op", rule.op.raw)
-        put("value", encodeValue(rule.value))
-    }
+    private fun encodeRule(rule: SmartRule): JsonObject =
+        buildJsonObject {
+            put("field", rule.field.raw)
+            put("op", rule.op.raw)
+            put("value", encodeValue(rule.value))
+        }
 
-    private fun encodeValue(value: SmartRuleValue): JsonElement = when (value) {
-        is SmartRuleValue.Text -> JsonPrimitive(value.value)
-        is SmartRuleValue.Number -> number(value.value)
-        is SmartRuleValue.Bool -> JsonPrimitive(value.value)
-        is SmartRuleValue.ListValue -> buildJsonArray { for (item in value.values) add(encodeValue(item)) }
-    }
+    private fun encodeValue(value: SmartRuleValue): JsonElement =
+        when (value) {
+            is SmartRuleValue.Text -> JsonPrimitive(value.value)
+            is SmartRuleValue.Number -> number(value.value)
+            is SmartRuleValue.Bool -> JsonPrimitive(value.value)
+            is SmartRuleValue.ListValue -> buildJsonArray { for (item in value.values) add(encodeValue(item)) }
+        }
 
     private fun number(value: Double): JsonPrimitive =
         if (value.isFinite() && value % 1.0 == 0.0 && value >= Long.MIN_VALUE && value <= Long.MAX_VALUE) {
@@ -411,7 +499,10 @@ data class MoodPlaylistSelection(
     val danceability: Bounds = Bounds(0.25, 0.75),
     val brightness: Bounds = Bounds(0.0, 1.0),
 ) {
-    data class Bounds(val lower: Double, val upper: Double) {
+    data class Bounds(
+        val lower: Double,
+        val upper: Double,
+    ) {
         val isValid: Boolean get() = lower >= 0.0 && lower < upper && upper <= 1.0
     }
 
@@ -420,6 +511,7 @@ data class MoodPlaylistSelection(
             val root = config.root
             if (root.match != SmartRuleMatch.All || root.groups.isNotEmpty()) return null
             if (root.rules.size !in 2..3) return null
+
             fun bounds(field: SmartRuleField): Bounds? {
                 val rule = root.rules.firstOrNull { it.field == field && it.op == SmartRuleOperator.Between } ?: return null
                 val range = runCatching { rule.operand() }.getOrNull() as? SmartRuleOperand.Range ?: return null
@@ -435,20 +527,28 @@ data class MoodPlaylistSelection(
 
     val isValid: Boolean get() = energy.isValid && danceability.isValid && brightness.isValid
 
-    fun config(limit: SmartPlaylistLimit, liveUpdating: Boolean): SmartPlaylistConfig {
+    fun config(
+        limit: SmartPlaylistLimit,
+        liveUpdating: Boolean,
+    ): SmartPlaylistConfig {
         if (!isValid) throw SmartPlaylistException(SmartPlaylistError.InvalidRule)
-        fun rule(field: SmartRuleField, bounds: Bounds) = SmartRule(
+
+        fun rule(
+            field: SmartRuleField,
+            bounds: Bounds,
+        ) = SmartRule(
             field,
             SmartRuleOperator.Between,
             SmartRuleValue.ListValue(listOf(SmartRuleValue.Number(bounds.lower), SmartRuleValue.Number(bounds.upper))),
         )
         val rules = mutableListOf(rule(SmartRuleField.Energy, energy), rule(SmartRuleField.Danceability, danceability))
         if (brightness != Bounds(0.0, 1.0)) rules += rule(SmartRuleField.Brightness, brightness)
-        val config = SmartPlaylistConfig(
-            root = SmartRuleGroup(rules = rules),
-            limit = limit,
-            liveUpdating = liveUpdating,
-        )
+        val config =
+            SmartPlaylistConfig(
+                root = SmartRuleGroup(rules = rules),
+                limit = limit,
+                liveUpdating = liveUpdating,
+            )
         config.validate()
         return config
     }

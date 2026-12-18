@@ -19,16 +19,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
@@ -44,7 +44,11 @@ internal fun PlaylistRow(
 ) {
     val colors = LocalSistrumColors.current
     Row(
-        modifier = modifier.fillMaxWidth().combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick).padding(start = 24.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick)
+                .padding(start = 24.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlaylistArtwork(playlistId, artworkPaths)
@@ -73,15 +77,21 @@ internal fun PlaylistRow(
 }
 
 @Composable
-internal fun PlaylistArtwork(playlistId: String, artworkPaths: List<String>, modifier: Modifier = Modifier, size: Dp = 110.dp) {
+internal fun PlaylistArtwork(
+    playlistId: String,
+    artworkPaths: List<String>,
+    modifier: Modifier = Modifier,
+    size: Dp = 110.dp,
+) {
     val colors = LocalSistrumColors.current
     Box(
-        modifier = modifier
-            .size(size)
-            .clip(RoundedCornerShape(10.dp))
-            .background(colors.glassElevated)
-            .border(1.dp, colors.borderGlass, RoundedCornerShape(10.dp))
-            .then(if (artworkPaths.size >= 4) Modifier.testTag("playlist-artwork-mosaic") else Modifier),
+        modifier =
+            modifier
+                .size(size)
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.glassElevated)
+                .border(1.dp, colors.borderGlass, RoundedCornerShape(10.dp))
+                .then(if (artworkPaths.size >= 4) Modifier.testTag("playlist-artwork-mosaic") else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         if (artworkPaths.isEmpty()) {
@@ -120,14 +130,21 @@ internal fun ArtworkMosaic(
 }
 
 @Composable
-private fun ColumnScope.PlaylistArtworkPair(paths: List<String>, targetPx: Int) {
+private fun ColumnScope.PlaylistArtworkPair(
+    paths: List<String>,
+    targetPx: Int,
+) {
     Row(Modifier.fillMaxWidth().weight(1f)) {
         paths.forEach { path -> PlaylistArtworkImage(path, Modifier.weight(1f).fillMaxSize(), targetPx) }
     }
 }
 
 @Composable
-private fun PlaylistArtworkImage(path: String, modifier: Modifier, targetPx: Int) {
+private fun PlaylistArtworkImage(
+    path: String,
+    modifier: Modifier,
+    targetPx: Int,
+) {
     val bitmap = rememberArtworkThumbnail(path, targetPx = targetPx)
     if (bitmap != null) Image(bitmap, null, modifier = modifier, contentScale = ContentScale.Crop)
 }

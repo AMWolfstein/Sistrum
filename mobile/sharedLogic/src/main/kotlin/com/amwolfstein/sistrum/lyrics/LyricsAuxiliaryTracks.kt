@@ -1,8 +1,13 @@
 package com.amwolfstein.sistrum.lyrics
 
 sealed interface LyricsAuxiliaryTrackId {
-    data class Language(val code: String) : LyricsAuxiliaryTrackId
-    data class Untagged(val number: Int) : LyricsAuxiliaryTrackId
+    data class Language(
+        val code: String,
+    ) : LyricsAuxiliaryTrackId
+
+    data class Untagged(
+        val number: Int,
+    ) : LyricsAuxiliaryTrackId
 }
 
 data class LyricsAuxiliaryChoices(
@@ -11,12 +16,15 @@ data class LyricsAuxiliaryChoices(
 )
 
 /** Translation and romanization tracks offered for one timeline, keyed per group line. */
-class LyricsAuxiliaryTracks(timeline: LyricsTimeline) {
+class LyricsAuxiliaryTracks(
+    timeline: LyricsTimeline,
+) {
     data class Line(
         val romanizations: Map<LyricsAuxiliaryTrackId, LyricAuxiliaryText> = emptyMap(),
         val translations: Map<LyricsAuxiliaryTrackId, String> = emptyMap(),
     ) {
         fun romanization(choices: LyricsAuxiliaryChoices): LyricAuxiliaryText? = choices.romanization?.let(romanizations::get)
+
         fun translation(choices: LyricsAuxiliaryChoices): String? = choices.translation?.let(translations::get)
     }
 
@@ -27,14 +35,15 @@ class LyricsAuxiliaryTracks(timeline: LyricsTimeline) {
     init {
         val romanizationOptions = Options()
         val translationOptions = Options()
-        lines = timeline.groups.map { group ->
-            group.lines.map { line ->
-                Line(
-                    romanizations = romanizationOptions.collect(line.romanizations),
-                    translations = translationOptions.collect(line.translations).mapValues { it.value.text },
-                )
+        lines =
+            timeline.groups.map { group ->
+                group.lines.map { line ->
+                    Line(
+                        romanizations = romanizationOptions.collect(line.romanizations),
+                        translations = translationOptions.collect(line.translations).mapValues { it.value.text },
+                    )
+                }
             }
-        }
         romanizations = romanizationOptions.ids
         translations = translationOptions.ids
     }
@@ -52,8 +61,9 @@ class LyricsAuxiliaryTracks(timeline: LyricsTimeline) {
             var untagged = 0
             val texts = linkedMapOf<LyricsAuxiliaryTrackId, LyricAuxiliaryText>()
             for (entry in entries) {
-                val id = entry.language?.takeIf(String::isNotEmpty)?.let(LyricsAuxiliaryTrackId::Language)
-                    ?: LyricsAuxiliaryTrackId.Untagged(++untagged)
+                val id =
+                    entry.language?.takeIf(String::isNotEmpty)?.let(LyricsAuxiliaryTrackId::Language)
+                        ?: LyricsAuxiliaryTrackId.Untagged(++untagged)
                 val text = entry.text.trim()
                 if (text.isEmpty() || id in texts) continue
                 texts[id] = entry.copy(text = text)

@@ -1,12 +1,12 @@
 package com.amwolfstein.sistrum.player
 
-import java.io.File
+import com.amwolfstein.sistrum.library.artwork.ArtworkPalettePublisher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import com.amwolfstein.sistrum.library.artwork.ArtworkPalettePublisher
+import java.io.File
 
 /**
  * Production bridge from the playback snapshot to the artwork palette. The
@@ -21,11 +21,12 @@ internal class PlaybackArtworkPalette(
     private val publisher: ArtworkPalettePublisher,
     scope: CoroutineScope,
 ) {
-    private val job = scope.launch {
-        state.map { currentArtworkPath(it) }.distinctUntilChanged().collect { path ->
-            publisher.selectFile(path?.let(::File))
+    private val job =
+        scope.launch {
+            state.map { currentArtworkPath(it) }.distinctUntilChanged().collect { path ->
+                publisher.selectFile(path?.let(::File))
+            }
         }
-    }
 
     fun close() {
         job.cancel()
@@ -36,11 +37,12 @@ internal class PlaybackArtworkPalette(
     }
 
     companion object {
-        fun currentArtworkPath(state: PlaybackState): String? = when (state) {
-            is PlaybackState.Preparing -> state.item.artworkPath
-            is PlaybackState.Playing -> state.item.artworkPath
-            is PlaybackState.Paused -> state.item.artworkPath
-            PlaybackState.Idle, is PlaybackState.Failed -> null
-        }
+        fun currentArtworkPath(state: PlaybackState): String? =
+            when (state) {
+                is PlaybackState.Preparing -> state.item.artworkPath
+                is PlaybackState.Playing -> state.item.artworkPath
+                is PlaybackState.Paused -> state.item.artworkPath
+                PlaybackState.Idle, is PlaybackState.Failed -> null
+            }
     }
 }

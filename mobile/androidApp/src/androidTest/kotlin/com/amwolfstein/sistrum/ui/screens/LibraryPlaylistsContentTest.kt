@@ -2,29 +2,29 @@ package com.amwolfstein.sistrum.ui.screens
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertHeightIsEqualTo
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.components.PlaylistRow
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
+import com.amwolfstein.sistrum.ui.components.PlaylistRow
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
-import org.junit.Assert.assertEquals
 
 class LibraryPlaylistsContentTest {
     @get:Rule val composeTestRule = createComposeRule()
@@ -32,12 +32,14 @@ class LibraryPlaylistsContentTest {
     @Test
     fun displaysFavoritesWhenTheSyncManifestHasNoPlaylists() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryPlaylistsContent(
-                    LibraryPlaylistsUiState(listOf(PlaylistListItem("favorites", ""))),
-                    listState = LazyListState(),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryPlaylistsContent(
+                        LibraryPlaylistsUiState(listOf(PlaylistListItem("favorites", ""))),
+                        listState = LazyListState(),
+                    )
+                }
+            }
         }
         composeTestRule.onNodeWithText("Favorites").assertExists()
     }
@@ -45,9 +47,11 @@ class LibraryPlaylistsContentTest {
     @Test
     fun displaysPlaylistWithLargerArtworkAndChevron() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                PlaylistRow("p", "Night Drive", listOf("a", "b", "c", "d"), Modifier.testTag("playlist-row"))
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    PlaylistRow("p", "Night Drive", listOf("a", "b", "c", "d"), Modifier.testTag("playlist-row"))
+                }
+            }
         }
         composeTestRule.onNodeWithText("Night Drive").assertExists()
         composeTestRule.onNodeWithContentDescription("Open playlist").assertExists()
@@ -58,9 +62,11 @@ class LibraryPlaylistsContentTest {
     fun createSheetRequiresANameAndReturnsTrimmedName() {
         var created: String? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                CreatePlaylistBottomSheet(onDismiss = {}, onCreate = { name, _ -> created = name })
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    CreatePlaylistBottomSheet(onDismiss = {}, onCreate = { name, _ -> created = name })
+                }
+            }
         }
         composeTestRule.onNodeWithTag("playlist-create-button").assertIsNotEnabled()
         composeTestRule.onNodeWithTag("playlist-name-input").performTextInput("  Night Drive  ")
@@ -71,9 +77,11 @@ class LibraryPlaylistsContentTest {
     @Test
     fun createSheetExposesAnOptionalArtworkPicker() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                CreatePlaylistBottomSheet(onDismiss = {}, onCreate = { _, _ -> })
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    CreatePlaylistBottomSheet(onDismiss = {}, onCreate = { _, _ -> })
+                }
+            }
         }
         composeTestRule.onNodeWithTag("playlist-artwork-picker").assertExists()
         composeTestRule.onNodeWithContentDescription("Choose playlist artwork").assertExists()
@@ -83,14 +91,16 @@ class LibraryPlaylistsContentTest {
     fun editSheetCanClearAnExistingPlaylistArtwork() {
         var clearArtwork = false
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                EditPlaylistBottomSheet(
-                    initialName = "Night Drive",
-                    artworkPath = "cover.jpg",
-                    onDismiss = {},
-                    onSave = { _, _, clear -> clearArtwork = clear },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    EditPlaylistBottomSheet(
+                        initialName = "Night Drive",
+                        artworkPath = "cover.jpg",
+                        onDismiss = {},
+                        onSave = { _, _, clear -> clearArtwork = clear },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithContentDescription("Clear playlist artwork").performClick()
@@ -101,15 +111,17 @@ class LibraryPlaylistsContentTest {
     @Test
     fun favoritesEditorHidesThePlaylistName() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                EditPlaylistBottomSheet(
-                    initialName = "",
-                    artworkPath = null,
-                    showNameInput = false,
-                    onDismiss = {},
-                    onSave = { _, _, _ -> },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    EditPlaylistBottomSheet(
+                        initialName = "",
+                        artworkPath = null,
+                        showNameInput = false,
+                        onDismiss = {},
+                        onSave = { _, _, _ -> },
+                    )
+                }
+            }
         }
 
         composeTestRule.onAllNodesWithTag("playlist-name-input").assertCountEquals(0)

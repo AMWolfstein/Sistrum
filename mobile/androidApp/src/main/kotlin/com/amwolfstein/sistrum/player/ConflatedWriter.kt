@@ -16,17 +16,18 @@ internal class ConflatedWriter<T>(
     private val onError: (Exception) -> Unit = {},
 ) {
     private val values = Channel<T>(Channel.CONFLATED)
-    val job: Job = scope.launch {
-        for (value in values) {
-            try {
-                save(value)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                onError(error)
+    val job: Job =
+        scope.launch {
+            for (value in values) {
+                try {
+                    save(value)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    onError(error)
+                }
             }
         }
-    }
 
     fun submit(value: T) {
         values.trySend(value)

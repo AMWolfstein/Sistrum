@@ -1,25 +1,25 @@
 package com.amwolfstein.sistrum.ui.screens
 
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryAlbum
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.Assert.assertTrue
 
 class AlbumDetailsContentTest {
     @get:Rule val composeTestRule = createComposeRule()
@@ -27,17 +27,20 @@ class AlbumDetailsContentTest {
     @Test
     fun displaysPublishedYearTrackCountAndTotalDurationInHeroMetadata() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                AlbumDetailsContent(
-                    AlbumDetailsUiState(
-                        album = LibraryAlbum("album", "Absolution", "Muse", releaseDate = "2003-09-15"),
-                        tracks = listOf(
-                            LibraryTrack("one", "One", "Muse", metadataJson = """{"duration":61}"""),
-                            LibraryTrack("two", "Two", "Muse", metadataJson = """{"duration":120}"""),
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    AlbumDetailsContent(
+                        AlbumDetailsUiState(
+                            album = LibraryAlbum("album", "Absolution", "Muse", releaseDate = "2003-09-15"),
+                            tracks =
+                                listOf(
+                                    LibraryTrack("one", "One", "Muse", metadataJson = """{"duration":61}"""),
+                                    LibraryTrack("two", "Two", "Muse", metadataJson = """{"duration":120}"""),
+                                ),
                         ),
-                    ),
-                )
-} }
+                    )
+                }
+            }
         }
 
         composeTestRule.onAllNodesWithText("Muse").onFirst().assertExists()
@@ -48,14 +51,16 @@ class AlbumDetailsContentTest {
     @Test
     fun displaysCopyrightBelowTheTrackListWhenPresent() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                AlbumDetailsContent(
-                    AlbumDetailsUiState(
-                        album = LibraryAlbum("album", "Absolution", "Muse", copyright = "© 2003 Taste Media"),
-                        tracks = listOf(LibraryTrack("one", "One", "Muse")),
-                    ),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    AlbumDetailsContent(
+                        AlbumDetailsUiState(
+                            album = LibraryAlbum("album", "Absolution", "Muse", copyright = "© 2003 Taste Media"),
+                            tracks = listOf(LibraryTrack("one", "One", "Muse")),
+                        ),
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("© 2003 Taste Media").assertExists()
@@ -67,10 +72,11 @@ class AlbumDetailsContentTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     AlbumDetailsContent(
-                        uiState = AlbumDetailsUiState(
-                            album = LibraryAlbum("album", "Absolution", "Muse"),
-                            tracks = listOf(LibraryTrack("one", "One", "Muse")),
-                        ),
+                        uiState =
+                            AlbumDetailsUiState(
+                                album = LibraryAlbum("album", "Absolution", "Muse"),
+                                tracks = listOf(LibraryTrack("one", "One", "Muse")),
+                            ),
                     )
                 }
             }
@@ -87,10 +93,11 @@ class AlbumDetailsContentTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     AlbumDetailsContent(
-                        uiState = AlbumDetailsUiState(
-                            album = LibraryAlbum("album", "Absolution", "Muse"),
-                            tracks = listOf(LibraryTrack("one", "One", "Muse")),
-                        ),
+                        uiState =
+                            AlbumDetailsUiState(
+                                album = LibraryAlbum("album", "Absolution", "Muse"),
+                                tracks = listOf(LibraryTrack("one", "One", "Muse")),
+                            ),
                     )
                 }
             }
@@ -108,13 +115,15 @@ class AlbumDetailsContentTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     AlbumDetailsContent(
-                        uiState = AlbumDetailsUiState(
-                            album = LibraryAlbum("album", "Absolution", "Muse"),
-                            tracks = listOf(
-                                LibraryTrack("one", "One", "Muse"),
-                                LibraryTrack("two", "Two", "Muse", metadataJson = """{"is_favorite":true}"""),
+                        uiState =
+                            AlbumDetailsUiState(
+                                album = LibraryAlbum("album", "Absolution", "Muse"),
+                                tracks =
+                                    listOf(
+                                        LibraryTrack("one", "One", "Muse"),
+                                        LibraryTrack("two", "Two", "Muse", metadataJson = """{"is_favorite":true}"""),
+                                    ),
                             ),
-                        ),
                         onAlbumAddToFavorites = { favoriteIds = it },
                     )
                 }
@@ -135,10 +144,11 @@ class AlbumDetailsContentTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     AlbumDetailsContent(
-                        uiState = AlbumDetailsUiState(
-                            album = LibraryAlbum("album", "Absolution", "Muse"),
-                            tracks = listOf(LibraryTrack("one", "One", "Muse")),
-                        ),
+                        uiState =
+                            AlbumDetailsUiState(
+                                album = LibraryAlbum("album", "Absolution", "Muse"),
+                                tracks = listOf(LibraryTrack("one", "One", "Muse")),
+                            ),
                     )
                 }
             }
@@ -159,10 +169,11 @@ class AlbumDetailsContentTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     AlbumDetailsContent(
-                        uiState = AlbumDetailsUiState(
-                            album = LibraryAlbum("album", "Absolution", "Muse"),
-                            tracks = listOf(LibraryTrack("one", "One", "Muse")),
-                        ),
+                        uiState =
+                            AlbumDetailsUiState(
+                                album = LibraryAlbum("album", "Absolution", "Muse"),
+                                tracks = listOf(LibraryTrack("one", "One", "Muse")),
+                            ),
                         playbackQueue = PlaybackQueueSnapshot(activeTrackIds = listOf("one")),
                         onTrackContextBottomSheet = { request = it },
                     )
@@ -173,6 +184,6 @@ class AlbumDetailsContentTest {
         composeTestRule.onNode(hasContentDescription("Album options")).performClick()
         composeTestRule.onAllNodesWithText("Add to queue").assertCountEquals(0)
         composeTestRule.onNodeWithText("Add to playlist").performClick()
-                org.junit.Assert.assertEquals(TrackContextBottomSheetRequest.Playlist(listOf("one"), addOnly = true), request)
+        org.junit.Assert.assertEquals(TrackContextBottomSheetRequest.Playlist(listOf("one"), addOnly = true), request)
     }
 }

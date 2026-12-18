@@ -17,7 +17,10 @@ internal object StoragePaths {
     const val LegacyDirectory = "AirmedyNative"
     const val LegacyRoomDatabaseName = "library-sync.db"
 
-    fun databaseFile(filesDir: File, development: Boolean): File {
+    fun databaseFile(
+        filesDir: File,
+        development: Boolean,
+    ): File {
         val directory = if (development) DevelopmentDirectory else ProductDirectory
         return File(File(filesDir, directory), DatabaseName)
     }
@@ -30,7 +33,10 @@ internal object StoragePaths {
      * The move is skipped for the development directory, and an existing
      * destination is never overwritten.
      */
-    fun moveLegacyStorage(filesDir: File, development: Boolean): Boolean {
+    fun moveLegacyStorage(
+        filesDir: File,
+        development: Boolean,
+    ): Boolean {
         if (development) return false
         val legacy = File(filesDir, LegacyDirectory)
         if (!legacy.exists()) return false
@@ -113,6 +119,8 @@ internal object StoragePaths {
     }
 
     /** The directory that holds the database, artwork and plugin caches. */
-    fun dataDirectory(filesDir: File, development: Boolean): File =
-        File(filesDir, if (development) DevelopmentDirectory else ProductDirectory)
+    fun dataDirectory(
+        filesDir: File,
+        development: Boolean,
+    ): File = File(filesDir, if (development) DevelopmentDirectory else ProductDirectory)
 }

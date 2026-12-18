@@ -39,26 +39,33 @@ fun AlbumRow(
 ) {
     val colors = LocalSistrumColors.current
     val bitmap = rememberArtworkThumbnail(artworkPath)
-    val clickModifier = remember(onClick, onLongClick) {
-        if (onClick != null || onLongClick != null) Modifier.combinedClickable(
-            onClick = { onClick?.invoke() },
-            onLongClick = onLongClick,
-        ) else Modifier
-    }
+    val clickModifier =
+        remember(onClick, onLongClick) {
+            if (onClick != null || onLongClick != null) {
+                Modifier.combinedClickable(
+                    onClick = { onClick?.invoke() },
+                    onLongClick = onLongClick,
+                )
+            } else {
+                Modifier
+            }
+        }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(clickModifier)
-            .padding(top = 6.dp, end = 8.dp, bottom = 6.dp, start = 24.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(clickModifier)
+                .padding(top = 6.dp, end = 8.dp, bottom = 6.dp, start = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.glassElevated)
-                .border(1.dp, colors.borderGlass, RoundedCornerShape(8.dp)),
+            modifier =
+                Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colors.glassElevated)
+                    .border(1.dp, colors.borderGlass, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
             if (bitmap != null) {
@@ -79,9 +86,10 @@ fun AlbumRow(
         }
 
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 12.dp, end = 8.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp, end = 8.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             Text(

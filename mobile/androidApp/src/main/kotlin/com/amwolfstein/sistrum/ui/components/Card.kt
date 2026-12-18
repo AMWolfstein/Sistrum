@@ -29,12 +29,13 @@ fun Card(
 ) {
     val colors = LocalSistrumColors.current
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(colors.card)
-            .then(modifier)
-            .padding(contentPadding),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(colors.card)
+                .then(modifier)
+                .padding(contentPadding),
         content = content,
     )
 }
@@ -49,13 +50,14 @@ fun Card(
 ) {
     val colors = LocalSistrumColors.current
     Card(
-        modifier = modifier
-            .clickable(
-                onClick = onClick,
-                role = Role.Button,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ),
+        modifier =
+            modifier
+                .clickable(
+                    onClick = onClick,
+                    role = Role.Button,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ),
         contentPadding = PaddingValues(20.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

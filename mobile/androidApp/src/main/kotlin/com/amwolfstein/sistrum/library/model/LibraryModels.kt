@@ -1,11 +1,11 @@
 package com.amwolfstein.sistrum.library.model
 
-import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import java.util.Locale
 
 /** Display models shared by the local library, home and detail screens. */
 data class LibraryTrack(
@@ -36,18 +36,21 @@ data class LibraryTrack(
     val albumReleaseDate: String = "",
     val albumOriginalDate: String = "",
 ) {
-    val releaseDateForSorting: String? get() = releaseDate.takeUnless(String::isBlank)
-        ?: originalDate.takeUnless(String::isBlank)
-        ?: albumReleaseDate.takeUnless(String::isBlank)
+    val releaseDateForSorting: String? get() =
+        releaseDate.takeUnless(String::isBlank)
+            ?: originalDate.takeUnless(String::isBlank)
+            ?: albumReleaseDate.takeUnless(String::isBlank)
 
-    val originalDateForSorting: String? get() = originalDate.takeUnless(String::isBlank)
-        ?: releaseDate.takeUnless(String::isBlank)
-        ?: albumOriginalDate.takeUnless(String::isBlank)
-        ?: albumReleaseDate.takeUnless(String::isBlank)
+    val originalDateForSorting: String? get() =
+        originalDate.takeUnless(String::isBlank)
+            ?: releaseDate.takeUnless(String::isBlank)
+            ?: albumOriginalDate.takeUnless(String::isBlank)
+            ?: albumReleaseDate.takeUnless(String::isBlank)
 
-    val yearForSorting: Int get() = releaseYear(releaseDate).takeIf { it > 0 }
-        ?: releaseYear(originalDate).takeIf { it > 0 }
-        ?: releaseYear(albumReleaseDate)
+    val yearForSorting: Int get() =
+        releaseYear(releaseDate).takeIf { it > 0 }
+            ?: releaseYear(originalDate).takeIf { it > 0 }
+            ?: releaseYear(albumReleaseDate)
 }
 
 data class LibraryPlaylist(
@@ -74,9 +77,10 @@ internal fun isSmartDocument(rawJson: String): Boolean {
 }
 
 /** Reads non-indexed metadata without requiring a Room schema change. */
-fun LibraryTrack.metadataObject(): JsonObject? = runCatching {
-    Json.parseToJsonElement(metadataJson) as? JsonObject
-}.getOrNull()
+fun LibraryTrack.metadataObject(): JsonObject? =
+    runCatching {
+        Json.parseToJsonElement(metadataJson) as? JsonObject
+    }.getOrNull()
 
 data class LibraryArtist(
     val id: String,
@@ -107,8 +111,7 @@ data class LibraryAlbum(
 }
 
 /** The leading four-digit year of a partial date, or 0. */
-internal fun releaseYear(date: String): Int =
-    date.takeIf { it.length >= 4 && it.take(4).all(Char::isDigit) }?.take(4)?.toInt() ?: 0
+internal fun releaseYear(date: String): Int = date.takeIf { it.length >= 4 && it.take(4).all(Char::isDigit) }?.take(4)?.toInt() ?: 0
 
 data class LibraryGenre(
     val id: String,
@@ -152,29 +155,39 @@ internal fun libraryArtistsFrom(
 ): List<LibraryArtist> {
     val artists = linkedMapOf<String, LibraryArtist>()
     tracks.forEach { track ->
-        val root = runCatching { Json.parseToJsonElement(track.rawJson) as? JsonObject }.getOrNull()
-            ?: return@forEach
+        val root =
+            runCatching { Json.parseToJsonElement(track.rawJson) as? JsonObject }.getOrNull()
+                ?: return@forEach
         ((root["artists"] as? JsonArray).orEmpty()).forEach { value ->
             val artist = value as? JsonObject ?: return@forEach
             val id = artist.string("id")?.takeIf(String::isNotBlank) ?: return@forEach
-            val name = artist.string("name")?.trim().orEmpty().takeIf(String::isNotEmpty) ?: return@forEach
-            val artworkKey = artist.string("artwork_key")?.takeIf(String::isNotBlank)
-                ?: listOf("artwork_key_manual", "artwork_key_local", "artwork_key_online")
-                    .firstNotNullOfOrNull { key -> artist.string(key)?.takeIf(String::isNotBlank) }
-            val candidate = LibraryArtist(
-                id = id,
-                name = name,
-                sortName = artist.string("sort_name").orEmpty(),
-                createdAt = artist.string("created_at").orEmpty(),
-                artworkPath = artworkKey?.let(artworkPaths::get),
-            )
+            val name =
+                artist
+                    .string("name")
+                    ?.trim()
+                    .orEmpty()
+                    .takeIf(String::isNotEmpty) ?: return@forEach
+            val artworkKey =
+                artist.string("artwork_key")?.takeIf(String::isNotBlank)
+                    ?: listOf("artwork_key_manual", "artwork_key_local", "artwork_key_online")
+                        .firstNotNullOfOrNull { key -> artist.string(key)?.takeIf(String::isNotBlank) }
+            val candidate =
+                LibraryArtist(
+                    id = id,
+                    name = name,
+                    sortName = artist.string("sort_name").orEmpty(),
+                    createdAt = artist.string("created_at").orEmpty(),
+                    artworkPath = artworkKey?.let(artworkPaths::get),
+                )
             artists[id] = artists[id]?.let { existing ->
                 existing.copy(
                     sortName = existing.sortName.ifBlank { candidate.sortName },
                     artworkPath = existing.artworkPath ?: candidate.artworkPath,
-                    createdAt = listOf(existing.createdAt, candidate.createdAt)
-                        .filter(String::isNotBlank)
-                        .minOrNull().orEmpty(),
+                    createdAt =
+                        listOf(existing.createdAt, candidate.createdAt)
+                            .filter(String::isNotBlank)
+                            .minOrNull()
+                            .orEmpty(),
                 )
             } ?: candidate
         }
@@ -188,23 +201,30 @@ internal fun libraryAlbumsFrom(
 ): List<LibraryAlbum> {
     val albums = linkedMapOf<String, LibraryAlbum>()
     tracks.forEach { track ->
-        val root = runCatching { Json.parseToJsonElement(track.rawJson) as? JsonObject }.getOrNull()
-            ?: return@forEach
+        val root =
+            runCatching { Json.parseToJsonElement(track.rawJson) as? JsonObject }.getOrNull()
+                ?: return@forEach
         val album = root["album"] as? JsonObject ?: return@forEach
         val id = album.string("id")?.takeIf(String::isNotBlank) ?: return@forEach
-        val title = album.string("title")?.trim().orEmpty().takeIf(String::isNotEmpty) ?: return@forEach
-        val candidate = LibraryAlbum(
-            id = id,
-            title = title,
-            sortTitle = album.string("sort_title").orEmpty(),
-            artist = root.arrayNames("album_artists").ifBlank { root.arrayNames("artists") },
-            copyright = album.string("copyright").orEmpty(),
-            sortArtist = root.arraySortNames("album_artists").ifBlank { root.arraySortNames("artists") },
-            createdAt = album.string("created_at").orEmpty().ifBlank { track.createdAt },
-            artworkPath = album.string("artwork_key")?.takeIf(String::isNotBlank)?.let(artworkPaths::get),
-            releaseDate = album.string("release_date").orEmpty(),
-            originalDate = album.string("original_date").orEmpty().ifBlank { album.string("release_date").orEmpty() },
-        )
+        val title =
+            album
+                .string("title")
+                ?.trim()
+                .orEmpty()
+                .takeIf(String::isNotEmpty) ?: return@forEach
+        val candidate =
+            LibraryAlbum(
+                id = id,
+                title = title,
+                sortTitle = album.string("sort_title").orEmpty(),
+                artist = root.arrayNames("album_artists").ifBlank { root.arrayNames("artists") },
+                copyright = album.string("copyright").orEmpty(),
+                sortArtist = root.arraySortNames("album_artists").ifBlank { root.arraySortNames("artists") },
+                createdAt = album.string("created_at").orEmpty().ifBlank { track.createdAt },
+                artworkPath = album.string("artwork_key")?.takeIf(String::isNotBlank)?.let(artworkPaths::get),
+                releaseDate = album.string("release_date").orEmpty(),
+                originalDate = album.string("original_date").orEmpty().ifBlank { album.string("release_date").orEmpty() },
+            )
         albums[id] = albums[id]?.let { existing ->
             existing.copy(
                 sortTitle = existing.sortTitle.ifBlank { candidate.sortTitle },
@@ -212,10 +232,11 @@ internal fun libraryAlbumsFrom(
                 copyright = existing.copyright.ifBlank { candidate.copyright },
                 sortArtist = existing.sortArtist.ifBlank { candidate.sortArtist },
                 artworkPath = existing.artworkPath ?: candidate.artworkPath,
-                createdAt = listOf(existing.createdAt, candidate.createdAt)
-                    .filter(String::isNotBlank)
-                    .minOrNull()
-                    .orEmpty(),
+                createdAt =
+                    listOf(existing.createdAt, candidate.createdAt)
+                        .filter(String::isNotBlank)
+                        .minOrNull()
+                        .orEmpty(),
                 releaseDate = existing.releaseDate.ifBlank { candidate.releaseDate },
                 originalDate = existing.originalDate.ifBlank { candidate.originalDate },
             )
@@ -224,30 +245,36 @@ internal fun libraryAlbumsFrom(
     return albums.values.toList()
 }
 
-internal fun libraryGenresFrom(
-    tracks: List<LibraryTrackRow>,
-): List<LibraryGenre> {
+internal fun libraryGenresFrom(tracks: List<LibraryTrackRow>): List<LibraryGenre> {
     val genres = linkedMapOf<String, LibraryGenre>()
     tracks.forEach { track ->
-        val root = runCatching { Json.parseToJsonElement(track.rawJson) as? JsonObject }.getOrNull()
-            ?: return@forEach
+        val root =
+            runCatching { Json.parseToJsonElement(track.rawJson) as? JsonObject }.getOrNull()
+                ?: return@forEach
 
-        fun addGenre(id: String, rawName: String, sortName: String, createdAt: String) {
+        fun addGenre(
+            id: String,
+            rawName: String,
+            sortName: String,
+            createdAt: String,
+        ) {
             val name = rawName.trim()
             if (id.isBlank() || name.isBlank()) return
-            val candidate = LibraryGenre(
-                id = id,
-                name = name,
-                sortName = sortName,
-                createdAt = createdAt,
-            )
+            val candidate =
+                LibraryGenre(
+                    id = id,
+                    name = name,
+                    sortName = sortName,
+                    createdAt = createdAt,
+                )
             genres[id] = genres[id]?.let { existing ->
                 existing.copy(
                     sortName = existing.sortName.ifBlank { candidate.sortName },
-                    createdAt = listOf(existing.createdAt, candidate.createdAt)
-                        .filter(String::isNotBlank)
-                        .minOrNull()
-                        .orEmpty(),
+                    createdAt =
+                        listOf(existing.createdAt, candidate.createdAt)
+                            .filter(String::isNotBlank)
+                            .minOrNull()
+                            .orEmpty(),
                 )
             } ?: candidate
         }
@@ -272,35 +299,45 @@ internal fun libraryComposersFrom(
     val composers = linkedMapOf<String, LibraryComposer>()
     val composerIdsByName = mutableMapOf<String, String>()
     tracks.forEach { track ->
-        val root = runCatching { Json.parseToJsonElement(track.rawJson) as? JsonObject }.getOrNull()
-            ?: return@forEach
+        val root =
+            runCatching { Json.parseToJsonElement(track.rawJson) as? JsonObject }.getOrNull()
+                ?: return@forEach
 
-        fun addComposer(rawId: String, rawName: String, sortName: String, artworkKey: String?, createdAt: String) {
+        fun addComposer(
+            rawId: String,
+            rawName: String,
+            sortName: String,
+            artworkKey: String?,
+            createdAt: String,
+        ) {
             val name = rawName.trim()
             if (rawId.isBlank() || name.isBlank()) return
             val canonicalName = name.lowercase(Locale.ROOT)
             val previousId = composerIdsByName[canonicalName]
             val id = rawId
-            val candidate = LibraryComposer(
-                id = id,
-                name = name,
-                sortName = sortName,
-                createdAt = createdAt,
-                artworkPath = artworkKey?.let(artworkPaths::get),
-            )
-            val existing = when {
-                previousId == id -> composers[id]
-                previousId != null -> composers.remove(previousId)
-                else -> composers.remove(id)
-            }
+            val candidate =
+                LibraryComposer(
+                    id = id,
+                    name = name,
+                    sortName = sortName,
+                    createdAt = createdAt,
+                    artworkPath = artworkKey?.let(artworkPaths::get),
+                )
+            val existing =
+                when {
+                    previousId == id -> composers[id]
+                    previousId != null -> composers.remove(previousId)
+                    else -> composers.remove(id)
+                }
             composers[id] = existing?.let { existing ->
                 existing.copy(
                     sortName = existing.sortName.ifBlank { candidate.sortName },
                     artworkPath = existing.artworkPath ?: candidate.artworkPath,
-                    createdAt = listOf(existing.createdAt, candidate.createdAt)
-                        .filter(String::isNotBlank)
-                        .minOrNull()
-                        .orEmpty(),
+                    createdAt =
+                        listOf(existing.createdAt, candidate.createdAt)
+                            .filter(String::isNotBlank)
+                            .minOrNull()
+                            .orEmpty(),
                 )
             } ?: candidate
             composerIdsByName[canonicalName] = id
@@ -308,9 +345,10 @@ internal fun libraryComposersFrom(
 
         (root["composers"] as? JsonArray).orEmpty().forEach { value ->
             val composer = value as? JsonObject ?: return@forEach
-            val artworkKey = composer.string("artwork_key")?.takeIf(String::isNotBlank)
-                ?: listOf("artwork_key_manual", "artwork_key_local", "artwork_key_online")
-                    .firstNotNullOfOrNull { key -> composer.string(key)?.takeIf(String::isNotBlank) }
+            val artworkKey =
+                composer.string("artwork_key")?.takeIf(String::isNotBlank)
+                    ?: listOf("artwork_key_manual", "artwork_key_local", "artwork_key_online")
+                        .firstNotNullOfOrNull { key -> composer.string(key)?.takeIf(String::isNotBlank) }
             addComposer(
                 composer.string("id").orEmpty(),
                 composer.string("name") ?: composer.string("title") ?: "",
@@ -325,10 +363,12 @@ internal fun libraryComposersFrom(
 
 private fun JsonObject.string(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
 
-private fun JsonObject.arrayNames(name: String): String = ((this[name] as? JsonArray).orEmpty())
-    .mapNotNull { (it as? JsonObject)?.string("name")?.trim()?.takeIf(String::isNotEmpty) }
-    .joinToString(", ")
+private fun JsonObject.arrayNames(name: String): String =
+    ((this[name] as? JsonArray).orEmpty())
+        .mapNotNull { (it as? JsonObject)?.string("name")?.trim()?.takeIf(String::isNotEmpty) }
+        .joinToString(", ")
 
-private fun JsonObject.arraySortNames(name: String): String = ((this[name] as? JsonArray).orEmpty())
-    .mapNotNull { (it as? JsonObject)?.string("sort_name")?.trim()?.takeIf(String::isNotEmpty) }
-    .joinToString(", ")
+private fun JsonObject.arraySortNames(name: String): String =
+    ((this[name] as? JsonArray).orEmpty())
+        .mapNotNull { (it as? JsonObject)?.string("sort_name")?.trim()?.takeIf(String::isNotEmpty) }
+        .joinToString(", ")

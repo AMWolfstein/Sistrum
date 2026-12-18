@@ -1,4 +1,50 @@
 package com.amwolfstein.sistrum.player
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.Icon
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaDescription
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.net.Uri
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import android.os.SystemClock
+import android.util.LruCache
+import com.amwolfstein.sistrum.MainActivity
+import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.SistrumApplication
+import com.amwolfstein.sistrum.library.listening.ListeningEffect
+import com.amwolfstein.sistrum.library.listening.PlaybackListeningTracker
+import com.amwolfstein.sistrum.library.metadata.MetadataRecoveryGate
+import com.amwolfstein.sistrum.library.playlists.AndroidPlaylistRuntime
+import com.amwolfstein.sistrum.library.playlists.FavoriteUpdates
+import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
+import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.library.storage.StorageStatus
+import com.amwolfstein.sistrum.lyrics.Lyric
+import com.amwolfstein.sistrum.lyrics.LyricsLibraryService
+import com.amwolfstein.sistrum.lyrics.SafLocalLyricsFiles
+import com.amwolfstein.sistrum.mood.MoodRadioBatchSize
+import com.amwolfstein.sistrum.mood.MoodRadioCandidateLimit
+import com.amwolfstein.sistrum.mood.MoodRadioRefillThreshold
+import com.amwolfstein.sistrum.mood.MoodRadioTrack
+import com.amwolfstein.sistrum.mood.selectMoodRadioCandidates
 import com.amwolfstein.sistrum.player.PlaybackService.Companion.ActionClearQueue
 import com.amwolfstein.sistrum.player.PlaybackService.Companion.ActionNext
 import com.amwolfstein.sistrum.player.PlaybackService.Companion.ActionPrevious
@@ -12,44 +58,9 @@ import com.amwolfstein.sistrum.player.PlaybackService.Companion.intent
 import com.amwolfstein.sistrum.player.PlaybackService.Companion.mutedState
 import com.amwolfstein.sistrum.player.PlaybackService.Companion.queueState
 import com.amwolfstein.sistrum.player.PlaybackService.Companion.state
-
-import com.amwolfstein.sistrum.widget.playerWidgetSnapshot
-import com.amwolfstein.sistrum.widget.PlayerWidgetSnapshot
 import com.amwolfstein.sistrum.widget.PlayerWidget
-import com.amwolfstein.sistrum.library.playlists.FavoriteUpdates
-import com.amwolfstein.sistrum.library.playlists.AndroidPlaylistRuntime
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.Notification
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.drawable.Icon
-import android.net.Uri
-import android.app.PendingIntent
-import android.app.Service
-import android.content.BroadcastReceiver
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
-import android.media.MediaDescription
-import android.media.MediaMetadata
-import android.media.session.MediaSession
-import android.media.session.PlaybackState as AndroidMediaPlaybackState
-import android.os.Build
-import android.os.IBinder
-import android.os.PowerManager
-import android.os.SystemClock
-import com.amwolfstein.sistrum.logging.SistrumLog as Log
-import java.io.File
-import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
-import android.util.LruCache
+import com.amwolfstein.sistrum.widget.PlayerWidgetSnapshot
+import com.amwolfstein.sistrum.widget.playerWidgetSnapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -59,42 +70,30 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import com.amwolfstein.sistrum.MainActivity
-import com.amwolfstein.sistrum.SistrumApplication
-import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.library.listening.ListeningEffect
-import com.amwolfstein.sistrum.library.metadata.MetadataRecoveryGate
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import android.media.session.PlaybackState as AndroidMediaPlaybackState
 import com.amwolfstein.sistrum.library.listening.PlaybackEndReason as ListeningEndReason
-import com.amwolfstein.sistrum.library.listening.PlaybackListeningTracker
-import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.storage.StorageStatus
-import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
-import com.amwolfstein.sistrum.lyrics.Lyric
-import com.amwolfstein.sistrum.lyrics.LyricsLibraryService
-import com.amwolfstein.sistrum.lyrics.SafLocalLyricsFiles
-import com.amwolfstein.sistrum.mood.MoodRadioBatchSize
-import com.amwolfstein.sistrum.mood.MoodRadioCandidateLimit
-import com.amwolfstein.sistrum.mood.MoodRadioRefillThreshold
-import com.amwolfstein.sistrum.mood.MoodRadioTrack
-import com.amwolfstein.sistrum.mood.selectMoodRadioCandidates
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
 internal fun PlaybackService.useMuted(value: Boolean) {
     muted = value
@@ -112,11 +111,12 @@ internal suspend fun PlaybackService.skipToNext() {
 
 /** Desktop fast-forward and rewind: past the end skips on, before the start clamps to it. */
 internal suspend fun PlaybackService.seekBy(offsetMs: Long) {
-    val durationMs = when (val current = state.value) {
-        is PlaybackState.Playing -> current.durationMs
-        is PlaybackState.Paused -> current.durationMs
-        else -> return
-    }
+    val durationMs =
+        when (val current = state.value) {
+            is PlaybackState.Playing -> current.durationMs
+            is PlaybackState.Paused -> current.durationMs
+            else -> return
+        }
     val target = (decoder?.positionMs() ?: heldPositionMs()) + offsetMs
     if (durationMs > 0L && target > durationMs) skipToNext() else seekCurrent(target)
 }
@@ -130,13 +130,17 @@ internal fun PlaybackService.toggleFavorite(trackId: String) {
     if (trackId.isBlank()) return
     scope.launch {
         try {
-            val favorite = localLibrary.playbackTracks(listOf(trackId))
-                .firstOrNull()?.isFavorite ?: return@launch
+            val favorite =
+                localLibrary
+                    .playbackTracks(listOf(trackId))
+                    .firstOrNull()
+                    ?.isFavorite ?: return@launch
             FavoriteUpdates(
                 localTrackIds = { ids -> AndroidPlaylistRuntime.library().availablePlaybackTrackIDs(ids) },
                 updateLocal = { id, value ->
-                    val service = (application as LibraryRuntimeHost).libraryRuntime.service
-                        ?: error("The local library is still starting")
+                    val service =
+                        (application as LibraryRuntimeHost).libraryRuntime.service
+                            ?: error("The local library is still starting")
                     service.updateFavorite(id, value)
                 },
             ).set(trackId, !favorite)
@@ -163,16 +167,25 @@ internal fun PlaybackService.observeWidget() {
 }
 
 /** Commands after which desktop drops a selection that is still resolving. */
-internal fun PlaybackService.supersedesPendingSelection(action: String, trackId: String?): Boolean = when {
-    playbackActionReplacesRestoredQueue(action) -> true
-    action == ActionStop || action == ActionClearQueue || action == ActionNext ||
-        action == ActionPrevious || action == ActionSelect || action == ActionStartMoodRadio -> true
-    action == ActionSeek -> trackId == null || trackId == state.value.trackIdOrNull()
-    action == ActionRemove -> trackId == queueState.value.currentTrackId
-    // Play on an empty queue selects the library, which is a selection too.
-    action == ActionResume -> restored.isCompleted && queueState.value.originalTrackIds.isEmpty()
-    else -> false
-}
+internal fun PlaybackService.supersedesPendingSelection(
+    action: String,
+    trackId: String?,
+): Boolean =
+    when {
+        playbackActionReplacesRestoredQueue(action) -> true
+
+        action == ActionStop || action == ActionClearQueue || action == ActionNext ||
+            action == ActionPrevious || action == ActionSelect || action == ActionStartMoodRadio -> true
+
+        action == ActionSeek -> trackId == null || trackId == state.value.trackIdOrNull()
+
+        action == ActionRemove -> trackId == queueState.value.currentTrackId
+
+        // Play on an empty queue selects the library, which is a selection too.
+        action == ActionResume -> restored.isCompleted && queueState.value.originalTrackIds.isEmpty()
+
+        else -> false
+    }
 
 internal fun PlaybackService.abandonRestore() {
     restoreJob.cancel()
@@ -183,17 +196,21 @@ internal suspend fun PlaybackService.awaitStorageReady() {
     (application as SistrumApplication).storage.status.first { it is StorageStatus.Ready }
 }
 
-internal fun PlaybackService.settleCommand() = foreground.commandFinished(::hasPlaybackPresentation) {
-    // The open never succeeded; the saved session remains for a later retry.
-    if (storageFailed()) stopSelf(latestStartId)
-}
+internal fun PlaybackService.settleCommand() =
+    foreground.commandFinished(::hasPlaybackPresentation) {
+        // The open never succeeded; the saved session remains for a later retry.
+        if (storageFailed()) stopSelf(latestStartId)
+    }
 
 /**
  * A command must never crash the process, and a failed storage open must
  * not wipe the saved playback session. Real playback failures still use
  * the normal [fail] state.
  */
-internal fun PlaybackService.handleCommandFailure(action: String, error: Throwable) {
+internal fun PlaybackService.handleCommandFailure(
+    action: String,
+    error: Throwable,
+) {
     Log.e(PlaybackLogTag, "Playback command failed action=$action", error)
     if (storageReady()) {
         fail(null, error.message ?: "Playback command failed")
@@ -227,21 +244,28 @@ internal suspend fun PlaybackService.reconcileWithLibrary(deleted: Set<String>) 
     when (transition) {
         is QueueTransition.Play -> {
             when (stateBefore) {
-                is PlaybackState.Playing, is PlaybackState.Paused -> handleTransition(
-                    transition,
-                    PlaybackEndReason.SKIPPED,
-                    preservePlaybackState = stateBefore is PlaybackState.Paused,
-                    skipOnFailure = true,
-                )
+                is PlaybackState.Playing, is PlaybackState.Paused -> {
+                    handleTransition(
+                        transition,
+                        PlaybackEndReason.SKIPPED,
+                        preservePlaybackState = stateBefore is PlaybackState.Paused,
+                        skipOnFailure = true,
+                    )
+                }
+
                 // A stopped presentation has nothing to load; the new
                 // selection becomes visible in the queue and on Play.
-                else -> Unit
+                else -> {
+                    Unit
+                }
             }
         }
+
         QueueTransition.StopAtCurrent, QueueTransition.Stop -> {
             endMoodRadio()
             stopPlayback()
         }
+
         QueueTransition.Unchanged -> {
             // The preloaded successor or the incoming side of a fade may be a removed track.
             if (listeningFadeOutgoing != null && listeningFadeOutgoing !in available) {
@@ -256,24 +280,35 @@ internal suspend fun PlaybackService.reconcileWithLibrary(deleted: Set<String>) 
 }
 
 /** Favorite flips patch the displayed item without changing queue order or transport. */
-internal fun PlaybackService.syncFavorite(trackId: String, isFavorite: Boolean) {
+internal fun PlaybackService.syncFavorite(
+    trackId: String,
+    isFavorite: Boolean,
+) {
     val patched = state.value.withFavorite(trackId, isFavorite)
     if (patched == state.value) return
     state.value = patched
     when (val current = patched) {
-        is PlaybackState.Playing -> publishNowPlaying(
-            current.item,
-            AndroidMediaPlaybackState.STATE_PLAYING,
-            decoder?.positionMs() ?: current.positionMs,
-            current.durationMs,
-        )
-        is PlaybackState.Paused -> publishNowPlaying(
-            current.item,
-            AndroidMediaPlaybackState.STATE_PAUSED,
-            decoder?.positionMs() ?: current.positionMs,
-            current.durationMs,
-        )
-        else -> Unit
+        is PlaybackState.Playing -> {
+            publishNowPlaying(
+                current.item,
+                AndroidMediaPlaybackState.STATE_PLAYING,
+                decoder?.positionMs() ?: current.positionMs,
+                current.durationMs,
+            )
+        }
+
+        is PlaybackState.Paused -> {
+            publishNowPlaying(
+                current.item,
+                AndroidMediaPlaybackState.STATE_PAUSED,
+                decoder?.positionMs() ?: current.positionMs,
+                current.durationMs,
+            )
+        }
+
+        else -> {
+            Unit
+        }
     }
 }
 
@@ -409,9 +444,10 @@ internal suspend fun PlaybackService.resumeCurrent() {
             currentDecoder.close()
             decoder = null
         }
-        val positionMs = paused?.let {
-            resumePositionMs(it.positionMs, it.durationMs, hasDecoder = currentDecoder != null)
-        } ?: 0L
+        val positionMs =
+            paused?.let {
+                resumePositionMs(it.positionMs, it.durationMs, hasDecoder = currentDecoder != null)
+            } ?: 0L
         playCurrent(positionMs, preserveSeekedToEnd = true, skipOnFailure = true, newAttempt = false)
         return
     }
@@ -470,7 +506,10 @@ internal suspend fun PlaybackService.recoverAfterOutputDisconnect() {
     )
 }
 
-internal fun PlaybackService.seekCurrent(requestedPositionMs: Long, trackId: String? = null) {
+internal fun PlaybackService.seekCurrent(
+    requestedPositionMs: Long,
+    trackId: String? = null,
+) {
     val current = state.value
     if (!shouldApplySeek(trackId, current.trackIdOrNull())) {
         Log.d(PlaybackLogTag, "Dropped seek for a replaced track requested=$trackId current=${current.trackIdOrNull()}")
@@ -485,12 +524,16 @@ internal fun PlaybackService.seekCurrent(requestedPositionMs: Long, trackId: Str
             durationMs = current.durationMs
             playing = true
         }
+
         is PlaybackState.Paused -> {
             item = current.item
             durationMs = current.durationMs
             playing = false
         }
-        else -> return
+
+        else -> {
+            return
+        }
     }
     val targetPositionMs = clampSeekPosition(requestedPositionMs, durationMs)
     listeningSeekedToEnd = durationMs > 0L && targetPositionMs >= durationMs - 1L
@@ -522,7 +565,8 @@ internal fun PlaybackService.stopPlayback() {
     clearArtworkCrossfade()
     decoder?.snapCrossfade()
     cancelPreload()
-    decoder?.close(); decoder = null
+    decoder?.close()
+    decoder = null
     audioManager.abandonAudioFocusRequest(focusRequest)
     state.value = PlaybackState.Idle
     updateWakeLock()
@@ -541,11 +585,15 @@ internal fun PlaybackService.stopAtCurrentTrack(reason: PlaybackEndReason = Play
             item = current.item
             durationMs = current.durationMs
         }
+
         is PlaybackState.Paused -> {
             item = current.item
             durationMs = current.durationMs
         }
-        else -> return stopPlayback()
+
+        else -> {
+            return stopPlayback()
+        }
     }
     finishListeningCrossfade()
     enqueueListening(listeningTracker?.finish(listeningReason(reason), System.currentTimeMillis(), SystemClock.elapsedRealtime()))
@@ -553,7 +601,8 @@ internal fun PlaybackService.stopAtCurrentTrack(reason: PlaybackEndReason = Play
     clearArtworkCrossfade()
     decoder?.snapCrossfade()
     cancelPreload()
-    decoder?.close(); decoder = null
+    decoder?.close()
+    decoder = null
     audioManager.abandonAudioFocusRequest(focusRequest)
     // Desktop exhaustion calls `stop()`: both manual and natural end reset
     // the saved position to zero and release sleep inhibition.
@@ -565,14 +614,18 @@ internal fun PlaybackService.stopAtCurrentTrack(reason: PlaybackEndReason = Play
     Log.d(PlaybackLogTag, "Playback stopped at final queue track id=${item.trackId} positionMs=$positionMs")
 }
 
-internal fun PlaybackService.fail(trackId: String?, reason: String) {
+internal fun PlaybackService.fail(
+    trackId: String?,
+    reason: String,
+) {
     listeningSeekedToEnd = false
     Log.e(PlaybackLogTag, "playback_failed")
     finishListeningCrossfade()
     enqueueListening(listeningTracker?.finish(ListeningEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
     clearArtworkCrossfade()
     cancelPreload()
-    decoder?.close(); decoder = null
+    decoder?.close()
+    decoder = null
     state.value = PlaybackState.Failed(trackId, reason)
     updateWakeLock()
     mediaSession.setPlaybackState(androidPlaybackState(AndroidMediaPlaybackState.STATE_ERROR, 0L))

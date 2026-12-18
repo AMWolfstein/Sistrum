@@ -9,11 +9,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.ui.screens.isFavorite
+import dev.chrisbanes.haze.HazeState
 
 /** Album-specific behavior built on the shared anchored popup and action-list presentation. */
 @Composable
@@ -43,7 +43,10 @@ internal fun AlbumContextMenu(
     val dismissAll = {
         onDismiss()
     }
-    val closeAfter: ((() -> Unit) -> Unit) = { action -> action(); dismissAll() }
+    val closeAfter: ((() -> Unit) -> Unit) = { action ->
+        action()
+        dismissAll()
+    }
     AnchoredPopupMenu(
         expanded = expanded,
         onDismissRequest = dismissAll,
@@ -53,36 +56,65 @@ internal fun AlbumContextMenu(
         hazeState = hazeState,
         anchor = anchor,
     ) {
-        ContextActionMenu(buildList {
-            add(ContextActionMenuEntry.Action(stringResource(R.string.player_play), MaterialSymbols.PlayArrow) { closeAfter(onPlay) })
-            add(ContextActionMenuEntry.Action(stringResource(R.string.player_shuffle), MaterialSymbols.Shuffle) { closeAfter(onShuffle) })
-            add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_play_next), MaterialSymbols.QueuePlayNext) {
-                closeAfter {
-                    if (lazyAlbum != null && onAlbumPlayNext != null) onAlbumPlayNext(lazyAlbum)
-                    else onPlayNext(trackIds)
+        ContextActionMenu(
+            buildList {
+                add(ContextActionMenuEntry.Action(stringResource(R.string.player_play), MaterialSymbols.PlayArrow) { closeAfter(onPlay) })
+                add(
+                    ContextActionMenuEntry.Action(stringResource(R.string.player_shuffle), MaterialSymbols.Shuffle) {
+                        closeAfter(onShuffle)
+                    },
+                )
+                add(
+                    ContextActionMenuEntry.Action(stringResource(R.string.track_context_play_next), MaterialSymbols.QueuePlayNext) {
+                        closeAfter {
+                            if (lazyAlbum != null && onAlbumPlayNext != null) {
+                                onAlbumPlayNext(lazyAlbum)
+                            } else {
+                                onPlayNext(trackIds)
+                            }
+                        }
+                    },
+                )
+                if (showAddToQueue) {
+                    add(
+                        ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_queue), MaterialSymbols.AddToQueue) {
+                            closeAfter {
+                                if (lazyAlbum != null && onAlbumAddToQueue != null) {
+                                    onAlbumAddToQueue(lazyAlbum)
+                                } else {
+                                    onAddToQueue(trackIds)
+                                }
+                            }
+                        },
+                    )
                 }
-            })
-            if (showAddToQueue) add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_queue), MaterialSymbols.AddToQueue) {
-                closeAfter {
-                    if (lazyAlbum != null && onAlbumAddToQueue != null) onAlbumAddToQueue(lazyAlbum)
-                    else onAddToQueue(trackIds)
+                add(ContextActionMenuEntry.Divider)
+                add(
+                    ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_favorites), MaterialSymbols.Star) {
+                        closeAfter {
+                            if (lazyAlbum != null && onAlbumAddToFavorites != null) {
+                                onAlbumAddToFavorites(lazyAlbum)
+                            } else {
+                                onAddToFavorites(tracks.filterNot(LibraryTrack::isFavorite).map(LibraryTrack::id))
+                            }
+                        }
+                    },
+                )
+                // Without eager tracks the playlist sheet has nothing to add yet.
+                if (lazyAlbum == null) {
+                    add(
+                        ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_playlist), MaterialSymbols.PlaylistAdd) {
+                            dismissAll()
+                            onBottomSheetRequested(TrackContextBottomSheetRequest.Playlist(trackIds, addOnly = true))
+                        },
+                    )
                 }
-            })
-            add(ContextActionMenuEntry.Divider)
-            add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_favorites), MaterialSymbols.Star) {
-                closeAfter {
-                    if (lazyAlbum != null && onAlbumAddToFavorites != null) onAlbumAddToFavorites(lazyAlbum)
-                    else onAddToFavorites(tracks.filterNot(LibraryTrack::isFavorite).map(LibraryTrack::id))
-                }
-            })
-            // Without eager tracks the playlist sheet has nothing to add yet.
-            if (lazyAlbum == null) add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_playlist), MaterialSymbols.PlaylistAdd) {
-                dismissAll()
-                onBottomSheetRequested(TrackContextBottomSheetRequest.Playlist(trackIds, addOnly = true))
-            })
-        })
+            },
+        )
     }
 }
 
-internal fun collectionContextShowsAddToQueue(trackIds: List<String>, queue: PlaybackQueueSnapshot): Boolean =
-    trackIds.isEmpty() || trackIds.any { it !in queue.activeTrackIds }
+internal fun collectionContextShowsAddToQueue(
+    trackIds: List<String>,
+    queue: PlaybackQueueSnapshot,
+): Boolean = trackIds.isEmpty() || trackIds.any { it !in queue.activeTrackIds }

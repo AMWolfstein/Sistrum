@@ -1,8 +1,11 @@
 package com.amwolfstein.sistrum.update
 
-class AppVersion private constructor(val major: Int, val minor: Int, val patch: Int) : Comparable<AppVersion> {
-    override fun compareTo(other: AppVersion): Int =
-        compareValuesBy(this, other, AppVersion::major, AppVersion::minor, AppVersion::patch)
+class AppVersion private constructor(
+    val major: Int,
+    val minor: Int,
+    val patch: Int,
+) : Comparable<AppVersion> {
+    override fun compareTo(other: AppVersion): Int = compareValuesBy(this, other, AppVersion::major, AppVersion::minor, AppVersion::patch)
 
     companion object {
         fun parse(value: String): AppVersion? {
@@ -14,9 +17,12 @@ class AppVersion private constructor(val major: Int, val minor: Int, val patch: 
 }
 
 /** A platform's release line: its GitHub tags are `<tagPrefix>X.Y.Z`. */
-enum class ReleaseChannel(val tagPrefix: String) {
+enum class ReleaseChannel(
+    val tagPrefix: String,
+) {
     Android("android-v"),
-    Ios("ios-v");
+    Ios("ios-v"),
+    ;
 
     /** The `X.Y.Z` version of a tag on this channel, or null for any other tag. */
     fun versionOf(tag: String): String? {
@@ -27,7 +33,11 @@ enum class ReleaseChannel(val tagPrefix: String) {
     fun tagOf(version: String): String = "$tagPrefix$version"
 }
 
-data class AppUpdate(val version: String, val notes: String, val releaseUrl: String)
+data class AppUpdate(
+    val version: String,
+    val notes: String,
+    val releaseUrl: String,
+)
 
 // Suspend members declare @Throws so Swift adapters and callers exchange failures as errors.
 interface AppReleaseSource {

@@ -20,10 +20,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.library.model.LibraryAlbum
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.ui.components.AlbumRow
 import com.amwolfstein.sistrum.ui.components.ArtistContextMenu
 import com.amwolfstein.sistrum.ui.components.ArtworkHeroBackdrop
@@ -36,6 +35,7 @@ import com.amwolfstein.sistrum.ui.components.SelectableTrackList
 import com.amwolfstein.sistrum.ui.components.TrackContextArtist
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import dev.chrisbanes.haze.HazeState
 
 private const val ArtistAlbumDividerTag = "artist-detail-album-divider"
 
@@ -92,21 +92,23 @@ internal fun ArtistDetailsContent(
                     ) {
                         DetailHero(
                             title = artist.name,
-                            subtitle = stringResource(
-                                R.string.artist_details_summary,
-                                pluralStringResource(R.plurals.artist_details_album_count, uiState.albums.size, uiState.albums.size),
-                                pluralStringResource(R.plurals.artist_details_track_count, uiState.tracks.size, uiState.tracks.size),
-                            ),
+                            subtitle =
+                                stringResource(
+                                    R.string.artist_details_summary,
+                                    pluralStringResource(R.plurals.artist_details_album_count, uiState.albums.size, uiState.albums.size),
+                                    pluralStringResource(R.plurals.artist_details_track_count, uiState.tracks.size, uiState.tracks.size),
+                                ),
                             metadata = null,
                             playLabel = stringResource(R.string.player_play),
                             shuffleLabel = stringResource(R.string.player_shuffle),
                             moreLabel = stringResource(R.string.artist_row_more_options),
-                            modifier = Modifier.fillMaxWidth().padding(
-                                start = 24.dp,
-                                top = contentPadding.calculateTopPadding(),
-                                end = 24.dp,
-                                bottom = 20.dp,
-                            ),
+                            modifier =
+                                Modifier.fillMaxWidth().padding(
+                                    start = 24.dp,
+                                    top = contentPadding.calculateTopPadding(),
+                                    end = 24.dp,
+                                    bottom = 20.dp,
+                                ),
                             artworkPath = artist.artworkPath,
                             artworkShape = DetailHeroArtworkShape.Circle,
                             artworkSize = 144.dp,
@@ -122,8 +124,10 @@ internal fun ArtistDetailsContent(
                 item("artwork_sync_only") {
                     Text(
                         stringResource(R.string.artist_artwork_sync_only),
-                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
-                            .testTag("artistArtwork.syncOnly"),
+                        modifier =
+                            Modifier
+                                .padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
+                                .testTag("artistArtwork.syncOnly"),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalSistrumColors.current.textMuted,
                     )

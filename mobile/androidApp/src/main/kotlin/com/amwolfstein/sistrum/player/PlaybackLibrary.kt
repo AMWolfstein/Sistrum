@@ -1,7 +1,7 @@
 package com.amwolfstein.sistrum.player
 
-import java.io.File
 import com.amwolfstein.sistrum.domain.Track
+import java.io.File
 
 /**
  * Playback's read-only view of the authoritative local library. It replaces the
@@ -10,13 +10,24 @@ import com.amwolfstein.sistrum.domain.Track
  */
 internal interface PlaybackLibrary {
     suspend fun item(trackId: String): PlaybackItem?
+
     suspend fun items(trackIds: List<String>): List<PlaybackItem>
+
     suspend fun availableTrackIds(trackIds: Collection<String>): Set<String>
-    suspend fun libraryItems(offset: Int, limit: Int): List<PlaybackItem>
+
+    suspend fun libraryItems(
+        offset: Int,
+        limit: Int,
+    ): List<PlaybackItem>
+
     suspend fun albumItems(albumId: String): List<PlaybackItem>
+
     suspend fun artistItems(artistId: String): List<PlaybackItem>
+
     suspend fun genreItems(genreId: String): List<PlaybackItem>
+
     suspend fun composerItems(composerId: String): List<PlaybackItem>
+
     suspend fun sampleItems(limit: Int): List<PlaybackItem>
 }
 
@@ -42,23 +53,28 @@ internal fun Track.toPlaybackItem(
     artworkPath: String?,
     audioUri: String?,
     analysis: TrackAnalysis? = null,
-): PlaybackItem = PlaybackItem(
-    trackId = id,
-    title = title,
-    artist = artists.joinToString(", ") { it.name }.ifBlank { rawArtistNames },
-    audioPath = path,
-    audioUri = audioUri,
-    artworkPath = artworkPath,
-    albumId = albumID.orEmpty(),
-    analysis = analysis,
-    album = albumTitle,
-    albumArtist = albumArtists.firstOrNull()?.name.orEmpty(),
-    trackNumber = trackNumber,
-    durationMs = duration * 1_000L,
-    isFavorite = isFavorite,
-)
+): PlaybackItem =
+    PlaybackItem(
+        trackId = id,
+        title = title,
+        artist = artists.joinToString(", ") { it.name }.ifBlank { rawArtistNames },
+        audioPath = path,
+        audioUri = audioUri,
+        artworkPath = artworkPath,
+        albumId = albumID.orEmpty(),
+        analysis = analysis,
+        album = albumTitle,
+        albumArtist = albumArtists.firstOrNull()?.name.orEmpty(),
+        trackNumber = trackNumber,
+        durationMs = duration * 1_000L,
+        isFavorite = isFavorite,
+    )
 
 /** Small helper so tests and the service share the same artwork-file decision. */
-internal fun artworkFileFor(cache: com.amwolfstein.sistrum.library.metadata.DiskArtworkCache, key: String): File? =
-    key.takeIf(String::isNotBlank)
+internal fun artworkFileFor(
+    cache: com.amwolfstein.sistrum.library.metadata.DiskArtworkCache,
+    key: String,
+): File? =
+    key
+        .takeIf(String::isNotBlank)
         ?.let { cache.artworkFile(it, com.amwolfstein.sistrum.domain.ArtworkSize.Medium) }

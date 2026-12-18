@@ -36,50 +36,51 @@ internal fun LibraryContent(
     ) {
         item {
             ActionList(
-                items = listOf(
-                    ActionListItem(
-                        labelRes = R.string.library_search,
-                        leadingSymbol = MaterialSymbols.Search,
-                        leadingIconTint = colors.primary,
-                        onClick = onSearchSelected,
+                items =
+                    listOf(
+                        ActionListItem(
+                            labelRes = R.string.library_search,
+                            leadingSymbol = MaterialSymbols.Search,
+                            leadingIconTint = colors.primary,
+                            onClick = onSearchSelected,
+                        ),
+                        ActionListItem(
+                            labelRes = R.string.library_artists,
+                            leadingSymbol = MaterialSymbols.People,
+                            leadingIconTint = colors.primary,
+                            onClick = onArtistsSelected,
+                        ),
+                        ActionListItem(
+                            labelRes = R.string.library_albums,
+                            leadingSymbol = MaterialSymbols.Album,
+                            leadingIconTint = colors.primary,
+                            onClick = onAlbumsSelected,
+                        ),
+                        ActionListItem(
+                            labelRes = R.string.library_tracks,
+                            leadingSymbol = MaterialSymbols.MusicNote,
+                            leadingIconTint = colors.primary,
+                            onClick = onTracksSelected,
+                        ),
+                        ActionListItem(
+                            labelRes = R.string.library_genres,
+                            leadingSymbol = MaterialSymbols.Label,
+                            leadingIconTint = colors.primary,
+                            onClick = onGenresSelected,
+                        ),
+                        ActionListItem(
+                            labelRes = R.string.library_composers,
+                            leadingSymbol = MaterialSymbols.StylusFountainPen,
+                            leadingIconTint = colors.primary,
+                            onClick = onComposersSelected,
+                        ),
+                        ActionListItem(
+                            labelRes = R.string.library_playlists,
+                            leadingSymbol = MaterialSymbols.QueueMusic,
+                            leadingIconTint = colors.primary,
+                            onClick = onPlaylistsSelected,
+                        ),
                     ),
-                    ActionListItem(
-                        labelRes = R.string.library_artists,
-                        leadingSymbol = MaterialSymbols.People,
-                        leadingIconTint = colors.primary,
-                        onClick = onArtistsSelected,
-                    ),
-                    ActionListItem(
-                        labelRes = R.string.library_albums,
-                        leadingSymbol = MaterialSymbols.Album,
-                        leadingIconTint = colors.primary,
-                        onClick = onAlbumsSelected,
-                    ),
-                    ActionListItem(
-                        labelRes = R.string.library_tracks,
-                        leadingSymbol = MaterialSymbols.MusicNote,
-                        leadingIconTint = colors.primary,
-                        onClick = onTracksSelected,
-                    ),
-                    ActionListItem(
-                        labelRes = R.string.library_genres,
-                        leadingSymbol = MaterialSymbols.Label,
-                        leadingIconTint = colors.primary,
-                        onClick = onGenresSelected,
-                    ),
-                    ActionListItem(
-                        labelRes = R.string.library_composers,
-                        leadingSymbol = MaterialSymbols.StylusFountainPen,
-                        leadingIconTint = colors.primary,
-                        onClick = onComposersSelected,
-                    ),
-                    ActionListItem(
-                        labelRes = R.string.library_playlists,
-                        leadingSymbol = MaterialSymbols.QueueMusic,
-                        leadingIconTint = colors.primary,
-                        onClick = onPlaylistsSelected,
-                    ),
-                ),
                 containerStyle = ActionListContainerStyle.Plain,
                 horizontalContentPadding = 0.dp,
                 showTrailingDivider = true,

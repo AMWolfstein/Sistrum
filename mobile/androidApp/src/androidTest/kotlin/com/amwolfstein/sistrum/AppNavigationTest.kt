@@ -7,55 +7,55 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.player.PlaybackItem
-import com.amwolfstein.sistrum.player.PlaybackState
-import com.amwolfstein.sistrum.ui.navigation.FullScreenPlayerQualityBadgeTestTag
-import com.amwolfstein.sistrum.ui.screens.LibraryArtistsUiState
 import com.amwolfstein.sistrum.library.model.LibraryArtist
+import com.amwolfstein.sistrum.library.model.LibraryComposer
 import com.amwolfstein.sistrum.library.model.LibraryGenre
 import com.amwolfstein.sistrum.library.model.LibraryPlaylist
-import com.amwolfstein.sistrum.ui.screens.LibraryGenresUiState
-import com.amwolfstein.sistrum.ui.screens.LibraryComposersUiState
-import com.amwolfstein.sistrum.ui.screens.LibraryTracksUiState
+import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.player.PlaybackItem
+import com.amwolfstein.sistrum.player.PlaybackState
+import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.navigation.FullScreenPlayerQualityBadgeTestTag
 import com.amwolfstein.sistrum.ui.screens.InsightTopTrack
 import com.amwolfstein.sistrum.ui.screens.InsightUiState
+import com.amwolfstein.sistrum.ui.screens.LibraryArtistsUiState
+import com.amwolfstein.sistrum.ui.screens.LibraryComposersUiState
+import com.amwolfstein.sistrum.ui.screens.LibraryGenresUiState
+import com.amwolfstein.sistrum.ui.screens.LibraryTracksUiState
 import com.amwolfstein.sistrum.ui.screens.ListeningInsightState
-import com.amwolfstein.sistrum.library.model.LibraryComposer
-import com.amwolfstein.sistrum.library.model.LibraryTrack
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasScrollToNodeAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -67,20 +67,36 @@ class AppNavigationTest {
 
     @Test
     fun darkLyricsInfoSheetTitleUsesALegibleForeground() {
-        val harness = AppHarness(AppUiState(
-            selectedDestination = AppDestination.Settings,
-            themeMode = ThemeMode.Dark,
-            destinationStacks = mapOf(AppDestination.Settings to listOf(
-                AppStackPage.Root, AppStackPage.SettingsIntegration, AppStackPage.SettingsLyrics,
-            )),
-        ))
+        val harness =
+            AppHarness(
+                AppUiState(
+                    selectedDestination = AppDestination.Settings,
+                    themeMode = ThemeMode.Dark,
+                    destinationStacks =
+                        mapOf(
+                            AppDestination.Settings to
+                                listOf(
+                                    AppStackPage.Root,
+                                    AppStackPage.SettingsIntegration,
+                                    AppStackPage.SettingsLyrics,
+                                ),
+                        ),
+                ),
+            )
         composeTestRule.setContent { harness.Render() }
         composeTestRule.onNodeWithContentDescription(string(R.string.lyrics_info_action)).performClick()
         val results = mutableListOf<TextLayoutResult>()
-        composeTestRule.onNodeWithText(string(R.string.lyrics_info_title)).assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText(string(R.string.lyrics_info_title))
+            .assertIsDisplayed()
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
-        assertTrue("Dark lyrics info title must not inherit Material's default dark text",
-            results.single().layoutInput.style.color.luminance() > 0.5f)
+        assertTrue(
+            "Dark lyrics info title must not inherit Material's default dark text",
+            results
+                .single()
+                .layoutInput.style.color
+                .luminance() > 0.5f,
+        )
         composeTestRule.onNodeWithText(string(R.string.lyrics_info_description)).assertIsDisplayed()
     }
 
@@ -148,19 +164,24 @@ class AppNavigationTest {
         val intents = mutableListOf<AppIntent>()
         composeTestRule.setContent {
             App(
-                uiState = AppUiState(
-                    selectedDestination = AppDestination.Library,
-                    destinationStacks = rootDestinationStacks() + (
-                        AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryArtists)
+                uiState =
+                    AppUiState(
+                        selectedDestination = AppDestination.Library,
+                        destinationStacks =
+                            rootDestinationStacks() + (
+                                AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryArtists)
+                            ),
                     ),
-                ),
-                destinations = AppDestinationModels(
-                    library = LibraryDestinationModel(
-                        artists = LibraryArtistsModel(
-                            state = LibraryArtistsUiState(artists = listOf(LibraryArtist("muse", "Muse"))),
-                        ),
+                destinations =
+                    AppDestinationModels(
+                        library =
+                            LibraryDestinationModel(
+                                artists =
+                                    LibraryArtistsModel(
+                                        state = LibraryArtistsUiState(artists = listOf(LibraryArtist("muse", "Muse"))),
+                                    ),
+                            ),
                     ),
-                ),
                 onIntent = intents::add,
             )
         }
@@ -175,22 +196,28 @@ class AppNavigationTest {
         var selectedTrackId: String? = null
         composeTestRule.setContent {
             App(
-                uiState = AppUiState(
-                    selectedDestination = AppDestination.Library,
-                    destinationStacks = rootDestinationStacks() + (
-                        AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryTracks)
-                    ),
-                ),
-                destinations = AppDestinationModels(
-                    library = LibraryDestinationModel(
-                        tracks = LibraryTracksModel(
-                            state = LibraryTracksUiState(
-                                tracks = listOf(LibraryTrack("track-1", "Model track", "Artist")),
+                uiState =
+                    AppUiState(
+                        selectedDestination = AppDestination.Library,
+                        destinationStacks =
+                            rootDestinationStacks() + (
+                                AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryTracks)
                             ),
-                            onTrackClick = { selectedTrackId = it },
-                        ),
                     ),
-                ),
+                destinations =
+                    AppDestinationModels(
+                        library =
+                            LibraryDestinationModel(
+                                tracks =
+                                    LibraryTracksModel(
+                                        state =
+                                            LibraryTracksUiState(
+                                                tracks = listOf(LibraryTrack("track-1", "Model track", "Artist")),
+                                            ),
+                                        onTrackClick = { selectedTrackId = it },
+                                    ),
+                            ),
+                    ),
             )
         }
 
@@ -203,27 +230,35 @@ class AppNavigationTest {
     fun trackPlaylistPickerUsesSyncedPlaylistsOutsidePlaylistDetails() {
         composeTestRule.setContent {
             App(
-                uiState = AppUiState(
-                    selectedDestination = AppDestination.Library,
-                    destinationStacks = rootDestinationStacks() + (
-                        AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryTracks)
-                    ),
-                ),
-                destinations = AppDestinationModels(
-                    library = LibraryDestinationModel(
-                        tracks = LibraryTracksModel(
-                            state = LibraryTracksUiState(
-                                tracks = listOf(LibraryTrack("track-1", "Model track", "Artist")),
+                uiState =
+                    AppUiState(
+                        selectedDestination = AppDestination.Library,
+                        destinationStacks =
+                            rootDestinationStacks() + (
+                                AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryTracks)
                             ),
-                        ),
-                        playlists = LibraryPlaylistsModel(
-                            availablePlaylists = listOf(LibraryPlaylist("playlist-1", "Road trip", emptyList(), "{}")),
-                            compatibleTargets = {
-                                kotlinx.coroutines.flow.flowOf(listOf(LibraryPlaylist("playlist-1", "Road trip", emptyList(), "{}")))
-                            },
-                        ),
                     ),
-                ),
+                destinations =
+                    AppDestinationModels(
+                        library =
+                            LibraryDestinationModel(
+                                tracks =
+                                    LibraryTracksModel(
+                                        state =
+                                            LibraryTracksUiState(
+                                                tracks = listOf(LibraryTrack("track-1", "Model track", "Artist")),
+                                            ),
+                                    ),
+                                playlists =
+                                    LibraryPlaylistsModel(
+                                        availablePlaylists = listOf(LibraryPlaylist("playlist-1", "Road trip", emptyList(), "{}")),
+                                        compatibleTargets = {
+                                            kotlinx.coroutines.flow
+                                                .flowOf(listOf(LibraryPlaylist("playlist-1", "Road trip", emptyList(), "{}")))
+                                        },
+                                    ),
+                            ),
+                    ),
             )
         }
 
@@ -260,19 +295,24 @@ class AppNavigationTest {
         val intents = mutableListOf<AppIntent>()
         composeTestRule.setContent {
             App(
-                uiState = AppUiState(
-                    selectedDestination = AppDestination.Library,
-                    destinationStacks = rootDestinationStacks() + (
-                        AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryGenres)
+                uiState =
+                    AppUiState(
+                        selectedDestination = AppDestination.Library,
+                        destinationStacks =
+                            rootDestinationStacks() + (
+                                AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryGenres)
+                            ),
                     ),
-                ),
-                destinations = AppDestinationModels(
-                    library = LibraryDestinationModel(
-                        genres = LibraryGenresModel(
-                            state = LibraryGenresUiState(genres = listOf(LibraryGenre("electronic", "Electronic"))),
-                        ),
+                destinations =
+                    AppDestinationModels(
+                        library =
+                            LibraryDestinationModel(
+                                genres =
+                                    LibraryGenresModel(
+                                        state = LibraryGenresUiState(genres = listOf(LibraryGenre("electronic", "Electronic"))),
+                                    ),
+                            ),
                     ),
-                ),
                 onIntent = intents::add,
             )
         }
@@ -298,19 +338,24 @@ class AppNavigationTest {
         val intents = mutableListOf<AppIntent>()
         composeTestRule.setContent {
             App(
-                uiState = AppUiState(
-                    selectedDestination = AppDestination.Library,
-                    destinationStacks = rootDestinationStacks() + (
-                        AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryComposers)
+                uiState =
+                    AppUiState(
+                        selectedDestination = AppDestination.Library,
+                        destinationStacks =
+                            rootDestinationStacks() + (
+                                AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryComposers)
+                            ),
                     ),
-                ),
-                destinations = AppDestinationModels(
-                    library = LibraryDestinationModel(
-                        composers = LibraryComposersModel(
-                            state = LibraryComposersUiState(composers = listOf(LibraryComposer("glass", "Philip Glass"))),
-                        ),
+                destinations =
+                    AppDestinationModels(
+                        library =
+                            LibraryDestinationModel(
+                                composers =
+                                    LibraryComposersModel(
+                                        state = LibraryComposersUiState(composers = listOf(LibraryComposer("glass", "Philip Glass"))),
+                                    ),
+                            ),
                     ),
-                ),
                 onIntent = intents::add,
             )
         }
@@ -352,15 +397,17 @@ class AppNavigationTest {
         val harness = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         composeTestRule.setContent {
             harness.Render(
-                destinations = AppDestinationModels(
-                    settings = SettingsDestinationModel(
-                        crossfadeSeconds = 0,
-                        lastEnabledCrossfadeSeconds = 4,
-                        onCrossfadeSecondsChanged = { requestedSeconds = it },
-                        blendArtworkDuringCrossfade = true,
-                        onBlendArtworkDuringCrossfadeChanged = { blendArtwork = it },
+                destinations =
+                    AppDestinationModels(
+                        settings =
+                            SettingsDestinationModel(
+                                crossfadeSeconds = 0,
+                                lastEnabledCrossfadeSeconds = 4,
+                                onCrossfadeSecondsChanged = { requestedSeconds = it },
+                                blendArtworkDuringCrossfade = true,
+                                onBlendArtworkDuringCrossfadeChanged = { blendArtwork = it },
+                            ),
                     ),
-                ),
             )
         }
 
@@ -381,12 +428,14 @@ class AppNavigationTest {
         val harness = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         composeTestRule.setContent {
             harness.Render(
-                destinations = AppDestinationModels(
-                    settings = SettingsDestinationModel(
-                        onEqualizerEnabledChanged = { enabled = it },
-                        onEqualizerPresetSelected = { preset = it },
+                destinations =
+                    AppDestinationModels(
+                        settings =
+                            SettingsDestinationModel(
+                                onEqualizerEnabledChanged = { enabled = it },
+                                onEqualizerPresetSelected = { preset = it },
+                            ),
                     ),
-                ),
             )
         }
 
@@ -406,15 +455,18 @@ class AppNavigationTest {
         val harness = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         composeTestRule.setContent {
             harness.Render(
-                destinations = AppDestinationModels(
-                    settings = SettingsDestinationModel(
-                        equalizer = com.amwolfstein.sistrum.player.EqualizerSettings(
-                            presetKey = "rock",
-                            editedGainsDb = mapOf("rock" to List(10) { 0f }),
-                        ),
-                        onEqualizerProfileReset = { resetKey = it },
+                destinations =
+                    AppDestinationModels(
+                        settings =
+                            SettingsDestinationModel(
+                                equalizer =
+                                    com.amwolfstein.sistrum.player.EqualizerSettings(
+                                        presetKey = "rock",
+                                        editedGainsDb = mapOf("rock" to List(10) { 0f }),
+                                    ),
+                                onEqualizerProfileReset = { resetKey = it },
+                            ),
                     ),
-                ),
             )
         }
 
@@ -429,16 +481,22 @@ class AppNavigationTest {
     @Test
     fun equalizerHeaderMenuConfirmsDeletingUserProfile() {
         var deletedKey: String? = null
-        val profile = com.amwolfstein.sistrum.player.EqualizerProfile("user_test", "Custom", List(10) { 0f }, isDefault = false)
+        val profile =
+            com.amwolfstein.sistrum.player
+                .EqualizerProfile("user_test", "Custom", List(10) { 0f }, isDefault = false)
         val harness = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         composeTestRule.setContent {
             harness.Render(
-                destinations = AppDestinationModels(
-                    settings = SettingsDestinationModel(
-                        equalizer = com.amwolfstein.sistrum.player.EqualizerSettings(presetKey = profile.key, userProfiles = listOf(profile)),
-                        onEqualizerProfileDelete = { deletedKey = it },
+                destinations =
+                    AppDestinationModels(
+                        settings =
+                            SettingsDestinationModel(
+                                equalizer =
+                                    com.amwolfstein.sistrum.player
+                                        .EqualizerSettings(presetKey = profile.key, userProfiles = listOf(profile)),
+                                onEqualizerProfileDelete = { deletedKey = it },
+                            ),
                     ),
-                ),
             )
         }
 
@@ -457,44 +515,50 @@ class AppNavigationTest {
         val harness = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         composeTestRule.setContent {
             harness.Render(
-                destinations = AppDestinationModels(
-                    settings = SettingsDestinationModel(
-                        crossfadeSeconds = 4,
-                        lastEnabledCrossfadeSeconds = 4,
+                destinations =
+                    AppDestinationModels(
+                        settings =
+                            SettingsDestinationModel(
+                                crossfadeSeconds = 4,
+                                lastEnabledCrossfadeSeconds = 4,
+                            ),
                     ),
-                ),
             )
         }
 
         composeTestRule.onNodeWithContentDescription(string(R.string.settings_playback)).performClick()
         val expectedCardLeft = with(composeTestRule.density) { 24.dp.toPx() }
-        val songTransitionLeft = composeTestRule
-            .onNodeWithContentDescription(string(R.string.song_transition_title))
-            .fetchSemanticsNode()
-            .boundsInRoot
-            .left
+        val songTransitionLeft =
+            composeTestRule
+                .onNodeWithContentDescription(string(R.string.song_transition_title))
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .left
         assertEquals("Playback card must respect the page inset", expectedCardLeft, songTransitionLeft, 0.5f)
 
         composeTestRule.onNodeWithContentDescription(string(R.string.song_transition_title)).performClick()
         val expectedContentLeft = with(composeTestRule.density) { 40.dp.toPx() }
-        val durationLeft = composeTestRule
-            .onNodeWithText(string(R.string.playback_crossfade_duration_value, 4))
-            .fetchSemanticsNode()
-            .boundsInRoot
-            .left
+        val durationLeft =
+            composeTestRule
+                .onNodeWithText(string(R.string.playback_crossfade_duration_value, 4))
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .left
         assertEquals("Song transition card must respect the page inset", expectedContentLeft, durationLeft, 0.5f)
     }
 
     @Test
     fun aboutGithubLinkDispatchesExternalUrlIntentAndSponsorIsHidden() {
-        val harness = AppHarness(
-            AppUiState(
-                selectedDestination = AppDestination.Settings,
-                destinationStacks = rootDestinationStacks() + (
-                    AppDestination.Settings to listOf(AppStackPage.Root, AppStackPage.SettingsAbout)
+        val harness =
+            AppHarness(
+                AppUiState(
+                    selectedDestination = AppDestination.Settings,
+                    destinationStacks =
+                        rootDestinationStacks() + (
+                            AppDestination.Settings to listOf(AppStackPage.Root, AppStackPage.SettingsAbout)
+                        ),
                 ),
-            ),
-        )
+            )
         composeTestRule.setContent { harness.Render() }
 
         composeTestRule.onNodeWithContentDescription(string(R.string.about_github)).performClick()
@@ -504,20 +568,23 @@ class AppNavigationTest {
             harness.intents.last(),
         )
 
-        composeTestRule.onAllNodesWithContentDescription(string(R.string.about_sponsor))
+        composeTestRule
+            .onAllNodesWithContentDescription(string(R.string.about_sponsor))
             .assertCountEquals(0)
     }
 
     @Test
     fun aboutThirdPartyLicensesLinkDispatchesExternalUrlIntent() {
-        val harness = AppHarness(
-            AppUiState(
-                selectedDestination = AppDestination.Settings,
-                destinationStacks = rootDestinationStacks() + (
-                    AppDestination.Settings to listOf(AppStackPage.Root, AppStackPage.SettingsAbout)
+        val harness =
+            AppHarness(
+                AppUiState(
+                    selectedDestination = AppDestination.Settings,
+                    destinationStacks =
+                        rootDestinationStacks() + (
+                            AppDestination.Settings to listOf(AppStackPage.Root, AppStackPage.SettingsAbout)
+                        ),
                 ),
-            ),
-        )
+            )
         composeTestRule.setContent { harness.Render() }
 
         // Scroll to the end so the floating navigation bar does not cover the row.
@@ -532,7 +599,17 @@ class AppNavigationTest {
     @Test
     fun homeDisplaysSyncPlaceholderWhenThereAreNoTracks() {
         composeTestRule.setContent {
-            App(destinations = AppDestinationModels(home = HomeDestinationModel(state = com.amwolfstein.sistrum.ui.screens.HomeUiState(isLoaded = true))))
+            App(
+                destinations =
+                    AppDestinationModels(
+                        home =
+                            HomeDestinationModel(
+                                state =
+                                    com.amwolfstein.sistrum.ui.screens
+                                        .HomeUiState(isLoaded = true),
+                            ),
+                    ),
+            )
         }
 
         composeTestRule.onNodeWithText(string(R.string.library_empty_title)).assertIsDisplayed()
@@ -543,26 +620,30 @@ class AppNavigationTest {
     fun homeDisplaysListeningSectionsAndPlaysFromTheirSectionQueue() {
         var playedTrackId: String? = null
         var queuedTrackIds: List<String> = emptyList()
-        val keepListening = listOf(
-            LibraryTrack(id = "keep-1", title = "Keep listening one", artists = "Artist"),
-            LibraryTrack(id = "keep-2", title = "Keep listening two", artists = "Artist"),
-        )
+        val keepListening =
+            listOf(
+                LibraryTrack(id = "keep-1", title = "Keep listening one", artists = "Artist"),
+                LibraryTrack(id = "keep-2", title = "Keep listening two", artists = "Artist"),
+            )
 
         composeTestRule.setContent {
             App(
-                destinations = AppDestinationModels(
-                    home = HomeDestinationModel(
-                        state = com.amwolfstein.sistrum.ui.screens.HomeUiState(
-                            keepListeningTracks = keepListening,
-                            mostPlayedTracks = listOf(LibraryTrack(id = "most-1", title = "Top track", artists = "Artist")),
-                            forgottenTracks = listOf(LibraryTrack(id = "forgotten-1", title = "Forgotten", artists = "Artist")),
-                        ),
-                        onTrackClick = { tracks, trackId ->
-                            queuedTrackIds = tracks.map(LibraryTrack::id)
-                            playedTrackId = trackId
-                        },
+                destinations =
+                    AppDestinationModels(
+                        home =
+                            HomeDestinationModel(
+                                state =
+                                    com.amwolfstein.sistrum.ui.screens.HomeUiState(
+                                        keepListeningTracks = keepListening,
+                                        mostPlayedTracks = listOf(LibraryTrack(id = "most-1", title = "Top track", artists = "Artist")),
+                                        forgottenTracks = listOf(LibraryTrack(id = "forgotten-1", title = "Forgotten", artists = "Artist")),
+                                    ),
+                                onTrackClick = { tracks, trackId ->
+                                    queuedTrackIds = tracks.map(LibraryTrack::id)
+                                    playedTrackId = trackId
+                                },
+                            ),
                     ),
-                ),
             )
         }
 
@@ -581,13 +662,19 @@ class AppNavigationTest {
     fun longPressingHomeTrackOpensTheTrackContextMenu() {
         composeTestRule.setContent {
             App(
-                destinations = AppDestinationModels(
-                    home = HomeDestinationModel(
-                        state = com.amwolfstein.sistrum.ui.screens.HomeUiState(
-                            keepListeningTracks = listOf(LibraryTrack(id = "keep-1", title = "Keep listening one", artists = "Artist")),
-                        ),
+                destinations =
+                    AppDestinationModels(
+                        home =
+                            HomeDestinationModel(
+                                state =
+                                    com.amwolfstein.sistrum.ui.screens.HomeUiState(
+                                        keepListeningTracks =
+                                            listOf(
+                                                LibraryTrack(id = "keep-1", title = "Keep listening one", artists = "Artist"),
+                                            ),
+                                    ),
+                            ),
                     ),
-                ),
             )
         }
 
@@ -619,7 +706,8 @@ class AppNavigationTest {
         composeTestRule.onNodeWithContentDescription(string(R.string.player_cast)).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(string(R.string.player_queue)).assertIsDisplayed()
 
-        composeTestRule.onNodeWithContentDescription(string(R.string.full_screen_player))
+        composeTestRule
+            .onNodeWithContentDescription(string(R.string.full_screen_player))
             .performTouchInput { swipeDown() }
         composeTestRule.waitForIdle()
         composeTestRule.onAllNodesWithContentDescription(string(R.string.full_screen_player)).assertCountEquals(0)
@@ -628,12 +716,13 @@ class AppNavigationTest {
 
     @Test
     fun fullscreenQualityBadgeOpensTrackInfoSheetForTheCurrentTrack() {
-        val track = LibraryTrack(
-            id = playingItem.trackId,
-            title = playingItem.title,
-            artists = playingItem.artist,
-            metadataJson = """{"format":"mp3","bitrate":320}""",
-        )
+        val track =
+            LibraryTrack(
+                id = playingItem.trackId,
+                title = playingItem.title,
+                artists = playingItem.artist,
+                metadataJson = """{"format":"mp3","bitrate":320}""",
+            )
         composeTestRule.setContent {
             App(playback = PlaybackModel(state = playingState, queueTracks = listOf(track)))
         }
@@ -643,20 +732,23 @@ class AppNavigationTest {
         composeTestRule.onNodeWithText("Lossy").assertIsDisplayed().performClick()
 
         composeTestRule.waitUntil(5_000) {
-            composeTestRule.onAllNodesWithText(string(R.string.track_context_track_info_title))
-                .fetchSemanticsNodes().isNotEmpty()
+            composeTestRule
+                .onAllNodesWithText(string(R.string.track_context_track_info_title))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
         composeTestRule.onNodeWithText(string(R.string.track_context_track_info_title)).assertIsDisplayed()
     }
 
     @Test
     fun fullscreenMetadataTapDoesNotOpenTrackInfo() {
-        val track = LibraryTrack(
-            id = playingItem.trackId,
-            title = playingItem.title,
-            artists = playingItem.artist,
-            metadataJson = """{"format":"mp3","bitrate":320}""",
-        )
+        val track =
+            LibraryTrack(
+                id = playingItem.trackId,
+                title = playingItem.title,
+                artists = playingItem.artist,
+                metadataJson = """{"format":"mp3","bitrate":320}""",
+            )
         composeTestRule.setContent {
             App(playback = PlaybackModel(state = playingState, queueTracks = listOf(track)))
         }
@@ -725,7 +817,8 @@ class AppNavigationTest {
         }
 
         composeTestRule.onNodeWithText(playingItem.title).performClick()
-        composeTestRule.onNodeWithContentDescription(string(R.string.full_screen_player))
+        composeTestRule
+            .onNodeWithContentDescription(string(R.string.full_screen_player))
             .performTouchInput {
                 down(center)
                 moveBy(Offset(x = 0f, y = 500f))
@@ -743,10 +836,11 @@ class AppNavigationTest {
         var outputSwitcherRequests = 0
         composeTestRule.setContent {
             App(
-                playback = PlaybackModel(
-                    state = playingState,
-                    onOpenMediaOutputSwitcher = { outputSwitcherRequests += 1 },
-                ),
+                playback =
+                    PlaybackModel(
+                        state = playingState,
+                        onOpenMediaOutputSwitcher = { outputSwitcherRequests += 1 },
+                    ),
             )
         }
 
@@ -762,18 +856,21 @@ class AppNavigationTest {
         var previousRequests = 0
         composeTestRule.setContent {
             App(
-                playback = PlaybackModel(
-                    state = playingState,
-                    onNext = { nextRequests += 1 },
-                    onPrevious = { previousRequests += 1 },
-                ),
+                playback =
+                    PlaybackModel(
+                        state = playingState,
+                        onNext = { nextRequests += 1 },
+                        onPrevious = { previousRequests += 1 },
+                    ),
             )
         }
 
         composeTestRule.onNodeWithText(playingItem.title).performClick()
-        composeTestRule.onNodeWithTag("full_screen_player_artwork_swipe_target")
+        composeTestRule
+            .onNodeWithTag("full_screen_player_artwork_swipe_target")
             .performTouchInput { swipeLeft() }
-        composeTestRule.onNodeWithTag("full_screen_player_metadata_swipe_target")
+        composeTestRule
+            .onNodeWithTag("full_screen_player_metadata_swipe_target")
             .performTouchInput { swipeRight() }
 
         assertEquals(1, nextRequests)
@@ -785,10 +882,16 @@ class AppNavigationTest {
         composeTestRule.setContent { App(playback = PlaybackModel(state = playingState)) }
 
         composeTestRule.onNodeWithText(playingItem.title).performClick()
-        val artworkBounds = composeTestRule.onNodeWithTag("full_screen_player_artwork")
-            .fetchSemanticsNode().boundsInRoot
-        val metadataBounds = composeTestRule.onNodeWithTag("full_screen_player_metadata_swipe_target")
-            .fetchSemanticsNode().boundsInRoot
+        val artworkBounds =
+            composeTestRule
+                .onNodeWithTag("full_screen_player_artwork")
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val metadataBounds =
+            composeTestRule
+                .onNodeWithTag("full_screen_player_metadata_swipe_target")
+                .fetchSemanticsNode()
+                .boundsInRoot
         // The cover is centred in the space above the metadata, so a tall screen adds a few dp.
         val maximumGapPx = with(composeTestRule.density) { 32.dp.toPx() }
 
@@ -810,7 +913,8 @@ class AppNavigationTest {
         }
 
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription(string(R.string.full_screen_player))
+        composeTestRule
+            .onNodeWithContentDescription(string(R.string.full_screen_player))
             .assertTopPositionInRootIsEqualTo(0.dp)
     }
 
@@ -828,14 +932,16 @@ class AppNavigationTest {
 
     @Test
     fun reselectingHomeRestoresItsRootStackAndScrollsToTheTop() {
-        val harness = AppHarness(
-            AppUiState(
-                selectedDestination = AppDestination.Library,
-                destinationStacks = rootDestinationStacks() + (
-                    AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryTracks)
+        val harness =
+            AppHarness(
+                AppUiState(
+                    selectedDestination = AppDestination.Library,
+                    destinationStacks =
+                        rootDestinationStacks() + (
+                            AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryTracks)
+                        ),
                 ),
-            ),
-        )
+            )
         composeTestRule.setContent { harness.Render() }
 
         composeTestRule.onNodeWithContentDescription(string(R.string.destination_library)).performClick()
@@ -848,17 +954,26 @@ class AppNavigationTest {
         composeTestRule.setContent {
             App(
                 uiState = AppUiState(selectedDestination = AppDestination.Insight),
-                destinations = AppDestinationModels(
-                    insight = InsightDestinationModel(
-                        state = InsightUiState(
-                            listening = ListeningInsightState(
-                                topTracks = (1..20).map { index ->
-                                    InsightTopTrack(LibraryTrack("track-$index", "Track $index", "Artist"), index, index * 60)
-                                },
+                destinations =
+                    AppDestinationModels(
+                        insight =
+                            InsightDestinationModel(
+                                state =
+                                    InsightUiState(
+                                        listening =
+                                            ListeningInsightState(
+                                                topTracks =
+                                                    (1..20).map { index ->
+                                                        InsightTopTrack(
+                                                            LibraryTrack("track-$index", "Track $index", "Artist"),
+                                                            index,
+                                                            index * 60,
+                                                        )
+                                                    },
+                                            ),
+                                    ),
                             ),
-                        ),
                     ),
-                ),
             )
         }
 
@@ -870,14 +985,16 @@ class AppNavigationTest {
 
     @Test
     fun draggingBackToTheSelectedDestinationDoesNotReselectIt() {
-        val harness = AppHarness(
-            AppUiState(
-                selectedDestination = AppDestination.Settings,
-                destinationStacks = rootDestinationStacks() + (
-                    AppDestination.Settings to listOf(AppStackPage.Root, AppStackPage.SettingsAppearance)
+        val harness =
+            AppHarness(
+                AppUiState(
+                    selectedDestination = AppDestination.Settings,
+                    destinationStacks =
+                        rootDestinationStacks() + (
+                            AppDestination.Settings to listOf(AppStackPage.Root, AppStackPage.SettingsAppearance)
+                        ),
                 ),
-            ),
-        )
+            )
         composeTestRule.setContent { harness.Render() }
 
         composeTestRule.onNodeWithContentDescription(string(R.string.destination_settings)).performTouchInput {
@@ -910,26 +1027,32 @@ class AppNavigationTest {
 
     @Test
     fun changingStackPageKeepsCompactNavigationAndMiniPlayer() {
-        val harness = AppHarness(
-            AppUiState(
-                selectedDestination = AppDestination.Library,
-                destinationStacks = rootDestinationStacks() + (
-                    AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryTracks)
+        val harness =
+            AppHarness(
+                AppUiState(
+                    selectedDestination = AppDestination.Library,
+                    destinationStacks =
+                        rootDestinationStacks() + (
+                            AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryTracks)
+                        ),
                 ),
-            ),
-        )
+            )
         composeTestRule.setContent {
             harness.Render(
                 playbackState = playingState,
-                destinations = AppDestinationModels(
-                    library = LibraryDestinationModel(
-                        tracks = LibraryTracksModel(
-                            state = LibraryTracksUiState(
-                                tracks = (1..40).map { LibraryTrack("row-$it", "Row $it", "Artist") },
+                destinations =
+                    AppDestinationModels(
+                        library =
+                            LibraryDestinationModel(
+                                tracks =
+                                    LibraryTracksModel(
+                                        state =
+                                            LibraryTracksUiState(
+                                                tracks = (1..40).map { LibraryTrack("row-$it", "Row $it", "Artist") },
+                                            ),
+                                    ),
                             ),
-                        ),
                     ),
-                ),
             )
         }
 
@@ -937,7 +1060,8 @@ class AppNavigationTest {
             swipeUp(endY = center.y - 600f)
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription(string(R.string.destination_library))
+        composeTestRule
+            .onNodeWithContentDescription(string(R.string.destination_library))
             .assertWidthIsEqualTo(48.dp)
 
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
@@ -945,21 +1069,25 @@ class AppNavigationTest {
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithText(string(R.string.library_artists)).assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription(string(R.string.destination_library))
+        composeTestRule
+            .onNodeWithContentDescription(string(R.string.destination_library))
             .assertWidthIsEqualTo(48.dp)
         composeTestRule.onNodeWithText(playingItem.title).assertIsDisplayed()
     }
 
-    private fun string(resourceId: Int, vararg formatArgs: Any): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.getString(resourceId, *formatArgs)
+    private fun string(
+        resourceId: Int,
+        vararg formatArgs: Any,
+    ): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(resourceId, *formatArgs)
 
     private companion object {
-        val playingItem = PlaybackItem(
-            trackId = "track-1",
-            title = "Test track",
-            artist = "Test artist",
-            audioPath = "/audio/track-1.flac",
-        )
+        val playingItem =
+            PlaybackItem(
+                trackId = "track-1",
+                title = "Test track",
+                artist = "Test artist",
+                audioPath = "/audio/track-1.flac",
+            )
         val playingState = PlaybackState.Playing(playingItem, positionMs = 0L, durationMs = 120_000L)
     }
 }

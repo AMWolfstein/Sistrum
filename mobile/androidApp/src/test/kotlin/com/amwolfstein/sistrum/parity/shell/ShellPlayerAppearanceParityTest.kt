@@ -69,9 +69,11 @@ class ShellPlayerAppearanceParityTest {
                     // Paused keeps the record's frame loop from holding Compose busy in the host runner.
                     playbackState = PlaybackState.Paused(item, 0L, 120_000L),
                     queue = PlaybackQueueSnapshot(activeTrackIds = listOf("track-1"), currentIndex = 0),
-                    queueTracks = listOf(
-                        com.amwolfstein.sistrum.library.model.LibraryTrack(id = "track-1", title = "Title", artists = "Artist"),
-                    ),
+                    queueTracks =
+                        listOf(
+                            com.amwolfstein.sistrum.library.model
+                                .LibraryTrack(id = "track-1", title = "Title", artists = "Artist"),
+                        ),
                     lyrics = Lyric("First line", "test"),
                     livingArtworkBackground = livingArtwork,
                     livingLyricsBackground = livingLyrics,

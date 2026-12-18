@@ -1,8 +1,8 @@
 package com.amwolfstein.sistrum.parity.browse
 
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackRequest
 import com.amwolfstein.sistrum.player.boundedPlayRequest
-import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.screens.AlbumColumn
 import com.amwolfstein.sistrum.ui.screens.AlbumTableOptions
 import com.amwolfstein.sistrum.ui.screens.MaxColumnWidth
@@ -16,6 +16,7 @@ import org.junit.Test
 import kotlin.random.Random
 
 /** Desktop `TrackTableOptions` behaviour. */
+
 /**
  * The desktop track table UI was dropped from Android by user decision (G-22/U-LIB-11).
  * These baseline methods remain as host tests of the TrackTableOptions model and its
@@ -26,10 +27,23 @@ class TrackTableParityTest {
     fun G_22_every_desktop_library_column_exists_with_its_default_and_minimum() {
         assertEquals(
             listOf(
-                "Number" to 48, "Title" to 180, "Artist" to 140, "Duration" to 96, "Album" to 140, "Year" to 70,
-                "ReleaseDate" to 150, "OriginalDate" to 150, "Genre" to 120, "Favorite" to 52, "PlayCount" to 72,
-                "DiscNumber" to 80, "TrackNumber" to 88, "AlbumArtist" to 140, "Composer" to 140,
-                "DateAdded" to 100, "Actions" to 48,
+                "Number" to 48,
+                "Title" to 180,
+                "Artist" to 140,
+                "Duration" to 96,
+                "Album" to 140,
+                "Year" to 70,
+                "ReleaseDate" to 150,
+                "OriginalDate" to 150,
+                "Genre" to 120,
+                "Favorite" to 52,
+                "PlayCount" to 72,
+                "DiscNumber" to 80,
+                "TrackNumber" to 88,
+                "AlbumArtist" to 140,
+                "Composer" to 140,
+                "DateAdded" to 100,
+                "Actions" to 48,
             ),
             TrackColumn.entries.map { it.name to it.minWidth },
         )
@@ -85,27 +99,37 @@ class TrackTableParityTest {
 
     @Test
     fun G_22_options_survive_encoding_and_a_damaged_value_falls_back() {
-        val table = TrackTableOptions().toggleColumn(TrackColumn.Composer).move(TrackColumn.Composer, TrackColumn.Artist)
-            .resize(TrackColumn.Title, 300f).cycle(TrackColumn.Year).cycle(TrackColumn.Year).copy(compact = true)
+        val table =
+            TrackTableOptions()
+                .toggleColumn(TrackColumn.Composer)
+                .move(TrackColumn.Composer, TrackColumn.Artist)
+                .resize(TrackColumn.Title, 300f)
+                .cycle(TrackColumn.Year)
+                .cycle(TrackColumn.Year)
+                .copy(compact = true)
         assertEquals(table, TrackTableOptions.decode(table.encode()))
         assertEquals(TrackTableOptions(), TrackTableOptions.decode(null))
         assertEquals(TrackTableOptions(), TrackTableOptions.decode("nonsense"))
 
-        val albums = AlbumTableOptions().toggleColumn(AlbumColumn.DateAdded).resize(AlbumColumn.Title, 250f)
-            .copy(compact = true)
+        val albums =
+            AlbumTableOptions()
+                .toggleColumn(AlbumColumn.DateAdded)
+                .resize(AlbumColumn.Title, 250f)
+                .copy(compact = true)
         assertEquals(albums, AlbumTableOptions.decode(albums.encode()))
         assertEquals(albums, albums.toggleColumn(AlbumColumn.Title))
     }
 
     @Test
     fun G_22_spare_width_goes_to_unsized_flexible_columns() {
-        fun widths(saved: Map<String, Float>) = columnWidths(
-            listOf("number", "title", "artist"),
-            minimum = { if (it == "number") 48f else 100f },
-            saved = saved,
-            flexible = { it != "number" },
-            viewport = 448f,
-        )
+        fun widths(saved: Map<String, Float>) =
+            columnWidths(
+                listOf("number", "title", "artist"),
+                minimum = { if (it == "number") 48f else 100f },
+                saved = saved,
+                flexible = { it != "number" },
+                viewport = 448f,
+            )
         assertEquals(listOf(48f, 200f, 200f), widths(emptyMap()).values.toList())
         assertEquals(listOf(48f, 120f, 280f), widths(mapOf("title" to 120f)).values.toList())
     }

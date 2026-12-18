@@ -1,7 +1,5 @@
 package com.amwolfstein.sistrum.parity.shell
 
-import com.amwolfstein.sistrum.library.storage.BootstrapStatus
-import com.amwolfstein.sistrum.SistrumApplication
 import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -10,6 +8,8 @@ import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.MainActivity
+import com.amwolfstein.sistrum.SistrumApplication
+import com.amwolfstein.sistrum.library.storage.BootstrapStatus
 import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
 import com.amwolfstein.sistrum.player.AndroidPlaybackSession
 import com.amwolfstein.sistrum.player.PlaybackService
@@ -37,7 +37,10 @@ class ShellSurfacesDeviceTest {
 
     private fun remote(action: String) = player.command(action) { putExtra(PlaybackService.RemoteExtra, true) }
 
-    private fun key(code: Int, meta: Int = 0) {
+    private fun key(
+        code: Int,
+        meta: Int = 0,
+    ) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val now = android.os.SystemClock.uptimeMillis()
         instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, meta))
@@ -48,7 +51,11 @@ class ShellSurfacesDeviceTest {
     fun D_APP_08_every_surface_reads_the_one_app_wide_player() {
         assertSame(AndroidPlaybackRuntime.controller().state, AndroidPlaybackRuntime.controller().state)
         remote(PlaybackService.ActionNext)
-        player.await { AndroidPlaybackRuntime.controller().queue.value.currentTrackId == "shell-b" }
+        player.await {
+            AndroidPlaybackRuntime
+                .controller()
+                .queue.value.currentTrackId == "shell-b"
+        }
     }
 
     @Test
@@ -123,13 +130,19 @@ class ShellSurfacesDeviceTest {
 
     @Test
     fun G_29_platform_differences_there_is_no_login_start_and_one_main_screen() {
-        val boot = targetContext.packageManager.queryBroadcastReceivers(
-            Intent(Intent.ACTION_BOOT_COMPLETED).setPackage(targetContext.packageName), 0,
-        ).filter { it.activityInfo.name.startsWith("com.amwolfstein.sistrum") }
+        val boot =
+            targetContext.packageManager
+                .queryBroadcastReceivers(
+                    Intent(Intent.ACTION_BOOT_COMPLETED).setPackage(targetContext.packageName),
+                    0,
+                ).filter { it.activityInfo.name.startsWith("com.amwolfstein.sistrum") }
         assertTrue(boot.isEmpty())
         assertEquals(
             MainActivity::class.java.name,
-            targetContext.packageManager.getLaunchIntentForPackage(targetContext.packageName)!!.component!!.className,
+            targetContext.packageManager
+                .getLaunchIntentForPackage(targetContext.packageName)!!
+                .component!!
+                .className,
         )
     }
 }

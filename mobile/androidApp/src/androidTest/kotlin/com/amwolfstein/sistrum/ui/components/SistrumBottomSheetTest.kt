@@ -1,33 +1,33 @@
 package com.amwolfstein.sistrum.ui.components
 
-import androidx.compose.ui.unit.dp
 import android.view.KeyEvent
 import androidx.compose.material3.Text
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.text.TextLayoutResult
-import com.amwolfstein.sistrum.ui.theme.SistrumColors
-import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
 
 class SistrumBottomSheetTest {
     @get:Rule val composeTestRule = createComposeRule()
@@ -61,7 +61,9 @@ class SistrumBottomSheetTest {
     private fun textColor(label: String): Color {
         val results = mutableListOf<TextLayoutResult>()
         composeTestRule.onNodeWithText(label).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
-        return results.single().layoutInput.style.color
+        return results
+            .single()
+            .layoutInput.style.color
     }
 
     @Test
@@ -70,10 +72,15 @@ class SistrumBottomSheetTest {
         var dismissed = false
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
-                if (visible) SistrumBottomSheet(
-                    title = { Text("Sheet") },
-                    onDismiss = { dismissed = true; visible = false },
-                ) {}
+                if (visible) {
+                    SistrumBottomSheet(
+                        title = { Text("Sheet") },
+                        onDismiss = {
+                            dismissed = true
+                            visible = false
+                        },
+                    ) {}
+                }
             }
         }
 
@@ -88,10 +95,15 @@ class SistrumBottomSheetTest {
         var dismissed = false
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
-                if (visible) SistrumBottomSheet(
-                    title = { Text("Sheet") },
-                    onDismiss = { dismissed = true; visible = false },
-                ) {}
+                if (visible) {
+                    SistrumBottomSheet(
+                        title = { Text("Sheet") },
+                        onDismiss = {
+                            dismissed = true
+                            visible = false
+                        },
+                    ) {}
+                }
             }
         }
 
@@ -107,10 +119,15 @@ class SistrumBottomSheetTest {
         var dismissed = false
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
-                if (visible) SistrumBottomSheet(
-                    title = { Text("Sheet") },
-                    onDismiss = { dismissed = true; visible = false },
-                ) {}
+                if (visible) {
+                    SistrumBottomSheet(
+                        title = { Text("Sheet") },
+                        onDismiss = {
+                            dismissed = true
+                            visible = false
+                        },
+                    ) {}
+                }
             }
         }
 
@@ -129,10 +146,15 @@ class SistrumBottomSheetTest {
         var dismissed = false
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
-                if (visible) SistrumBottomSheet(
-                    title = { Text("Sheet") },
-                    onDismiss = { dismissed = true; visible = false },
-                ) {}
+                if (visible) {
+                    SistrumBottomSheet(
+                        title = { Text("Sheet") },
+                        onDismiss = {
+                            dismissed = true
+                            visible = false
+                        },
+                    ) {}
+                }
             }
         }
 

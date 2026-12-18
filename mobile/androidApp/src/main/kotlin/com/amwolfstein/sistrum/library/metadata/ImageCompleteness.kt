@@ -1,7 +1,9 @@
 package com.amwolfstein.sistrum.library.metadata
 
 /** Image containers the artwork cache can store. */
-internal enum class ArtworkFormat(val suffix: String) {
+internal enum class ArtworkFormat(
+    val suffix: String,
+) {
     Jpeg(".jpg"),
     Png(".png"),
     Webp(".webp"),
@@ -23,19 +25,21 @@ internal object ImageCompleteness {
     private val Riff = "RIFF".toByteArray(Charsets.US_ASCII)
     private val Webp = "WEBP".toByteArray(Charsets.US_ASCII)
 
-    fun formatOf(data: ByteArray): ArtworkFormat? = when {
-        data.startsWith(JpegSignature) -> ArtworkFormat.Jpeg
-        data.startsWith(PngSignature) -> ArtworkFormat.Png
-        data.startsWith(Riff) && data.size >= 12 && data.matches(8, Webp) -> ArtworkFormat.Webp
-        else -> null
-    }
+    fun formatOf(data: ByteArray): ArtworkFormat? =
+        when {
+            data.startsWith(JpegSignature) -> ArtworkFormat.Jpeg
+            data.startsWith(PngSignature) -> ArtworkFormat.Png
+            data.startsWith(Riff) && data.size >= 12 && data.matches(8, Webp) -> ArtworkFormat.Webp
+            else -> null
+        }
 
-    fun isComplete(data: ByteArray): Boolean = when (formatOf(data)) {
-        ArtworkFormat.Jpeg -> jpegComplete(data)
-        ArtworkFormat.Png -> pngComplete(data)
-        ArtworkFormat.Webp -> webpComplete(data)
-        null -> false
-    }
+    fun isComplete(data: ByteArray): Boolean =
+        when (formatOf(data)) {
+            ArtworkFormat.Jpeg -> jpegComplete(data)
+            ArtworkFormat.Png -> pngComplete(data)
+            ArtworkFormat.Webp -> webpComplete(data)
+            null -> false
+        }
 
     /**
      * Walks JPEG markers in order. A crop inside compressed data has no EOI,
@@ -57,10 +61,22 @@ internal object ImageCompleteness {
             val marker = u8(data, markerIndex)
             index = markerIndex + 1
             when {
-                marker == 0xd9 -> return sawStartOfScan
-                marker == 0x00 -> if (!sawStartOfScan) return false
-                marker in 0xd0..0xd7 -> if (!sawStartOfScan) return false
-                marker == 0xd8 || marker == 0x01 -> Unit
+                marker == 0xd9 -> {
+                    return sawStartOfScan
+                }
+
+                marker == 0x00 -> {
+                    if (!sawStartOfScan) return false
+                }
+
+                marker in 0xd0..0xd7 -> {
+                    if (!sawStartOfScan) return false
+                }
+
+                marker == 0xd8 || marker == 0x01 -> {
+                    Unit
+                }
+
                 else -> {
                     if (index + 2 > data.size) return false
                     val length = u16be(data, index)
@@ -109,29 +125,45 @@ internal object ImageCompleteness {
         return index.toLong() == end
     }
 
-    private fun u8(data: ByteArray, offset: Int): Int = data[offset].toInt() and 0xff
+    private fun u8(
+        data: ByteArray,
+        offset: Int,
+    ): Int = data[offset].toInt() and 0xff
 
-    private fun u16be(data: ByteArray, offset: Int): Int =
-        (u8(data, offset) shl 8) or u8(data, offset + 1)
+    private fun u16be(
+        data: ByteArray,
+        offset: Int,
+    ): Int = (u8(data, offset) shl 8) or u8(data, offset + 1)
 
-    private fun u32be(data: ByteArray, offset: Int): Long =
+    private fun u32be(
+        data: ByteArray,
+        offset: Int,
+    ): Long =
         (u8(data, offset).toLong() shl 24) or
             (u8(data, offset + 1).toLong() shl 16) or
             (u8(data, offset + 2).toLong() shl 8) or
             u8(data, offset + 3).toLong()
 
-    private fun u32le(data: ByteArray, offset: Int): Long =
+    private fun u32le(
+        data: ByteArray,
+        offset: Int,
+    ): Long =
         u8(data, offset).toLong() or
             (u8(data, offset + 1).toLong() shl 8) or
             (u8(data, offset + 2).toLong() shl 16) or
             (u8(data, offset + 3).toLong() shl 24)
 
-    private fun ascii(data: ByteArray, offset: Int): String =
-        String(data, offset, 4, Charsets.US_ASCII)
+    private fun ascii(
+        data: ByteArray,
+        offset: Int,
+    ): String = String(data, offset, 4, Charsets.US_ASCII)
 
     private fun ByteArray.startsWith(prefix: ByteArray): Boolean = matches(0, prefix)
 
-    private fun ByteArray.matches(offset: Int, expected: ByteArray): Boolean {
+    private fun ByteArray.matches(
+        offset: Int,
+        expected: ByteArray,
+    ): Boolean {
         if (offset < 0 || offset + expected.size > size) return false
         for (index in expected.indices) if (this[offset + index] != expected[index]) return false
         return true

@@ -25,7 +25,10 @@ data class LyricParseResult(
         groups.flatten().mapNotNull(LyricAuxiliaryText::language).distinct()
 }
 
-data class LyricMetadataEntry(val key: String, val values: List<String>)
+data class LyricMetadataEntry(
+    val key: String,
+    val values: List<String>,
+)
 
 data class LyricLine(
     /** Line-synced formats store the whole line as one word. */
@@ -62,7 +65,11 @@ data class LyricWord(
     val ruby: List<LyricRuby> = emptyList(),
 )
 
-data class LyricRuby(val startTime: Int, val endTime: Int, val word: String)
+data class LyricRuby(
+    val startTime: Int,
+    val endTime: Int,
+    val word: String,
+)
 
 /** One translation or romanization of a line. */
 data class LyricAuxiliaryText(

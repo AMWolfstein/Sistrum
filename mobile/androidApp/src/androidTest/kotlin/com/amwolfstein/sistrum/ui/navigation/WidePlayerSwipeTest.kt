@@ -1,6 +1,5 @@
 package com.amwolfstein.sistrum.ui.navigation
 
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
@@ -30,11 +29,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackItem
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -56,7 +56,10 @@ class WidePlayerSwipeTest {
                 swipeFromUpperContent(tag, toNext = false)
             }
         }
-        compose.runOnIdle { assertEquals(4, next); assertEquals(4, previous) }
+        compose.runOnIdle {
+            assertEquals(4, next)
+            assertEquals(4, previous)
+        }
     }
 
     @Test fun lyricsAndQueueRemainIndependentFromTheLeftSwipeTarget() {
@@ -71,16 +74,27 @@ class WidePlayerSwipeTest {
         val controlsBounds = compose.onNodeWithTag(FullScreenPlayerControlsTestTag).fetchSemanticsNode().boundsInRoot
         assertTrue(targetBounds.right <= panelBounds.left)
         assertTrue(targetBounds.bottom <= controlsBounds.top)
-        compose.onNodeWithTag("wide_player_panel").performTouchInput { swipeLeft(); swipeRight() }
+        compose.onNodeWithTag("wide_player_panel").performTouchInput {
+            swipeLeft()
+            swipeRight()
+        }
         val lyrics = compose.onNodeWithTag("plain_lyrics_list")
         lyrics.performTouchInput { swipeUp() }
         assertTrue(lyrics.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value() > 0f)
         swipeFromUpperContent(FullScreenPlayerArtworkTestTag, toNext = true)
         compose.onNodeWithContentDescription(label(R.string.player_queue)).performClick()
-        compose.onNodeWithTag("wide_player_panel").performTouchInput { swipeLeft(); swipeRight() }
+        compose.onNodeWithTag("wide_player_panel").performTouchInput {
+            swipeLeft()
+            swipeRight()
+        }
         compose.onNodeWithTag("full_screen_queue_list").performScrollToIndex(10)
-        assertTrue(compose.onNodeWithTag("full_screen_queue_list").fetchSemanticsNode()
-            .config[SemanticsProperties.VerticalScrollAxisRange].value() > 0f)
+        assertTrue(
+            compose
+                .onNodeWithTag("full_screen_queue_list")
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.VerticalScrollAxisRange]
+                .value() > 0f,
+        )
         compose.onNodeWithTag("full_screen_queue_list").performScrollToIndex(0)
         val first = compose.onNodeWithTag("full_screen_queue_row-track-1").fetchSemanticsNode().boundsInRoot
         val third = compose.onNodeWithTag("full_screen_queue_row-track-3").fetchSemanticsNode().boundsInRoot
@@ -93,7 +107,10 @@ class WidePlayerSwipeTest {
         }
         compose.runOnIdle { assertTrue(reordered != null) }
         swipeFromUpperContent(FullScreenPlayerMetadataSwipeTestTag, toNext = false)
-        compose.runOnIdle { assertEquals(1, next); assertEquals(1, previous) }
+        compose.runOnIdle {
+            assertEquals(1, next)
+            assertEquals(1, previous)
+        }
     }
 
     @Test fun controlsAndMetadataButtonsKeepTheirActionsWithoutTrackSwipes() {
@@ -105,8 +122,15 @@ class WidePlayerSwipeTest {
         var favorite = 0
         var output = 0
         compose.setContent {
-            Player(onPrevious = { previous++ }, onNext = { next++ }, onSeek = { seek++ },
-                onVolume = { volume++ }, onPlay = { play++ }, onFavorite = { favorite++ }, onOutput = { output++ })
+            Player(
+                onPrevious = { previous++ },
+                onNext = { next++ },
+                onSeek = { seek++ },
+                onVolume = { volume++ },
+                onPlay = { play++ },
+                onFavorite = { favorite++ },
+                onOutput = { output++ },
+            )
         }
         compose.onNodeWithContentDescription(label(R.string.player_seek)).performTouchInput { swipeRight() }
         compose.onNodeWithContentDescription(label(R.string.player_volume)).performTouchInput { swipeLeft() }
@@ -116,9 +140,13 @@ class WidePlayerSwipeTest {
         compose.onNodeWithContentDescription(label(R.string.player_more)).performClick()
         compose.onNodeWithText(label(R.string.track_context_track_info)).assertExists()
         compose.runOnIdle {
-            assertEquals(0, next); assertEquals(0, previous)
-            assertEquals(1, seek); assertTrue(volume > 0)
-            assertEquals(1, play); assertEquals(1, favorite); assertEquals(1, output)
+            assertEquals(0, next)
+            assertEquals(0, previous)
+            assertEquals(1, seek)
+            assertTrue(volume > 0)
+            assertEquals(1, play)
+            assertEquals(1, favorite)
+            assertEquals(1, output)
         }
     }
 
@@ -136,7 +164,10 @@ class WidePlayerSwipeTest {
             moveTo(Offset(width * 0.1f, center.y))
             cancel()
         }
-        compose.runOnIdle { assertEquals(0, invoked); generation = 2 }
+        compose.runOnIdle {
+            assertEquals(0, invoked)
+            generation = 2
+        }
         swipeFromUpperContent(FullScreenPlayerArtworkTestTag, toNext = true)
         compose.runOnIdle { assertEquals(2, invoked) }
     }
@@ -152,7 +183,11 @@ class WidePlayerSwipeTest {
             { safeWidth = 800.dp },
             { visible = false },
         ).forEach { interrupt ->
-            compose.runOnIdle { safeWidth = 1000.dp; height = 600.dp; visible = true }
+            compose.runOnIdle {
+                safeWidth = 1000.dp
+                height = 600.dp
+                visible = true
+            }
             compose.onNodeWithTag("wide_player_swipe_target").performTouchInput {
                 down(center)
                 moveTo(Offset(width * 0.1f, center.y))
@@ -171,7 +206,10 @@ class WidePlayerSwipeTest {
         compose.runOnIdle { assertTrue(dismissed) }
     }
 
-    private fun swipeFromUpperContent(tag: String, toNext: Boolean) {
+    private fun swipeFromUpperContent(
+        tag: String,
+        toNext: Boolean,
+    ) {
         val target = compose.onNodeWithTag("wide_player_swipe_target")
         val targetBounds = target.fetchSemanticsNode().boundsInRoot
         val contentBounds = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
@@ -200,24 +238,38 @@ class WidePlayerSwipeTest {
         onDismiss: () -> Unit = {},
     ) {
         val insets = WindowInsets.safeDrawing
-        val horizontalInsets = with(LocalDensity.current) {
-            (insets.getLeft(this, LayoutDirection.Ltr) + insets.getRight(this, LayoutDirection.Ltr)).toDp()
-        }
+        val horizontalInsets =
+            with(LocalDensity.current) {
+                (insets.getLeft(this, LayoutDirection.Ltr) + insets.getRight(this, LayoutDirection.Ltr)).toDp()
+            }
         val verticalInsets = with(LocalDensity.current) { (insets.getTop(this) + insets.getBottom(this)).toDp() }
         val ids = (1..40).map { "track-$it" }
-        SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-            FullScreenPlayer(
-                modifier = Modifier.requiredSize(width + horizontalInsets, height + verticalInsets),
-                visible = visible, dragProgress = 0f, isDragging = false, openingFromMiniPlayerSwipe = false,
-                playbackState = PlaybackState.Paused(PlaybackItem(ids.first(), "Title", "Artist", "/audio.flac"), 60_000L, 120_000L),
-                queue = PlaybackQueueSnapshot(activeTrackIds = ids, currentIndex = 0),
-                queueTracks = ids.map { LibraryTrack(id = it, title = it, artists = "Artist") },
-                lyrics = com.amwolfstein.sistrum.lyrics.Lyric((1..60).joinToString("\n") { "Line $it" }, "test"),
-                volume = 0.5f, onSeek = { onSeek() }, onVolumeChange = { onVolume() },
-                onPrevious = onPrevious, onNext = onNext, onPlayPause = onPlay,
-                onFavoriteToggle = { _, _ -> onFavorite() }, onOpenMediaOutputSwitcher = onOutput,
-                onQueueReordered = onReorder, onDismiss = onDismiss,
-            )
-} }
+        SistrumTheme(themeMode = ThemeMode.Dark) {
+            AnchoredPopupMenuHost(hazeState = null) {
+                FullScreenPlayer(
+                    modifier = Modifier.requiredSize(width + horizontalInsets, height + verticalInsets),
+                    visible = visible,
+                    dragProgress = 0f,
+                    isDragging = false,
+                    openingFromMiniPlayerSwipe = false,
+                    playbackState = PlaybackState.Paused(PlaybackItem(ids.first(), "Title", "Artist", "/audio.flac"), 60_000L, 120_000L),
+                    queue = PlaybackQueueSnapshot(activeTrackIds = ids, currentIndex = 0),
+                    queueTracks = ids.map { LibraryTrack(id = it, title = it, artists = "Artist") },
+                    lyrics =
+                        com.amwolfstein.sistrum.lyrics
+                            .Lyric((1..60).joinToString("\n") { "Line $it" }, "test"),
+                    volume = 0.5f,
+                    onSeek = { onSeek() },
+                    onVolumeChange = { onVolume() },
+                    onPrevious = onPrevious,
+                    onNext = onNext,
+                    onPlayPause = onPlay,
+                    onFavoriteToggle = { _, _ -> onFavorite() },
+                    onOpenMediaOutputSwitcher = onOutput,
+                    onQueueReordered = onReorder,
+                    onDismiss = onDismiss,
+                )
+            }
+        }
     }
 }

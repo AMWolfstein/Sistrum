@@ -1,54 +1,54 @@
 package com.amwolfstein.sistrum.ui.navigation
 
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import android.view.Window
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalContext
-import androidx.activity.compose.LocalActivity
-import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
-import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
-import androidx.test.platform.app.InstrumentationRegistry
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.BuildConfig
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.player.PlaybackItem
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -68,7 +68,10 @@ class AdaptivePlayerTest {
         compose.onNodeWithTag("living_artwork_background").assertDoesNotExist()
         compose.runOnIdle { living = true }
         compose.onNodeWithTag("living_artwork_background").assertExists()
-        compose.runOnIdle { theme = ThemeMode.Dark; size = 1000.dp to 600.dp }
+        compose.runOnIdle {
+            theme = ThemeMode.Dark
+            size = 1000.dp to 600.dp
+        }
         compose.onNodeWithTag("living_artwork_background").assertExists()
         compose.runOnIdle { size = 360.dp to 360.dp }
         compose.onNodeWithTag("living_artwork_background").assertDoesNotExist()
@@ -109,7 +112,10 @@ class AdaptivePlayerTest {
         val playBounds = compose.onNodeWithContentDescription(playLabel).fetchSemanticsNode().boundsInRoot
         val gap = Offset((previousBounds.right + playBounds.left) / 2, playBounds.center.y) - bounds.topLeft
         target.performTouchInput { swipe(gap, Offset(width * 0.95f, gap.y), 400) }
-        compose.runOnIdle { assertEquals(2, previous); assertEquals(2, next) }
+        compose.runOnIdle {
+            assertEquals(2, previous)
+            assertEquals(2, next)
+        }
     }
 
     @Test fun squareControlsExcludeSwipeStartsAndSeekStillWorks() {
@@ -120,19 +126,41 @@ class AdaptivePlayerTest {
         lateinit var seekLabel: String
         compose.setContent {
             val context = LocalContext.current
-            labels = listOf(R.string.player_previous, R.string.player_play, R.string.player_next,
-                R.string.player_heart, R.string.player_lyrics, R.string.player_queue).map(context::getString)
+            labels =
+                listOf(
+                    R.string.player_previous,
+                    R.string.player_play,
+                    R.string.player_next,
+                    R.string.player_heart,
+                    R.string.player_lyrics,
+                    R.string.player_queue,
+                ).map(context::getString)
             seekLabel = context.getString(R.string.player_seek)
-            Player(360.dp to 360.dp, onPrevious = { transport++ }, onNext = { transport++ },
-                onTransport = { transport++ }, onSeekRequested = { seek++ }, onFavorite = { favorite++ })
+            Player(
+                360.dp to 360.dp,
+                onPrevious = { transport++ },
+                onNext = { transport++ },
+                onTransport = { transport++ },
+                onSeekRequested = { seek++ },
+                onFavorite = { favorite++ },
+            )
         }
         labels.forEach(::swipeFromControl)
-        compose.runOnIdle { assertEquals(0, transport); assertEquals(0, favorite) }
+        compose.runOnIdle {
+            assertEquals(0, transport)
+            assertEquals(0, favorite)
+        }
         swipeFromControl(seekLabel)
-        compose.runOnIdle { assertEquals(1, seek); assertEquals(1, transport) }
+        compose.runOnIdle {
+            assertEquals(1, seek)
+            assertEquals(1, transport)
+        }
         compose.onNodeWithContentDescription(labels[1]).performClick()
         compose.onNodeWithContentDescription(labels[3]).performClick()
-        compose.runOnIdle { assertEquals(2, transport); assertEquals(1, favorite) }
+        compose.runOnIdle {
+            assertEquals(2, transport)
+            assertEquals(1, favorite)
+        }
     }
 
     @Test fun squareDisabledControlsStillExcludeSwipes() {
@@ -164,7 +192,10 @@ class AdaptivePlayerTest {
         compose.onNodeWithTag("square_player_swipe_target").performTouchInput { swipeLeft() }
         compose.onNodeWithContentDescription(queueLabel).performClick()
         compose.onNodeWithTag("square_player_swipe_target").performTouchInput { swipeLeft() }
-        compose.runOnIdle { assertEquals(0, invoked); generation = 2 }
+        compose.runOnIdle {
+            assertEquals(0, invoked)
+            generation = 2
+        }
         compose.onNodeWithContentDescription(queueLabel).performClick()
         val point = squareBackgroundPoint()
         compose.onNodeWithTag("square_player_swipe_target").performTouchInput {
@@ -189,11 +220,17 @@ class AdaptivePlayerTest {
             moveTo(point + Offset(width * 0.6f, 0f))
             cancel()
         }
-        target.performTouchInput { down(point); moveTo(point + Offset(width * 0.6f, 0f)) }
+        target.performTouchInput {
+            down(point)
+            moveTo(point + Offset(width * 0.6f, 0f))
+        }
         compose.onNodeWithContentDescription(lyricsLabel).performSemanticsAction(SemanticsActions.OnClick)
         target.performTouchInput { up() }
         compose.onNodeWithContentDescription(lyricsLabel).performClick()
-        target.performTouchInput { down(point); moveTo(point + Offset(width * 0.6f, 0f)) }
+        target.performTouchInput {
+            down(point)
+            moveTo(point + Offset(width * 0.6f, 0f))
+        }
         compose.runOnIdle { size = 340.dp to 360.dp }
         target.performTouchInput { up() }
         compose.runOnIdle { assertEquals(0, transport) }
@@ -211,7 +248,11 @@ class AdaptivePlayerTest {
     private fun swipeFromControl(label: String) {
         val target = compose.onNodeWithTag("square_player_swipe_target")
         val bounds = target.fetchSemanticsNode().boundsInRoot
-        val start = compose.onNodeWithContentDescription(label).fetchSemanticsNode().boundsInRoot.center - bounds.topLeft
+        val start =
+            compose
+                .onNodeWithContentDescription(label)
+                .fetchSemanticsNode()
+                .boundsInRoot.center - bounds.topLeft
         target.performTouchInput {
             val endX = if (start.x > width / 2f) width * 0.05f else width * 0.95f
             swipe(start, Offset(endX, start.y), 400)
@@ -297,17 +338,26 @@ class AdaptivePlayerTest {
         compose.mainClock.advanceTimeBy(1_000)
         assertLyricTypography("Primary", 28.sp, 38.sp)
         for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
-            compose.runOnIdle { theme = mode; size = 1280.dp to 720.dp }
+            compose.runOnIdle {
+                theme = mode
+                size = 1280.dp to 720.dp
+            }
             compose.mainClock.advanceTimeBy(1_000)
             assertLyricTypography("Primary", 28.sp * 1.6f, 38.sp * 1.6f)
             compose.runOnIdle { lyrics = "[00:00]Hello <00:01>world<00:02>" }
             compose.mainClock.advanceTimeBy(1_000)
             assertLyricTypography("Hello world", 28.sp * 1.6f, 38.sp * 1.6f)
-            compose.runOnIdle { lyrics = "Plain lyric\nPlain second line"; size = 1920.dp to 1080.dp }
+            compose.runOnIdle {
+                lyrics = "Plain lyric\nPlain second line"
+                size = 1920.dp to 1080.dp
+            }
             compose.mainClock.advanceTimeBy(1_000)
             assertLyricTypography("Plain lyric", 28.sp * 1.6f * 0.75f, 38.sp * 1.6f * 0.75f)
             assertLyricTypography("Plain second line", 28.sp * 1.6f * 0.75f, 38.sp * 1.6f * 0.75f)
-            compose.runOnIdle { lyrics = "[00:00]Primary"; size = 1920.dp to 719.dp }
+            compose.runOnIdle {
+                lyrics = "[00:00]Primary"
+                size = 1920.dp to 719.dp
+            }
             compose.mainClock.advanceTimeBy(1_000)
             assertLyricTypography("Primary", 28.sp, 38.sp)
             compose.runOnIdle { size = 1920.dp to 479.dp }
@@ -336,6 +386,7 @@ class AdaptivePlayerTest {
             }
             Player(size)
         }
+
         fun assertPadding(large: Boolean) {
             val safe = compose.onNodeWithTag("wide_player_safe_area").getUnclippedBoundsInRoot()
             val content = compose.onNodeWithTag("wide_player_layout").getUnclippedBoundsInRoot()
@@ -375,7 +426,10 @@ class AdaptivePlayerTest {
         compose.onNodeWithTag("lyrics_line_0").performClick()
         compose.mainClock.advanceTimeBy(1_000)
         compose.runOnIdle { assertEquals(0L, seekPosition) }
-        compose.runOnIdle { lyrics = "Plain lyric\nPlain second line"; theme = ThemeMode.Light }
+        compose.runOnIdle {
+            lyrics = "Plain lyric\nPlain second line"
+            theme = ThemeMode.Light
+        }
         compose.mainClock.advanceTimeBy(1_000)
         assertLyricTypography("Plain lyric", 28.sp * 0.75f, 38.sp * 0.75f)
         val longLine = "A long lyric line that must wrap comfortably. ".repeat(3).trim()
@@ -384,7 +438,11 @@ class AdaptivePlayerTest {
         assertTrue(assertLyricTypography(longLine, 28.sp * 0.75f, 38.sp * 0.75f).all { it.lineCount > 1 })
     }
 
-    private fun assertLyricTypography(text: String, fontSize: TextUnit, lineHeight: TextUnit): List<TextLayoutResult> {
+    private fun assertLyricTypography(
+        text: String,
+        fontSize: TextUnit,
+        lineHeight: TextUnit,
+    ): List<TextLayoutResult> {
         val nodes = compose.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue("Expected rendered lyric: $text", nodes.isNotEmpty())
         return nodes.flatMap { node ->
@@ -440,7 +498,11 @@ class AdaptivePlayerTest {
         compose.onNodeWithContentDescription(playLabel).performClick()
         compose.onNodeWithContentDescription(seekLabel).performTouchInput { swipe(center, center + Offset(width * 0.25f, 0f), 200) }
         compose.runOnIdle { assertEquals(2, playbackActions) }
-        compose.onNodeWithContentDescription(queueLabel).performClick().assertIsSelected().performClick()
+        compose
+            .onNodeWithContentDescription(queueLabel)
+            .performClick()
+            .assertIsSelected()
+            .performClick()
         compose.onNodeWithContentDescription(queueLabel).assertIsSelected()
         compose.onNodeWithTag("full_screen_queue_list").assertExists()
         compose.onNodeWithTag(FullScreenPlayerControlsTestTag).assertExists()
@@ -459,7 +521,11 @@ class AdaptivePlayerTest {
         val lyricsLabel = context.getString(R.string.player_lyrics)
         compose.setContent { Player(size, theme) }
 
-        fun assertGeometry(width: Float, gap: Float, compact: Boolean = false) {
+        fun assertGeometry(
+            width: Float,
+            gap: Float,
+            compact: Boolean = false,
+        ) {
             val layout = compose.onNodeWithTag("wide_player_layout").getUnclippedBoundsInRoot()
             val main = compose.onNodeWithTag("wide_player_main").getUnclippedBoundsInRoot()
             val panel = compose.onNodeWithTag("wide_player_panel").getUnclippedBoundsInRoot()
@@ -580,9 +646,10 @@ class AdaptivePlayerTest {
     @Test fun browsedLyricsViewportSurvivesSquareVisit() {
         var size by mutableStateOf(400.dp to 900.dp)
         lateinit var lyricsLabel: String
-        val lyrics = (0..40).joinToString("\n") { index ->
-            "[${(index * 5) / 60}:${((index * 5) % 60).toString().padStart(2, '0')}]Line $index"
-        }
+        val lyrics =
+            (0..40).joinToString("\n") { index ->
+                "[${(index * 5) / 60}:${((index * 5) % 60).toString().padStart(2, '0')}]Line $index"
+            }
         // Timed lyrics keep a frame loop running under the test clock, so the test drives it.
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -595,16 +662,24 @@ class AdaptivePlayerTest {
         compose.onNodeWithTag("synced_lyrics_list").performTouchInput { swipeUp() }
         // Long enough for the fling to settle, shorter than the 3s return to the active line.
         compose.mainClock.advanceTimeBy(2_000)
-        val offset = compose.onNodeWithTag("synced_lyrics_list").fetchSemanticsNode()
-            .config[SemanticsProperties.VerticalScrollAxisRange].value()
+        val offset =
+            compose
+                .onNodeWithTag("synced_lyrics_list")
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.VerticalScrollAxisRange]
+                .value()
         assertTrue(offset > 0f)
         compose.runOnIdle { size = 500.dp to 500.dp }
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithTag("square_player_layout").assertExists()
         compose.runOnIdle { size = 400.dp to 900.dp }
         compose.mainClock.advanceTimeBy(1_000)
-        val restored = compose.onNodeWithTag("synced_lyrics_list").fetchSemanticsNode()
-            .config[SemanticsProperties.VerticalScrollAxisRange].value()
+        val restored =
+            compose
+                .onNodeWithTag("synced_lyrics_list")
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.VerticalScrollAxisRange]
+                .value()
         assertEquals(offset, restored, 0.01f)
     }
 
@@ -626,7 +701,8 @@ class AdaptivePlayerTest {
         compose.runOnIdle { position = (target + 5_000L).coerceAtMost(120_000L) }
         compose.runOnIdle { size = 400.dp to 900.dp }
         val seconds = position / 1_000L
-        compose.onNodeWithTag(FullScreenPlayerElapsedTimeTestTag)
+        compose
+            .onNodeWithTag(FullScreenPlayerElapsedTimeTestTag)
             .assertTextEquals("${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}")
     }
 
@@ -683,6 +759,7 @@ class AdaptivePlayerTest {
             volumeLabel = LocalContext.current.getString(R.string.player_volume)
             Player(size, theme)
         }
+
         fun assertCompactWide() {
             compose.onNodeWithTag("wide_player_layout").assertExists()
             compose.onNodeWithTag("phone_player_layout").assertDoesNotExist()
@@ -792,7 +869,11 @@ class AdaptivePlayerTest {
             queueLabel = context.getString(R.string.player_queue)
             Player(size, theme)
         }
-        fun assertMargins(tag: String, padding: Float) {
+
+        fun assertMargins(
+            tag: String,
+            padding: Float,
+        ) {
             val layout = compose.onNodeWithTag("phone_player_layout").getUnclippedBoundsInRoot()
             val content = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
             assertEquals(padding, (content.left - layout.left).value, 0.5f)
@@ -839,13 +920,21 @@ class AdaptivePlayerTest {
         }
         compose.onNodeWithContentDescription(volumeLabel).assertExists()
         assertFooterAtControlsBottom(outputLabel)
-        val normalHeight = compose.onNodeWithTag(FullScreenPlayerControlsTestTag).fetchSemanticsNode().boundsInRoot.height
+        val normalHeight =
+            compose
+                .onNodeWithTag(FullScreenPlayerControlsTestTag)
+                .fetchSemanticsNode()
+                .boundsInRoot.height
         compose.runOnIdle { size = 475.dp to 751.dp }
         compose.onNodeWithTag("phone_player_layout").assertExists()
         compose.onNodeWithContentDescription(volumeLabel).assertExists()
         compose.onNodeWithContentDescription(outputLabel).assertExists()
         assertFooterAtControlsBottom(outputLabel, compact = true)
-        val compactHeight = compose.onNodeWithTag(FullScreenPlayerControlsTestTag).fetchSemanticsNode().boundsInRoot.height
+        val compactHeight =
+            compose
+                .onNodeWithTag(FullScreenPlayerControlsTestTag)
+                .fetchSemanticsNode()
+                .boundsInRoot.height
         assertEquals(20f * density, normalHeight - compactHeight, 1f)
         compose.onNodeWithContentDescription(lyricsLabel).performClick()
         compose.onNodeWithContentDescription(volumeLabel).assertExists()
@@ -864,10 +953,14 @@ class AdaptivePlayerTest {
     @Test fun layoutModeBadgeOnlyAppearsInDevAndTracksResize() {
         var size by mutableStateOf(390.dp to 900.dp)
         compose.setContent { Player(size) }
+
         fun assertBadge(mode: String) {
             val badge = compose.onNodeWithTag("player_layout_mode_badge")
-            if (BuildConfig.FLAVOR == "dev") badge.assertTextEquals(mode)
-            else badge.assertDoesNotExist()
+            if (BuildConfig.FLAVOR == "dev") {
+                badge.assertTextEquals(mode)
+            } else {
+                badge.assertDoesNotExist()
+            }
         }
         assertBadge("Phone")
         compose.runOnIdle { size = 500.dp to 500.dp }
@@ -880,11 +973,17 @@ class AdaptivePlayerTest {
         assertBadge("Wide")
     }
 
-    private fun assertFooterAtControlsBottom(outputLabel: String, compact: Boolean = false) {
+    private fun assertFooterAtControlsBottom(
+        outputLabel: String,
+        compact: Boolean = false,
+    ) {
         val controls = compose.onNodeWithTag(FullScreenPlayerControlsTestTag).fetchSemanticsNode().boundsInRoot
         val output = compose.onNodeWithContentDescription(outputLabel).fetchSemanticsNode().boundsInRoot
         assertEquals(controls.bottom, output.bottom, 1f)
-        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val context =
+            androidx.test.platform.app.InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext
         val seek = compose.onNodeWithContentDescription(context.getString(R.string.player_seek)).fetchSemanticsNode().boundsInRoot
         val play = compose.onNodeWithContentDescription(context.getString(R.string.player_play)).fetchSemanticsNode().boundsInRoot
         val density = play.width / 64f
@@ -894,8 +993,12 @@ class AdaptivePlayerTest {
         assertEquals((if (compact) 0f else 4f) * density, output.top - volume.bottom, 1f)
     }
 
-    private fun queueScrollOffset(): Float = compose.onNodeWithTag("full_screen_queue_list")
-        .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+    private fun queueScrollOffset(): Float =
+        compose
+            .onNodeWithTag("full_screen_queue_list")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+            .value()
 
     @Composable
     private fun Player(
@@ -916,26 +1019,50 @@ class AdaptivePlayerTest {
         livingArtworkBackground: Boolean = false,
     ) {
         val insets = WindowInsets.safeDrawing
-        val horizontalInsets = with(LocalDensity.current) {
-            (insets.getLeft(this, LayoutDirection.Ltr) + insets.getRight(this, LayoutDirection.Ltr)).toDp()
-        }
+        val horizontalInsets =
+            with(LocalDensity.current) {
+                (insets.getLeft(this, LayoutDirection.Ltr) + insets.getRight(this, LayoutDirection.Ltr)).toDp()
+            }
         val verticalInsets = with(LocalDensity.current) { (insets.getTop(this) + insets.getBottom(this)).toDp() }
-        SistrumTheme(themeMode = theme) { AnchoredPopupMenuHost(hazeState = null) {
-            FullScreenPlayer(
-                visible = true, dragProgress = 0f, isDragging = false, openingFromMiniPlayerSwipe = false,
-                playbackState = if (preparing) PlaybackState.Preparing(item.copy(trackId = currentTrackId))
-                    else if (playing) PlaybackState.Playing(item.copy(trackId = currentTrackId), positionMs, 120_000L)
-                    else PlaybackState.Paused(item.copy(trackId = currentTrackId), positionMs, 120_000L),
-                queue = PlaybackQueueSnapshot(activeTrackIds = (1..40).map { "track-$it" }, currentIndex = 0),
-                lyrics = com.amwolfstein.sistrum.lyrics.Lyric(lyricContent, "test"), keepScreenOnForLyrics = true,
-                livingArtworkBackground = livingArtworkBackground,
-                volume = 0.5f, onSeek = { onTransport(); onSeekRequested(it) }, onVolumeChange = {},
-                onPrevious = onPrevious, onPlayPause = onTransport, onNext = onNext,
-                onFavoriteToggle = { _, _ -> onFavorite() },
-                onQueueReordered = { onTransport() }, onOpenMediaOutputSwitcher = {}, onDismiss = onDismiss,
-                // Test sizes describe available space after system insets, as the resolver expects.
-                foldingFeatures = folds, modifier = Modifier.requiredSize(size.first + horizontalInsets, size.second + verticalInsets),
-            )
-} }
+        SistrumTheme(themeMode = theme) {
+            AnchoredPopupMenuHost(hazeState = null) {
+                FullScreenPlayer(
+                    visible = true,
+                    dragProgress = 0f,
+                    isDragging = false,
+                    openingFromMiniPlayerSwipe = false,
+                    playbackState =
+                        if (preparing) {
+                            PlaybackState.Preparing(item.copy(trackId = currentTrackId))
+                        } else if (playing) {
+                            PlaybackState.Playing(item.copy(trackId = currentTrackId), positionMs, 120_000L)
+                        } else {
+                            PlaybackState.Paused(item.copy(trackId = currentTrackId), positionMs, 120_000L)
+                        },
+                    queue = PlaybackQueueSnapshot(activeTrackIds = (1..40).map { "track-$it" }, currentIndex = 0),
+                    lyrics =
+                        com.amwolfstein.sistrum.lyrics
+                            .Lyric(lyricContent, "test"),
+                    keepScreenOnForLyrics = true,
+                    livingArtworkBackground = livingArtworkBackground,
+                    volume = 0.5f,
+                    onSeek = {
+                        onTransport()
+                        onSeekRequested(it)
+                    },
+                    onVolumeChange = {},
+                    onPrevious = onPrevious,
+                    onPlayPause = onTransport,
+                    onNext = onNext,
+                    onFavoriteToggle = { _, _ -> onFavorite() },
+                    onQueueReordered = { onTransport() },
+                    onOpenMediaOutputSwitcher = {},
+                    onDismiss = onDismiss,
+                    // Test sizes describe available space after system insets, as the resolver expects.
+                    foldingFeatures = folds,
+                    modifier = Modifier.requiredSize(size.first + horizontalInsets, size.second + verticalInsets),
+                )
+            }
+        }
     }
 }

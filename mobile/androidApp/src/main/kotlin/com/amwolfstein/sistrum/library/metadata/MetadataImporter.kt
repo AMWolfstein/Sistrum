@@ -1,8 +1,8 @@
 package com.amwolfstein.sistrum.library.metadata
 
-import kotlinx.coroutines.CancellationException
 import com.amwolfstein.sistrum.domain.ArtworkCache
 import com.amwolfstein.sistrum.domain.MetadataRead
+import kotlinx.coroutines.CancellationException
 
 /**
  * The import half of the desktop scan: read tags, store one embedded picture in
@@ -18,16 +18,17 @@ internal class MetadataImporter(
     suspend fun read(file: ScanFile): MetadataRead {
         val metadata = extractor.extract(file)
         val picture = metadata.artwork ?: return metadata
-        val key = try {
-            artwork.save(picture)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            // The desktop reports the artwork error and still persists the
-            // track: the album or the generated placeholder takes over.
-            reportArtworkError(file, error)
-            return metadata.copy(artwork = null)
-        }
+        val key =
+            try {
+                artwork.save(picture)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // The desktop reports the artwork error and still persists the
+                // track: the album or the generated placeholder takes over.
+                reportArtworkError(file, error)
+                return metadata.copy(artwork = null)
+            }
         return metadata.copy(
             track = metadata.track.copy(artworkKey = key),
             album = metadata.album.copy(artworkKey = key),

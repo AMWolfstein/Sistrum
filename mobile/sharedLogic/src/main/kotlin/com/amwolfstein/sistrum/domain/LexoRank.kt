@@ -49,8 +49,7 @@ class LexoRank private constructor(
         return if (bucketCompare != 0) bucketCompare else decimal.compare(other.decimal)
     }
 
-    override fun equals(other: Any?): Boolean =
-        other is LexoRank && bucket == other.bucket && decimal == other.decimal
+    override fun equals(other: Any?): Boolean = other is LexoRank && bucket == other.bucket && decimal == other.decimal
 
     override fun hashCode(): Int = 31 * bucket + decimal.hashCode()
 
@@ -148,17 +147,32 @@ private class LexoInteger private constructor(
         return of(sign, magnitude.drop(times))
     }
 
-    fun compare(other: LexoInteger): Int = when {
-        sign == -1 && other.sign == -1 -> -compareMagnitude(magnitude, other.magnitude)
-        sign == -1 -> -1
-        sign == 1 && other.sign == 1 -> compareMagnitude(magnitude, other.magnitude)
-        sign == 1 -> 1
-        else -> when (other.sign) {
-            -1 -> 1
-            1 -> -1
-            else -> 0
+    fun compare(other: LexoInteger): Int =
+        when {
+            sign == -1 && other.sign == -1 -> {
+                -compareMagnitude(magnitude, other.magnitude)
+            }
+
+            sign == -1 -> {
+                -1
+            }
+
+            sign == 1 && other.sign == 1 -> {
+                compareMagnitude(magnitude, other.magnitude)
+            }
+
+            sign == 1 -> {
+                1
+            }
+
+            else -> {
+                when (other.sign) {
+                    -1 -> 1
+                    1 -> -1
+                    else -> 0
+                }
+            }
         }
-    }
 
     val formatted: String
         get() {
@@ -167,8 +181,7 @@ private class LexoInteger private constructor(
             return if (sign == -1) "-$text" else text
         }
 
-    override fun equals(other: Any?): Boolean =
-        other is LexoInteger && sign == other.sign && magnitude == other.magnitude
+    override fun equals(other: Any?): Boolean = other is LexoInteger && sign == other.sign && magnitude == other.magnitude
 
     override fun hashCode(): Int = 31 * sign + magnitude.hashCode()
 
@@ -178,7 +191,10 @@ private class LexoInteger private constructor(
         val ZERO = of(0, listOf(0))
         val ONE = of(1, listOf(1))
 
-        fun of(sign: Int, magnitude: List<Int>): LexoInteger {
+        fun of(
+            sign: Int,
+            magnitude: List<Int>,
+        ): LexoInteger {
             var count = magnitude.size
             while (count > 0 && magnitude[count - 1] == 0) count--
             return if (count == 0) LexoInteger(0, listOf(0)) else LexoInteger(sign, magnitude.take(count))
@@ -188,8 +204,12 @@ private class LexoInteger private constructor(
             if (text.isEmpty()) return ZERO
             var start = 0
             var sign = 1
-            if (text[0] == '+') start = 1
-            else if (text[0] == '-') { start = 1; sign = -1 }
+            if (text[0] == '+') {
+                start = 1
+            } else if (text[0] == '-') {
+                start = 1
+                sign = -1
+            }
             val magnitude = mutableListOf<Int>()
             for (index in text.lastIndex downTo start) {
                 val digit = DIGITS.indexOf(text[index])
@@ -199,7 +219,10 @@ private class LexoInteger private constructor(
             return of(sign, magnitude)
         }
 
-        private fun add(left: List<Int>, right: List<Int>): List<Int> {
+        private fun add(
+            left: List<Int>,
+            right: List<Int>,
+        ): List<Int> {
             val size = maxOf(left.size, right.size)
             val result = MutableList(size) { 0 }
             var carry = 0
@@ -216,19 +239,28 @@ private class LexoInteger private constructor(
             return result
         }
 
-        private fun subtract(left: List<Int>, right: List<Int>): List<Int> {
+        private fun subtract(
+            left: List<Int>,
+            right: List<Int>,
+        ): List<Int> {
             val sum = add(left, complement(right, left.size)).toMutableList()
             sum[sum.lastIndex] = 0
             return add(sum, listOf(1))
         }
 
-        private fun complement(magnitude: List<Int>, digits: Int): List<Int> {
+        private fun complement(
+            magnitude: List<Int>,
+            digits: Int,
+        ): List<Int> {
             val result = MutableList(digits) { BASE - 1 }
             for (index in 0 until minOf(magnitude.size, digits)) result[index] = BASE - 1 - magnitude[index]
             return result
         }
 
-        private fun compareMagnitude(left: List<Int>, right: List<Int>): Int {
+        private fun compareMagnitude(
+            left: List<Int>,
+            right: List<Int>,
+        ): Int {
             if (left.size != right.size) return if (left.size < right.size) -1 else 1
             for (index in left.lastIndex downTo 0) {
                 if (left[index] != right[index]) return if (left[index] < right[index]) -1 else 1
@@ -252,8 +284,7 @@ private class LexoDecimal private constructor(
         return of(left.subtracting(right), scale)
     }
 
-    fun multiplied(other: LexoDecimal): LexoDecimal =
-        of(magnitude.multiplied(other.magnitude), scale + other.scale)
+    fun multiplied(other: LexoDecimal): LexoDecimal = of(magnitude.multiplied(other.magnitude), scale + other.scale)
 
     fun floor(): LexoInteger = magnitude.shiftedRight(scale)
 
@@ -262,7 +293,10 @@ private class LexoDecimal private constructor(
         return if (exact) floor() else floor().adding(LexoInteger.ONE)
     }
 
-    fun setScale(newScale: Int, ceiling: Boolean): LexoDecimal {
+    fun setScale(
+        newScale: Int,
+        ceiling: Boolean,
+    ): LexoDecimal {
         if (newScale >= scale) return this
         val target = maxOf(0, newScale)
         var value = magnitude.shiftedRight(scale - target)
@@ -289,15 +323,17 @@ private class LexoDecimal private constructor(
             return head + text
         }
 
-    override fun equals(other: Any?): Boolean =
-        other is LexoDecimal && magnitude == other.magnitude && scale == other.scale
+    override fun equals(other: Any?): Boolean = other is LexoDecimal && magnitude == other.magnitude && scale == other.scale
 
     override fun hashCode(): Int = 31 * magnitude.hashCode() + scale
 
     companion object {
         val HALF = of(LexoInteger.of(1, listOf(LexoInteger.BASE / 2)), 1)
 
-        fun of(integer: LexoInteger, scale: Int = 0): LexoDecimal {
+        fun of(
+            integer: LexoInteger,
+            scale: Int = 0,
+        ): LexoDecimal {
             if (integer.isZero) return LexoDecimal(integer, 0)
             var zeros = 0
             while (zeros < scale && integer.digit(zeros) == 0) zeros++
@@ -317,7 +353,10 @@ private class LexoDecimal private constructor(
             return of(integer, text.length - radix - 1)
         }
 
-        fun between(originalLeft: LexoDecimal, originalRight: LexoDecimal): LexoDecimal {
+        fun between(
+            originalLeft: LexoDecimal,
+            originalRight: LexoDecimal,
+        ): LexoDecimal {
             var left = originalLeft
             var right = originalRight
             if (originalLeft.scale < originalRight.scale) {
@@ -354,7 +393,10 @@ private class LexoDecimal private constructor(
             return result
         }
 
-        private fun aligned(left: LexoDecimal, right: LexoDecimal): Triple<LexoInteger, LexoInteger, Int> {
+        private fun aligned(
+            left: LexoDecimal,
+            right: LexoDecimal,
+        ): Triple<LexoInteger, LexoInteger, Int> {
             val scale = maxOf(left.scale, right.scale)
             return Triple(
                 left.magnitude.shiftedLeft(scale - left.scale),
@@ -363,7 +405,10 @@ private class LexoDecimal private constructor(
             )
         }
 
-        private fun mid(left: LexoDecimal, right: LexoDecimal): LexoDecimal {
+        private fun mid(
+            left: LexoDecimal,
+            right: LexoDecimal,
+        ): LexoDecimal {
             val value = left.adding(right).multiplied(HALF)
             val scale = maxOf(left.scale, right.scale)
             if (value.scale > scale) {
@@ -375,7 +420,10 @@ private class LexoDecimal private constructor(
             return value
         }
 
-        private fun check(lower: LexoDecimal, upper: LexoDecimal, value: LexoDecimal): LexoDecimal =
-            if (lower.compare(value) >= 0 || value.compare(upper) >= 0) mid(lower, upper) else value
+        private fun check(
+            lower: LexoDecimal,
+            upper: LexoDecimal,
+            value: LexoDecimal,
+        ): LexoDecimal = if (lower.compare(value) >= 0 || value.compare(upper) >= 0) mid(lower, upper) else value
     }
 }

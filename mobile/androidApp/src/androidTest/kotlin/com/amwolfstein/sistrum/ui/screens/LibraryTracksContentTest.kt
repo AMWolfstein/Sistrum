@@ -1,28 +1,28 @@
 package com.amwolfstein.sistrum.ui.screens
 
-import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
-import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.longClick
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import com.amwolfstein.sistrum.settings.ThemeMode
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
-import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
-import org.junit.Assert.assertTrue
+import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -33,13 +33,15 @@ class LibraryTracksContentTest {
     @Test
     fun displaysEmptyStateWhenNoTracks() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryTracksContent(
-                    uiState = LibraryTracksUiState(tracks = emptyList()),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryTracksContent(
+                        uiState = LibraryTracksUiState(tracks = emptyList()),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("No tracks in library").assertExists()
@@ -48,13 +50,15 @@ class LibraryTracksContentTest {
     @Test
     fun doesNotDisplayEmptyStateBeforeInitialLoad() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryTracksContent(
-                    uiState = LibraryTracksUiState(isLoaded = false),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryTracksContent(
+                        uiState = LibraryTracksUiState(isLoaded = false),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("No tracks in library").assertDoesNotExist()
@@ -62,23 +66,27 @@ class LibraryTracksContentTest {
 
     @Test
     fun displaysTracksList() {
-        val sampleTracks = listOf(
-            LibraryTrack(id = "1", title = "Song A", artists = "Artist A", album = "Album A"),
-            LibraryTrack(id = "2", title = "Song B", artists = "Artist B", album = "Album B"),
-        )
+        val sampleTracks =
+            listOf(
+                LibraryTrack(id = "1", title = "Song A", artists = "Artist A", album = "Album A"),
+                LibraryTrack(id = "2", title = "Song B", artists = "Artist B", album = "Album B"),
+            )
 
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryTracksContent(
-                    uiState = LibraryTracksUiState(
-                        tracks = sampleTracks,
-                        sortOption = TrackSortOption.Name,
-                        sortOrder = SortOrder.Ascending,
-                    ),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryTracksContent(
+                        uiState =
+                            LibraryTracksUiState(
+                                tracks = sampleTracks,
+                                sortOption = TrackSortOption.Name,
+                                sortOrder = SortOrder.Ascending,
+                            ),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Song A").assertExists()
@@ -90,17 +98,20 @@ class LibraryTracksContentTest {
     fun keepsTheFilterVisibleAndReportsChangesWhenAQueryIsActive() {
         var changedQuery: String? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryTracksContent(
-                    uiState = LibraryTracksUiState(
-                        tracks = listOf(LibraryTrack(id = "1", title = "Song A", artists = "Artist A")),
-                        filterQuery = "song",
-                    ),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
-                    onFilterQueryChange = { changedQuery = it },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryTracksContent(
+                        uiState =
+                            LibraryTracksUiState(
+                                tracks = listOf(LibraryTrack(id = "1", title = "Song A", artists = "Artist A")),
+                                filterQuery = "song",
+                            ),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
+                        onFilterQueryChange = { changedQuery = it },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNode(hasContentDescription("Search...")).assertExists().performTextReplacement("song a")
@@ -110,13 +121,15 @@ class LibraryTracksContentTest {
     @Test
     fun showsTheMatchingEmptyStateForAnActiveFilter() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryTracksContent(
-                    uiState = LibraryTracksUiState(filterQuery = "missing"),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryTracksContent(
+                        uiState = LibraryTracksUiState(filterQuery = "missing"),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("No matching tracks").assertExists()
@@ -131,22 +144,26 @@ class LibraryTracksContentTest {
             ),
         )
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryTracksContent(
-                    uiState = state,
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
-                    onFilterQueryChange = { query ->
-                        state = state.copy(
-                            tracks = emptyList(),
-                            filterQuery = query,
-                        )
-                    },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryTracksContent(
+                        uiState = state,
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
+                        onFilterQueryChange = { query ->
+                            state =
+                                state.copy(
+                                    tracks = emptyList(),
+                                    filterQuery = query,
+                                )
+                        },
+                    )
+                }
+            }
         }
 
-        composeTestRule.onNode(hasContentDescription("Search..."))
+        composeTestRule
+            .onNode(hasContentDescription("Search..."))
             .performClick()
             .assertIsFocused()
             .performTextInput("missing")
@@ -159,14 +176,16 @@ class LibraryTracksContentTest {
     fun playbackActionsAppearForTracksAndDispatchTheirMode() {
         var playMode: Boolean? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryTracksContent(
-                    uiState = LibraryTracksUiState(tracks = listOf(LibraryTrack("track", "Song", "Artist"))),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
-                    onPlayAll = { playMode = it },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryTracksContent(
+                        uiState = LibraryTracksUiState(tracks = listOf(LibraryTrack("track", "Song", "Artist"))),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
+                        onPlayAll = { playMode = it },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNode(hasContentDescription("Play")).performClick()
@@ -180,14 +199,16 @@ class LibraryTracksContentTest {
         val track = LibraryTrack(id = "selected", title = "Song A", artists = "Artist A", album = "Album A")
         var selectedId: String? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryTracksContent(
-                    uiState = LibraryTracksUiState(tracks = listOf(track)),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
-                    onTrackClick = { selectedId = it.id },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryTracksContent(
+                        uiState = LibraryTracksUiState(tracks = listOf(track)),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
+                        onTrackClick = { selectedId = it.id },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Song A").performClick()
@@ -293,10 +314,11 @@ class LibraryTracksContentTest {
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
                         onSortOptionSelected = {},
                         onToggleSortOrder = {},
-                        playbackQueue = PlaybackQueueSnapshot(
-                            activeTrackIds = listOf(track.id),
-                            currentIndex = 0,
-                        ),
+                        playbackQueue =
+                            PlaybackQueueSnapshot(
+                                activeTrackIds = listOf(track.id),
+                                currentIndex = 0,
+                            ),
                     )
                 }
             }
@@ -317,10 +339,11 @@ class LibraryTracksContentTest {
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
                         onSortOptionSelected = {},
                         onToggleSortOrder = {},
-                        playbackQueue = PlaybackQueueSnapshot(
-                            activeTrackIds = listOf("current", track.id),
-                            currentIndex = 0,
-                        ),
+                        playbackQueue =
+                            PlaybackQueueSnapshot(
+                                activeTrackIds = listOf("current", track.id),
+                                currentIndex = 0,
+                            ),
                     )
                 }
             }

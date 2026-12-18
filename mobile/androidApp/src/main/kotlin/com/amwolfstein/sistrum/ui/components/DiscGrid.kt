@@ -36,9 +36,10 @@ fun LazyListScope.discGridItems(
     items(rows.size, key = { index -> rows[index].first().id }) { index ->
         val row = rows[index]
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = horizontalContentPadding, vertical = verticalItemPadding),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = horizontalContentPadding, vertical = verticalItemPadding),
             horizontalArrangement = Arrangement.spacedBy(horizontalGap),
         ) {
             for (item in row) {
@@ -61,5 +62,4 @@ fun LazyListScope.discGridItems(
     }
 }
 
-internal fun discGridColumnCount(contentWidth: Dp): Int =
-    ((contentWidth + 12.dp) / (150.dp + 12.dp)).toInt().coerceAtLeast(1)
+internal fun discGridColumnCount(contentWidth: Dp): Int = ((contentWidth + 12.dp) / (150.dp + 12.dp)).toInt().coerceAtLeast(1)

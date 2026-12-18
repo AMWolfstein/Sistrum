@@ -27,7 +27,11 @@ fun awaitDeviceConditionReporting(
 }
 
 /** Bounded "best effort" variant whose timeout is reported to the caller as false. */
-fun awaitDeviceConditionOrNull(timeoutMs: Long, condition: () -> Boolean, pollMs: Long = 10): Boolean {
+fun awaitDeviceConditionOrNull(
+    timeoutMs: Long,
+    condition: () -> Boolean,
+    pollMs: Long = 10,
+): Boolean {
     val deadline = SystemClock.elapsedRealtime() + timeoutMs
     while (true) {
         if (runCatching(condition).getOrDefault(false)) return true

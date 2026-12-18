@@ -1,12 +1,7 @@
 package com.amwolfstein.sistrum.ui.navigation
 
 import android.provider.Settings
-import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -17,6 +12,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
@@ -37,8 +36,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,8 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -80,12 +79,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.lyrics.Lyric
 import com.amwolfstein.sistrum.lyrics.LyricsAuxiliaryChoices
@@ -94,20 +87,27 @@ import com.amwolfstein.sistrum.lyrics.LyricsAuxiliaryTracks
 import com.amwolfstein.sistrum.lyrics.LyricsPlaybackContent
 import com.amwolfstein.sistrum.lyrics.LyricsTimeline
 import com.amwolfstein.sistrum.lyrics.PrepareLyrics
-import com.amwolfstein.sistrum.ui.components.LyricsCreditText
-import com.amwolfstein.sistrum.ui.components.SistrumIconButton
-import com.amwolfstein.sistrum.ui.components.SistrumIconButtonVariant
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenu
 import com.amwolfstein.sistrum.ui.components.ContextActionMenu
 import com.amwolfstein.sistrum.ui.components.ContextActionMenuEntry
+import com.amwolfstein.sistrum.ui.components.LyricsCreditText
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
+import com.amwolfstein.sistrum.ui.components.SistrumIconButton
+import com.amwolfstein.sistrum.ui.components.SistrumIconButtonVariant
 import com.amwolfstein.sistrum.ui.components.sliderFilledTrackColor
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
 /** Larger backward moves are real seeks and apply immediately. */
 private const val LyricsClockBackwardToleranceMs = 250.0
@@ -121,17 +121,18 @@ private val SquareLyricsFollowOffset = 24.dp
 /** Edge fades like the macOS fullscreen lyrics mask, so rows dissolve instead of being sliced. */
 private val LyricsBottomFade = 96.dp
 
-internal fun Modifier.lyricsEdgeFade(topFade: Dp): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        val top = (topFade.toPx() / size.height).coerceIn(0f, 0.5f)
-        val bottom = (1f - LyricsBottomFade.toPx() / size.height).coerceIn(0.5f, 1f)
-        drawRect(
-            Brush.verticalGradient(0f to Color.Transparent, top to Color.Black, bottom to Color.Black, 1f to Color.Transparent),
-            blendMode = BlendMode.DstIn,
-        )
-    }
+internal fun Modifier.lyricsEdgeFade(topFade: Dp): Modifier =
+    this
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val top = (topFade.toPx() / size.height).coerceIn(0f, 0.5f)
+            val bottom = (1f - LyricsBottomFade.toPx() / size.height).coerceIn(0.5f, 1f)
+            drawRect(
+                Brush.verticalGradient(0f to Color.Transparent, top to Color.Black, bottom to Color.Black, 1f to Color.Transparent),
+                blendMode = BlendMode.DstIn,
+            )
+        }
 
 internal enum class LyricsFollowState { Following, Browsing, Resuming }
 
@@ -157,14 +158,19 @@ internal class LyricsPresentationClock {
 
 private sealed interface PreparedLyrics {
     data object Loading : PreparedLyrics
+
     data object Invalid : PreparedLyrics
-    data class Ready(val content: LyricsPlaybackContent) : PreparedLyrics
+
+    data class Ready(
+        val content: LyricsPlaybackContent,
+    ) : PreparedLyrics
 }
 
-internal fun LyricsTimeline.Row.key(): String = when (this) {
-    is LyricsTimeline.Row.Group -> "group-$index"
-    is LyricsTimeline.Row.Interlude -> "interlude-${gap.nextGroupIndex}"
-}
+internal fun LyricsTimeline.Row.key(): String =
+    when (this) {
+        is LyricsTimeline.Row.Group -> "group-$index"
+        is LyricsTimeline.Row.Interlude -> "interlude-${gap.nextGroupIndex}"
+    }
 
 internal const val CreditRowKey = "credit"
 
@@ -192,64 +198,93 @@ internal fun FullScreenPlayerLyricsPanel(
     hazeState: HazeState? = null,
 ) {
     val prepared by produceState<PreparedLyrics>(PreparedLyrics.Loading, lyric) {
-        value = if (lyric == null || lyric.content.isBlank()) {
-            PreparedLyrics.Invalid
-        } else {
-            withContext(Dispatchers.Default) {
-                try {
-                    PreparedLyrics.Ready(PrepareLyrics(lyric))
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    // Never log lyric text, the parse error or its cause.
-                    Log.w("SistrumLyrics", "lyrics_parse_failed", error)
-                    PreparedLyrics.Invalid
+        value =
+            if (lyric == null || lyric.content.isBlank()) {
+                PreparedLyrics.Invalid
+            } else {
+                withContext(Dispatchers.Default) {
+                    try {
+                        PreparedLyrics.Ready(PrepareLyrics(lyric))
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        // Never log lyric text, the parse error or its cause.
+                        Log.w("SistrumLyrics", "lyrics_parse_failed", error)
+                        PreparedLyrics.Invalid
+                    }
                 }
             }
-        }
     }
     val content = (prepared as? PreparedLyrics.Ready)?.content
     var animateLayoutChanges by remember(trackId, visible, loading) { mutableStateOf(false) }
     val auxiliary = (content as? LyricsPlaybackContent.Timed)?.auxiliary?.takeUnless(LyricsAuxiliaryTracks::isEmpty)
     val cornerButtons = (if (auxiliary != null) 1 else 0) + (if (showControlsButton) 1 else 0)
     val typography = MaterialTheme.typography
-    val mainStyle = if (useLargeText) {
-        typography.headlineSmall.copy(fontSize = 28.sp * textScale, lineHeight = 38.sp * textScale, fontWeight = FontWeight.SemiBold)
-    } else {
-        typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold)
-    }
+    val mainStyle =
+        if (useLargeText) {
+            typography.headlineSmall.copy(fontSize = 28.sp * textScale, lineHeight = 38.sp * textScale, fontWeight = FontWeight.SemiBold)
+        } else {
+            typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold)
+        }
     val styles = LyricTextStyles(mainStyle)
     Box(modifier = modifier.padding(top = 8.dp)) {
         when {
-            loading -> LyricsLoadingState(Modifier.fillMaxSize())
-            lyric == null || lyric.content.isBlank() -> LyricsMessage(
-                stringResource(if (failed) R.string.player_lyrics_invalid else R.string.player_lyrics_not_available),
-                Modifier.fillMaxSize(),
-            )
-            prepared == PreparedLyrics.Loading -> LyricsLoadingState(Modifier.fillMaxSize())
-            prepared == PreparedLyrics.Invalid -> LyricsMessage(stringResource(R.string.player_lyrics_invalid), Modifier.fillMaxSize().testTag("lyrics_invalid"))
-            content is LyricsPlaybackContent.Plain -> PlainLyricsList(
-                content.text, lyric.credit, styles, Modifier.fillMaxSize(),
-            )
-            content is LyricsPlaybackContent.Timed -> TimedLyricsList(
-                trackId = trackId,
-                timeline = content.timeline,
-                auxiliary = content.auxiliary,
-                credit = lyric.credit,
-                choices = auxiliaryChoices,
-                styles = styles,
-                currentPositionMs = currentPositionMs,
-                isPlaying = isPlaying,
-                pendingSeekPositionMs = pendingSeekPositionMs,
-                seekRequestId = seekRequestId,
-                visible = visible,
-                glowEnabled = glowEnabled,
-                animateLayoutChanges = animateLayoutChanges,
-                preferredFollowOffset = if (compactFollow) SquareLyricsFollowOffset else LyricsFollowOffset,
-                bottomInset = if (cornerButtons > 0) LyricsCornerButtonSize * cornerButtons + LyricsCornerButtonGap * (cornerButtons - 1) + 24.dp else 0.dp,
-                onSeek = onSeek,
-                modifier = Modifier.fillMaxSize(),
-            )
+            loading -> {
+                LyricsLoadingState(Modifier.fillMaxSize())
+            }
+
+            lyric == null || lyric.content.isBlank() -> {
+                LyricsMessage(
+                    stringResource(if (failed) R.string.player_lyrics_invalid else R.string.player_lyrics_not_available),
+                    Modifier.fillMaxSize(),
+                )
+            }
+
+            prepared == PreparedLyrics.Loading -> {
+                LyricsLoadingState(Modifier.fillMaxSize())
+            }
+
+            prepared == PreparedLyrics.Invalid -> {
+                LyricsMessage(stringResource(R.string.player_lyrics_invalid), Modifier.fillMaxSize().testTag("lyrics_invalid"))
+            }
+
+            content is LyricsPlaybackContent.Plain -> {
+                PlainLyricsList(
+                    content.text,
+                    lyric.credit,
+                    styles,
+                    Modifier.fillMaxSize(),
+                )
+            }
+
+            content is LyricsPlaybackContent.Timed -> {
+                TimedLyricsList(
+                    trackId = trackId,
+                    timeline = content.timeline,
+                    auxiliary = content.auxiliary,
+                    credit = lyric.credit,
+                    choices = auxiliaryChoices,
+                    styles = styles,
+                    currentPositionMs = currentPositionMs,
+                    isPlaying = isPlaying,
+                    pendingSeekPositionMs = pendingSeekPositionMs,
+                    seekRequestId = seekRequestId,
+                    visible = visible,
+                    glowEnabled = glowEnabled,
+                    animateLayoutChanges = animateLayoutChanges,
+                    preferredFollowOffset = if (compactFollow) SquareLyricsFollowOffset else LyricsFollowOffset,
+                    bottomInset =
+                        if (cornerButtons >
+                            0
+                        ) {
+                            LyricsCornerButtonSize * cornerButtons + LyricsCornerButtonGap * (cornerButtons - 1) + 24.dp
+                        } else {
+                            0.dp
+                        },
+                    onSeek = onSeek,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
         // The language picker sits above the show-controls button with a small gap.
         Column(Modifier.align(Alignment.BottomEnd), horizontalAlignment = Alignment.End) {
@@ -261,10 +296,12 @@ internal fun FullScreenPlayerLyricsPanel(
             }
             AnimatedVisibility(
                 visible = showControlsButton,
-                enter = expandVertically(tween(QueueReorderTransitionDurationMs, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) +
-                    fadeIn(tween(QueueReorderControlsFadeDurationMs)),
-                exit = shrinkVertically(tween(QueueReorderTransitionDurationMs, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) +
-                    fadeOut(tween(QueueReorderControlsFadeDurationMs)),
+                enter =
+                    expandVertically(tween(QueueReorderTransitionDurationMs, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) +
+                        fadeIn(tween(QueueReorderControlsFadeDurationMs)),
+                exit =
+                    shrinkVertically(tween(QueueReorderTransitionDurationMs, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) +
+                        fadeOut(tween(QueueReorderControlsFadeDurationMs)),
             ) {
                 LyricsShowControlsButton(
                     onClick = onShowControls,

@@ -5,8 +5,8 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,9 +42,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -56,7 +56,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import kotlinx.coroutines.delay
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.lyrics.LyricsPluginPreferences
@@ -65,11 +64,12 @@ import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsFailure
 import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsState
 import com.amwolfstein.sistrum.ui.components.ActionListDivider
 import com.amwolfstein.sistrum.ui.components.ActionListDividerStyle
-import com.amwolfstein.sistrum.ui.components.SistrumDialog
 import com.amwolfstein.sistrum.ui.components.LabeledCard
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun LyricsPluginCards(
@@ -89,11 +89,12 @@ internal fun LyricsPluginCards(
             onDismiss = { onAction(LyricsPluginSettingsAction.DismissInstallError) },
         )
     }
-    val error = when (state.failure) {
-        LyricsPluginSettingsFailure.Load -> R.string.lyrics_plugins_load_error
-        LyricsPluginSettingsFailure.Save -> R.string.lyrics_plugins_save_error
-        LyricsPluginSettingsFailure.Install, null -> null
-    }
+    val error =
+        when (state.failure) {
+            LyricsPluginSettingsFailure.Load -> R.string.lyrics_plugins_load_error
+            LyricsPluginSettingsFailure.Save -> R.string.lyrics_plugins_save_error
+            LyricsPluginSettingsFailure.Install, null -> null
+        }
     if (error != null) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -122,13 +123,20 @@ internal fun LyricsPluginCards(
     }
     ReorderableLyricsCard(
         label = stringResource(R.string.lyrics_plugin_providers),
-        rows = preferences.providers.map { provider ->
-            val info = state.providers[provider.id]
-            val bundled = provider.id in LyricsPluginPreferences.bundledIds
-            val kind = stringResource(if (bundled) R.string.lyrics_plugin_bundled else R.string.lyrics_plugin_installed)
-            PluginRow(provider.id, info?.name ?: provider.id, provider.enabled, removable = !bundled,
-                detail = listOfNotNull(kind, info?.version).joinToString(" · "), homepage = info?.homepage)
-        },
+        rows =
+            preferences.providers.map { provider ->
+                val info = state.providers[provider.id]
+                val bundled = provider.id in LyricsPluginPreferences.bundledIds
+                val kind = stringResource(if (bundled) R.string.lyrics_plugin_bundled else R.string.lyrics_plugin_installed)
+                PluginRow(
+                    provider.id,
+                    info?.name ?: provider.id,
+                    provider.enabled,
+                    removable = !bundled,
+                    detail = listOfNotNull(kind, info?.version).joinToString(" · "),
+                    homepage = info?.homepage,
+                )
+            },
         enabled = !locked,
         onToggle = { id, value -> onAction(LyricsPluginSettingsAction.ToggleProvider(id, value)) },
         onMove = { id, to -> onAction(LyricsPluginSettingsAction.MoveProvider(id, to)) },
@@ -139,11 +147,12 @@ internal fun LyricsPluginCards(
         val colors = LocalSistrumColors.current
         val tint = if (locked) colors.textMuted else colors.primary
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clickable(enabled = !locked, role = Role.Button, onClick = onInstall)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clickable(enabled = !locked, role = Role.Button, onClick = onInstall)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -152,19 +161,21 @@ internal fun LyricsPluginCards(
     }
     ReorderableLyricsCard(
         label = stringResource(R.string.lyrics_plugin_formats),
-        rows = preferences.formats.map { format ->
-            val name = when (format) {
-                LyricsFormat.LQE -> stringResource(R.string.lyrics_format_lqe)
-                LyricsFormat.LYS -> stringResource(R.string.lyrics_format_lys)
-                LyricsFormat.YRC -> stringResource(R.string.lyrics_format_yrc)
-                LyricsFormat.QRC -> stringResource(R.string.lyrics_format_qrc)
-                LyricsFormat.LYL -> stringResource(R.string.lyrics_format_lyl)
-                LyricsFormat.PLAIN_TEXT -> stringResource(R.string.lyrics_format_plain_text)
-                else -> format.name
-            }
-            val extension = if (format == LyricsFormat.PLAIN_TEXT) "txt" else format.name.lowercase()
-            PluginRow(format, "$name (.$extension)")
-        },
+        rows =
+            preferences.formats.map { format ->
+                val name =
+                    when (format) {
+                        LyricsFormat.LQE -> stringResource(R.string.lyrics_format_lqe)
+                        LyricsFormat.LYS -> stringResource(R.string.lyrics_format_lys)
+                        LyricsFormat.YRC -> stringResource(R.string.lyrics_format_yrc)
+                        LyricsFormat.QRC -> stringResource(R.string.lyrics_format_qrc)
+                        LyricsFormat.LYL -> stringResource(R.string.lyrics_format_lyl)
+                        LyricsFormat.PLAIN_TEXT -> stringResource(R.string.lyrics_format_plain_text)
+                        else -> format.name
+                    }
+                val extension = if (format == LyricsFormat.PLAIN_TEXT) "txt" else format.name.lowercase()
+                PluginRow(format, "$name (.$extension)")
+            },
         enabled = !locked,
         onMove = { format, to -> onAction(LyricsPluginSettingsAction.MoveFormat(format, to)) },
         onDragStateChange = onReorderDragStateChange,
@@ -205,10 +216,11 @@ private fun <T> ReorderableLyricsCard(
         // drawing the old order in between would flash the rows back before they settle.
         var pending by remember { mutableStateOf<PendingLyricsOrder<T>?>(null) }
         val ids = rows.map { it.id }
-        val shownRows = pending?.takeIf { it.base == ids }?.let { order ->
-            val byId = rows.associateBy { it.id }
-            order.ids.mapNotNull(byId::get).takeIf { it.size == rows.size }
-        } ?: rows
+        val shownRows =
+            pending?.takeIf { it.base == ids }?.let { order ->
+                val byId = rows.associateBy { it.id }
+                order.ids.mapNotNull(byId::get).takeIf { it.size == rows.size }
+            } ?: rows
         LaunchedEffect(ids) {
             drag = null
             if (pending?.base != ids) pending = null
@@ -265,20 +277,23 @@ private fun <T> ReorderableLyricsCard(
                         .graphicsLayer {
                             // The animated value reaches 0 only a frame after the drop; reading it then
                             // would push the reordered rows aside by one row for that frame.
-                            translationY = when {
-                                activeDrag == null -> 0f
-                                dragging -> activeDrag.delta
-                                else -> displaced
-                            }
-                        }
-                        .background(colors.card),
+                            translationY =
+                                when {
+                                    activeDrag == null -> 0f
+                                    dragging -> activeDrag.delta
+                                    else -> displaced
+                                }
+                        }.background(colors.card),
                 ) {
                     LyricsPluginSwipeRow(
                         enabled = canRemove,
                         revealed = canRemove && revealedId == row.id,
                         onReveal = { reveal ->
-                            if (reveal) revealedId = row.id
-                            else if (revealedId == row.id) revealedId = null
+                            if (reveal) {
+                                revealedId = row.id
+                            } else if (revealedId == row.id) {
+                                revealedId = null
+                            }
                         },
                         onRemove = remove,
                     ) { modifier ->
@@ -291,15 +306,22 @@ private fun <T> ReorderableLyricsCard(
                                 Text(row.name, style = MaterialTheme.typography.bodyLarge, color = colors.textMain)
                                 row.detail?.let { detail ->
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.textMuted,
-                                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                        Text(
+                                            detail,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false),
+                                        )
                                         row.homepage?.let { homepage ->
                                             Text(" · ", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
                                             Text(
                                                 stringResource(R.string.lyrics_plugin_homepage),
-                                                modifier = Modifier
-                                                    .clickable(role = Role.Button) { runCatching { uriHandler.openUri(homepage) } }
-                                                    .semantics { contentDescription = homepageLabel },
+                                                modifier =
+                                                    Modifier
+                                                        .clickable(role = Role.Button) { runCatching { uriHandler.openUri(homepage) } }
+                                                        .semantics { contentDescription = homepageLabel },
                                                 style = MaterialTheme.typography.bodySmall,
                                                 textDecoration = TextDecoration.Underline,
                                                 color = colors.primary,
@@ -321,24 +343,36 @@ private fun <T> ReorderableLyricsCard(
                                     .size(48.dp)
                                     .semantics {
                                         contentDescription = gripLabel
-                                        customActions = buildList {
-                                            if (canMove && activeDrag == null) {
-                                                if (index > 0) add(CustomAccessibilityAction(moveUp) {
-                                                    latestOnMove(row.id, index - 1)
-                                                    true
-                                                })
-                                                if (index < shownRows.lastIndex) add(CustomAccessibilityAction(moveDown) {
-                                                    latestOnMove(row.id, index + 1)
-                                                    true
-                                                })
+                                        customActions =
+                                            buildList {
+                                                if (canMove && activeDrag == null) {
+                                                    if (index > 0) {
+                                                        add(
+                                                            CustomAccessibilityAction(moveUp) {
+                                                                latestOnMove(row.id, index - 1)
+                                                                true
+                                                            },
+                                                        )
+                                                    }
+                                                    if (index < shownRows.lastIndex) {
+                                                        add(
+                                                            CustomAccessibilityAction(moveDown) {
+                                                                latestOnMove(row.id, index + 1)
+                                                                true
+                                                            },
+                                                        )
+                                                    }
+                                                }
+                                                if (canRemove) {
+                                                    add(
+                                                        CustomAccessibilityAction(delete) {
+                                                            remove()
+                                                            true
+                                                        },
+                                                    )
+                                                }
                                             }
-                                            if (canRemove) add(CustomAccessibilityAction(delete) {
-                                                remove()
-                                                true
-                                            })
-                                        }
-                                    }
-                                    .pointerInput(canMove) {
+                                    }.pointerInput(canMove) {
                                         if (!canMove) return@pointerInput
                                         // Hold to lift, as in the queue and playlists: a touch that starts
                                         // moving right away stays with the settings scroll view.
@@ -366,15 +400,19 @@ private fun <T> ReorderableLyricsCard(
                                             onDragEnd = {
                                                 val finished = drag
                                                 val current = latestRows
-                                                val moved = finished?.takeIf { it.target != it.from }
-                                                    ?.let { current.getOrNull(it.from) }
+                                                val moved =
+                                                    finished
+                                                        ?.takeIf { it.target != it.from }
+                                                        ?.let { current.getOrNull(it.from) }
                                                 if (finished != null && moved != null) {
-                                                    pending = PendingLyricsOrder(
-                                                        base = latestIds,
-                                                        ids = current.map { it.id }.toMutableList().apply {
-                                                            add(finished.target, removeAt(finished.from))
-                                                        },
-                                                    )
+                                                    pending =
+                                                        PendingLyricsOrder(
+                                                            base = latestIds,
+                                                            ids =
+                                                                current.map { it.id }.toMutableList().apply {
+                                                                    add(finished.target, removeAt(finished.from))
+                                                                },
+                                                        )
                                                 }
                                                 drag = null
                                                 if (finished != null && moved != null) latestOnMove(moved.id, finished.target)
@@ -392,8 +430,11 @@ private fun <T> ReorderableLyricsCard(
                             }
                         }
                     }
-                    if (index < shownRows.lastIndex) ActionListDivider(ActionListDividerStyle.FullWidth)
-                    else Spacer(Modifier.height(1.dp))
+                    if (index < shownRows.lastIndex) {
+                        ActionListDivider(ActionListDividerStyle.FullWidth)
+                    } else {
+                        Spacer(Modifier.height(1.dp))
+                    }
                 }
             }
         }
@@ -443,13 +484,14 @@ private fun LyricsPluginSwipeRow(
         if (offset > 0f) {
             Box(Modifier.matchParentSize(), contentAlignment = AbsoluteAlignment.CenterRight) {
                 Box(
-                    modifier = Modifier
-                        .width(actionWidth)
-                        .fillMaxHeight()
-                        .graphicsLayer { translationX = actionWidthPx - offset }
-                        .background(colors.primary)
-                        .clickable(enabled = revealed, role = Role.Button, onClick = onRemove)
-                        .padding(horizontal = 8.dp),
+                    modifier =
+                        Modifier
+                            .width(actionWidth)
+                            .fillMaxHeight()
+                            .graphicsLayer { translationX = actionWidthPx - offset }
+                            .background(colors.primary)
+                            .clickable(enabled = revealed, role = Role.Button, onClick = onRemove)
+                            .padding(horizontal = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -465,7 +507,10 @@ private fun LyricsPluginSwipeRow(
 }
 
 /** The order a drop shows until the ViewModel's rows, still in [base] order, catch up. */
-private data class PendingLyricsOrder<T>(val base: List<T>, val ids: List<T>)
+private data class PendingLyricsOrder<T>(
+    val base: List<T>,
+    val ids: List<T>,
+)
 
 private data class LyricsRowDrag(
     val from: Int,

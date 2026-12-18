@@ -65,9 +65,13 @@ data class MetadataUpdate(
     }
 }
 
-class MetadataEditException(val error: MetadataEditError) : Exception(error.raw)
+class MetadataEditException(
+    val error: MetadataEditError,
+) : Exception(error.raw)
 
-enum class MetadataEditError(val raw: String) {
+enum class MetadataEditError(
+    val raw: String,
+) {
     InvalidDate("invalidDate"),
     InvalidNumber("invalidNumber"),
     InvalidArtwork("invalidArtwork"),
@@ -81,9 +85,10 @@ object PartialMetadataDate {
     val DATE_ONLY = Regex("[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?")
 
     private val DATE = Regex("([0-9]{4})(?:-([0-9]{2})(?:-([0-9]{2}))?)?")
-    private val CLOCK = Regex(
-        "[T ][0-9]{2}(?::[0-9]{2}(?::[0-9]{2}(?:\\.[0-9]+)?)?)?(?:Z|[+-][0-9]{2}:?[0-9]{2})?",
-    )
+    private val CLOCK =
+        Regex(
+            "[T ][0-9]{2}(?::[0-9]{2}(?::[0-9]{2}(?:\\.[0-9]+)?)?)?(?:Z|[+-][0-9]{2}:?[0-9]{2})?",
+        )
 
     fun parse(raw: String): String? {
         val value = raw.trimUnicodeWhitespace()
@@ -100,14 +105,19 @@ object PartialMetadataDate {
         return date
     }
 
-    private fun validGregorianDate(year: Int, month: Int, day: Int): Boolean {
+    private fun validGregorianDate(
+        year: Int,
+        month: Int,
+        day: Int,
+    ): Boolean {
         if (month !in 1..12 || day < 1) return false
         val leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
-        val days = when (month) {
-            2 -> if (leap) 29 else 28
-            4, 6, 9, 11 -> 30
-            else -> 31
-        }
+        val days =
+            when (month) {
+                2 -> if (leap) 29 else 28
+                4, 6, 9, 11 -> 30
+                else -> 31
+            }
         return day <= days
     }
 }

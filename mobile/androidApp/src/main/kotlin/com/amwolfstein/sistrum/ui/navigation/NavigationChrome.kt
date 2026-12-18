@@ -3,13 +3,13 @@ package com.amwolfstein.sistrum.ui.navigation
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,17 +21,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.AppDestination
-import com.amwolfstein.sistrum.player.PlaybackState
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
+import dev.chrisbanes.haze.HazeState
 
-internal fun PlaybackState.showsMiniPlayer(): Boolean = when (this) {
-    PlaybackState.Idle, is PlaybackState.Failed -> false
-    is PlaybackState.Preparing, is PlaybackState.Playing, is PlaybackState.Paused -> true
-}
+internal fun PlaybackState.showsMiniPlayer(): Boolean =
+    when (this) {
+        PlaybackState.Idle, is PlaybackState.Failed -> false
+        is PlaybackState.Preparing, is PlaybackState.Playing, is PlaybackState.Paused -> true
+    }
 
 @Composable
 internal fun NavigationChrome(
@@ -63,10 +64,11 @@ internal fun NavigationChrome(
     modifier: Modifier = Modifier,
 ) {
     val isCompact = compact && playbackState.showsMiniPlayer()
-    val geometryTransition = updateTransition(
-        targetState = isCompact,
-        label = "navigation-chrome-geometry",
-    )
+    val geometryTransition =
+        updateTransition(
+            targetState = isCompact,
+            label = "navigation-chrome-geometry",
+        )
     BoxWithConstraints(
         modifier = modifier.widthIn(max = 420.dp).fillMaxWidth(),
     ) {
@@ -104,9 +106,10 @@ internal fun NavigationChrome(
         }
 
         BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(chromeHeight),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(chromeHeight),
         ) {
             AnimatedVisibility(
                 visible = playbackState.showsMiniPlayer(),
@@ -114,10 +117,11 @@ internal fun NavigationChrome(
                 // Dismissal is driven by MiniPlayer's drag animation. Other state
                 // changes keep their existing immediate removal behavior.
                 exit = ExitTransition.None,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .width(miniPlayerWidth)
-                    .offset(x = miniPlayerHorizontalOffset, y = miniPlayerVerticalOffset),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .width(miniPlayerWidth)
+                        .offset(x = miniPlayerHorizontalOffset, y = miniPlayerVerticalOffset),
             ) {
                 MiniPlayer(
                     playbackState = playbackState,
@@ -154,9 +158,10 @@ internal fun NavigationChrome(
                 onCompactClick = onExpandClick,
                 height = navigationHeight,
                 stableGlassWidth = maxWidth,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .width(navigationWidth),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .width(navigationWidth),
             )
         }
     }

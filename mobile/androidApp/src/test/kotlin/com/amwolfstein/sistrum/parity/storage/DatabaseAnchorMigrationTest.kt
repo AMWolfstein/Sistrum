@@ -1,13 +1,12 @@
 package com.amwolfstein.sistrum.parity.storage
 
 import android.database.sqlite.SQLiteDatabase
-import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.library.storage.SistrumDatabaseIdentity
 import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.StoragePaths
 import com.amwolfstein.sistrum.library.storage.StorageStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
@@ -35,8 +35,7 @@ class DatabaseAnchorMigrationTest {
         root.deleteRecursively()
     }
 
-    private fun storage() =
-        SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+    private fun storage() = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
 
     @Test
     fun D_DB_33_v15_anchor_table_migrates_to_sistrum_and_keeps_user_data() {
@@ -72,14 +71,15 @@ class DatabaseAnchorMigrationTest {
                     buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
                 },
             )
-            database.query(
-                "SELECT title, play_count, is_favorite FROM tracks WHERE id = 'track-v15'",
-            ).use { cursor ->
-                assertTrue(cursor.moveToFirst())
-                assertEquals("V15 Track", cursor.getString(0))
-                assertEquals(7, cursor.getInt(1))
-                assertEquals(1, cursor.getInt(2))
-            }
+            database
+                .query(
+                    "SELECT title, play_count, is_favorite FROM tracks WHERE id = 'track-v15'",
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("V15 Track", cursor.getString(0))
+                    assertEquals(7, cursor.getInt(1))
+                    assertEquals(1, cursor.getInt(2))
+                }
             assertEquals(
                 listOf("V15 Playlist"),
                 database.query("SELECT name FROM playlists WHERE id = 'playlist-v15'").use { cursor ->
@@ -99,12 +99,15 @@ class DatabaseAnchorMigrationTest {
             assertEquals(
                 "30m",
                 database.query("SELECT library_sync_interval FROM app_settings WHERE id = 1").use { cursor ->
-                    cursor.moveToFirst(); cursor.getString(0)
+                    cursor.moveToFirst()
+                    cursor.getString(0)
                 },
             )
-            val identityHash = database.query("SELECT identity_hash FROM room_master_table WHERE id = 42").use { cursor ->
-                cursor.moveToFirst(); cursor.getString(0)
-            }
+            val identityHash =
+                database.query("SELECT identity_hash FROM room_master_table WHERE id = 42").use { cursor ->
+                    cursor.moveToFirst()
+                    cursor.getString(0)
+                }
             assertNotEquals(Version15Database.IdentityHash, identityHash)
         } finally {
             storage.close()

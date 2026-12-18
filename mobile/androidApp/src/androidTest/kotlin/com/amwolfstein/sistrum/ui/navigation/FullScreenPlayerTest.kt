@@ -1,27 +1,29 @@
 package com.amwolfstein.sistrum.ui.navigation
 
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
+import android.view.Window
+import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
-import androidx.activity.compose.LocalActivity
-import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -29,30 +31,28 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
+import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.lyrics.Lyric
+import com.amwolfstein.sistrum.lyrics.LyricsAuxiliaryChoices
+import com.amwolfstein.sistrum.lyrics.LyricsAuxiliaryTrackId
+import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.player.PlaybackItem
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.RepeatMode
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.TrackContextArtist
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
-import org.junit.Rule
-import org.junit.Test
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import android.view.Window
-import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-import androidx.test.platform.app.InstrumentationRegistry
-import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.lyrics.Lyric
-import com.amwolfstein.sistrum.lyrics.LyricsAuxiliaryChoices
-import com.amwolfstein.sistrum.lyrics.LyricsAuxiliaryTrackId
-import com.amwolfstein.sistrum.lyrics.LyricsFormat
+import org.junit.Rule
+import org.junit.Test
 
 private const val WordTimedTtml =
     """<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s" end="3s"><span begin="1s" end="2s">Hello</span> <span begin="2s" end="3s">world</span></p></div></body></tt>"""
@@ -77,21 +77,32 @@ class FullScreenPlayerTest {
         lateinit var window: Window
         composeTestRule.setContent {
             window = checkNotNull(LocalActivity.current).window
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = visible,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = if (playing) PlaybackState.Playing(item, 0L, 120_000L)
-                        else PlaybackState.Paused(item, 0L, 120_000L),
-                    keepScreenOnForLyrics = enabled,
-                    volume = 0.5f,
-                    onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
-                    onOpenMediaOutputSwitcher = {}, onDismiss = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = visible,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState =
+                            if (playing) {
+                                PlaybackState.Playing(item, 0L, 120_000L)
+                            } else {
+                                PlaybackState.Paused(item, 0L, 120_000L)
+                            },
+                        keepScreenOnForLyrics = enabled,
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
+            }
         }
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -117,27 +128,35 @@ class FullScreenPlayerTest {
     @Test
     fun preparingPlaybackUsesMetadataDuration() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = PlaybackState.Preparing(item),
-                    queueTracks = listOf(
-                        LibraryTrack(
-                            id = item.trackId,
-                            title = item.title,
-                            artists = item.artist,
-                            metadataJson = "{\"duration\":245}",
-                        ),
-                    ),
-                    volume = 0.5f,
-                    onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
-                    onOpenMediaOutputSwitcher = {}, onDismiss = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = PlaybackState.Preparing(item),
+                        queueTracks =
+                            listOf(
+                                LibraryTrack(
+                                    id = item.trackId,
+                                    title = item.title,
+                                    artists = item.artist,
+                                    metadataJson = "{\"duration\":245}",
+                                ),
+                            ),
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithTag(FullScreenPlayerDurationTestTag).assertExists()
@@ -149,25 +168,32 @@ class FullScreenPlayerTest {
         var playbackState by mutableStateOf<PlaybackState>(PlaybackState.Paused(item, 0L, 120_000L))
         val trackIds = listOf(item.trackId, secondItem.trackId)
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = playbackState,
-                    queue = PlaybackQueueSnapshot(originalTrackIds = trackIds, activeTrackIds = trackIds, currentIndex = 0),
-                    livingArtworkBackground = false,
-                    volume = 0.5f,
-                    onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {},
-                    onNext = { playbackState = PlaybackState.Preparing(secondItem, startPaused = true) },
-                    onOpenMediaOutputSwitcher = {}, onDismiss = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = playbackState,
+                        queue = PlaybackQueueSnapshot(originalTrackIds = trackIds, activeTrackIds = trackIds, currentIndex = 0),
+                        livingArtworkBackground = false,
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = { playbackState = PlaybackState.Preparing(secondItem, startPaused = true) },
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
+            }
         }
 
         val artwork = composeTestRule.onNodeWithTag(FullScreenPlayerArtworkTestTag)
+
         fun artworkWidth() = artwork.fetchSemanticsNode().boundsInRoot.width
         val pausedWidth = artworkWidth()
         composeTestRule.mainClock.autoAdvance = false
@@ -197,33 +223,42 @@ class FullScreenPlayerTest {
             ),
         )
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = PlaybackState.Playing(item, 0L, 120_000L),
-                    queueTracks = listOf(track),
-                    showQualityBadge = showQualityBadge,
-                    volume = 0.5f,
-                    onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
-                    onOpenMediaOutputSwitcher = {}, onDismiss = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                        queueTracks = listOf(track),
+                        showQualityBadge = showQualityBadge,
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithTag(FullScreenPlayerQualityBadgeTestTag).assertExists()
         composeTestRule.onNodeWithText("Lossy").assertExists()
-        val elapsedTimeBounds = composeTestRule
-            .onNodeWithTag(FullScreenPlayerElapsedTimeTestTag)
-            .fetchSemanticsNode()
-            .boundsInRoot
-        val durationBounds = composeTestRule
-            .onNodeWithTag(FullScreenPlayerDurationTestTag)
-            .fetchSemanticsNode()
-            .boundsInRoot
+        val elapsedTimeBounds =
+            composeTestRule
+                .onNodeWithTag(FullScreenPlayerElapsedTimeTestTag)
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val durationBounds =
+            composeTestRule
+                .onNodeWithTag(FullScreenPlayerDurationTestTag)
+                .fetchSemanticsNode()
+                .boundsInRoot
 
         composeTestRule.runOnIdle {
             track = track.copy(metadataJson = "{\"format\":\"flac\",\"bit_depth\":16,\"sample_rate\":44100}")
@@ -246,12 +281,18 @@ class FullScreenPlayerTest {
         composeTestRule.onAllNodesWithTag(FullScreenPlayerQualityBadgeTestTag).assertCountEquals(0)
         assertEquals(
             elapsedTimeBounds.left,
-            composeTestRule.onNodeWithTag(FullScreenPlayerElapsedTimeTestTag).fetchSemanticsNode().boundsInRoot.left,
+            composeTestRule
+                .onNodeWithTag(FullScreenPlayerElapsedTimeTestTag)
+                .fetchSemanticsNode()
+                .boundsInRoot.left,
             0.5f,
         )
         assertEquals(
             durationBounds.right,
-            composeTestRule.onNodeWithTag(FullScreenPlayerDurationTestTag).fetchSemanticsNode().boundsInRoot.right,
+            composeTestRule
+                .onNodeWithTag(FullScreenPlayerDurationTestTag)
+                .fetchSemanticsNode()
+                .boundsInRoot.right,
             0.5f,
         )
 
@@ -268,29 +309,38 @@ class FullScreenPlayerTest {
         // guarded still holds for the badge, so it stays inside the phone width in both themes.
         var theme by mutableStateOf(ThemeMode.Light)
         var density = 1f
-        val track = LibraryTrack(
-            id = item.trackId,
-            title = item.title,
-            artists = item.artist,
-            metadataJson = "{\"format\":\"flac\",\"bit_depth\":24,\"sample_rate\":96000}",
-        )
+        val track =
+            LibraryTrack(
+                id = item.trackId,
+                title = item.title,
+                artists = item.artist,
+                metadataJson = "{\"format\":\"flac\",\"bit_depth\":24,\"sample_rate\":96000}",
+            )
         composeTestRule.setContent {
             density = LocalDensity.current.density
-            SistrumTheme(themeMode = theme) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = PlaybackState.Playing(item, 0L, 120_000L),
-                    queueTracks = listOf(track),
-                    volume = 0.5f,
-                    onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
-                    onOpenMediaOutputSwitcher = {}, onDismiss = {},
-                )
-            } }
+            SistrumTheme(themeMode = theme) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                        queueTracks = listOf(track),
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
+            }
         }
+
         fun assertCompactBadge() {
             val bounds = composeTestRule.onNodeWithTag(FullScreenPlayerQualityBadgeTestTag).fetchSemanticsNode().boundsInRoot
             assertTrue("Quality badge must stay within phone width", bounds.left >= 0f && bounds.right <= 420f * density + 1f)
@@ -304,29 +354,40 @@ class FullScreenPlayerTest {
     fun qualityBadgeOpensTrackInfoAndMetadataTapDoesNot() {
         var bottomSheetRequest: TrackContextBottomSheetRequest? = null
         var closeThenCalls = 0
-        val track = LibraryTrack(
-            id = item.trackId,
-            title = item.title,
-            artists = item.artist,
-            metadataJson = "{\"format\":\"mp3\",\"bitrate\":320}",
-        )
+        val track =
+            LibraryTrack(
+                id = item.trackId,
+                title = item.title,
+                artists = item.artist,
+                metadataJson = "{\"format\":\"mp3\",\"bitrate\":320}",
+            )
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = PlaybackState.Playing(item, 0L, 120_000L),
-                    queueTracks = listOf(track),
-                    volume = 0.5f,
-                    onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
-                    onTrackContextBottomSheet = { bottomSheetRequest = it },
-                    onCloseFullscreenThen = { action -> closeThenCalls += 1; action() },
-                    onOpenMediaOutputSwitcher = {}, onDismiss = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                        queueTracks = listOf(track),
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onTrackContextBottomSheet = { bottomSheetRequest = it },
+                        onCloseFullscreenThen = { action ->
+                            closeThenCalls += 1
+                            action()
+                        },
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithTag(FullScreenPlayerQualityBadgeTestTag).assertExists().performClick()
@@ -351,24 +412,36 @@ class FullScreenPlayerTest {
         val haptics = mutableListOf<HapticFeedbackType>()
         var change: Boolean? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                CompositionLocalProvider(LocalHapticFeedback provides object : HapticFeedback {
-                    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
-                }) {
-                    FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                        visible = true,
-                        dragProgress = 0f,
-                        isDragging = false,
-                        openingFromMiniPlayerSwipe = false,
-                        playbackState = PlaybackState.Playing(item, 0L, 120_000L),
-                        volume = 0.5f,
-                        onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
-                        onFavoriteToggle = { _, favorite -> change = favorite },
-                        onOpenMediaOutputSwitcher = {}, onDismiss = {},
-                    )
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    CompositionLocalProvider(
+                        LocalHapticFeedback provides
+                            object : HapticFeedback {
+                                override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                                    haptics += hapticFeedbackType
+                                }
+                            },
+                    ) {
+                        FullScreenPlayer(
+                            modifier = Modifier.width(400.dp).height(900.dp),
+                            visible = true,
+                            dragProgress = 0f,
+                            isDragging = false,
+                            openingFromMiniPlayerSwipe = false,
+                            playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                            volume = 0.5f,
+                            onSeek = {},
+                            onVolumeChange = {},
+                            onPrevious = {},
+                            onPlayPause = {},
+                            onNext = {},
+                            onFavoriteToggle = { _, favorite -> change = favorite },
+                            onOpenMediaOutputSwitcher = {},
+                            onDismiss = {},
+                        )
+                    }
                 }
-} }
+            }
         }
 
         composeTestRule.onNodeWithContentDescription("Favorite").assertTextEquals("star").performClick()
@@ -383,25 +456,37 @@ class FullScreenPlayerTest {
         val haptics = mutableListOf<HapticFeedbackType>()
         var change: Boolean? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                CompositionLocalProvider(LocalHapticFeedback provides object : HapticFeedback {
-                    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
-                }) {
-                    FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                        visible = true,
-                        dragProgress = 0f,
-                        isDragging = false,
-                        openingFromMiniPlayerSwipe = false,
-                        playbackState = PlaybackState.Playing(item, 0L, 120_000L),
-                        volume = 0.5f,
-                        onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
-                        isFavorite = true,
-                        onFavoriteToggle = { _, favorite -> change = favorite },
-                        onOpenMediaOutputSwitcher = {}, onDismiss = {},
-                    )
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    CompositionLocalProvider(
+                        LocalHapticFeedback provides
+                            object : HapticFeedback {
+                                override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                                    haptics += hapticFeedbackType
+                                }
+                            },
+                    ) {
+                        FullScreenPlayer(
+                            modifier = Modifier.width(400.dp).height(900.dp),
+                            visible = true,
+                            dragProgress = 0f,
+                            isDragging = false,
+                            openingFromMiniPlayerSwipe = false,
+                            playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                            volume = 0.5f,
+                            onSeek = {},
+                            onVolumeChange = {},
+                            onPrevious = {},
+                            onPlayPause = {},
+                            onNext = {},
+                            isFavorite = true,
+                            onFavoriteToggle = { _, favorite -> change = favorite },
+                            onOpenMediaOutputSwitcher = {},
+                            onDismiss = {},
+                        )
+                    }
                 }
-} }
+            }
         }
 
         composeTestRule.onNodeWithContentDescription("Favorite").assertTextEquals("star").performClick()
@@ -418,24 +503,26 @@ class FullScreenPlayerTest {
         var density = 1f
         composeTestRule.setContent {
             density = LocalDensity.current.density
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = PlaybackState.Playing(currentItem, 0L, 120_000L),
-                    volume = 0.5f,
-                    onSeek = {},
-                    onVolumeChange = {},
-                    onPrevious = {},
-                    onPlayPause = {},
-                    onNext = {},
-                    onOpenMediaOutputSwitcher = {},
-                    onDismiss = {},
-                    modifier = Modifier.width(size.first).height(size.second),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = PlaybackState.Playing(currentItem, 0L, 120_000L),
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                        modifier = Modifier.width(size.first).height(size.second),
+                    )
+                }
+            }
         }
 
         fun assertArtworkLeavesRoomForControls() {
@@ -450,8 +537,12 @@ class FullScreenPlayerTest {
             val metadata = composeTestRule.onNodeWithTag("phone_player_expanded_metadata").fetchSemanticsNode().boundsInRoot
             val topBlock = composeTestRule.onNodeWithTag(FullScreenPlayerArtworkSwipeTestTag).fetchSemanticsNode().boundsInRoot
             assertEquals("Metadata must sit just above seek controls", controls.top, metadata.bottom, 1f)
-            assertEquals("Artwork must center in the space above metadata",
-                (topBlock.top + metadata.top - 24f * density) / 2f, artwork.center.y, 1f)
+            assertEquals(
+                "Artwork must center in the space above metadata",
+                (topBlock.top + metadata.top - 24f * density) / 2f,
+                artwork.center.y,
+                1f,
+            )
             assertTrue("Artwork must leave at least 24dp above metadata", artwork.bottom <= metadata.top - 24f * density + 1f)
         }
         assertArtworkLeavesRoomForControls()
@@ -477,25 +568,27 @@ class FullScreenPlayerTest {
     fun queueStatusBadgeWaitsForQueueButtonBackgroundToFadeOut() {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = PlaybackState.Playing(item, 0L, 120_000L),
-                    queue = PlaybackQueueSnapshot(shuffle = true),
-                    volume = 0.5f,
-                    onSeek = {},
-                    onVolumeChange = {},
-                    onPrevious = {},
-                    onPlayPause = {},
-                    onNext = {},
-                    onOpenMediaOutputSwitcher = {},
-                    onDismiss = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                        queue = PlaybackQueueSnapshot(shuffle = true),
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.mainClock.advanceTimeBy(1_000)
@@ -516,24 +609,26 @@ class FullScreenPlayerTest {
     fun swipingDownFromArtworkDismissesFullscreenPlayer() {
         var dismissCount = 0
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = PlaybackState.Playing(item, 0L, 120_000L),
-                    volume = 0.5f,
-                    onSeek = {},
-                    onVolumeChange = {},
-                    onPrevious = {},
-                    onPlayPause = {},
-                    onNext = {},
-                    onOpenMediaOutputSwitcher = {},
-                    onDismiss = { dismissCount++ },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = { dismissCount++ },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithTag("full_screen_player_artwork").performTouchInput {
@@ -548,41 +643,46 @@ class FullScreenPlayerTest {
         var callbackGeneration by mutableStateOf(1)
         var invokedGeneration: Int? = null
         composeTestRule.setContent {
-            val onNext = if (callbackGeneration == 1) {
-                { invokedGeneration = 1 }
-            } else {
-                { invokedGeneration = 2 }
+            val onNext =
+                if (callbackGeneration == 1) {
+                    { invokedGeneration = 1 }
+                } else {
+                    { invokedGeneration = 2 }
+                }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                        queue = queue,
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = onNext,
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
             }
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = PlaybackState.Playing(item, 0L, 120_000L),
-                    queue = queue,
-                    volume = 0.5f,
-                    onSeek = {},
-                    onVolumeChange = {},
-                    onPrevious = {},
-                    onPlayPause = {},
-                    onNext = onNext,
-                    onOpenMediaOutputSwitcher = {},
-                    onDismiss = {},
-                )
-} }
         }
 
         composeTestRule.runOnIdle {
-            queue = PlaybackQueueSnapshot(
-                originalTrackIds = listOf(item.trackId),
-                activeTrackIds = listOf(item.trackId),
-                currentIndex = 0,
-            )
+            queue =
+                PlaybackQueueSnapshot(
+                    originalTrackIds = listOf(item.trackId),
+                    activeTrackIds = listOf(item.trackId),
+                    currentIndex = 0,
+                )
             callbackGeneration = 2
         }
-        composeTestRule.onNodeWithTag("full_screen_player_artwork_swipe_target")
+        composeTestRule
+            .onNodeWithTag("full_screen_player_artwork_swipe_target")
             .performTouchInput { swipeLeft() }
 
         composeTestRule.runOnIdle { assertEquals(2, invokedGeneration) }
@@ -591,26 +691,28 @@ class FullScreenPlayerTest {
     @Test
     fun moreOptionsUsesTheTrackContextMenuForTheCurrentTrack() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = PlaybackState.Playing(item, 0L, 120_000L),
-                    queue = PlaybackQueueSnapshot(activeTrackIds = listOf(item.trackId), currentIndex = 0),
-                    queueTracks = listOf(LibraryTrack(id = item.trackId, title = item.title, artists = item.artist)),
-                    volume = 0.5f,
-                    onSeek = {},
-                    onVolumeChange = {},
-                    onPrevious = {},
-                    onPlayPause = {},
-                    onNext = {},
-                    onOpenMediaOutputSwitcher = {},
-                    onDismiss = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                        queue = PlaybackQueueSnapshot(activeTrackIds = listOf(item.trackId), currentIndex = 0),
+                        queueTracks = listOf(LibraryTrack(id = item.trackId, title = item.title, artists = item.artist)),
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithContentDescription("More options").performClick()
@@ -622,23 +724,26 @@ class FullScreenPlayerTest {
     fun queueRowLongPressOpensQueueMenuWithoutAddToQueueOrCurrentTrackPlayNext() {
         var removedTrackId: String? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenQueuePanel(
-                    queue = PlaybackQueueSnapshot(activeTrackIds = listOf("track-1", "track-2"), currentIndex = 1),
-                    tracks = listOf(
-                        LibraryTrack(id = "track-1", title = "Track 1", artists = "Artist"),
-                        LibraryTrack(id = "track-2", title = "Track 2", artists = "Artist"),
-                    ),
-                    currentTrackId = "track-2",
-                    isPlaying = true,
-                    onTrackSelected = {},
-                    onTrackRemoved = { removedTrackId = it },
-                    onReorder = {},
-                    onShuffleChange = {},
-                    onRepeatModeChange = {},
-                    modifier = Modifier.height(400.dp),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenQueuePanel(
+                        queue = PlaybackQueueSnapshot(activeTrackIds = listOf("track-1", "track-2"), currentIndex = 1),
+                        tracks =
+                            listOf(
+                                LibraryTrack(id = "track-1", title = "Track 1", artists = "Artist"),
+                                LibraryTrack(id = "track-2", title = "Track 2", artists = "Artist"),
+                            ),
+                        currentTrackId = "track-2",
+                        isPlaying = true,
+                        onTrackSelected = {},
+                        onTrackRemoved = { removedTrackId = it },
+                        onReorder = {},
+                        onShuffleChange = {},
+                        onRepeatModeChange = {},
+                        modifier = Modifier.height(400.dp),
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Track 1").performTouchInput { longClick() }
@@ -660,33 +765,36 @@ class FullScreenPlayerTest {
     fun moreOptionsRequestsAnArtistPickerForCollaborations() {
         var bottomSheetRequest: TrackContextBottomSheetRequest? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = PlaybackState.Playing(item, 0L, 120_000L),
-                    queueTracks = listOf(
-                        LibraryTrack(
-                            id = item.trackId,
-                            title = item.title,
-                            artists = "Artist A, Artist B",
-                            metadataJson = """{"artists":[{"id":"artist-a","name":"Artist A"},{"id":"artist-b","name":"Artist B"}]}""",
-                        ),
-                    ),
-                    volume = 0.5f,
-                    onSeek = {},
-                    onVolumeChange = {},
-                    onPrevious = {},
-                    onPlayPause = {},
-                    onNext = {},
-                    onTrackContextBottomSheet = { bottomSheetRequest = it },
-                    onOpenMediaOutputSwitcher = {},
-                    onDismiss = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                        queueTracks =
+                            listOf(
+                                LibraryTrack(
+                                    id = item.trackId,
+                                    title = item.title,
+                                    artists = "Artist A, Artist B",
+                                    metadataJson = """{"artists":[{"id":"artist-a","name":"Artist A"},{"id":"artist-b","name":"Artist B"}]}""",
+                                ),
+                            ),
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onTrackContextBottomSheet = { bottomSheetRequest = it },
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithContentDescription("More options").performClick()
@@ -707,24 +815,26 @@ class FullScreenPlayerTest {
         val playbackState = mutableStateOf<PlaybackState>(PlaybackState.Playing(item, 0L, 120_000L))
         val emptyLyrics = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.player_lyrics_not_available)
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = playbackState.value,
-                    volume = 0.5f,
-                    onSeek = {},
-                    onVolumeChange = {},
-                    onPrevious = {},
-                    onPlayPause = {},
-                    onNext = {},
-                    onOpenMediaOutputSwitcher = {},
-                    onDismiss = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = playbackState.value,
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithContentDescription("Lyrics").performClick()
@@ -760,16 +870,18 @@ class FullScreenPlayerTest {
         // The lyrics frame loop never goes idle, so the test drives the clock.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayerLyricsPanel(
-                    trackId = "track-1",
-                    lyric = Lyric("[00:01.00]Primary\n[00:01.00]Translation\n[00:03.00]Next line", "test", LyricsFormat.LRC),
-                    auxiliaryChoices = choices,
-                    currentPositionMs = 1_000L,
-                    onSeek = { seekPositionMs = it },
-                    modifier = Modifier.height(240.dp),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayerLyricsPanel(
+                        trackId = "track-1",
+                        lyric = Lyric("[00:01.00]Primary\n[00:01.00]Translation\n[00:03.00]Next line", "test", LyricsFormat.LRC),
+                        auxiliaryChoices = choices,
+                        currentPositionMs = 1_000L,
+                        onSeek = { seekPositionMs = it },
+                        modifier = Modifier.height(240.dp),
+                    )
+                }
+            }
         }
         composeTestRule.mainClock.advanceTimeBy(1_000)
 
@@ -789,16 +901,18 @@ class FullScreenPlayerTest {
         // The lyrics frame loop never goes idle, so the test drives the clock.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayerLyricsPanel(
-                    trackId = "track-1",
-                    // A declared LRC stays line timed; only untagged (embedded) LRC sweeps words, as on macOS.
-                    lyric = Lyric("[00:01]Hello <00:02>world<00:03>", "test", LyricsFormat.LRC),
-                    currentPositionMs = 1_500L,
-                    onSeek = {},
-                    modifier = Modifier.height(240.dp),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayerLyricsPanel(
+                        trackId = "track-1",
+                        // A declared LRC stays line timed; only untagged (embedded) LRC sweeps words, as on macOS.
+                        lyric = Lyric("[00:01]Hello <00:02>world<00:03>", "test", LyricsFormat.LRC),
+                        currentPositionMs = 1_500L,
+                        onSeek = {},
+                        modifier = Modifier.height(240.dp),
+                    )
+                }
+            }
         }
         composeTestRule.mainClock.advanceTimeBy(1_000)
 
@@ -812,15 +926,17 @@ class FullScreenPlayerTest {
         // The lyrics frame loop never goes idle, so the test drives the clock.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayerLyricsPanel(
-                    trackId = "track-1",
-                    lyric = Lyric(WordTimedTtml, "local-ttml", LyricsFormat.TTML),
-                    currentPositionMs = 1_500L,
-                    onSeek = { seekPositionMs = it },
-                    modifier = Modifier.width(180.dp).height(300.dp),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayerLyricsPanel(
+                        trackId = "track-1",
+                        lyric = Lyric(WordTimedTtml, "local-ttml", LyricsFormat.TTML),
+                        currentPositionMs = 1_500L,
+                        onSeek = { seekPositionMs = it },
+                        modifier = Modifier.width(180.dp).height(300.dp),
+                    )
+                }
+            }
         }
         composeTestRule.mainClock.advanceTimeBy(1_000)
 
@@ -838,22 +954,28 @@ class FullScreenPlayerTest {
         // The lyrics frame loop never goes idle, so the test drives the clock.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = PlaybackState.Playing(item, 1_500L, 120_000L),
-                    lyrics = Lyric(WordTimedTtml, "local-ttml", LyricsFormat.TTML),
-                    lyricsGlowEnabled = true,
-                    volume = 0.5f,
-                    onSeek = { seekPositionMs = it },
-                    onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
-                    onOpenMediaOutputSwitcher = {}, onDismiss = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = PlaybackState.Playing(item, 1_500L, 120_000L),
+                        lyrics = Lyric(WordTimedTtml, "local-ttml", LyricsFormat.TTML),
+                        lyricsGlowEnabled = true,
+                        volume = 0.5f,
+                        onSeek = { seekPositionMs = it },
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
+            }
         }
         composeTestRule.mainClock.advanceTimeBy(1_000)
 
@@ -873,18 +995,23 @@ class FullScreenPlayerTest {
         // The lyrics frame loop never goes idle, so the test drives the clock.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayerLyricsPanel(
-                    trackId = "track-1",
-                    lyric = Lyric(
-                        """<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="9s" end="10s">Late start</p></div></body></tt>""",
-                        "lrc-red-ttml", LyricsFormat.TTML, credit = "[lrc.red](https://lrc.red)",
-                    ),
-                    currentPositionMs = 0L,
-                    onSeek = {},
-                    modifier = Modifier.height(400.dp),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayerLyricsPanel(
+                        trackId = "track-1",
+                        lyric =
+                            Lyric(
+                                """<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="9s" end="10s">Late start</p></div></body></tt>""",
+                                "lrc-red-ttml",
+                                LyricsFormat.TTML,
+                                credit = "[lrc.red](https://lrc.red)",
+                            ),
+                        currentPositionMs = 0L,
+                        onSeek = {},
+                        modifier = Modifier.height(400.dp),
+                    )
+                }
+            }
         }
         composeTestRule.mainClock.advanceTimeBy(1_000)
 
@@ -897,15 +1024,17 @@ class FullScreenPlayerTest {
     fun malformedTaggedLyricsShowTheInvalidState() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayerLyricsPanel(
-                    trackId = "track-1",
-                    lyric = Lyric("<tt><body></tt>", "test", LyricsFormat.TTML),
-                    currentPositionMs = 0L,
-                    onSeek = {},
-                    modifier = Modifier.height(180.dp),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayerLyricsPanel(
+                        trackId = "track-1",
+                        lyric = Lyric("<tt><body></tt>", "test", LyricsFormat.TTML),
+                        currentPositionMs = 0L,
+                        onSeek = {},
+                        modifier = Modifier.height(180.dp),
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText(context.getString(R.string.player_lyrics_invalid)).assertExists()
@@ -914,16 +1043,18 @@ class FullScreenPlayerTest {
     @Test
     fun loadingLyricsShowsAnimatedSkeleton() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayerLyricsPanel(
-                    trackId = "track-1",
-                    lyric = null,
-                    loading = true,
-                    currentPositionMs = 0L,
-                    onSeek = {},
-                    modifier = Modifier.height(180.dp),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayerLyricsPanel(
+                        trackId = "track-1",
+                        lyric = null,
+                        loading = true,
+                        currentPositionMs = 0L,
+                        onSeek = {},
+                        modifier = Modifier.height(180.dp),
+                    )
+                }
+            }
         }
 
         composeTestRule.onAllNodesWithTag("lyrics_loading_skeleton").assertCountEquals(5)
@@ -936,20 +1067,23 @@ class FullScreenPlayerTest {
         // The lyrics frame loop never goes idle, so the test drives the clock.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            val onSeek: (Long) -> Unit = if (callbackGeneration == 1) {
-                { invokedGeneration = 1 }
-            } else {
-                { invokedGeneration = 2 }
+            val onSeek: (Long) -> Unit =
+                if (callbackGeneration == 1) {
+                    { invokedGeneration = 1 }
+                } else {
+                    { invokedGeneration = 2 }
+                }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayerLyricsPanel(
+                        trackId = "track-1",
+                        lyric = Lyric("[00:03.00]Seekable line", "test"),
+                        currentPositionMs = 1_000L,
+                        onSeek = onSeek,
+                        modifier = Modifier.height(180.dp),
+                    )
+                }
             }
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayerLyricsPanel(
-                    trackId = "track-1",
-                    lyric = Lyric("[00:03.00]Seekable line", "test"),
-                    currentPositionMs = 1_000L,
-                    onSeek = onSeek,
-                    modifier = Modifier.height(180.dp),
-                )
-} }
         }
         composeTestRule.mainClock.advanceTimeBy(1_000)
 
@@ -974,46 +1108,52 @@ class FullScreenPlayerTest {
             ),
         )
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenPlayer(
-                    modifier = Modifier.width(400.dp).height(900.dp),
-                    visible = true,
-                    dragProgress = 0f,
-                    isDragging = false,
-                    openingFromMiniPlayerSwipe = false,
-                    playbackState = PlaybackState.Playing(item, 0L, 120_000L),
-                    queue = queue,
-                    queueTracks = listOf(
-                        LibraryTrack(id = "track-1", title = "Test title", artists = "Test artist"),
-                        LibraryTrack(id = "track-2", title = "Next track", artists = "Next artist"),
-                    ),
-                    volume = 0.5f,
-                    onSeek = {},
-                    onVolumeChange = {},
-                    onPrevious = {},
-                    onPlayPause = {},
-                    onNext = {},
-                    onQueueTrackSelected = { selectedTrack = it },
-                    onShuffleChange = {
-                        shuffle = it
-                        queue = queue.copy(shuffle = it)
-                    },
-                    onRepeatModeChange = {
-                        repeat = it
-                        queue = queue.copy(repeatMode = it)
-                    },
-                    onOpenMediaOutputSwitcher = {},
-                    onDismiss = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenPlayer(
+                        modifier = Modifier.width(400.dp).height(900.dp),
+                        visible = true,
+                        dragProgress = 0f,
+                        isDragging = false,
+                        openingFromMiniPlayerSwipe = false,
+                        playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                        queue = queue,
+                        queueTracks =
+                            listOf(
+                                LibraryTrack(id = "track-1", title = "Test title", artists = "Test artist"),
+                                LibraryTrack(id = "track-2", title = "Next track", artists = "Next artist"),
+                            ),
+                        volume = 0.5f,
+                        onSeek = {},
+                        onVolumeChange = {},
+                        onPrevious = {},
+                        onPlayPause = {},
+                        onNext = {},
+                        onQueueTrackSelected = { selectedTrack = it },
+                        onShuffleChange = {
+                            shuffle = it
+                            queue = queue.copy(shuffle = it)
+                        },
+                        onRepeatModeChange = {
+                            repeat = it
+                            queue = queue.copy(repeatMode = it)
+                        },
+                        onOpenMediaOutputSwitcher = {},
+                        onDismiss = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithContentDescription("Queue").performClick()
-        composeTestRule.onNodeWithTag("full_screen_queue_panel_header")
+        composeTestRule
+            .onNodeWithTag("full_screen_queue_panel_header")
             .assertLeftPositionInRootIsEqualTo(20.dp)
-        composeTestRule.onNodeWithTag("full_screen_queue_row-track-1")
+        composeTestRule
+            .onNodeWithTag("full_screen_queue_row-track-1")
             .assertLeftPositionInRootIsEqualTo(0.dp)
-        composeTestRule.onNodeWithTag("full_screen_queue_row_content-track-1")
+        composeTestRule
+            .onNodeWithTag("full_screen_queue_row_content-track-1")
             .assertLeftPositionInRootIsEqualTo(20.dp)
         composeTestRule.onNodeWithContentDescription("More options").assertExists()
         composeTestRule.onNodeWithTag("playing_indicator").assertExists()
@@ -1042,21 +1182,24 @@ class FullScreenPlayerTest {
         )
         var currentTrackId by mutableStateOf(trackIds.first())
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenQueuePanel(
-                    queue = queue,
-                    tracks = trackIds.mapIndexed { index, trackId ->
-                        LibraryTrack(id = trackId, title = "Track $index", artists = "Artist")
-                    },
-                    currentTrackId = currentTrackId,
-                    isPlaying = true,
-                    onTrackSelected = {},
-                    onReorder = {},
-                    onShuffleChange = {},
-                    onRepeatModeChange = {},
-                    modifier = Modifier.height(112.dp),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenQueuePanel(
+                        queue = queue,
+                        tracks =
+                            trackIds.mapIndexed { index, trackId ->
+                                LibraryTrack(id = trackId, title = "Track $index", artists = "Artist")
+                            },
+                        currentTrackId = currentTrackId,
+                        isPlaying = true,
+                        onTrackSelected = {},
+                        onReorder = {},
+                        onShuffleChange = {},
+                        onRepeatModeChange = {},
+                        modifier = Modifier.height(112.dp),
+                    )
+                }
+            }
         }
 
         composeTestRule.runOnIdle {
@@ -1071,25 +1214,29 @@ class FullScreenPlayerTest {
         val trackIds = List(12) { "queue-$it" }
         val currentTrackId = trackIds.last()
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenQueuePanel(
-                    queue = PlaybackQueueSnapshot(
-                        originalTrackIds = trackIds,
-                        activeTrackIds = trackIds,
-                        currentIndex = trackIds.lastIndex,
-                    ),
-                    tracks = trackIds.mapIndexed { index, trackId ->
-                        LibraryTrack(id = trackId, title = "Track $index", artists = "Artist")
-                    },
-                    currentTrackId = currentTrackId,
-                    isPlaying = true,
-                    onTrackSelected = {},
-                    onReorder = {},
-                    onShuffleChange = {},
-                    onRepeatModeChange = {},
-                    modifier = Modifier.height(112.dp),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenQueuePanel(
+                        queue =
+                            PlaybackQueueSnapshot(
+                                originalTrackIds = trackIds,
+                                activeTrackIds = trackIds,
+                                currentIndex = trackIds.lastIndex,
+                            ),
+                        tracks =
+                            trackIds.mapIndexed { index, trackId ->
+                                LibraryTrack(id = trackId, title = "Track $index", artists = "Artist")
+                            },
+                        currentTrackId = currentTrackId,
+                        isPlaying = true,
+                        onTrackSelected = {},
+                        onReorder = {},
+                        onShuffleChange = {},
+                        onRepeatModeChange = {},
+                        modifier = Modifier.height(112.dp),
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Track 11").assertExists()
@@ -1099,19 +1246,21 @@ class FullScreenPlayerTest {
     fun queueExposesASeparateReorderHandle() {
         var selectedTrack: String? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                FullScreenQueuePanel(
-                    queue = PlaybackQueueSnapshot(activeTrackIds = listOf("track-1"), currentIndex = 0),
-                    tracks = listOf(LibraryTrack(id = "track-1", title = "Track 1", artists = "Artist")),
-                    currentTrackId = "track-1",
-                    isPlaying = false,
-                    onTrackSelected = { selectedTrack = it },
-                    onReorder = {},
-                    onShuffleChange = {},
-                    onRepeatModeChange = {},
-                    modifier = Modifier.height(160.dp),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    FullScreenQueuePanel(
+                        queue = PlaybackQueueSnapshot(activeTrackIds = listOf("track-1"), currentIndex = 0),
+                        tracks = listOf(LibraryTrack(id = "track-1", title = "Track 1", artists = "Artist")),
+                        currentTrackId = "track-1",
+                        isPlaying = false,
+                        onTrackSelected = { selectedTrack = it },
+                        onReorder = {},
+                        onShuffleChange = {},
+                        onRepeatModeChange = {},
+                        modifier = Modifier.height(160.dp),
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithContentDescription("Reorder track").assertExists()
@@ -1120,17 +1269,19 @@ class FullScreenPlayerTest {
     }
 
     private companion object {
-        val item = PlaybackItem(
-            trackId = "track-1",
-            title = "Test title",
-            artist = "Test artist",
-            audioPath = "/audio/track-1.flac",
-        )
-        val secondItem = PlaybackItem(
-            trackId = "track-2",
-            title = "Next track",
-            artist = "Next artist",
-            audioPath = "/audio/track-2.flac",
-        )
+        val item =
+            PlaybackItem(
+                trackId = "track-1",
+                title = "Test title",
+                artist = "Test artist",
+                audioPath = "/audio/track-1.flac",
+            )
+        val secondItem =
+            PlaybackItem(
+                trackId = "track-2",
+                title = "Next track",
+                artist = "Next artist",
+                audioPath = "/audio/track-2.flac",
+            )
     }
 }

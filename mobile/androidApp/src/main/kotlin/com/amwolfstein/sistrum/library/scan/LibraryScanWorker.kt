@@ -3,13 +3,13 @@ package com.amwolfstein.sistrum.library.scan
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.amwolfstein.sistrum.SistrumApplication
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.SistrumApplication
 
 /**
  * Background half of `D-LIB-10` / `D-13`. The worker shares the app-scoped
@@ -28,8 +28,9 @@ internal class LibraryScanWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         val application = applicationContext as? SistrumApplication ?: return Result.failure()
-        val scanner = application.libraryRuntime.awaitService()
-            ?: return if (runAttemptCount < 3) Result.retry() else Result.failure()
+        val scanner =
+            application.libraryRuntime.awaitService()
+                ?: return if (runAttemptCount < 3) Result.retry() else Result.failure()
         // A delayed fallback must not scan after the user chose Manual.
         if (scanner.currentSnapshot().settings.interval == "manual") return Result.success()
         var progress: Job? = null
@@ -43,24 +44,25 @@ internal class LibraryScanWorker(
             val cancel = LibraryScanNotifications.workerCancelIntent(applicationContext, runId)
             scanner.runWorkerScan(runId)
             coroutineScope {
-                progress = launch {
-                    scanner.snapshot.collect { snapshot ->
-                        try {
-                            setForeground(
-                                LibraryScanNotifications.workerForegroundInfo(
-                                    applicationContext,
-                                    snapshot,
-                                    cancel,
-                                ),
-                            )
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            // A refused update must not stop the scan; the
-                            // initial foreground attempt below reports the cause.
+                progress =
+                    launch {
+                        scanner.snapshot.collect { snapshot ->
+                            try {
+                                setForeground(
+                                    LibraryScanNotifications.workerForegroundInfo(
+                                        applicationContext,
+                                        snapshot,
+                                        cancel,
+                                    ),
+                                )
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                // A refused update must not stop the scan; the
+                                // initial foreground attempt below reports the cause.
+                            }
                         }
                     }
-                }
                 try {
                     setForeground(
                         LibraryScanNotifications.workerForegroundInfo(

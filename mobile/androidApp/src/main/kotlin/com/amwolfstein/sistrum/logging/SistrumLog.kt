@@ -1,7 +1,7 @@
 package com.amwolfstein.sistrum.logging
 
-import android.util.Log as AndroidLog
 import com.amwolfstein.sistrum.BuildConfig
+import android.util.Log as AndroidLog
 
 /**
  * Android counterpart of desktop `AppLog`: one subsystem for logcat and the
@@ -28,32 +28,62 @@ internal object SistrumLog {
         logFile.start()
     }
 
-    fun v(tag: String, message: String) {
+    fun v(
+        tag: String,
+        message: String,
+    ) {
         if (BuildConfig.DEBUG) emit(VERBOSE, "VERBOSE", tag, message, null)
     }
 
-    fun d(tag: String, message: String) {
+    fun d(
+        tag: String,
+        message: String,
+    ) {
         if (BuildConfig.DEBUG) emit(DEBUG, "DEBUG", tag, message, null)
     }
 
-    fun i(tag: String, message: String) = emit(INFO, "INFO", tag, message, null)
+    fun i(
+        tag: String,
+        message: String,
+    ) = emit(INFO, "INFO", tag, message, null)
 
-    fun w(tag: String, message: String) = emit(WARN, "WARN", tag, message, null)
+    fun w(
+        tag: String,
+        message: String,
+    ) = emit(WARN, "WARN", tag, message, null)
 
-    fun w(tag: String, message: String, throwable: Throwable) =
-        emit(WARN, "WARN", tag, message, throwable)
+    fun w(
+        tag: String,
+        message: String,
+        throwable: Throwable,
+    ) = emit(WARN, "WARN", tag, message, throwable)
 
-    fun e(tag: String, message: String) = emit(ERROR, "ERROR", tag, message, null)
+    fun e(
+        tag: String,
+        message: String,
+    ) = emit(ERROR, "ERROR", tag, message, null)
 
-    fun e(tag: String, message: String, throwable: Throwable) =
-        emit(ERROR, "ERROR", tag, message, throwable)
+    fun e(
+        tag: String,
+        message: String,
+        throwable: Throwable,
+    ) = emit(ERROR, "ERROR", tag, message, throwable)
 
     @Suppress("UNUSED_PARAMETER")
-    fun isLoggable(tag: String, level: Int): Boolean = true
+    fun isLoggable(
+        tag: String,
+        level: Int,
+    ): Boolean = true
 
     internal fun redact(message: String): String = LogRedaction.redact(message)
 
-    private fun emit(priority: Int, level: String, tag: String, event: String, throwable: Throwable?) {
+    private fun emit(
+        priority: Int,
+        level: String,
+        tag: String,
+        event: String,
+        throwable: Throwable?,
+    ) {
         // Call sites pass a constant operation name. The redactor and token
         // guard are backstops; exception text, causes, payloads and URLs must
         // never be handed to this method (D-DB-34).

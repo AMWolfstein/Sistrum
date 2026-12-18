@@ -15,17 +15,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.components.ArtistRow
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.ui.components.ArtistContextMenu
+import com.amwolfstein.sistrum.ui.components.ArtistRow
 import com.amwolfstein.sistrum.ui.components.HeroCard
+import com.amwolfstein.sistrum.ui.components.LibraryTextFilter
+import com.amwolfstein.sistrum.ui.components.LibraryVirtualList
+import com.amwolfstein.sistrum.ui.components.MaterialSymbols
+import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.menuReadEntries
 import com.amwolfstein.sistrum.ui.components.rememberMenuTrackIds
-import com.amwolfstein.sistrum.ui.components.LibraryVirtualList
-import com.amwolfstein.sistrum.ui.components.LibraryTextFilter
-import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import dev.chrisbanes.haze.HazeState
-import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 
 @Composable
 internal fun LibraryArtistsContent(
@@ -43,14 +43,15 @@ internal fun LibraryArtistsContent(
     playbackQueue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(),
 ) {
     var contextArtistId by remember { mutableStateOf<String?>(null) }
-    val listPadding = remember(contentPadding) {
-        PaddingValues(
-            top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding(),
-            start = 0.dp,
-            end = 0.dp,
-        )
-    }
+    val listPadding =
+        remember(contentPadding) {
+            PaddingValues(
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding(),
+                start = 0.dp,
+                end = 0.dp,
+            )
+        }
     LibraryVirtualList(
         items = uiState.artists,
         isLoaded = uiState.isLoaded,
@@ -69,17 +70,31 @@ internal fun LibraryArtistsContent(
                 placeholder = stringResource(R.string.filter_placeholder_search),
             )
         },
-        alphabeticalIndexKey = if (uiState.sortOption == ArtistSortOption.Name) ({ artist -> artist.sortName.ifBlank { artist.name } }) else null,
+        alphabeticalIndexKey =
+            if (uiState.sortOption ==
+                ArtistSortOption.Name
+            ) {
+                ({ artist -> artist.sortName.ifBlank { artist.name } })
+            } else {
+                null
+            },
         emptyContent = {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 HeroCard(
-                    title = stringResource(if (uiState.filterQuery.isBlank()) R.string.artists_empty_title else R.string.artists_no_match_title),
-                    description = stringResource(if (uiState.filterQuery.isBlank()) R.string.artists_empty_description else R.string.filter_no_match_description),
+                    title =
+                        stringResource(
+                            if (uiState.filterQuery.isBlank()) R.string.artists_empty_title else R.string.artists_no_match_title,
+                        ),
+                    description =
+                        stringResource(
+                            if (uiState.filterQuery.isBlank()) R.string.artists_empty_description else R.string.filter_no_match_description,
+                        ),
                     symbol = MaterialSymbols.People,
                 )
             }

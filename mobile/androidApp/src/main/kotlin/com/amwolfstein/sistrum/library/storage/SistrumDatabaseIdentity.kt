@@ -56,20 +56,23 @@ internal object SistrumDatabaseIdentity {
      * desktop contract is the opposite: report the failure and leave every
      * byte in place for a later repair.
      */
-    val NoDeleteOnCorruption = android.database.DatabaseErrorHandler { _ ->
-        throw SQLiteDatabaseCorruptException("The database file is corrupt")
-    }
+    val NoDeleteOnCorruption =
+        android.database.DatabaseErrorHandler { _ ->
+            throw SQLiteDatabaseCorruptException("The database file is corrupt")
+        }
 
     fun inspect(file: File): Inspection {
         if (!file.exists() || file.length() == 0L) return Inspection(Kind.New)
         return try {
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY, NoDeleteOnCorruption).use { db ->
-                val applicationId = db.rawQuery("PRAGMA application_id", null).use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getInt(0) else 0
-                }
-                val userVersion = db.rawQuery("PRAGMA user_version", null).use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getInt(0) else 0
-                }
+                val applicationId =
+                    db.rawQuery("PRAGMA application_id", null).use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getInt(0) else 0
+                    }
+                val userVersion =
+                    db.rawQuery("PRAGMA user_version", null).use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getInt(0) else 0
+                    }
                 when {
                     applicationId == ApplicationId -> {
                         // Read a real table page, not only the header, before
@@ -78,8 +81,14 @@ internal object SistrumDatabaseIdentity {
                         readRoomIdentity(db)
                         Inspection(Kind.Native, applicationId, userVersion)
                     }
-                    applicationId != 0 -> Inspection(Kind.Foreign, applicationId, userVersion)
-                    else -> inspectUnmarked(db, userVersion)
+
+                    applicationId != 0 -> {
+                        Inspection(Kind.Foreign, applicationId, userVersion)
+                    }
+
+                    else -> {
+                        inspectUnmarked(db, userVersion)
+                    }
                 }
             }
         } catch (failure: SQLiteException) {
@@ -89,15 +98,22 @@ internal object SistrumDatabaseIdentity {
         }
     }
 
-    private fun inspectUnmarked(db: SQLiteDatabase, userVersion: Int): Inspection {
-        val hasRoomMaster = db.rawQuery(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'room_master_table' LIMIT 1",
-            null,
-        ).use { it.moveToFirst() }
-        val hasLegacyTables = db.rawQuery(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_tracks' LIMIT 1",
-            null,
-        ).use { it.moveToFirst() }
+    private fun inspectUnmarked(
+        db: SQLiteDatabase,
+        userVersion: Int,
+    ): Inspection {
+        val hasRoomMaster =
+            db
+                .rawQuery(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'room_master_table' LIMIT 1",
+                    null,
+                ).use { it.moveToFirst() }
+        val hasLegacyTables =
+            db
+                .rawQuery(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_tracks' LIMIT 1",
+                    null,
+                ).use { it.moveToFirst() }
         val roomIdentity = if (hasRoomMaster) readRoomIdentity(db) else null
         // Every positive Room version with this app's tables is our history.
         // Version 1 has no 1->2 migration and reaches the failure screen; it
@@ -108,11 +124,13 @@ internal object SistrumDatabaseIdentity {
         // `android_metadata` is created by Android's SQLiteOpenHelper before a
         // first open reaches onCreate. A process death at that point leaves a
         // retryable version-0 file, not a foreign database.
-        val tables = db.rawQuery(
-            "SELECT count(*) FROM sqlite_master WHERE type IN ('table','view') " +
-                "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'",
-            null,
-        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+        val tables =
+            db
+                .rawQuery(
+                    "SELECT count(*) FROM sqlite_master WHERE type IN ('table','view') " +
+                        "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'",
+                    null,
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
         return if (tables == 0) Inspection(Kind.New) else Inspection(Kind.Foreign, userVersion = userVersion)
     }
 
@@ -133,14 +151,18 @@ internal object SistrumDatabaseIdentity {
         pragma(db, "PRAGMA synchronous = NORMAL")
     }
 
-    private fun pragma(db: SupportSQLiteDatabase, sql: String) {
+    private fun pragma(
+        db: SupportSQLiteDatabase,
+        sql: String,
+    ) {
         db.query(sql).use { cursor -> cursor.moveToFirst() }
     }
 
     fun adoptApplicationId(db: SupportSQLiteDatabase) {
-        val current = db.query("PRAGMA application_id").use { cursor ->
-            if (cursor.moveToFirst()) cursor.getInt(0) else 0
-        }
+        val current =
+            db.query("PRAGMA application_id").use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
         if (current == 0) {
             db.execSQL("PRAGMA application_id = $ApplicationId")
         } else if (current != ApplicationId) {

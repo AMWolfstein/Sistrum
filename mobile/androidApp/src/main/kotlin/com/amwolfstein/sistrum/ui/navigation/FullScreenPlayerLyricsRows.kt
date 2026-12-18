@@ -1,12 +1,7 @@
 package com.amwolfstein.sistrum.ui.navigation
 
 import android.provider.Settings
-import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -17,6 +12,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
@@ -37,8 +36,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,8 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -80,12 +79,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.lyrics.Lyric
 import com.amwolfstein.sistrum.lyrics.LyricsAuxiliaryChoices
@@ -94,20 +87,27 @@ import com.amwolfstein.sistrum.lyrics.LyricsAuxiliaryTracks
 import com.amwolfstein.sistrum.lyrics.LyricsPlaybackContent
 import com.amwolfstein.sistrum.lyrics.LyricsTimeline
 import com.amwolfstein.sistrum.lyrics.PrepareLyrics
-import com.amwolfstein.sistrum.ui.components.LyricsCreditText
-import com.amwolfstein.sistrum.ui.components.SistrumIconButton
-import com.amwolfstein.sistrum.ui.components.SistrumIconButtonVariant
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenu
 import com.amwolfstein.sistrum.ui.components.ContextActionMenu
 import com.amwolfstein.sistrum.ui.components.ContextActionMenuEntry
+import com.amwolfstein.sistrum.ui.components.LyricsCreditText
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
+import com.amwolfstein.sistrum.ui.components.SistrumIconButton
+import com.amwolfstein.sistrum.ui.components.SistrumIconButtonVariant
 import com.amwolfstein.sistrum.ui.components.sliderFilledTrackColor
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
 internal val LyricsCornerButtonSize = 48.dp
 
@@ -115,7 +115,10 @@ internal val LyricsCornerButtonGap = 8.dp
 
 /** Brings back the Phone controls collapsed by [LyricsControlsAutoHideState]. */
 @Composable
-internal fun LyricsShowControlsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun LyricsShowControlsButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalSistrumColors.current
     SistrumIconButton(
         symbol = MaterialSymbols.KeyboardArrowUp,
@@ -141,15 +144,17 @@ internal fun LyricsLoadingState(modifier: Modifier) {
         animationSpec = infiniteRepeatable(tween(1_700, easing = LinearEasing), RepeatMode.Restart),
         label = "lyrics-loading-shimmer",
     )
-    val shimmer = Brush.linearGradient(
-        colors = listOf(
-            colors.foregroundSubtle.copy(alpha = .08f),
-            colors.foregroundSubtle.copy(alpha = .16f),
-            colors.foregroundSubtle.copy(alpha = .08f),
-        ),
-        start = Offset(shimmerOffset - 220f, 0f),
-        end = Offset(shimmerOffset, 0f),
-    )
+    val shimmer =
+        Brush.linearGradient(
+            colors =
+                listOf(
+                    colors.foregroundSubtle.copy(alpha = .08f),
+                    colors.foregroundSubtle.copy(alpha = .16f),
+                    colors.foregroundSubtle.copy(alpha = .08f),
+                ),
+            start = Offset(shimmerOffset - 220f, 0f),
+            end = Offset(shimmerOffset, 0f),
+        )
     Column(modifier = modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         listOf(280.dp, 108.dp, 238.dp, 84.dp, 264.dp).forEach { width ->
             Box(
@@ -164,14 +169,22 @@ internal fun LyricsLoadingState(modifier: Modifier) {
 }
 
 @Composable
-internal fun LyricsMessage(text: String, modifier: Modifier) {
+internal fun LyricsMessage(
+    text: String,
+    modifier: Modifier,
+) {
     val colors = LocalSistrumColors.current
     Text(text = text, color = colors.foregroundSubtle, style = MaterialTheme.typography.bodyLarge, modifier = modifier.padding(top = 24.dp))
 }
 
 /** Untimed text as macOS shows it fullscreen: medium weight at 70% opacity, then the credit. */
 @Composable
-internal fun PlainLyricsList(text: String, credit: String, styles: LyricTextStyles, modifier: Modifier) {
+internal fun PlainLyricsList(
+    text: String,
+    credit: String,
+    styles: LyricTextStyles,
+    modifier: Modifier,
+) {
     val colors = LocalSistrumColors.current
     LazyColumn(modifier = modifier.testTag("plain_lyrics_list")) {
         item(key = "text") {
@@ -185,10 +198,15 @@ internal fun PlainLyricsList(text: String, credit: String, styles: LyricTextStyl
     }
 }
 
-internal class LyricsLineSeek(val fromFocus: LyricsTimeline.Row?, val startedNanos: Long) {
+internal class LyricsLineSeek(
+    val fromFocus: LyricsTimeline.Row?,
+    val startedNanos: Long,
+) {
     /** Follow again once playback leaves the line it was on when the listener tapped another line. */
-    fun canFollow(focus: LyricsTimeline.Row?, nowNanos: Long): Boolean =
-        focus != fromFocus || nowNanos - startedNanos >= LyricsLineSeekHoldNanos
+    fun canFollow(
+        focus: LyricsTimeline.Row?,
+        nowNanos: Long,
+    ): Boolean = focus != fromFocus || nowNanos - startedNanos >= LyricsLineSeekHoldNanos
 }
 
 @Composable
@@ -214,9 +232,10 @@ internal fun TimedLyricsList(
     val colors = LocalSistrumColors.current
     val context = LocalContext.current
     val density = LocalDensity.current
-    val motionEnabled = remember(context) {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-    }
+    val motionEnabled =
+        remember(context) {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        }
     val listState = rememberLazyListState()
     val springs = remember(timeline) { LyricsLineSpring(with(density) { 3.dp.toPx() }) }
     var springEnd by remember(timeline) { mutableStateOf<Double?>(null) }
@@ -247,11 +266,12 @@ internal fun TimedLyricsList(
         }
     }
 
-    val sampled = pendingSeekPositionMs?.toDouble() ?: if (isPlaying) {
-        currentPositionMs + max(0L, frameNanos - sampleNanos) / 1e6
-    } else {
-        currentPositionMs.toDouble()
-    }
+    val sampled =
+        pendingSeekPositionMs?.toDouble() ?: if (isPlaying) {
+            currentPositionMs + max(0L, frameNanos - sampleNanos) / 1e6
+        } else {
+            currentPositionMs.toDouble()
+        }
     val milliseconds = clock.milliseconds(sampled).also { lastMilliseconds[0] = it }
     val frame = timeline.frame(milliseconds)
     val browsing = followState == LyricsFollowState.Browsing
@@ -259,10 +279,16 @@ internal fun TimedLyricsList(
     val target = if (!browsing && canFollow) frame.focus else null
 
     val rowKeys = remember(timeline, credit) { timeline.rows.map { it.key() } + CreditRowKey }
-    val visibleKeys = listState.layoutInfo.visibleItemsInfo.map { it.key }.toSet()
+    val visibleKeys =
+        listState.layoutInfo.visibleItemsInfo
+            .map { it.key }
+            .toSet()
     val visibleRows = timeline.rows.filter { it.key() in visibleKeys }.toSet()
 
-    suspend fun scrollTo(row: LyricsTimeline.Row, animate: Boolean) {
+    suspend fun scrollTo(
+        row: LyricsTimeline.Row,
+        animate: Boolean,
+    ) {
         val index = timeline.rows.indexOf(row)
         if (index < 0) return
         val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
@@ -337,17 +363,22 @@ internal fun TimedLyricsList(
             state = listState,
             contentPadding = PaddingValues(top = followOffset, bottom = maxOf(maxHeight - followOffset, bottomInset)),
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .lyricsEdgeFade(preferredFollowOffset - 8.dp)
-                .testTag("synced_lyrics_list"),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .lyricsEdgeFade(preferredFollowOffset - 8.dp)
+                    .testTag("synced_lyrics_list"),
         ) {
             itemsIndexed(timeline.rows, key = { _, row -> row.key() }) { _, row ->
                 val rowKey = row.key()
                 val offset = springs.offset(rowKey, motionTime)
-                val itemModifier = Modifier
-                    .animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = if (animateLayoutChanges) tween(LyricsMotionDurationMs, easing = LyricsMotionEasing) else null)
-                    .graphicsLayer { translationY = offset }
+                val itemModifier =
+                    Modifier
+                        .animateItem(
+                            fadeInSpec = null,
+                            fadeOutSpec = null,
+                            placementSpec = if (animateLayoutChanges) tween(LyricsMotionDurationMs, easing = LyricsMotionEasing) else null,
+                        ).graphicsLayer { translationY = offset }
                 when (row) {
                     is LyricsTimeline.Row.Group -> {
                         val group = timeline.groups[row.index]
@@ -357,7 +388,9 @@ internal fun TimedLyricsList(
                             group = group,
                             auxiliary = auxiliary.lines[row.index],
                             choices = choices,
-                            appearance = LyricRowAppearance.of(LyricRowAppearance.distance(row, frame.focus), highlighted, browsing, timeline.hasWordTiming),
+                            appearance =
+                                LyricRowAppearance
+                                    .of(LyricRowAppearance.distance(row, frame.focus), highlighted, browsing, timeline.hasWordTiming),
                             highlighted = highlighted,
                             hasWordTiming = timeline.hasWordTiming,
                             browsing = browsing,
@@ -375,10 +408,16 @@ internal fun TimedLyricsList(
                             modifier = itemModifier,
                         )
                     }
+
                     is LyricsTimeline.Row.Interlude -> {
                         val duet = timeline.groups[row.gap.nextGroupIndex].lines[0].isDuet
-                        val appearance = LyricRowAppearance.of(LyricRowAppearance.distance(row, frame.focus), frame.focus == row, browsing, true)
-                        val opacity by animateFloatAsState(appearance.opacity, lyricsTween(motionEnabled), label = "lyrics-interlude-opacity")
+                        val appearance =
+                            LyricRowAppearance.of(LyricRowAppearance.distance(row, frame.focus), frame.focus == row, browsing, true)
+                        val opacity by animateFloatAsState(
+                            appearance.opacity,
+                            lyricsTween(motionEnabled),
+                            label = "lyrics-interlude-opacity",
+                        )
                         val blur by animateDpAsState(appearance.blur, lyricsTween(motionEnabled), label = "lyrics-interlude-blur")
                         Box(
                             itemModifier
@@ -405,7 +444,8 @@ internal fun TimedLyricsList(
             if (credit.isNotBlank()) {
                 item(key = CreditRowKey) {
                     val row = LyricsTimeline.Row.Group(timeline.groups.size)
-                    val appearance = LyricRowAppearance.of(LyricRowAppearance.distance(row, frame.focus), false, browsing, timeline.hasWordTiming)
+                    val appearance =
+                        LyricRowAppearance.of(LyricRowAppearance.distance(row, frame.focus), false, browsing, timeline.hasWordTiming)
                     val opacity by animateFloatAsState(appearance.opacity, lyricsTween(motionEnabled), label = "lyrics-credit-opacity")
                     val blur by animateDpAsState(appearance.blur, lyricsTween(motionEnabled), label = "lyrics-credit-blur")
                     val offset = springs.offset(CreditRowKey, motionTime)
@@ -414,8 +454,7 @@ internal fun TimedLyricsList(
                             .graphicsLayer {
                                 alpha = opacity
                                 translationY = offset
-                            }
-                            .blur(blur, BlurredEdgeTreatment.Unbounded)
+                            }.blur(blur, BlurredEdgeTreatment.Unbounded)
                             .padding(vertical = 8.dp)
                             .lyricScaleInset(trailing = false)
                             .testTag("lyrics_credit"),
@@ -466,15 +505,13 @@ internal fun LyricGroupRow(
                 scaleX = scale
                 scaleY = scale
                 transformOrigin = TransformOrigin(if (trailing) 1f else 0f, 0.5f)
-            }
-            .blur(blur, BlurredEdgeTreatment.Unbounded)
+            }.blur(blur, BlurredEdgeTreatment.Unbounded)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
-            )
-            .semantics { selected = highlighted }
+            ).semantics { selected = highlighted }
             .padding(vertical = 6.dp)
             .lyricScaleInset(trailing)
             .testTag("lyrics_line_$index"),
@@ -533,18 +570,20 @@ internal fun LyricsAuxiliaryMenuButton(
         // a divider separates romanizations from translations, and a check marks the choice.
         val romanization = stringResource(R.string.player_lyrics_auxiliary_romanization)
         val translation = stringResource(R.string.player_lyrics_auxiliary_translation)
-        val romanizations = tracks.romanizations.map { id ->
-            auxiliaryEntry(auxiliaryTrackName(id), romanization, MaterialSymbols.Abc, id == choices.romanization) {
-                expanded = false
-                onChoicesChange(choices.copy(romanization = if (choices.romanization == id) null else id))
+        val romanizations =
+            tracks.romanizations.map { id ->
+                auxiliaryEntry(auxiliaryTrackName(id), romanization, MaterialSymbols.Abc, id == choices.romanization) {
+                    expanded = false
+                    onChoicesChange(choices.copy(romanization = if (choices.romanization == id) null else id))
+                }
             }
-        }
-        val translations = tracks.translations.map { id ->
-            auxiliaryEntry(auxiliaryTrackName(id), translation, MaterialSymbols.Translate, id == choices.translation) {
-                expanded = false
-                onChoicesChange(choices.copy(translation = if (choices.translation == id) null else id))
+        val translations =
+            tracks.translations.map { id ->
+                auxiliaryEntry(auxiliaryTrackName(id), translation, MaterialSymbols.Translate, id == choices.translation) {
+                    expanded = false
+                    onChoicesChange(choices.copy(translation = if (choices.translation == id) null else id))
+                }
             }
-        }
         ContextActionMenu(
             buildList {
                 addAll(romanizations)
@@ -570,10 +609,14 @@ internal fun auxiliaryEntry(
 )
 
 @Composable
-internal fun auxiliaryTrackName(id: LyricsAuxiliaryTrackId): String = when (id) {
-    is LyricsAuxiliaryTrackId.Language -> {
-        val display = Locale.forLanguageTag(id.code).getDisplayName(Locale.getDefault())
-        display.takeIf { it.isNotBlank() && it != id.code }?.replaceFirstChar { it.titlecase(Locale.getDefault()) } ?: id.code
+internal fun auxiliaryTrackName(id: LyricsAuxiliaryTrackId): String =
+    when (id) {
+        is LyricsAuxiliaryTrackId.Language -> {
+            val display = Locale.forLanguageTag(id.code).getDisplayName(Locale.getDefault())
+            display.takeIf { it.isNotBlank() && it != id.code }?.replaceFirstChar { it.titlecase(Locale.getDefault()) } ?: id.code
+        }
+
+        is LyricsAuxiliaryTrackId.Untagged -> {
+            stringResource(R.string.player_lyrics_auxiliary_option_number, id.number)
+        }
     }
-    is LyricsAuxiliaryTrackId.Untagged -> stringResource(R.string.player_lyrics_auxiliary_option_number, id.number)
-}

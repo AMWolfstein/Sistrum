@@ -18,7 +18,10 @@ import kotlinx.serialization.json.Json
 enum class LyricsFormat { TTML, LQE, LYS, YRC, QRC, SPL, LRC, LYL, PLAIN_TEXT }
 
 @Serializable
-data class LyricsProviderPreference(val id: String, val enabled: Boolean)
+data class LyricsProviderPreference(
+    val id: String,
+    val enabled: Boolean,
+)
 
 /** Stored preferences plus the one-time legacy import marker. */
 data class StoredLyricsPluginSettings(
@@ -55,17 +58,26 @@ data class LyricsPluginPreferences(
          * `enable_lrclib = false` disables LRCLIB. Formats added since the save are appended.
          */
         @Throws(Exception::class)
-        fun decode(json: String?, legacyLrclib: Boolean? = null): LyricsPluginPreferences =
-            (json?.let { StorageJson.decodeFromString(serializer(), it) }
-                ?: LyricsPluginPreferences().let { defaults ->
-                    defaults.copy(providers = defaults.providers.map {
-                        if (it.id == "lrclib" && legacyLrclib == false) it.copy(enabled = false) else it
-                    })
-                }).completeFormats().also { it.validate() }
+        fun decode(
+            json: String?,
+            legacyLrclib: Boolean? = null,
+        ): LyricsPluginPreferences =
+            (
+                json?.let { StorageJson.decodeFromString(serializer(), it) }
+                    ?: LyricsPluginPreferences().let { defaults ->
+                        defaults.copy(
+                            providers =
+                                defaults.providers.map {
+                                    if (it.id == "lrclib" && legacyLrclib == false) it.copy(enabled = false) else it
+                                },
+                        )
+                    }
+            ).completeFormats().also { it.validate() }
     }
 }
 
 private val PluginId = Regex("[a-z0-9][a-z0-9_-]{0,63}")
+
 fun validLyricsPluginId(id: String): Boolean = PluginId.matches(id)
 
 enum class LyricsPluginStatus { Ready, Missing, Invalid }
@@ -100,32 +112,46 @@ data class RawPluginLyric(
     val credit: String = "",
     val providerName: String? = null,
 ) {
-    val source: String get() = provider + when (format) {
-        LyricsFormat.TTML -> "-ttml"
-        LyricsFormat.LRC -> "-synced"
-        LyricsFormat.PLAIN_TEXT -> "-plain"
-        else -> "-${format.name.lowercase()}"
-    }
+    val source: String get() =
+        provider +
+            when (format) {
+                LyricsFormat.TTML -> "-ttml"
+                LyricsFormat.LRC -> "-synced"
+                LyricsFormat.PLAIN_TEXT -> "-plain"
+                else -> "-${format.name.lowercase()}"
+            }
 }
 
 fun interface LyricsPluginProvider {
-    suspend fun lookup(query: LyricsPluginQuery, fetch: Boolean): List<RawPluginLyric>
+    suspend fun lookup(
+        query: LyricsPluginQuery,
+        fetch: Boolean,
+    ): List<RawPluginLyric>
 }
 
-data class LyricsPluginInspection(val info: LyricsPluginInfo, val provider: LyricsPluginProvider? = null)
+data class LyricsPluginInspection(
+    val info: LyricsPluginInfo,
+    val provider: LyricsPluginProvider? = null,
+)
 
 interface LyricsPluginStore {
     suspend fun inspect(id: String): LyricsPluginInspection
+
     suspend fun install(archive: ByteArray): String
+
     suspend fun remove(id: String)
 }
 
 interface LyricsPluginSettings {
     suspend fun read(): LyricsPluginPreferences
+
     suspend fun save(preferences: LyricsPluginPreferences)
 }
 
-class LyricsPluginException(message: String, cause: Throwable? = null) : Exception(message, cause)
+class LyricsPluginException(
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause)
 
 class LyricsPluginService(
     private val store: LyricsPluginStore,
@@ -142,9 +168,10 @@ class LyricsPluginService(
     suspend fun preferences(): LyricsPluginPreferences = management.withLock { settings.read() }
 
     @Throws(Exception::class)
-    suspend fun list(): List<LyricsPluginInfo> = management.withLock {
-        settings.read().providers.map { store.inspect(it.id).info }
-    }
+    suspend fun list(): List<LyricsPluginInfo> =
+        management.withLock {
+            settings.read().providers.map { store.inspect(it.id).info }
+        }
 
     @Throws(Exception::class)
     suspend fun updatePreferences(preferences: LyricsPluginPreferences) {
@@ -152,56 +179,68 @@ class LyricsPluginService(
     }
 
     @Throws(Exception::class)
-    suspend fun updatePreferences(update: (LyricsPluginPreferences) -> LyricsPluginPreferences): LyricsPluginPreferences = management.withLock {
-        val preferences = update(settings.read())
-        preferences.validate()
-        settings.save(preferences)
-        preferences
-    }
+    suspend fun updatePreferences(update: (LyricsPluginPreferences) -> LyricsPluginPreferences): LyricsPluginPreferences =
+        management.withLock {
+            val preferences = update(settings.read())
+            preferences.validate()
+            settings.save(preferences)
+            preferences
+        }
 
     @Throws(Exception::class)
-    suspend fun install(archive: ByteArray): String = management.withLock {
-        val preferences = settings.read()
-        currentCoroutineContext().ensureActive()
-        // Finish publishing the files and preference together if the caller leaves.
-        withContext(NonCancellable) {
-            val id = store.install(archive)
-            if (preferences.providers.none { it.id == id }) {
-                try {
-                    settings.save(preferences.copy(providers = preferences.providers + LyricsProviderPreference(id, true)))
-                } catch (failure: Exception) {
+    suspend fun install(archive: ByteArray): String =
+        management.withLock {
+            val preferences = settings.read()
+            currentCoroutineContext().ensureActive()
+            // Finish publishing the files and preference together if the caller leaves.
+            withContext(NonCancellable) {
+                val id = store.install(archive)
+                if (preferences.providers.none { it.id == id }) {
                     try {
-                        store.remove(id)
-                    } catch (cleanup: Exception) {
-                        failure.addSuppressed(cleanup)
+                        settings.save(preferences.copy(providers = preferences.providers + LyricsProviderPreference(id, true)))
+                    } catch (failure: Exception) {
+                        try {
+                            store.remove(id)
+                        } catch (cleanup: Exception) {
+                            failure.addSuppressed(cleanup)
+                        }
+                        throw LyricsPluginException("Save installed plugin: ${failure.message}", failure)
                     }
-                    throw LyricsPluginException("Save installed plugin: ${failure.message}", failure)
                 }
+                id
             }
-            id
         }
-    }
 
     @Throws(Exception::class)
-    suspend fun remove(id: String) = management.withLock {
-        val preferences = settings.read()
-        currentCoroutineContext().ensureActive()
-        withContext(NonCancellable) {
-            store.remove(id)
-            settings.save(preferences.copy(providers = preferences.providers.filterNot { it.id == id }))
+    suspend fun remove(id: String) =
+        management.withLock {
+            val preferences = settings.read()
+            currentCoroutineContext().ensureActive()
+            withContext(NonCancellable) {
+                store.remove(id)
+                settings.save(preferences.copy(providers = preferences.providers.filterNot { it.id == id }))
+            }
         }
-    }
 
     @Throws(Exception::class)
     suspend fun fetch(
         query: LyricsPluginQuery,
         accepts: suspend (RawPluginLyric) -> Boolean = { true },
     ): List<RawPluginLyric> = lookup(query, fetch = true, accepts)
+
     @Throws(Exception::class)
     suspend fun search(query: LyricsPluginQuery): List<RawPluginLyric> = lookup(query, fetch = false)
 
-    private data class Job(val info: LyricsPluginInfo, val provider: LyricsPluginProvider)
-    private data class Response(val index: Int, val lyrics: List<RawPluginLyric>, val failure: Exception? = null)
+    private data class Job(
+        val info: LyricsPluginInfo,
+        val provider: LyricsPluginProvider,
+    )
+
+    private data class Response(
+        val index: Int,
+        val lyrics: List<RawPluginLyric>,
+        val failure: Exception? = null,
+    )
 
     private suspend fun lookup(
         query: LyricsPluginQuery,
@@ -211,48 +250,51 @@ class LyricsPluginService(
         var preferences: LyricsPluginPreferences? = null
         val failures = mutableListOf<String>()
         val results = mutableListOf<RawPluginLyric>()
-        val finished = withTimeoutOrNull(budgetMillis) {
-            val saved = preferences()
-            preferences = saved
-            val jobs = saved.providers.filter { it.enabled }.mapNotNull { preference ->
-                val inspection = try {
-                    store.inspect(preference.id)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    val detail = "${preference.id}: ${failure.message ?: "Plugin unavailable"}"
-                    failures += detail
-                    report(
-                        "lyrics provider inspection failed",
-                        "operation=${if (fetch) "fetch" else "search"} provider=${preference.id} ${failure.message.orEmpty()}",
-                    )
-                    null
-                }
-                val provider = inspection?.provider
-                if (provider == null) {
-                    if (inspection != null) {
-                        val reason = inspection.info.error ?: "Plugin unavailable"
-                        failures += "${preference.id}: $reason"
-                        report(
-                            "lyrics provider unavailable",
-                            "operation=${if (fetch) "fetch" else "search"} provider=${preference.id} $reason",
-                        )
+        val finished =
+            withTimeoutOrNull(budgetMillis) {
+                val saved = preferences()
+                preferences = saved
+                val jobs =
+                    saved.providers.filter { it.enabled }.mapNotNull { preference ->
+                        val inspection =
+                            try {
+                                store.inspect(preference.id)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (failure: Exception) {
+                                val detail = "${preference.id}: ${failure.message ?: "Plugin unavailable"}"
+                                failures += detail
+                                report(
+                                    "lyrics provider inspection failed",
+                                    "operation=${if (fetch) "fetch" else "search"} provider=${preference.id} ${failure.message.orEmpty()}",
+                                )
+                                null
+                            }
+                        val provider = inspection?.provider
+                        if (provider == null) {
+                            if (inspection != null) {
+                                val reason = inspection.info.error ?: "Plugin unavailable"
+                                failures += "${preference.id}: $reason"
+                                report(
+                                    "lyrics provider unavailable",
+                                    "operation=${if (fetch) "fetch" else "search"} provider=${preference.id} $reason",
+                                )
+                            }
+                            null
+                        } else if (inspection != null && inspection.info.formats.isNotEmpty()) {
+                            Job(inspection.info, provider)
+                        } else {
+                            failures += "${preference.id}: no supported lyric formats"
+                            report(
+                                "lyrics provider unavailable",
+                                "operation=${if (fetch) "fetch" else "search"} provider=${preference.id} no supported lyric formats",
+                            )
+                            null
+                        }
                     }
-                    null
-                } else if (inspection != null && inspection.info.formats.isNotEmpty()) {
-                    Job(inspection.info, provider)
-                } else {
-                    failures += "${preference.id}: no supported lyric formats"
-                    report(
-                        "lyrics provider unavailable",
-                        "operation=${if (fetch) "fetch" else "search"} provider=${preference.id} no supported lyric formats",
-                    )
-                    null
-                }
+                collect(jobs, saved, query, fetch, results, failures, accepts)
+                true
             }
-            collect(jobs, saved, query, fetch, results, failures, accepts)
-            true
-        }
         if (finished == null) failures += "Lyrics lookup timed out"
         currentCoroutineContext().ensureActive()
         if (results.isEmpty()) {
@@ -260,13 +302,18 @@ class LyricsPluginService(
             return emptyList()
         }
 
-        val latest = if (fetch) null else try {
-            preferences()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
-        }
+        val latest =
+            if (fetch) {
+                null
+            } else {
+                try {
+                    preferences()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+            }
         return results.sortedWith(ranking(latest ?: checkNotNull(preferences)))
     }
 
@@ -288,19 +335,22 @@ class LyricsPluginService(
                 while (running.size < 3 && next < jobs.size) {
                     val index = next++
                     val job = jobs[index]
-                    running[index] = launch {
-                        val response = try {
-                            val lyrics = withTimeoutOrNull(providerTimeoutMillis) { job.provider.lookup(query, fetch) }
-                                ?: throw LyricsPluginException("Plugin timed out")
-                            Response(index, lyrics)
-                        } catch (cancelled: CancellationException) {
-                            currentCoroutineContext().ensureActive()
-                            Response(index, emptyList(), cancelled)
-                        } catch (failure: Exception) {
-                            Response(index, emptyList(), failure)
+                    running[index] =
+                        launch {
+                            val response =
+                                try {
+                                    val lyrics =
+                                        withTimeoutOrNull(providerTimeoutMillis) { job.provider.lookup(query, fetch) }
+                                            ?: throw LyricsPluginException("Plugin timed out")
+                                    Response(index, lyrics)
+                                } catch (cancelled: CancellationException) {
+                                    currentCoroutineContext().ensureActive()
+                                    Response(index, emptyList(), cancelled)
+                                } catch (failure: Exception) {
+                                    Response(index, emptyList(), failure)
+                                }
+                            responses.send(response)
                         }
-                        responses.send(response)
-                    }
                 }
                 val response = responses.receive()
                 running.remove(response.index)
@@ -322,12 +372,13 @@ class LyricsPluginService(
                     val best = results.minWith(compare)
                     val bestProvider = jobs.indexOfFirst { it.info.id == best.provider }
                     val bestFormat = preferences.formats.indexOf(best.format)
-                    val canImprove = (running.keys.asSequence() + (next until jobs.size).asSequence()).any { index ->
-                        jobs[index].info.formats.any { format ->
-                            val rank = preferences.formats.indexOf(format)
-                            rank < bestFormat || (rank == bestFormat && index < bestProvider)
+                    val canImprove =
+                        (running.keys.asSequence() + (next until jobs.size).asSequence()).any { index ->
+                            jobs[index].info.formats.any { format ->
+                                val rank = preferences.formats.indexOf(format)
+                                rank < bestFormat || (rank == bestFormat && index < bestProvider)
+                            }
                         }
-                    }
                     if (!canImprove) break
                 }
             }

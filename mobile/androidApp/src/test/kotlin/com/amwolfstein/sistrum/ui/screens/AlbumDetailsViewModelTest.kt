@@ -12,15 +12,26 @@ import java.util.Locale
 class AlbumDetailsViewModelTest {
     @Test
     fun detailsUseNumbersBeforeStableManifestFallback() {
-        val state = AlbumDetailsUiState(
-            albums = listOf(LibraryAlbum("album", "Album", "Artist")),
-            tracks = listOf(
-                LibraryTrack("missing", "Missing", "Artist", "Album", albumId = "album", syncOrder = 0),
-                LibraryTrack("second", "Second", "Artist", "Album", albumId = "album", discNumber = 1, trackNumber = 2, syncOrder = 2),
-                LibraryTrack("first", "First", "Artist", "Album", albumId = "album", discNumber = 1, trackNumber = 1, syncOrder = 1),
-                LibraryTrack("other", "Other", "Artist", "Other", albumId = "other", trackNumber = 1),
-            ),
-        )
+        val state =
+            AlbumDetailsUiState(
+                albums = listOf(LibraryAlbum("album", "Album", "Artist")),
+                tracks =
+                    listOf(
+                        LibraryTrack("missing", "Missing", "Artist", "Album", albumId = "album", syncOrder = 0),
+                        LibraryTrack(
+                            "second",
+                            "Second",
+                            "Artist",
+                            "Album",
+                            albumId = "album",
+                            discNumber = 1,
+                            trackNumber = 2,
+                            syncOrder = 2,
+                        ),
+                        LibraryTrack("first", "First", "Artist", "Album", albumId = "album", discNumber = 1, trackNumber = 1, syncOrder = 1),
+                        LibraryTrack("other", "Other", "Artist", "Other", albumId = "other", trackNumber = 1),
+                    ),
+            )
 
         val details = albumDetailsUiStateFor(state, "album")
 
@@ -33,25 +44,34 @@ class AlbumDetailsViewModelTest {
     fun canonicalMetadataRemainsAvailableOutsideTheIndexedProjection() {
         val track = LibraryTrack("id", "Title", "Artist", metadataJson = "{\"isrc\":\"US-ABC-12-34567\"}")
 
-        assertEquals("US-ABC-12-34567", track.metadataObject()?.get("isrc")?.toString()?.trim('"'))
+        assertEquals(
+            "US-ABC-12-34567",
+            track
+                .metadataObject()
+                ?.get("isrc")
+                ?.toString()
+                ?.trim('"'),
+        )
     }
 
     @Test
     fun detailsReadAlbumIdFromCanonicalMetadataForPreMigrationTracks() {
-        val state = AlbumDetailsUiState(
-            albums = listOf(LibraryAlbum("album", "Album", "Artist")),
-            tracks = listOf(LibraryTrack("legacy", "Legacy", "Artist", metadataJson = "{\"album\":{\"id\":\"album\"}}")),
-        )
+        val state =
+            AlbumDetailsUiState(
+                albums = listOf(LibraryAlbum("album", "Album", "Artist")),
+                tracks = listOf(LibraryTrack("legacy", "Legacy", "Artist", metadataJson = "{\"album\":{\"id\":\"album\"}}")),
+            )
 
         assertEquals(listOf("legacy"), albumDetailsUiStateFor(state, "album").tracks.map { it.id })
     }
 
     @Test
     fun tappedAlbumTrackBuildsTheAlbumQueueAtItsPosition() {
-        val tracks = listOf(
-            LibraryTrack("one", "One", "Artist"),
-            LibraryTrack("two", "Two", "Artist"),
-        )
+        val tracks =
+            listOf(
+                LibraryTrack("one", "One", "Artist"),
+                LibraryTrack("two", "Two", "Artist"),
+            )
 
         val request = requireNotNull(albumPlaybackRequestFor(tracks, "two"))
 
@@ -61,11 +81,12 @@ class AlbumDetailsViewModelTest {
 
     @Test
     fun sumsNonNegativeTrackDurationsAndFormatsLikeDesktop() {
-        val tracks = listOf(
-            LibraryTrack("one", "One", "Artist", metadataJson = """{"duration":61}"""),
-            LibraryTrack("two", "Two", "Artist", metadataJson = """{"duration":3660}"""),
-            LibraryTrack("invalid", "Invalid", "Artist", metadataJson = """{"duration":-1}"""),
-        )
+        val tracks =
+            listOf(
+                LibraryTrack("one", "One", "Artist", metadataJson = """{"duration":61}"""),
+                LibraryTrack("two", "Two", "Artist", metadataJson = """{"duration":3660}"""),
+                LibraryTrack("invalid", "Invalid", "Artist", metadataJson = """{"duration":-1}"""),
+            )
         val total = albumTotalDurationSeconds(tracks)
 
         assertEquals(3721L, total)
@@ -82,6 +103,9 @@ class AlbumDetailsViewModelTest {
     fun collectionQueueActionStaysAvailableUntilEveryTrackIsAlreadyQueued() {
         assertEquals(true, collectionContextShowsAddToQueue(emptyList(), PlaybackQueueSnapshot()))
         assertEquals(true, collectionContextShowsAddToQueue(listOf("one", "two"), PlaybackQueueSnapshot(activeTrackIds = listOf("one"))))
-        assertEquals(false, collectionContextShowsAddToQueue(listOf("one", "two"), PlaybackQueueSnapshot(activeTrackIds = listOf("one", "two"))))
+        assertEquals(
+            false,
+            collectionContextShowsAddToQueue(listOf("one", "two"), PlaybackQueueSnapshot(activeTrackIds = listOf("one", "two"))),
+        )
     }
 }

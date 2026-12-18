@@ -11,7 +11,12 @@ import org.junit.Test
 
 /** The player badge and track info read the display DTO built from a local track. */
 class PlayerQualityBadgeParityTest {
-    private fun quality(format: String, codec: String, bitDepth: Int, sampleRate: Int) = trackAudioQuality(
+    private fun quality(
+        format: String,
+        codec: String,
+        bitDepth: Int,
+        sampleRate: Int,
+    ) = trackAudioQuality(
         Track(id = "t", format = format, codec = codec, bitDepth = bitDepth, sampleRate = sampleRate)
             .toLibraryTrack(artworkPath = null),
     )
@@ -28,10 +33,16 @@ class PlayerQualityBadgeParityTest {
 
     @Test
     fun localTrackInfoShowsTheFileDetails() {
-        val track = Track(
-            id = "t", format = "flac", codec = "flac", bitDepth = 24, sampleRate = 96_000,
-            bitrate = 2_900, fileSize = 1_048_576,
-        ).toLibraryTrack(artworkPath = null)
+        val track =
+            Track(
+                id = "t",
+                format = "flac",
+                codec = "flac",
+                bitDepth = 24,
+                sampleRate = 96_000,
+                bitrate = 2_900,
+                fileSize = 1_048_576,
+            ).toLibraryTrack(artworkPath = null)
         val values = trackInfoValues(track).associate { it.labelRes to it.value }
 
         assertEquals("FLAC", values[R.string.track_info_format])

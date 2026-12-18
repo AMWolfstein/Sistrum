@@ -21,8 +21,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import dev.chrisbanes.haze.HazeState
 
 /** Full-width glass playback actions for a library collection. */
 @Composable
@@ -66,19 +66,19 @@ private fun LibraryPlaybackAction(
     val colors = LocalSistrumColors.current
     val shape = RoundedCornerShape(26.dp)
     Box(
-        modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(shape)
-            .border(1.dp, colors.borderGlass, shape)
-            .liquidGlassBackground(hazeState, colors)
-            .semantics { contentDescription = label }
-            .clickable(
-                role = Role.Button,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            modifier
+                .defaultMinSize(minHeight = 48.dp)
+                .clip(shape)
+                .border(1.dp, colors.borderGlass, shape)
+                .liquidGlassBackground(hazeState, colors)
+                .semantics { contentDescription = label }
+                .clickable(
+                    role = Role.Button,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onClick,
+                ).padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

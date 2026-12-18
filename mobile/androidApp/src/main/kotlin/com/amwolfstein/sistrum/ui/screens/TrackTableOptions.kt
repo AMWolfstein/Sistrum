@@ -52,29 +52,38 @@ data class TrackTableOptions(
 ) {
     /** The number column leads and the actions column closes every row. */
     val columns: List<TrackColumn>
-        get() = listOf(TrackColumn.Number) + (order + TrackColumn.entries).distinct().filter {
-            it != TrackColumn.Number && it != TrackColumn.Actions && (it.required || it in visible)
-        } + TrackColumn.Actions
+        get() =
+            listOf(TrackColumn.Number) +
+                (order + TrackColumn.entries).distinct().filter {
+                    it != TrackColumn.Number && it != TrackColumn.Actions && (it.required || it in visible)
+                } + TrackColumn.Actions
 
     /** A new column sorts ascending, the next tap descending, the third clears. */
-    fun cycle(column: TrackColumn): TrackTableOptions = when {
-        column.sortOption == null -> this
-        sort != column -> copy(sort = column, descending = false)
-        !descending -> copy(descending = true)
-        else -> copy(sort = null, descending = false)
-    }
+    fun cycle(column: TrackColumn): TrackTableOptions =
+        when {
+            column.sortOption == null -> this
+            sort != column -> copy(sort = column, descending = false)
+            !descending -> copy(descending = true)
+            else -> copy(sort = null, descending = false)
+        }
 
-    fun toggleColumn(column: TrackColumn): TrackTableOptions = when {
-        column.required -> this
-        column in visible -> copy(visible = visible - column)
-        else -> copy(visible = visible + column)
-    }
+    fun toggleColumn(column: TrackColumn): TrackTableOptions =
+        when {
+            column.required -> this
+            column in visible -> copy(visible = visible - column)
+            else -> copy(visible = visible + column)
+        }
 
-    fun resize(column: TrackColumn, width: Float): TrackTableOptions =
-        copy(widths = widths + (column to width.coerceIn(column.minWidth.toFloat(), MaxColumnWidth)))
+    fun resize(
+        column: TrackColumn,
+        width: Float,
+    ): TrackTableOptions = copy(widths = widths + (column to width.coerceIn(column.minWidth.toFloat(), MaxColumnWidth)))
 
     /** Desktop header drag: the source takes the target's place. */
-    fun move(source: TrackColumn, target: TrackColumn): TrackTableOptions {
+    fun move(
+        source: TrackColumn,
+        target: TrackColumn,
+    ): TrackTableOptions {
         if (source == target || !source.movable || !target.movable) return this
         val next = (order + TrackColumn.entries).distinct().toMutableList()
         val to = next.indexOf(target)
@@ -84,37 +93,54 @@ data class TrackTableOptions(
     }
 
     /** Text filter first, then the sort; without a sort the given order stays. */
-    internal fun display(tracks: List<LibraryTrack>, query: String = "", includeAlbum: Boolean = true): List<LibraryTrack> {
-        val filtered = if (query.isBlank()) tracks else tracks.filter {
-            if (includeAlbum) matchesLibraryTextFilter(query, it.title, it.artists, it.album)
-            else matchesLibraryTextFilter(query, it.title, it.artists)
-        }
+    internal fun display(
+        tracks: List<LibraryTrack>,
+        query: String = "",
+        includeAlbum: Boolean = true,
+    ): List<LibraryTrack> {
+        val filtered =
+            if (query.isBlank()) {
+                tracks
+            } else {
+                tracks.filter {
+                    if (includeAlbum) {
+                        matchesLibraryTextFilter(query, it.title, it.artists, it.album)
+                    } else {
+                        matchesLibraryTextFilter(query, it.title, it.artists)
+                    }
+                }
+            }
         val option = sort?.sortOption ?: return filtered
         return sortTracks(filtered, option, if (descending) SortOrder.Descending else SortOrder.Ascending)
     }
 
-    fun encode(): String = listOf(
-        visible.joinToString(",") { it.name },
-        order.joinToString(",") { it.name },
-        widths.entries.joinToString(",") { "${it.key.name}:${it.value}" },
-        sort?.name.orEmpty(),
-        descending.toString(),
-        compact.toString(),
-    ).joinToString(";")
+    fun encode(): String =
+        listOf(
+            visible.joinToString(",") { it.name },
+            order.joinToString(",") { it.name },
+            widths.entries.joinToString(",") { "${it.key.name}:${it.value}" },
+            sort?.name.orEmpty(),
+            descending.toString(),
+            compact.toString(),
+        ).joinToString(";")
 
     companion object {
         fun decode(value: String?): TrackTableOptions {
             val parts = value?.split(';')?.takeIf { it.size == 6 } ?: return TrackTableOptions()
+
             fun column(name: String) = TrackColumn.entries.firstOrNull { it.name == name }
             val order = parts[1].split(',').mapNotNull(::column)
             return TrackTableOptions(
                 visible = parts[0].split(',').mapNotNull(::column).toSet(),
                 order = order.ifEmpty { TrackColumn.entries },
-                widths = parts[2].split(',').mapNotNull { entry ->
-                    val key = column(entry.substringBefore(':')) ?: return@mapNotNull null
-                    val width = entry.substringAfter(':', "").toFloatOrNull() ?: return@mapNotNull null
-                    key to width
-                }.toMap(),
+                widths =
+                    parts[2]
+                        .split(',')
+                        .mapNotNull { entry ->
+                            val key = column(entry.substringBefore(':')) ?: return@mapNotNull null
+                            val width = entry.substringAfter(':', "").toFloatOrNull() ?: return@mapNotNull null
+                            key to width
+                        }.toMap(),
                 sort = column(parts[3])?.takeIf { it.sortOption != null },
                 descending = parts[4].toBoolean(),
                 compact = parts[5].toBoolean(),
@@ -126,7 +152,11 @@ data class TrackTableOptions(
 internal const val MaxColumnWidth = 600f
 
 /** Album list columns (`albums.*` on desktop). Title is always shown. */
-enum class AlbumColumn(@StringRes val labelRes: Int, val minWidth: Int, val sortOption: AlbumSortOption) {
+enum class AlbumColumn(
+    @StringRes val labelRes: Int,
+    val minWidth: Int,
+    val sortOption: AlbumSortOption,
+) {
     Title(R.string.track_table_title, 180, AlbumSortOption.Name),
     Artist(R.string.sort_artist, 140, AlbumSortOption.Artist),
     Year(R.string.track_info_year, 70, AlbumSortOption.Year),
@@ -141,32 +171,40 @@ data class AlbumTableOptions(
     val columns: List<AlbumColumn>
         get() = AlbumColumn.entries.filter { it == AlbumColumn.Title || it in visible }
 
-    fun toggleColumn(column: AlbumColumn): AlbumTableOptions = when {
-        column == AlbumColumn.Title -> this
-        column in visible -> copy(visible = visible - column)
-        else -> copy(visible = visible + column)
-    }
+    fun toggleColumn(column: AlbumColumn): AlbumTableOptions =
+        when {
+            column == AlbumColumn.Title -> this
+            column in visible -> copy(visible = visible - column)
+            else -> copy(visible = visible + column)
+        }
 
-    fun resize(column: AlbumColumn, width: Float): AlbumTableOptions =
-        copy(widths = widths + (column to width.coerceIn(column.minWidth.toFloat(), MaxColumnWidth)))
+    fun resize(
+        column: AlbumColumn,
+        width: Float,
+    ): AlbumTableOptions = copy(widths = widths + (column to width.coerceIn(column.minWidth.toFloat(), MaxColumnWidth)))
 
-    fun encode(): String = listOf(
-        visible.joinToString(",") { it.name },
-        widths.entries.joinToString(",") { "${it.key.name}:${it.value}" },
-        compact.toString(),
-    ).joinToString(";")
+    fun encode(): String =
+        listOf(
+            visible.joinToString(",") { it.name },
+            widths.entries.joinToString(",") { "${it.key.name}:${it.value}" },
+            compact.toString(),
+        ).joinToString(";")
 
     companion object {
         fun decode(value: String?): AlbumTableOptions {
             val parts = value?.split(';')?.takeIf { it.size == 3 } ?: return AlbumTableOptions()
+
             fun column(name: String) = AlbumColumn.entries.firstOrNull { it.name == name }
             return AlbumTableOptions(
                 visible = parts[0].split(',').mapNotNull(::column).toSet(),
-                widths = parts[1].split(',').mapNotNull { entry ->
-                    val key = column(entry.substringBefore(':')) ?: return@mapNotNull null
-                    val width = entry.substringAfter(':', "").toFloatOrNull() ?: return@mapNotNull null
-                    key to width
-                }.toMap(),
+                widths =
+                    parts[1]
+                        .split(',')
+                        .mapNotNull { entry ->
+                            val key = column(entry.substringBefore(':')) ?: return@mapNotNull null
+                            val width = entry.substringAfter(':', "").toFloatOrNull() ?: return@mapNotNull null
+                            key to width
+                        }.toMap(),
                 compact = parts[2].toBoolean(),
             )
         }

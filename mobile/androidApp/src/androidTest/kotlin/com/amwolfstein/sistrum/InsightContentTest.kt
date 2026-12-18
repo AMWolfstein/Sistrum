@@ -3,38 +3,38 @@ package com.amwolfstein.sistrum
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.screens.InsightPeriod
-import com.amwolfstein.sistrum.ui.screens.InsightLineChart
+import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.screens.InsightDonut
+import com.amwolfstein.sistrum.ui.screens.InsightLineChart
+import com.amwolfstein.sistrum.ui.screens.InsightPeriod
 import com.amwolfstein.sistrum.ui.screens.InsightPoint
-import com.amwolfstein.sistrum.ui.screens.InsightTopTrack
 import com.amwolfstein.sistrum.ui.screens.InsightTopArtist
+import com.amwolfstein.sistrum.ui.screens.InsightTopTrack
 import com.amwolfstein.sistrum.ui.screens.InsightUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryInsightState
 import com.amwolfstein.sistrum.ui.screens.ListeningInsightState
-import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -48,30 +48,42 @@ class InsightContentTest {
         var state by mutableStateOf(
             InsightUiState(
                 library = LibraryInsightState(tracks = 6),
-                listening = ListeningInsightState(
-                    listenedSeconds = 3_600,
-                    topArtists = listOf(InsightTopArtist("artist-1", "Artist name", null, 60)),
-                    topTracks = (1..6).map { index ->
-                        InsightTopTrack(LibraryTrack("track-$index", "Track $index", "Artist"), index, index * 60)
-                    },
-                ),
+                listening =
+                    ListeningInsightState(
+                        listenedSeconds = 3_600,
+                        topArtists = listOf(InsightTopArtist("artist-1", "Artist name", null, 60)),
+                        topTracks =
+                            (1..6).map { index ->
+                                InsightTopTrack(LibraryTrack("track-$index", "Track $index", "Artist"), index, index * 60)
+                            },
+                    ),
             ),
         )
         composeTestRule.setContent {
             App(
                 uiState = AppUiState(selectedDestination = AppDestination.Insight),
-                destinations = AppDestinationModels(
-                    insight = InsightDestinationModel(
-                        state = state,
-                        onListeningPeriodSelected = { state = state.copy(listeningPeriod = it) },
+                destinations =
+                    AppDestinationModels(
+                        insight =
+                            InsightDestinationModel(
+                                state = state,
+                                onListeningPeriodSelected = { state = state.copy(listeningPeriod = it) },
+                            ),
                     ),
-                ),
             )
         }
 
         composeTestRule.onNodeWithTag("insight-page").assertIsDisplayed()
-        val libraryWidth = composeTestRule.onNodeWithTag("insight-library-size").fetchSemanticsNode().boundsInRoot.width
-        val playlistWidth = composeTestRule.onNodeWithTag("insight-playlists").fetchSemanticsNode().boundsInRoot.width
+        val libraryWidth =
+            composeTestRule
+                .onNodeWithTag("insight-library-size")
+                .fetchSemanticsNode()
+                .boundsInRoot.width
+        val playlistWidth =
+            composeTestRule
+                .onNodeWithTag("insight-playlists")
+                .fetchSemanticsNode()
+                .boundsInRoot.width
         assertTrue(libraryWidth > playlistWidth)
         composeTestRule.onAllNodesWithText("Insight will appear here.").assertCountEquals(0)
         // The listening filters are in a later lazy item; the first "7 Days" belongs to the library section.
@@ -108,15 +120,17 @@ class InsightContentTest {
         composeTestRule.setContent {
             App(
                 uiState = AppUiState(selectedDestination = AppDestination.Insight),
-                destinations = AppDestinationModels(
-                    insight = InsightDestinationModel(
-                        state = state,
-                        onRetry = {
-                            retries++
-                            state = state.copy(libraryFailed = false, listeningFailed = false)
-                        },
+                destinations =
+                    AppDestinationModels(
+                        insight =
+                            InsightDestinationModel(
+                                state = state,
+                                onRetry = {
+                                    retries++
+                                    state = state.copy(libraryFailed = false, listeningFailed = false)
+                                },
+                            ),
                     ),
-                ),
             )
         }
         composeTestRule.onNodeWithTag("insight-error").assertIsDisplayed()

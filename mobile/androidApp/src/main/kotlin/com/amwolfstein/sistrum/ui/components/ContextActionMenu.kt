@@ -23,6 +23,7 @@ import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 /** Shared content rows for anchored overflow menus. Hosts decide which actions are available. */
 internal sealed interface ContextActionMenuEntry {
     data object Divider : ContextActionMenuEntry
+
     data class Action(
         val label: String,
         val symbol: String,
@@ -37,7 +38,10 @@ internal sealed interface ContextActionMenuEntry {
 }
 
 @Composable
-internal fun ContextActionMenu(entries: List<ContextActionMenuEntry>, modifier: Modifier = Modifier) {
+internal fun ContextActionMenu(
+    entries: List<ContextActionMenuEntry>,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.fillMaxWidth()) {
         entries.forEach { entry ->
             when (entry) {
@@ -60,8 +64,7 @@ private fun ContextActionMenuAction(entry: ContextActionMenuEntry.Action) {
             .semantics {
                 contentDescription = entry.accessibilityLabel
                 entry.selected?.let { selected = it }
-            }
-            .clickable(enabled = entry.enabled, role = Role.Button, onClick = entry.onClick)
+            }.clickable(enabled = entry.enabled, role = Role.Button, onClick = entry.onClick)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

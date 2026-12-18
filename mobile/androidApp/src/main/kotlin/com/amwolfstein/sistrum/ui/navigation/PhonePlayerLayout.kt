@@ -1,12 +1,12 @@
 package com.amwolfstein.sistrum.ui.navigation
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -16,23 +16,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -63,7 +63,10 @@ internal fun PhonePlayerLayout(
     controls: @Composable (Modifier) -> Unit,
 ) {
     BoxWithConstraints(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = 16.dp)
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(bottom = 16.dp)
             .semantics { testTag = "phone_player_layout" },
     ) {
         val horizontalPadding = phonePlayerHorizontalPadding(maxWidth.value, (maxHeight + 16.dp).value).dp
@@ -78,10 +81,11 @@ internal fun PhonePlayerLayout(
         val metadataHeight = if (metadataHeightPx > 0) with(density) { metadataHeightPx.toDp() } else 64.dp
         val artworkAreaHeight = (restingTopBlockHeight - metadataHeight - 24.dp).coerceAtLeast(0.dp)
         // Leave metadata next to seek and center the cover in the space above it.
-        val expandedArtworkSize = minOf(
-            contentWidth,
-            artworkAreaHeight,
-        )
+        val expandedArtworkSize =
+            minOf(
+                contentWidth,
+                artworkAreaHeight,
+            )
         val compactMetadataWidth = contentWidth + 20.dp
         val queuePanelWidth = contentWidth + 40.dp
         val artworkSize by animateDpAsState(
@@ -114,9 +118,10 @@ internal fun PhonePlayerLayout(
         // where the controls were, so its scroll range is unchanged and the rows stay in place.
         val queueReservedBottom = (topBlockHeight - restingTopBlockHeight).coerceAtLeast(0.dp)
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = horizontalPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = horizontalPadding),
         ) {
             // topChromeHeight: 8dp + the 4dp grip + 20dp.
             Spacer(Modifier.height(8.dp))
@@ -132,31 +137,41 @@ internal fun PhonePlayerLayout(
                 canNavigateNext = canNavigateNext,
             ) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(topBlockHeight),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(topBlockHeight),
                 ) {
                     artwork(
-                        Modifier.size(artworkSize).offset(x = artworkHorizontalOffset, y = artworkVerticalOffset)
-                            .then(if (isPanelOpen) Modifier.clickable(
-                                onClick = onClosePanel, role = Role.Button,
-                                interactionSource = remember { MutableInteractionSource() }, indication = null,
-                            ) else Modifier)
-                            .graphicsLayer {
+                        Modifier
+                            .size(artworkSize)
+                            .offset(x = artworkHorizontalOffset, y = artworkVerticalOffset)
+                            .then(
+                                if (isPanelOpen) {
+                                    Modifier.clickable(
+                                        onClick = onClosePanel,
+                                        role = Role.Button,
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            ).graphicsLayer {
                                 scaleX = artworkScale
                                 scaleY = artworkScale
                                 transformOrigin = TransformOrigin(artworkTransformOrigin, artworkTransformOrigin)
-                            }
-                            .semantics { testTag = FullScreenPlayerArtworkTestTag },
+                            }.semantics { testTag = FullScreenPlayerArtworkTestTag },
                     )
                     androidx.compose.animation.AnimatedVisibility(
                         visible = !isPanelOpen,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.BottomCenter)
-                            .semantics { testTag = "phone_player_expanded_metadata" }
-                            .onSizeChanged { metadataHeightPx = it.height }
-                            .padding(bottom = 16.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.BottomCenter)
+                                .semantics { testTag = "phone_player_expanded_metadata" }
+                                .onSizeChanged { metadataHeightPx = it.height }
+                                .padding(bottom = 16.dp),
                         enter = fadeIn(tween(160)) + slideInVertically(tween(160)) { 10 },
                         exit = fadeOut(tween(120)) + slideOutVertically(tween(120)) { -10 },
                     ) {
@@ -164,12 +179,13 @@ internal fun PhonePlayerLayout(
                     }
                     androidx.compose.animation.AnimatedVisibility(
                         visible = isPanelOpen,
-                        modifier = Modifier
-                            // Extend only the compact metadata into the outer
-                            // column's base right inset, preserving the adaptive margin.
-                            .requiredWidth(compactMetadataWidth)
-                            .padding(start = FullScreenPlayerCompactArtworkSize + FullScreenPlayerCompactGap)
-                            .height(FullScreenPlayerCompactArtworkSize),
+                        modifier =
+                            Modifier
+                                // Extend only the compact metadata into the outer
+                                // column's base right inset, preserving the adaptive margin.
+                                .requiredWidth(compactMetadataWidth)
+                                .padding(start = FullScreenPlayerCompactArtworkSize + FullScreenPlayerCompactGap)
+                                .height(FullScreenPlayerCompactArtworkSize),
                         enter = fadeIn(tween(200, delayMillis = 120)) + slideInVertically(tween(200, delayMillis = 120)) { 12 },
                         exit = fadeOut(tween(120)) + slideOutVertically(tween(120)) { -10 },
                     ) {
@@ -177,9 +193,10 @@ internal fun PhonePlayerLayout(
                     }
                     androidx.compose.animation.AnimatedVisibility(
                         visible = isPanelOpen,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = FullScreenPlayerCompactArtworkSize + 8.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = FullScreenPlayerCompactArtworkSize + 8.dp),
                         enter = fadeIn(tween(200, delayMillis = 120)) + slideInVertically(tween(200, delayMillis = 120)) { 12 },
                         exit = fadeOut(tween(120)) + slideOutVertically(tween(120)) { -10 },
                     ) {
@@ -187,9 +204,11 @@ internal fun PhonePlayerLayout(
                     }
                 }
             }
-            controls(Modifier.wrapContentHeight(unbounded = true).onSizeChanged {
-                if (!controlsHidden) controlsHeightPx = it.height
-            })
+            controls(
+                Modifier.wrapContentHeight(unbounded = true).onSizeChanged {
+                    if (!controlsHidden) controlsHeightPx = it.height
+                },
+            )
         }
     }
 }

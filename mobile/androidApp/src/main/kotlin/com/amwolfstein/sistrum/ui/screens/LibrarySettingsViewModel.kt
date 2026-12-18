@@ -4,14 +4,6 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import com.amwolfstein.sistrum.domain.LibraryError
 import com.amwolfstein.sistrum.domain.LibraryException
 import com.amwolfstein.sistrum.domain.LibrarySettings
@@ -22,6 +14,14 @@ import com.amwolfstein.sistrum.library.scan.LibraryPhase
 import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
 import com.amwolfstein.sistrum.library.scan.LibraryService
 import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Desktop Optimize Search rebuilds the local folded index. The settings entry
@@ -31,7 +31,10 @@ import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
 internal const val LibrarySearchIndexingAvailable = true
 
 /** A confirmed picker result that has not reached `LibraryService.restoreAccess` yet. */
-private data class PendingRelink(val folder: WatchedFolder, val locator: String)
+private data class PendingRelink(
+    val folder: WatchedFolder,
+    val locator: String,
+)
 
 private const val PendingRelinkFolderID = "pending_relink_folder_id"
 private const val PendingRelinkFolderPath = "pending_relink_folder_path"
@@ -71,11 +74,12 @@ internal data class LibrarySettingsUiState(
         get() = snapshotBusy && !background && phase == LibraryPhase.Idle
 
     private val savingSettings: Boolean
-        get() = if (pending) {
-            pendingSettingsSave && (settingsReservation || !snapshotBusy)
-        } else {
-            settingsReservation
-        }
+        get() =
+            if (pending) {
+                pendingSettingsSave && (settingsReservation || !snapshotBusy)
+            } else {
+                settingsReservation
+            }
 
     /** Library work that visibly blocks the page. A settings save only locks input briefly. */
     val locked: Boolean get() = busy && !savingSettings
@@ -99,10 +103,11 @@ internal class LibrarySettingsViewModel(
 
     init {
         viewModelScope.launch {
-            val loaded = runtime?.awaitService() ?: run {
-                _uiState.update { it.copy(isLoaded = true, error = "The library is still starting") }
-                return@launch
-            }
+            val loaded =
+                runtime?.awaitService() ?: run {
+                    _uiState.update { it.copy(isLoaded = true, error = "The library is still starting") }
+                    return@launch
+                }
             service = loaded
             flushPendingRelink()
             loaded.updates().collect { snapshot -> publish(snapshot) }
@@ -119,7 +124,10 @@ internal class LibrarySettingsViewModel(
      * becomes busy in the meantime only delays it. The same saved values let a
      * recreated process finish the relink after process death.
      */
-    fun restoreAccess(folder: WatchedFolder, locator: String) {
+    fun restoreAccess(
+        folder: WatchedFolder,
+        locator: String,
+    ) {
         pendingRelink = PendingRelink(folder, locator)
         savedStateHandle[PendingRelinkFolderID] = folder.id
         savedStateHandle[PendingRelinkFolderPath] = folder.path
@@ -148,26 +156,31 @@ internal class LibrarySettingsViewModel(
         _uiState.update { it.copy(error = null) }
     }
 
-    private fun perform(settingsSave: Boolean = false, operation: suspend (LibraryService) -> Unit): Boolean {
-        val loaded = service ?: run {
-            _uiState.update { it.copy(error = "The library is still starting") }
-            return false
-        }
+    private fun perform(
+        settingsSave: Boolean = false,
+        operation: suspend (LibraryService) -> Unit,
+    ): Boolean {
+        val loaded =
+            service ?: run {
+                _uiState.update { it.copy(error = "The library is still starting") }
+                return false
+            }
         if (_uiState.value.busy || !commandRunning.compareAndSet(false, true)) return false
         _uiState.update { it.copy(pending = true, pendingSettingsSave = settingsSave, error = null) }
-        command = viewModelScope.launch {
-            try {
-                operation(loaded)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Throwable) {
-                _uiState.update { it.copy(error = errorMessage(error)) }
-            } finally {
-                commandRunning.set(false)
-                _uiState.update { it.copy(pending = false, pendingSettingsSave = false) }
-                flushPendingRelink()
+        command =
+            viewModelScope.launch {
+                try {
+                    operation(loaded)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    _uiState.update { it.copy(error = errorMessage(error)) }
+                } finally {
+                    commandRunning.set(false)
+                    _uiState.update { it.copy(pending = false, pendingSettingsSave = false) }
+                    flushPendingRelink()
+                }
             }
-        }
         return true
     }
 
@@ -184,26 +197,27 @@ internal class LibrarySettingsViewModel(
             return
         }
         _uiState.update { it.copy(pending = true, pendingSettingsSave = false, error = null) }
-        command = viewModelScope.launch {
-            try {
-                loaded.restoreAccess(pending.folder, pending.locator)
-                clearPendingRelink()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Throwable) {
-                if (error is LibraryException && error.error == LibraryError.Busy) {
-                    // The service became busy after the snapshot we saw. Keep
-                    // the selection and try again when that run finishes.
-                    scheduleRelinkRetry()
-                } else {
+        command =
+            viewModelScope.launch {
+                try {
+                    loaded.restoreAccess(pending.folder, pending.locator)
                     clearPendingRelink()
-                    _uiState.update { it.copy(error = errorMessage(error)) }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    if (error is LibraryException && error.error == LibraryError.Busy) {
+                        // The service became busy after the snapshot we saw. Keep
+                        // the selection and try again when that run finishes.
+                        scheduleRelinkRetry()
+                    } else {
+                        clearPendingRelink()
+                        _uiState.update { it.copy(error = errorMessage(error)) }
+                    }
+                } finally {
+                    commandRunning.set(false)
+                    _uiState.update { it.copy(pending = false, pendingSettingsSave = false) }
                 }
-            } finally {
-                commandRunning.set(false)
-                _uiState.update { it.copy(pending = false, pendingSettingsSave = false) }
             }
-        }
     }
 
     /**
@@ -212,10 +226,11 @@ internal class LibrarySettingsViewModel(
      */
     private fun scheduleRelinkRetry() {
         if (pendingRelink == null || relinkRetry?.isActive == true) return
-        relinkRetry = viewModelScope.launch {
-            delay(500)
-            flushPendingRelink()
-        }
+        relinkRetry =
+            viewModelScope.launch {
+                delay(500)
+                flushPendingRelink()
+            }
     }
 
     private fun clearPendingRelink() {
@@ -227,11 +242,12 @@ internal class LibrarySettingsViewModel(
         relinkRetry = null
     }
 
-    private fun errorMessage(error: Throwable): String = if (error is LibraryException) {
-        getApplication<Application>().getString(error.error.messageRes())
-    } else {
-        error.message ?: error::class.java.simpleName
-    }
+    private fun errorMessage(error: Throwable): String =
+        if (error is LibraryException) {
+            getApplication<Application>().getString(error.error.messageRes())
+        } else {
+            error.message ?: error::class.java.simpleName
+        }
 
     private fun SavedStateHandle.restoredPendingRelink(): PendingRelink? {
         val id = get<String>(PendingRelinkFolderID) ?: return null

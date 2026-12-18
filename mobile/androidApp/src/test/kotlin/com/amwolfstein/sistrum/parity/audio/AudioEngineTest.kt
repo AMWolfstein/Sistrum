@@ -1,9 +1,7 @@
 package com.amwolfstein.sistrum.parity.audio
 
-import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import kotlin.math.*
+import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
+import com.amwolfstein.sistrum.player.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -11,8 +9,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
-import com.amwolfstein.sistrum.player.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -20,24 +16,53 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.*
 
 internal object AudioHost {
     external fun ring(): Int
+
     external fun timeline(): Int
+
     external fun ramp(): Int
-    external fun render(handle: Long, frames: Int): FloatArray
+
+    external fun render(
+        handle: Long,
+        frames: Int,
+    ): FloatArray
+
     external fun disconnect(handle: Long)
+
     external fun rejectStart(handle: Long)
 }
 
 internal fun FfmpegDecoder.handle() = javaClass.getDeclaredField("handle").apply { isAccessible = true }.getLong(this)
+
 internal fun FfmpegDecoder.render(frames: Int) = AudioHost.render(handle(), frames)
 
-internal fun wav(file: File, frames: Int, left: Int, right: Int = left, rate: Int = 48000): PlaybackSource.Path {
+internal fun wav(
+    file: File,
+    frames: Int,
+    left: Int,
+    right: Int = left,
+    rate: Int = 48000,
+): PlaybackSource.Path {
     val bytes = ByteBuffer.allocate(44 + frames * 4).order(ByteOrder.LITTLE_ENDIAN)
-    bytes.put("RIFF".toByteArray()).putInt(36 + frames * 4).put("WAVEfmt ".toByteArray())
-        .putInt(16).putShort(1).putShort(2).putInt(rate).putInt(rate * 4).putShort(4).putShort(16)
-        .put("data".toByteArray()).putInt(frames * 4)
+    bytes
+        .put("RIFF".toByteArray())
+        .putInt(36 + frames * 4)
+        .put("WAVEfmt ".toByteArray())
+        .putInt(16)
+        .putShort(1)
+        .putShort(2)
+        .putInt(rate)
+        .putInt(rate * 4)
+        .putShort(4)
+        .putShort(16)
+        .put("data".toByteArray())
+        .putInt(frames * 4)
     repeat(frames) { bytes.putShort(left.toShort()).putShort(right.toShort()) }
     file.writeBytes(bytes.array())
     return PlaybackSource.Path(file)
@@ -142,71 +167,75 @@ class AudioEngineTest {
     }
 
     @Test
-    fun D_PLAY_29_G_16_analysis_result_after_preload_reaches_first_promoted_frames() = runBlocking {
-        FfmpegDecoder().use { player ->
-            player.prepare(wav(files.newFile(), 4800, 8192), 0f)
-            val incoming = player.openDeck(wav(files.newFile(), 2400, 16384), 0f)
-            assertTrue(player.preload(incoming))
-            val outgoingItem = PlaybackItem("outgoing", "Outgoing", "", "/outgoing")
-            val incomingItem = PlaybackItem("incoming", "Incoming", "", "/incoming")
-            var incomingGain = 0f
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-            try {
-                val gains = PlaybackDeckGains(
-                    scope = scope,
-                    decoder = { player },
-                    active = { outgoingItem },
-                    nextId = { null },
-                    preloaded = { incomingItem },
-                    followingId = { null },
-                    gain = { item, _ -> if (item.trackId == "incoming") incomingGain else 0f },
-                )
-                gains.start()
-                withTimeout(5_000) { while (gains.subscriberCount == 0) delay(1) }
-                player.play()
-                // Analysis finishes after the deck was installed. The queued
-                // deck must carry the new gain before native promotion, so the
-                // first promoted frames are not rendered at the old level.
-                incomingGain = 6f
-                PlaybackAnalysisEvents.resultsChanged()
-                withTimeout(5_000) { while (gains.refreshCount == 0) delay(5) }
-                val pcm = player.render(4900)
-                assertEquals(0.5f * 10f.pow(6f / 20f), pcm[4800 * 2], 1e-3f)
-            } finally {
-                scope.cancel()
+    fun D_PLAY_29_G_16_analysis_result_after_preload_reaches_first_promoted_frames() =
+        runBlocking {
+            FfmpegDecoder().use { player ->
+                player.prepare(wav(files.newFile(), 4800, 8192), 0f)
+                val incoming = player.openDeck(wav(files.newFile(), 2400, 16384), 0f)
+                assertTrue(player.preload(incoming))
+                val outgoingItem = PlaybackItem("outgoing", "Outgoing", "", "/outgoing")
+                val incomingItem = PlaybackItem("incoming", "Incoming", "", "/incoming")
+                var incomingGain = 0f
+                val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+                try {
+                    val gains =
+                        PlaybackDeckGains(
+                            scope = scope,
+                            decoder = { player },
+                            active = { outgoingItem },
+                            nextId = { null },
+                            preloaded = { incomingItem },
+                            followingId = { null },
+                            gain = { item, _ -> if (item.trackId == "incoming") incomingGain else 0f },
+                        )
+                    gains.start()
+                    withTimeout(5_000) { while (gains.subscriberCount == 0) delay(1) }
+                    player.play()
+                    // Analysis finishes after the deck was installed. The queued
+                    // deck must carry the new gain before native promotion, so the
+                    // first promoted frames are not rendered at the old level.
+                    incomingGain = 6f
+                    PlaybackAnalysisEvents.resultsChanged()
+                    withTimeout(5_000) { while (gains.refreshCount == 0) delay(5) }
+                    val pcm = player.render(4900)
+                    assertEquals(0.5f * 10f.pow(6f / 20f), pcm[4800 * 2], 1e-3f)
+                } finally {
+                    scope.cancel()
+                }
             }
         }
-    }
 
     @Test
-    fun D_PLAY_29_G_16_gain_changed_while_the_next_deck_opened_lands_with_the_install() = runBlocking {
-        FfmpegDecoder().use { player ->
-            player.prepare(wav(files.newFile(), 4800, 8192), 0f)
-            val item = PlaybackItem("incoming", "Incoming", "", "/incoming")
-            var current = -6f
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-            try {
-                val gains = PlaybackDeckGains(
-                    scope = scope,
-                    decoder = { player },
-                    active = { null },
-                    nextId = { null },
-                    preloaded = { null },
-                    followingId = { null },
-                    gain = { _, _ -> current },
-                )
-                player.openDeck(wav(files.newFile(), 2400, 16384), current).use { deck ->
-                    current = 6f
-                    assertTrue(gains.install(player, deck, item, null))
+    fun D_PLAY_29_G_16_gain_changed_while_the_next_deck_opened_lands_with_the_install() =
+        runBlocking {
+            FfmpegDecoder().use { player ->
+                player.prepare(wav(files.newFile(), 4800, 8192), 0f)
+                val item = PlaybackItem("incoming", "Incoming", "", "/incoming")
+                var current = -6f
+                val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+                try {
+                    val gains =
+                        PlaybackDeckGains(
+                            scope = scope,
+                            decoder = { player },
+                            active = { null },
+                            nextId = { null },
+                            preloaded = { null },
+                            followingId = { null },
+                            gain = { _, _ -> current },
+                        )
+                    player.openDeck(wav(files.newFile(), 2400, 16384), current).use { deck ->
+                        current = 6f
+                        assertTrue(gains.install(player, deck, item, null))
+                    }
+                    player.play()
+                    val pcm = player.render(4900)
+                    assertEquals(0.5f * 10f.pow(6f / 20f), pcm[4800 * 2], 1e-3f)
+                } finally {
+                    scope.cancel()
                 }
-                player.play()
-                val pcm = player.render(4900)
-                assertEquals(0.5f * 10f.pow(6f / 20f), pcm[4800 * 2], 1e-3f)
-            } finally {
-                scope.cancel()
             }
         }
-    }
 
     @Test
     fun D_AUD_09_D_AUD_10_D_AUD_12_D_PLAY_17_equal_power_shorter_than_callback() {
@@ -221,8 +250,8 @@ class AudioEngineTest {
             assertEquals(NativeTransition.CrossfadeStarted, player.consumeTransition())
             val pcm = player.render(4096)
             for (i in 0..2400) {
-                assertEquals(.5*cos(i*PI/4800),pcm[i*2].toDouble(),1e-5)
-                assertEquals(.5*sin(i*PI/4800),pcm[i*2+1].toDouble(),1e-5)
+                assertEquals(.5 * cos(i * PI / 4800), pcm[i * 2].toDouble(), 1e-5)
+                assertEquals(.5 * sin(i * PI / 4800), pcm[i * 2 + 1].toDouble(), 1e-5)
             }
             assertFalse(player.isCrossfading())
             assertFalse(player.takeEnd())
@@ -240,9 +269,9 @@ class AudioEngineTest {
             assertFalse(player.supportsPlaybackRate(Float.NaN))
             player.prepare(wav(files.newFile(), 4800, 8192, -4096))
             player.play()
-            for (w in listOf(0f,1f,2f)) {
+            for (w in listOf(0f, 1f, 2f)) {
                 player.setGlobalDspConfig(GlobalDspConfig(stereoWidth = w))
-                assertArrayEquals(floatArrayOf(.0625f+.1875f*w,.0625f-.1875f*w),player.render(1),0f)
+                assertArrayEquals(floatArrayOf(.0625f + .1875f * w, .0625f - .1875f * w), player.render(1), 0f)
             }
         }
     }
@@ -250,28 +279,28 @@ class AudioEngineTest {
     @Test
     fun D_AUD_14_D_AUD_15_D_AUD_16_shared_octave_EQ_and_bypass() {
         FfmpegDecoder().use { player ->
-            val a = wav(files.newFile(),4800,8192,0)
-            val b = wav(files.newFile(),4800,0,16384)
-            for ((index,hz) in listOf(32,64,125,250,500,1000,2000,4000,8000,16000).withIndex()) {
+            val a = wav(files.newFile(), 4800, 8192, 0)
+            val b = wav(files.newFile(), 4800, 0, 16384)
+            for ((index, hz) in listOf(32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000).withIndex()) {
                 player.prepare(a)
-                player.openDeck(b,0f).use { assertTrue(player.preload(it)) }
-                player.setGlobalDspConfig(GlobalDspConfig(6f,0f,FloatArray(10).apply { this[index] = 6f }))
+                player.openDeck(b, 0f).use { assertTrue(player.preload(it)) }
+                player.setGlobalDspConfig(GlobalDspConfig(6f, 0f, FloatArray(10).apply { this[index] = 6f }))
                 player.play()
                 assertTrue(player.beginCrossfade(10, 0f))
-                val w = 2*PI*hz/48000
-                val alpha = sin(w)*sinh(ln(2.0)*.5*w/sin(w))
-                val gain = 10.0.pow(6.0/40)
-                val b0 = (1+alpha*gain)/(1+alpha/gain)
-                val b1 = -2*cos(w)/(1+alpha/gain)
+                val w = 2 * PI * hz / 48000
+                val alpha = sin(w) * sinh(ln(2.0) * .5 * w / sin(w))
+                val gain = 10.0.pow(6.0 / 40)
+                val b0 = (1 + alpha * gain) / (1 + alpha / gain)
+                val b1 = -2 * cos(w) / (1 + alpha / gain)
                 val pcm = player.render(2)
-                val scale = 10.0.pow(6.0/20)
-                assertEquals(.125*b0*scale,pcm[0].toDouble(),1e-6)
-                val mix = .125*cos(PI/960)+.25*sin(PI/960)
-                assertEquals((mix*b0+.125*b1*(1-b0))*scale,pcm[2].toDouble(),1e-6)
-                assertEquals(pcm[2],pcm[3],0f)
+                val scale = 10.0.pow(6.0 / 20)
+                assertEquals(.125 * b0 * scale, pcm[0].toDouble(), 1e-6)
+                val mix = .125 * cos(PI / 960) + .25 * sin(PI / 960)
+                assertEquals((mix * b0 + .125 * b1 * (1 - b0)) * scale, pcm[2].toDouble(), 1e-6)
+                assertEquals(pcm[2], pcm[3], 0f)
                 player.setGlobalDspConfig(GlobalDspConfig())
                 player.snapCrossfade()
-                assertArrayEquals(floatArrayOf(0f,.5f),player.render(1),0f)
+                assertArrayEquals(floatArrayOf(0f, .5f), player.render(1), 0f)
             }
         }
     }
@@ -302,16 +331,16 @@ class AudioEngineTest {
     @Test
     fun D_AUD_07_D_AUD_08_D_AUD_11_seek_pause_clear_and_exact_boundary() {
         FfmpegDecoder().use { player ->
-            val source = wav(files.newFile(),96000,8192)
+            val source = wav(files.newFile(), 96000, 8192)
             player.prepare(source)
-            player.openDeck(source,0f).use { assertTrue(player.preload(it)) }
+            player.openDeck(source, 0f).use { assertTrue(player.preload(it)) }
             player.seekTo(1000)
-            assertEquals(1000L,player.positionMs())
+            assertEquals(1000L, player.positionMs())
             player.play()
-            assertEquals(.25f,player.render(480)[0],0f)
+            assertEquals(.25f, player.render(480)[0], 0f)
             player.pause()
-            assertArrayEquals(FloatArray(64),player.render(32),0f)
-            assertEquals(1010L,player.positionMs())
+            assertArrayEquals(FloatArray(64), player.render(32), 0f)
+            assertEquals(1010L, player.positionMs())
             player.clearPreloaded(player.preloadedDeckId)
             player.play()
             player.render(47520)
@@ -319,7 +348,7 @@ class AudioEngineTest {
             assertTrue(player.takeEnd())
             assertFalse(player.takeEnd())
             player.stop()
-            assertEquals(0L,player.positionMs())
+            assertEquals(0L, player.positionMs())
             assertFalse(player.startPreloaded(0f))
             assertThrows(IllegalStateException::class.java) { player.prepare(PlaybackSource.Path(files.newFile())) }
         }

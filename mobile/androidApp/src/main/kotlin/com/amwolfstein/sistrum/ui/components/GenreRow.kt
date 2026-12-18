@@ -28,26 +28,33 @@ fun GenreRow(
     onLongClick: (() -> Unit)? = null,
 ) {
     val colors = LocalSistrumColors.current
-    val clickModifier = remember(onClick, onLongClick) {
-        if (onClick != null || onLongClick != null) Modifier.combinedClickable(
-            onClick = { onClick?.invoke() },
-            onLongClick = onLongClick,
-        ) else Modifier
-    }
+    val clickModifier =
+        remember(onClick, onLongClick) {
+            if (onClick != null || onLongClick != null) {
+                Modifier.combinedClickable(
+                    onClick = { onClick?.invoke() },
+                    onLongClick = onLongClick,
+                )
+            } else {
+                Modifier
+            }
+        }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(60.dp)
-            .then(clickModifier)
-            .padding(end = 8.dp, start = 24.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(60.dp)
+                .then(clickModifier)
+                .padding(end = 8.dp, start = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = name,
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 8.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = colors.textMain,
             maxLines = 1,

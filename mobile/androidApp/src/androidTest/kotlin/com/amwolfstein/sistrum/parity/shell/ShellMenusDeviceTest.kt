@@ -2,40 +2,40 @@ package com.amwolfstein.sistrum.parity.shell
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.Modifier
-import com.amwolfstein.sistrum.R
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performTouchInput
-import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsContent
-import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsUiState
-import com.amwolfstein.sistrum.ui.screens.PlaylistListItem
+import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.components.SistrumDialog
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.LocalTrackSelectionHost
 import com.amwolfstein.sistrum.ui.components.SelectableTrackList
 import com.amwolfstein.sistrum.ui.components.SelectableTrackRow
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
 import com.amwolfstein.sistrum.ui.components.TrackContextMenu
 import com.amwolfstein.sistrum.ui.components.TrackSelection
 import com.amwolfstein.sistrum.ui.components.TrackSelectionBar
 import com.amwolfstein.sistrum.ui.components.TrackSelectionBarTestTag
 import com.amwolfstein.sistrum.ui.components.TrackSelectionHost
+import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsContent
+import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsUiState
 import com.amwolfstein.sistrum.ui.screens.PlaybackSettingsContent
+import com.amwolfstein.sistrum.ui.screens.PlaylistListItem
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.widget.PlayerWidgetSettings
 import org.junit.Assert.assertEquals
@@ -66,7 +66,8 @@ class ShellMenusDeviceTest {
                 }
             }
         }
-        compose.onAllNodesWithContentDescription(string(R.string.playlist_reorder_drag_handle))
+        compose
+            .onAllNodesWithContentDescription(string(R.string.playlist_reorder_drag_handle))
             .assertCountEquals(0)
         compose.onNodeWithText("Playlist one").assertIsDisplayed()
         compose.onNodeWithText("Playlist two").assertIsDisplayed()
@@ -109,7 +110,9 @@ class ShellMenusDeviceTest {
                             }
                             TrackSelectionBar(
                                 host = host,
-                                queue = com.amwolfstein.sistrum.player.PlaybackQueueSnapshot(),
+                                queue =
+                                    com.amwolfstein.sistrum.player
+                                        .PlaybackQueueSnapshot(),
                                 onPlayNext = { calls += "next $it" },
                                 onAddToQueue = { calls += "add $it" },
                                 onFavorite = { _, _ -> },

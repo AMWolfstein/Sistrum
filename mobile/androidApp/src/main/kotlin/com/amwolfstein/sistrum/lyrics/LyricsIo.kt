@@ -23,8 +23,9 @@ internal fun InputStream.readAtMost(maxBytes: Int): ByteArray {
 }
 
 /** Swallows ordinary file access failures, never linker errors or cancellation. */
-internal fun <T> ignoreLyricsFileFailure(block: () -> T): T? = try {
-    block()
-} catch (_: Exception) {
-    null
-}
+internal fun <T> ignoreLyricsFileFailure(block: () -> T): T? =
+    try {
+        block()
+    } catch (_: Exception) {
+        null
+    }

@@ -1,21 +1,17 @@
 package com.amwolfstein.sistrum.ui.components
 
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.swipe
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.test.onFirst
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -24,12 +20,16 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import com.amwolfstein.sistrum.settings.ThemeMode
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
+import com.amwolfstein.sistrum.library.model.LibraryPlaylist
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.lyrics.Lyric
 import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.lyrics.LyricsSearchResult
-import com.amwolfstein.sistrum.library.model.LibraryPlaylist
-import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,18 +41,23 @@ class TrackContextBottomSheetTest {
 
     @Test
     fun findLyricsPreviewPopRestoresResultScrollPosition() {
-        val results = (0..30).map { index ->
-            LyricsSearchResult("provider", "Result $index", "Artist", 245, Lyric("Lyrics", "provider", LyricsFormat.PLAIN_TEXT, ""))
-        }
+        val results =
+            (0..30).map { index ->
+                LyricsSearchResult("provider", "Result $index", "Artist", 245, Lyric("Lyrics", "provider", LyricsFormat.PLAIN_TEXT, ""))
+            }
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                TrackContextBottomSheet(
-                    request = TrackContextBottomSheetRequest.FindLyrics(LibraryTrack(id = "track-1", title = "Track", artists = "Artist")),
-                    onDismiss = {},
-                    onArtistSelected = {},
-                    onSearchLyrics = { _, _, _ -> results },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    TrackContextBottomSheet(
+                        request =
+                            TrackContextBottomSheetRequest
+                                .FindLyrics(LibraryTrack(id = "track-1", title = "Track", artists = "Artist")),
+                        onDismiss = {},
+                        onArtistSelected = {},
+                        onSearchLyrics = { _, _, _ -> results },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Search").performClick()
@@ -66,15 +71,17 @@ class TrackContextBottomSheetTest {
     fun playlistRowAddsSingleTrackWhenItIsNotAMember() {
         var change: Triple<String, List<String>, Boolean>? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                TrackContextBottomSheet(
-                    request = TrackContextBottomSheetRequest.Playlist(listOf("track-1")),
-                    onDismiss = {},
-                    onArtistSelected = {},
-                    playlists = listOf(LibraryPlaylist("playlist-1", "Road trip", emptyList(), "{}")),
-                    onPlaylistMembershipChange = { id, ids, add -> change = Triple(id, ids, add) },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    TrackContextBottomSheet(
+                        request = TrackContextBottomSheetRequest.Playlist(listOf("track-1")),
+                        onDismiss = {},
+                        onArtistSelected = {},
+                        playlists = listOf(LibraryPlaylist("playlist-1", "Road trip", emptyList(), "{}")),
+                        onPlaylistMembershipChange = { id, ids, add -> change = Triple(id, ids, add) },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Road trip").performClick()
@@ -86,15 +93,17 @@ class TrackContextBottomSheetTest {
     fun playlistRowAddsEveryMissingTrackForAnAlbumSelection() {
         var change: Triple<String, List<String>, Boolean>? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                TrackContextBottomSheet(
-                    request = TrackContextBottomSheetRequest.Playlist(listOf("track-1", "track-2")),
-                    onDismiss = {},
-                    onArtistSelected = {},
-                    playlists = listOf(LibraryPlaylist("playlist-1", "Road trip", listOf("track-1"), "{}")),
-                    onPlaylistMembershipChange = { id, ids, add -> change = Triple(id, ids, add) },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    TrackContextBottomSheet(
+                        request = TrackContextBottomSheetRequest.Playlist(listOf("track-1", "track-2")),
+                        onDismiss = {},
+                        onArtistSelected = {},
+                        playlists = listOf(LibraryPlaylist("playlist-1", "Road trip", listOf("track-1"), "{}")),
+                        onPlaylistMembershipChange = { id, ids, add -> change = Triple(id, ids, add) },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Road trip").performClick()
@@ -105,20 +114,23 @@ class TrackContextBottomSheetTest {
     @Test
     fun trackInfoRendersSelectedTrackMetadata() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                TrackContextBottomSheet(
-                    request = TrackContextBottomSheetRequest.Info(
-                        LibraryTrack(
-                            id = "track-1",
-                            title = "Track",
-                            artists = "Artist",
-                            metadataJson = """{"format":"flac","duration":245,"sample_rate":96000,"bit_depth":24}""",
-                        ),
-                    ),
-                    onDismiss = {},
-                    onArtistSelected = {},
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    TrackContextBottomSheet(
+                        request =
+                            TrackContextBottomSheetRequest.Info(
+                                LibraryTrack(
+                                    id = "track-1",
+                                    title = "Track",
+                                    artists = "Artist",
+                                    metadataJson = """{"format":"flac","duration":245,"sample_rate":96000,"bit_depth":24}""",
+                                ),
+                            ),
+                        onDismiss = {},
+                        onArtistSelected = {},
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Track").assertIsDisplayed()
@@ -130,25 +142,37 @@ class TrackContextBottomSheetTest {
     @Test
     fun findLyricsPreviewPopRestoresSearchThenSavesTheSelectedResult() {
         var selected: LyricsSearchResult? = null
-        val result = LyricsSearchResult(
-            "lrc.red", "Found track", "Found artist", 245,
-            Lyric(
-                """<tt xmlns:ttm="http://www.w3.org/ns/ttml#metadata"><body><div><p begin="1s" end="2s">Preview lyrics<span ttm:role="x-roman">Romanized lyrics</span><span ttm:role="x-translation">Translated lyrics</span></p></div></body></tt>""",
-                "lrc-red-ttml", LyricsFormat.TTML, "[lrc.red](https://lrc.red)",
-            ),
-        )
+        val result =
+            LyricsSearchResult(
+                "lrc.red",
+                "Found track",
+                "Found artist",
+                245,
+                Lyric(
+                    """<tt xmlns:ttm="http://www.w3.org/ns/ttml#metadata"><body><div><p begin="1s" end="2s">Preview lyrics<span ttm:role="x-roman">Romanized lyrics</span><span ttm:role="x-translation">Translated lyrics</span></p></div></body></tt>""",
+                    "lrc-red-ttml",
+                    LyricsFormat.TTML,
+                    "[lrc.red](https://lrc.red)",
+                ),
+            )
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                TrackContextBottomSheet(
-                    request = TrackContextBottomSheetRequest.FindLyrics(
-                        LibraryTrack(id = "track-1", title = "Track", artists = "Artist", metadataJson = "{\"duration\":245}"),
-                    ),
-                    onDismiss = {},
-                    onArtistSelected = {},
-                    onSearchLyrics = { _, _, _ -> listOf(result) },
-                    onLyricsSelected = { _, lyric, _ -> selected = lyric; false },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    TrackContextBottomSheet(
+                        request =
+                            TrackContextBottomSheetRequest.FindLyrics(
+                                LibraryTrack(id = "track-1", title = "Track", artists = "Artist", metadataJson = "{\"duration\":245}"),
+                            ),
+                        onDismiss = {},
+                        onArtistSelected = {},
+                        onSearchLyrics = { _, _, _ -> listOf(result) },
+                        onLyricsSelected = { _, lyric, _ ->
+                            selected = lyric
+                            false
+                        },
+                    )
+                }
+            }
         }
 
         composeTestRule.onAllNodesWithText("Track title").assertCountEquals(0)
@@ -194,7 +218,8 @@ class TrackContextBottomSheetTest {
             composeTestRule.onAllNodesWithContentDescription("Track title").fetchSemanticsNodes().isNotEmpty()
         }
         // The leading icon is a font glyph that also counts as text.
-        composeTestRule.onNodeWithContentDescription("Track title")
+        composeTestRule
+            .onNodeWithContentDescription("Track title")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("Retained title")))
         composeTestRule.onNodeWithText("Found track").performClick()
         composeTestRule.waitUntil(3_000) {

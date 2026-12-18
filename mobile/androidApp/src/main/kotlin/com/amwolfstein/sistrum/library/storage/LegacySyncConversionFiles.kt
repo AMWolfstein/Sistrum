@@ -2,20 +2,6 @@ package com.amwolfstein.sistrum.library.storage
 
 import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
-import java.io.File
-import java.io.IOException
-import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
-import java.time.Instant
-import java.util.Locale
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.Artist
 import com.amwolfstein.sistrum.domain.Composer
@@ -29,6 +15,20 @@ import com.amwolfstein.sistrum.library.listening.ListeningTrackSnapshots
 import com.amwolfstein.sistrum.library.playlists.PlaylistOrdering
 import com.amwolfstein.sistrum.lyrics.Lyric
 import com.amwolfstein.sistrum.lyrics.desktopLyric
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import java.io.File
+import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.time.Instant
+import java.util.Locale
 
 internal fun uniqueAudioAliasPath(
     originalPath: String,
@@ -37,8 +37,11 @@ internal fun uniqueAudioAliasPath(
 ): String {
     val source = File(originalPath)
     val parent = source.parentFile ?: File("/library-sync/audio")
-    val digest = MessageDigest.getInstance("SHA-256").digest(trackId.toByteArray())
-        .joinToString("") { "%02x".format(it) }
+    val digest =
+        MessageDigest
+            .getInstance("SHA-256")
+            .digest(trackId.toByteArray())
+            .joinToString("") { "%02x".format(it) }
     var candidate = File(parent, "${source.name}.$digest")
     var counter = 1
     while (candidate.path in usedPaths) {
@@ -48,7 +51,10 @@ internal fun uniqueAudioAliasPath(
     return candidate.path
 }
 
-internal fun ensureAudioAlias(sourcePath: String, aliasPath: String): Boolean {
+internal fun ensureAudioAlias(
+    sourcePath: String,
+    aliasPath: String,
+): Boolean {
     val source = File(sourcePath)
     // A missing legacy audio file has no bytes to link; keep its metadata
     // identity as before. A present source must produce a complete alias.
@@ -60,25 +66,27 @@ internal fun ensureAudioAlias(sourcePath: String, aliasPath: String): Boolean {
     if (!parent.isDirectory && !parent.mkdirs() && !parent.isDirectory) return false
 
     val linkTemp = File(parent, ".${alias.name}.${System.nanoTime()}.link.tmp")
-    val linked = try {
-        Files.createLink(linkTemp.toPath(), source.toPath())
-        moveAtomically(linkTemp, alias)
-    } catch (_: Throwable) {
-        false
-    } finally {
-        if (linkTemp.exists()) linkTemp.delete()
-    }
+    val linked =
+        try {
+            Files.createLink(linkTemp.toPath(), source.toPath())
+            moveAtomically(linkTemp, alias)
+        } catch (_: Throwable) {
+            false
+        } finally {
+            if (linkTemp.exists()) linkTemp.delete()
+        }
     if (linked) return alias.isFile
 
     val symlinkTemp = File(parent, ".${alias.name}.${System.nanoTime()}.symlink.tmp")
-    val symlinked = try {
-        Files.createSymbolicLink(symlinkTemp.toPath(), source.toPath())
-        moveAtomically(symlinkTemp, alias)
-    } catch (_: Throwable) {
-        false
-    } finally {
-        if (symlinkTemp.exists()) symlinkTemp.delete()
-    }
+    val symlinked =
+        try {
+            Files.createSymbolicLink(symlinkTemp.toPath(), source.toPath())
+            moveAtomically(symlinkTemp, alias)
+        } catch (_: Throwable) {
+            false
+        } finally {
+            if (symlinkTemp.exists()) symlinkTemp.delete()
+        }
     if (symlinked) return alias.isFile
 
     var copyTemp: File? = null
@@ -102,7 +110,10 @@ internal fun ensureAudioAlias(sourcePath: String, aliasPath: String): Boolean {
     }
 }
 
-internal fun audioAliasMatches(source: File, alias: File): Boolean {
+internal fun audioAliasMatches(
+    source: File,
+    alias: File,
+): Boolean {
     if (!alias.isFile) return false
     val size = source.length()
     if (size != alias.length()) return false
@@ -122,16 +133,20 @@ internal fun sha256File(file: File): String {
     return digest.digest().joinToString("") { "%02x".format(it) }
 }
 
-internal fun moveAtomically(source: File, target: File): Boolean = runCatching {
-    try {
-        Files.move(
-            source.toPath(),
-            target.toPath(),
-            StandardCopyOption.ATOMIC_MOVE,
-            StandardCopyOption.REPLACE_EXISTING,
-        )
-    } catch (_: AtomicMoveNotSupportedException) {
-        Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
-    }
-    true
-}.getOrDefault(false)
+internal fun moveAtomically(
+    source: File,
+    target: File,
+): Boolean =
+    runCatching {
+        try {
+            Files.move(
+                source.toPath(),
+                target.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+        true
+    }.getOrDefault(false)

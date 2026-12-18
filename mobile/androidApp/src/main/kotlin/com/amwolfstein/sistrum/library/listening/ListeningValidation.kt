@@ -20,17 +20,27 @@ internal data class ListeningSnapshotData(
  * named without its contents. Kept as a pure local validator for history data.
  */
 internal object ListeningValidation {
-    fun validationFailure(snapshot: ListeningSnapshotData, nowMs: Long): String? {
+    fun validationFailure(
+        snapshot: ListeningSnapshotData,
+        nowMs: Long,
+    ): String? {
         val datePattern = Regex("""\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])""")
         val latest = nowMs + 300_000
+
         fun counter(value: Int) = value in 0..1_000_000_000
+
         fun identifier(value: String) = value.isNotEmpty() && value.encodeToByteArray().size <= 128
-        fun span(started: Long, ended: Long): String? = when {
-            started <= 0 -> "started_at $started"
-            ended < started -> "ended_at $ended before started_at $started"
-            ended > latest -> "ended_at $ended after now $latest"
-            else -> null
-        }
+
+        fun span(
+            started: Long,
+            ended: Long,
+        ): String? =
+            when {
+                started <= 0 -> "started_at $started"
+                ended < started -> "ended_at $ended before started_at $started"
+                ended > latest -> "ended_at $ended after now $latest"
+                else -> null
+            }
 
         snapshot.sessions.forEachIndexed { index, row ->
             val at = "session[$index]"
@@ -57,8 +67,9 @@ internal object ListeningValidation {
             val at = "daily_attempt[$index] ${row.localDate}"
             if (row.sourceDeviceId.isEmpty()) return "$at: identifier"
             if (!datePattern.matches(row.localDate)) return "$at: local_date"
-            val counts = "attempts ${row.attempts}, completed ${row.completed}, skipped ${row.skipped}, " +
-                "stopped ${row.stopped}, listened_seconds ${row.listenedSeconds}"
+            val counts =
+                "attempts ${row.attempts}, completed ${row.completed}, skipped ${row.skipped}, " +
+                    "stopped ${row.stopped}, listened_seconds ${row.listenedSeconds}"
             if (!counter(row.attempts) || !counter(row.completed) || !counter(row.skipped) ||
                 !counter(row.stopped) || !counter(row.listenedSeconds)
             ) {
@@ -71,5 +82,8 @@ internal object ListeningValidation {
         return null
     }
 
-    fun isValid(snapshot: ListeningSnapshotData, nowMs: Long): Boolean = validationFailure(snapshot, nowMs) == null
+    fun isValid(
+        snapshot: ListeningSnapshotData,
+        nowMs: Long,
+    ): Boolean = validationFailure(snapshot, nowMs) == null
 }

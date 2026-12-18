@@ -5,7 +5,9 @@ import androidx.compose.runtime.compositionLocalOf
 import com.amwolfstein.sistrum.player.PlaybackController
 
 /** Desktop's window-local player keys for hardware keyboards; Ctrl or Meta stands in for Cmd. */
-internal enum class PlayerShortcut(val repeats: Boolean = false) {
+internal enum class PlayerShortcut(
+    val repeats: Boolean = false,
+) {
     TogglePlayPause,
     Next(repeats = true),
     Previous(repeats = true),
@@ -40,15 +42,29 @@ internal fun matchPlayerShortcut(
         }
     }
     return when (keyCode) {
-        KeyEvent.KEYCODE_DPAD_RIGHT -> PlayerShortcut.Next
-        KeyEvent.KEYCODE_DPAD_LEFT -> PlayerShortcut.Previous
-        KeyEvent.KEYCODE_DPAD_UP -> PlayerShortcut.VolumeUp
-        KeyEvent.KEYCODE_DPAD_DOWN -> PlayerShortcut.VolumeDown
-        else -> when (character?.lowercaseChar()) {
-            's' -> PlayerShortcut.ToggleShuffle
-            'r' -> PlayerShortcut.CycleRepeat
-            'f' -> PlayerShortcut.Search
-            else -> null
+        KeyEvent.KEYCODE_DPAD_RIGHT -> {
+            PlayerShortcut.Next
+        }
+
+        KeyEvent.KEYCODE_DPAD_LEFT -> {
+            PlayerShortcut.Previous
+        }
+
+        KeyEvent.KEYCODE_DPAD_UP -> {
+            PlayerShortcut.VolumeUp
+        }
+
+        KeyEvent.KEYCODE_DPAD_DOWN -> {
+            PlayerShortcut.VolumeDown
+        }
+
+        else -> {
+            when (character?.lowercaseChar()) {
+                's' -> PlayerShortcut.ToggleShuffle
+                'r' -> PlayerShortcut.CycleRepeat
+                'f' -> PlayerShortcut.Search
+                else -> null
+            }
         }
     }
 }
@@ -56,14 +72,23 @@ internal fun matchPlayerShortcut(
 /** What the shortcuts drive: the same player commands as the on-screen controls. */
 internal interface PlayerShortcutTarget {
     val hasQueue: Boolean
+
     fun togglePlayPause()
+
     fun next()
+
     fun previous()
+
     fun seekBy(offsetMs: Long)
+
     fun stepVolume(direction: Int)
+
     fun toggleMute()
+
     fun toggleShuffle()
+
     fun cycleRepeat()
+
     fun search()
 }
 
@@ -96,13 +121,14 @@ internal fun handlePlayerShortcutKey(
     target: PlayerShortcutTarget,
 ): Boolean {
     if (textEditorFocused) return false
-    val shortcut = matchPlayerShortcut(
-        keyCode = event.keyCode,
-        character = event.getUnicodeChar(0).takeIf { it > 0 }?.toChar(),
-        command = event.isCtrlPressed || event.isMetaPressed,
-        alt = event.isAltPressed,
-        shift = event.isShiftPressed,
-    ) ?: return false
+    val shortcut =
+        matchPlayerShortcut(
+            keyCode = event.keyCode,
+            character = event.getUnicodeChar(0).takeIf { it > 0 }?.toChar(),
+            command = event.isCtrlPressed || event.isMetaPressed,
+            alt = event.isAltPressed,
+            shift = event.isShiftPressed,
+        ) ?: return false
     // The release is consumed too, so a focused button does not also click.
     if (event.action == KeyEvent.ACTION_DOWN && (event.repeatCount == 0 || shortcut.repeats)) target.run(shortcut)
     return true
@@ -115,10 +141,22 @@ internal class PlaybackShortcutTarget(
     private val openSearch: () -> Unit,
 ) : PlayerShortcutTarget {
     override val hasQueue: Boolean get() = controller.queue.value.currentTrackId != null
-    override fun togglePlayPause() { controller.togglePlayPause() }
-    override fun next() { controller.next() }
-    override fun previous() { controller.previous() }
-    override fun seekBy(offsetMs: Long) { controller.seekBy(offsetMs) }
+
+    override fun togglePlayPause() {
+        controller.togglePlayPause()
+    }
+
+    override fun next() {
+        controller.next()
+    }
+
+    override fun previous() {
+        controller.previous()
+    }
+
+    override fun seekBy(offsetMs: Long) {
+        controller.seekBy(offsetMs)
+    }
 
     override fun stepVolume(direction: Int) {
         // Desktop: stepping the volume unmutes.
@@ -126,13 +164,27 @@ internal class PlaybackShortcutTarget(
         stepSystemVolume(direction)
     }
 
-    override fun toggleMute() { controller.toggleMute() }
-    override fun toggleShuffle() { controller.toggleShuffle() }
-    override fun cycleRepeat() { controller.cycleRepeat() }
-    override fun search() { openSearch() }
+    override fun toggleMute() {
+        controller.toggleMute()
+    }
+
+    override fun toggleShuffle() {
+        controller.toggleShuffle()
+    }
+
+    override fun cycleRepeat() {
+        controller.cycleRepeat()
+    }
+
+    override fun search() {
+        openSearch()
+    }
 }
 
 /** Set by the search shortcut until the search field has taken focus once. */
-internal data class SearchFocus(val pending: Boolean = false, val onHandled: () -> Unit = {})
+internal data class SearchFocus(
+    val pending: Boolean = false,
+    val onHandled: () -> Unit = {},
+)
 
 internal val LocalSearchFocus = compositionLocalOf { SearchFocus() }

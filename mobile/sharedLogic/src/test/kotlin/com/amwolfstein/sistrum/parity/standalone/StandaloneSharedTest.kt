@@ -1,10 +1,5 @@
 package com.amwolfstein.sistrum.parity.standalone
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 import com.amwolfstein.sistrum.artwork.PlaylistCover
 import com.amwolfstein.sistrum.domain.LexoRank
 import com.amwolfstein.sistrum.player.ListeningTracker
@@ -19,6 +14,11 @@ import com.amwolfstein.sistrum.smart.SmartRuleField
 import com.amwolfstein.sistrum.smart.SmartRuleGroup
 import com.amwolfstein.sistrum.smart.SmartRuleOperator
 import com.amwolfstein.sistrum.smart.SmartRuleValue
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /**
  * Shared replacements for the removed desktop sync protocol tests. Each case
@@ -30,8 +30,17 @@ class StandaloneSharedTest {
         val invalid = SmartRule(SmartRuleField.IsFavorite, SmartRuleOperator.Gt, SmartRuleValue.Number(1.0))
         val failure = assertFailsWith<SmartPlaylistException> { invalid.operand() }
         assertEquals(SmartPlaylistError.InvalidRule, failure.error)
-        val valid = SmartRule(SmartRuleField.Year, SmartRuleOperator.Between, SmartRuleValue.ListValue(listOf(SmartRuleValue.Number(1990.0), SmartRuleValue.Number(2000.0))))
-        assertEquals(com.amwolfstein.sistrum.smart.SmartRuleOperand.Range(1990.0, 2000.0), valid.operand())
+        val valid =
+            SmartRule(
+                SmartRuleField.Year,
+                SmartRuleOperator.Between,
+                SmartRuleValue.ListValue(listOf(SmartRuleValue.Number(1990.0), SmartRuleValue.Number(2000.0))),
+            )
+        assertEquals(
+            com.amwolfstein.sistrum.smart.SmartRuleOperand
+                .Range(1990.0, 2000.0),
+            valid.operand(),
+        )
     }
 
     @Test
@@ -74,9 +83,10 @@ class StandaloneSharedTest {
         val invalid = """{"root":{"rules":[{"field":"year","op":"explode","value":2020}]}}"""
         val failure = assertFailsWith<SmartPlaylistException> { SmartPlaylistJson.decode(invalid) }
         assertEquals(SmartPlaylistError.InvalidRule, failure.error)
-        val valid = SmartPlaylistJson.decode(
-            """{"root":{"match":"any","rules":[{"field":"genre","op":"contains","value":"Rock"}]},"limit":{"enabled":true,"count":25,"by":"title"},"live_updating":true}""",
-        )
+        val valid =
+            SmartPlaylistJson.decode(
+                """{"root":{"match":"any","rules":[{"field":"genre","op":"contains","value":"Rock"}]},"limit":{"enabled":true,"count":25,"by":"title"},"live_updating":true}""",
+            )
         valid.validate()
         assertEquals(1, valid.root.ruleCount)
         assertEquals(true, valid.liveUpdating)

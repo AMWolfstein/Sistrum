@@ -26,8 +26,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.ui.screens.isFavorite
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
@@ -76,6 +76,7 @@ internal fun TrackSelectionBar(
     BackHandler { host.clear() }
     val colors = LocalSistrumColors.current
     var menuExpanded by remember { mutableStateOf(false) }
+
     fun finish(action: () -> Unit) {
         action()
         menuExpanded = false
@@ -126,8 +127,11 @@ internal fun TrackSelectionBar(
                     add(
                         ContextActionMenuEntry.Action(
                             stringResource(
-                                if (actions.appendIds.isEmpty()) R.string.track_context_already_in_queue
-                                else R.string.track_context_add_to_queue,
+                                if (actions.appendIds.isEmpty()) {
+                                    R.string.track_context_already_in_queue
+                                } else {
+                                    R.string.track_context_add_to_queue
+                                },
                             ),
                             MaterialSymbols.AddToQueue,
                             enabled = actions.appendIds.isNotEmpty(),
@@ -142,9 +146,10 @@ internal fun TrackSelectionBar(
                     )
                     if (actions.canAddToPlaylist) {
                         add(
-                            ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_playlist), MaterialSymbols.PlaylistAdd) {
-                                finish { onAddToPlaylist(actions.ids) }
-                            },
+                            ContextActionMenuEntry
+                                .Action(stringResource(R.string.track_context_add_to_playlist), MaterialSymbols.PlaylistAdd) {
+                                    finish { onAddToPlaylist(actions.ids) }
+                                },
                         )
                     }
                     actions.removeFromPlaylistId?.let { playlistId ->

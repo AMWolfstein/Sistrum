@@ -2,22 +2,8 @@ package com.amwolfstein.sistrum.parity.playback
 
 import android.content.Intent
 import android.os.Looper
-import java.io.File
-import java.util.Collections
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.math.abs
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.withTimeout
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.library.scan.ForegroundScanOwner
 import com.amwolfstein.sistrum.library.scan.LibraryService
 import com.amwolfstein.sistrum.library.storage.BootstrapStatus
@@ -27,10 +13,14 @@ import com.amwolfstein.sistrum.parity.scan.FakeExtractor
 import com.amwolfstein.sistrum.parity.scan.FakeLibraryFiles
 import com.amwolfstein.sistrum.parity.scan.FakeScheduling
 import com.amwolfstein.sistrum.parity.scan.TestLibraryClock
-import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
 import com.amwolfstein.sistrum.parity.scan.scanFile
-import com.amwolfstein.sistrum.player.ArtworkCrossfadeTransition
+import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
+import com.amwolfstein.sistrum.parity.support.awaitCondition
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
+import com.amwolfstein.sistrum.parity.support.joinBounded
 import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
+import com.amwolfstein.sistrum.player.ArtworkCrossfadeTransition
 import com.amwolfstein.sistrum.player.CrossfadeDisabledSeconds
 import com.amwolfstein.sistrum.player.LocalPlaybackLibrary
 import com.amwolfstein.sistrum.player.MaxPlaybackQueueSize
@@ -44,7 +34,16 @@ import com.amwolfstein.sistrum.player.PlaybackSession
 import com.amwolfstein.sistrum.player.PlaybackSessionStore
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.RepeatMode
-import com.amwolfstein.sistrum.library.model.LibraryTrack
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,8 +53,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
-import com.amwolfstein.sistrum.parity.support.joinBounded
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -65,8 +62,11 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowPowerManager
-import com.amwolfstein.sistrum.parity.support.idleMainLooper
-import com.amwolfstein.sistrum.parity.support.awaitCondition
+import java.io.File
+import java.util.Collections
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 
 /**
  * Drives the real playback service commands over a gated application graph.
@@ -104,12 +104,14 @@ class PlaybackServiceCommandTest {
 
     private fun idle() = idleMainLooper()
 
-    private fun awaitCondition(timeoutSeconds: Long = 15, condition: () -> Boolean) =
-        awaitCondition(
-            timeoutMs = timeoutSeconds * 1_000,
-            message = "condition did not become true; state=${PlaybackService.state.value}",
-            condition = condition,
-        )
+    private fun awaitCondition(
+        timeoutSeconds: Long = 15,
+        condition: () -> Boolean,
+    ) = awaitCondition(
+        timeoutMs = timeoutSeconds * 1_000,
+        message = "condition did not become true; state=${PlaybackService.state.value}",
+        condition = condition,
+    )
 
     private fun startApp() {
         app().releaseStartup()
@@ -129,14 +131,23 @@ class PlaybackServiceCommandTest {
 
     private fun recordStates(): Pair<MutableList<PlaybackState>, Job> {
         val states = Collections.synchronizedList(mutableListOf<PlaybackState>())
-        val job = CoroutineScope(Dispatchers.Unconfined).launch(start = CoroutineStart.UNDISPATCHED) {
-            PlaybackService.state.collect { states += it }
-        }
+        val job =
+            CoroutineScope(Dispatchers.Unconfined).launch(start = CoroutineStart.UNDISPATCHED) {
+                PlaybackService.state.collect { states += it }
+            }
         return states to job
     }
 
-    private fun command(service: PlaybackService, action: String, edit: Intent.() -> Unit = {}): Job? {
-        val scope = service.javaClass.getDeclaredField("scope").apply { isAccessible = true }.get(service) as CoroutineScope
+    private fun command(
+        service: PlaybackService,
+        action: String,
+        edit: Intent.() -> Unit = {},
+    ): Job? {
+        val scope =
+            service.javaClass
+                .getDeclaredField("scope")
+                .apply { isAccessible = true }
+                .get(service) as CoroutineScope
         val scopeJob = scope.coroutineContext[Job]!!
         val before = scopeJob.children.toSet()
         service.onStartCommand(
@@ -147,13 +158,19 @@ class PlaybackServiceCommandTest {
         return scopeJob.children.firstOrNull { it !in before }
     }
 
-    private fun join(job: Job, what: String = "command") {
+    private fun join(
+        job: Job,
+        what: String = "command",
+    ) {
         joinBounded(job, timeoutMs = 10_000, message = "Timed out waiting for $what")
         idle()
     }
 
     private fun restoreJob(service: PlaybackService): Job =
-        service.javaClass.getDeclaredField("restoreJob").apply { isAccessible = true }.get(service) as Job
+        service.javaClass
+            .getDeclaredField("restoreJob")
+            .apply { isAccessible = true }
+            .get(service) as Job
 
     private fun queue() = PlaybackService.queueState.value
 
@@ -161,26 +178,29 @@ class PlaybackServiceCommandTest {
 
     private var realAudioPath: String? = null
 
-    private fun item(id: String) = PlaybackItem(
-        trackId = id,
-        title = id,
-        artist = id,
-        audioPath = realAudioPath ?: "/Music/$id.flac",
-        albumId = "album",
-    )
+    private fun item(id: String) =
+        PlaybackItem(
+            trackId = id,
+            title = id,
+            artist = id,
+            audioPath = realAudioPath ?: "/Music/$id.flac",
+            albumId = "album",
+        )
 
     private fun useFakeLibrary(
         vararg ids: String,
         gate: java.util.concurrent.CountDownLatch? = null,
         realAudio: Boolean = false,
     ): FakePlaybackLibrary {
-        realAudioPath = if (realAudio) {
-            val file = File(app().filesDir, "command-test.wav")
-            com.amwolfstein.sistrum.parity.audio.wav(file, 96_000, 4096)
-            file.absolutePath
-        } else {
-            null
-        }
+        realAudioPath =
+            if (realAudio) {
+                val file = File(app().filesDir, "command-test.wav")
+                com.amwolfstein.sistrum.parity.audio
+                    .wav(file, 96_000, 4096)
+                file.absolutePath
+            } else {
+                null
+            }
         val library = FakePlaybackLibrary(ids.associateWith(::item), gate)
         AndroidPlaybackRuntime.initialize(app(), library)
         return library
@@ -238,11 +258,12 @@ class PlaybackServiceCommandTest {
             return found
         }
 
-        override suspend fun libraryItems(offset: Int, limit: Int): List<PlaybackItem> =
-            tracks.values.drop(offset).take(limit)
+        override suspend fun libraryItems(
+            offset: Int,
+            limit: Int,
+        ): List<PlaybackItem> = tracks.values.drop(offset).take(limit)
 
-        override suspend fun albumItems(albumId: String): List<PlaybackItem> =
-            tracks.values.filter { it.albumId == albumId }
+        override suspend fun albumItems(albumId: String): List<PlaybackItem> = tracks.values.filter { it.albumId == albumId }
 
         override suspend fun artistItems(artistId: String): List<PlaybackItem> = emptyList()
 
@@ -261,16 +282,17 @@ class PlaybackServiceCommandTest {
         val files = FakeLibraryFiles()
         val root = "/Music"
         files.set(root, listOf("a", "b", "c").map { scanFile("$root/$it.mp3") })
-        val scanner = LibraryService(
-            repository = repository,
-            files = files,
-            extractor = FakeExtractor(),
-            artwork = FakeArtwork(),
-            clock = TestLibraryClock(),
-            scheduling = FakeScheduling(),
-            foregroundOwner = ForegroundScanOwner.Direct,
-            onTracksDeleted = { ids -> PlaybackLibraryEvents.tracksDeleted(ids) },
-        )
+        val scanner =
+            LibraryService(
+                repository = repository,
+                files = files,
+                extractor = FakeExtractor(),
+                artwork = FakeArtwork(),
+                clock = TestLibraryClock(),
+                scheduling = FakeScheduling(),
+                foregroundOwner = ForegroundScanOwner.Direct,
+                onTracksDeleted = { ids -> PlaybackLibraryEvents.tracksDeleted(ids) },
+            )
         scanners += scanner
         runBlocking {
             scanner.start()
@@ -333,11 +355,12 @@ class PlaybackServiceCommandTest {
         runBlocking {
             store.save(
                 PlaybackSession(
-                    queue = PlaybackQueueSnapshot(
-                        originalTrackIds = listOf("a", "b"),
-                        activeTrackIds = listOf("a", "b"),
-                        currentIndex = -1,
-                    ),
+                    queue =
+                        PlaybackQueueSnapshot(
+                            originalTrackIds = listOf("a", "b"),
+                            activeTrackIds = listOf("a", "b"),
+                            currentIndex = -1,
+                        ),
                 ),
             )
         }
@@ -401,12 +424,13 @@ class PlaybackServiceCommandTest {
         runBlocking {
             store.save(
                 PlaybackSession(
-                    queue = PlaybackQueueSnapshot(
-                        originalTrackIds = listOf("a", "b"),
-                        activeTrackIds = listOf("a", "b"),
-                        currentIndex = 1,
-                        repeatMode = RepeatMode.All,
-                    ),
+                    queue =
+                        PlaybackQueueSnapshot(
+                            originalTrackIds = listOf("a", "b"),
+                            activeTrackIds = listOf("a", "b"),
+                            currentIndex = 1,
+                            repeatMode = RepeatMode.All,
+                        ),
                     volume = 0.4f,
                     muted = true,
                 ),
@@ -482,12 +506,13 @@ class PlaybackServiceCommandTest {
         runBlocking {
             store.save(
                 PlaybackSession(
-                    queue = PlaybackQueueSnapshot(
-                        originalTrackIds = listOf("b"),
-                        activeTrackIds = listOf("b"),
-                        currentIndex = 0,
-                        repeatMode = RepeatMode.All,
-                    ),
+                    queue =
+                        PlaybackQueueSnapshot(
+                            originalTrackIds = listOf("b"),
+                            activeTrackIds = listOf("b"),
+                            currentIndex = 0,
+                            repeatMode = RepeatMode.All,
+                        ),
                     volume = 0.4f,
                     muted = true,
                     preventSleep = true,
@@ -524,8 +549,11 @@ class PlaybackServiceCommandTest {
         val service = startPlayback()
         assertTrue("restore reached validation", library.gateEntered.await(10, TimeUnit.SECONDS))
         // Hold the command lock so the first tap stays between lookup and commit.
-        val lock = PlaybackService::class.java.getDeclaredField("commandMutex")
-            .apply { isAccessible = true }.get(service) as Mutex
+        val lock =
+            PlaybackService::class.java
+                .getDeclaredField("commandMutex")
+                .apply { isAccessible = true }
+                .get(service) as Mutex
         runBlocking { withTimeout(5_000) { lock.lock() } }
         val firstResolved = CompletableDeferred<Unit>()
         app().playbackDependencies.beforeSelectionCommit = { firstResolved.complete(Unit) }
@@ -576,11 +604,12 @@ class PlaybackServiceCommandTest {
         runBlocking {
             store.save(
                 PlaybackSession(
-                    queue = PlaybackQueueSnapshot(
-                        originalTrackIds = listOf("a", "b", "c"),
-                        activeTrackIds = listOf("a", "b", "c"),
-                        currentIndex = 0,
-                    ),
+                    queue =
+                        PlaybackQueueSnapshot(
+                            originalTrackIds = listOf("a", "b", "c"),
+                            activeTrackIds = listOf("a", "b", "c"),
+                            currentIndex = 0,
+                        ),
                 ),
             )
         }
@@ -626,24 +655,30 @@ class PlaybackServiceCommandTest {
         assertTrue(queue().shuffle)
     }
 
-    private fun saveQueueOnB() = runBlocking {
-        store.save(
-            PlaybackSession(
-                queue = PlaybackQueueSnapshot(
-                    originalTrackIds = listOf("a", "b"),
-                    activeTrackIds = listOf("a", "b"),
-                    currentIndex = 1,
+    private fun saveQueueOnB() =
+        runBlocking {
+            store.save(
+                PlaybackSession(
+                    queue =
+                        PlaybackQueueSnapshot(
+                            originalTrackIds = listOf("a", "b"),
+                            activeTrackIds = listOf("a", "b"),
+                            currentIndex = 1,
+                        ),
+                    positionMs = 5_000L,
+                    trackId = "b",
                 ),
-                positionMs = 5_000L,
-                trackId = "b",
-            ),
-        )
-    }
+            )
+        }
 
-    private fun play(service: PlaybackService, id: String): Job? = command(service, PlaybackService.ActionPlay) {
-        putExtra(PlaybackService.TrackIdsExtra, arrayOf(id))
-        putExtra(PlaybackService.StartIndexExtra, 0)
-    }
+    private fun play(
+        service: PlaybackService,
+        id: String,
+    ): Job? =
+        command(service, PlaybackService.ActionPlay) {
+            putExtra(PlaybackService.TrackIdsExtra, arrayOf(id))
+            putExtra(PlaybackService.StartIndexExtra, 0)
+        }
 
     @Test
     fun D_PLAY_32_next_and_remove_after_stop_load_the_successor_without_starting_audio() {
@@ -822,13 +857,14 @@ class PlaybackServiceCommandTest {
         runBlocking {
             store.save(
                 PlaybackSession(
-                    queue = PlaybackQueueSnapshot(
-                        originalTrackIds = listOf("gone"),
-                        activeTrackIds = listOf("gone"),
-                        currentIndex = 0,
-                        shuffle = true,
-                        repeatMode = RepeatMode.All,
-                    ),
+                    queue =
+                        PlaybackQueueSnapshot(
+                            originalTrackIds = listOf("gone"),
+                            activeTrackIds = listOf("gone"),
+                            currentIndex = 0,
+                            shuffle = true,
+                            repeatMode = RepeatMode.All,
+                        ),
                     positionMs = 9_000L,
                     trackId = "gone",
                     maxQueueSize = 2_000,
@@ -891,16 +927,17 @@ class PlaybackServiceCommandTest {
         assertPreserved(listOf("sync-1", "sync-2"))
     }
 
-    private fun saveAsPreviousVersion(ids: List<String>) = runBlocking {
-        store.save(
-            PlaybackSession(
-                queue = PlaybackQueueSnapshot(originalTrackIds = ids, activeTrackIds = ids, currentIndex = 0),
-                positionMs = 7_000L,
-                trackId = ids.first(),
-            ),
-        )
-        store.forgetPreservationForTest()
-    }
+    private fun saveAsPreviousVersion(ids: List<String>) =
+        runBlocking {
+            store.save(
+                PlaybackSession(
+                    queue = PlaybackQueueSnapshot(originalTrackIds = ids, activeTrackIds = ids, currentIndex = 0),
+                    positionMs = 7_000L,
+                    trackId = ids.first(),
+                ),
+            )
+            store.forgetPreservationForTest()
+        }
 
     private fun assertPreserved(ids: List<String>) {
         val preserved = runBlocking { store.preservedSession() }
@@ -952,15 +989,23 @@ class PlaybackServiceCommandTest {
             queue().originalTrackIds == listOf("a") &&
                 session()?.queue?.originalTrackIds == listOf("a")
         }
-        val lock = PlaybackService::class.java.getDeclaredField("commandMutex")
-            .apply { isAccessible = true }.get(service) as Mutex
+        val lock =
+            PlaybackService::class.java
+                .getDeclaredField("commandMutex")
+                .apply { isAccessible = true }
+                .get(service) as Mutex
         runBlocking { withTimeout(5_000) { lock.lock() } }
         // Only the teardown save can satisfy the final assertion now.
         runBlocking { store.clear() }
         val previousPolicy = android.os.StrictMode.getThreadPolicy()
         android.os.StrictMode.setThreadPolicy(
-            android.os.StrictMode.ThreadPolicy.Builder()
-                .detectDiskReads().detectDiskWrites().detectNetwork().penaltyDeath().build(),
+            android.os.StrictMode.ThreadPolicy
+                .Builder()
+                .detectDiskReads()
+                .detectDiskWrites()
+                .detectNetwork()
+                .penaltyDeath()
+                .build(),
         )
         try {
             command(service, PlaybackService.ActionSetVolume) {
@@ -991,8 +1036,11 @@ class PlaybackServiceCommandTest {
             PlaybackService.state.value is PlaybackState.Playing &&
                 service.decoderPositionForTest() != null
         }
-        val lock = PlaybackService::class.java.getDeclaredField("commandMutex")
-            .apply { isAccessible = true }.get(service) as Mutex
+        val lock =
+            PlaybackService::class.java
+                .getDeclaredField("commandMutex")
+                .apply { isAccessible = true }
+                .get(service) as Mutex
         runBlocking { withTimeout(5_000) { lock.lock() } }
         try {
             // The decoder is really open and near 0 ms; the published position
@@ -1013,29 +1061,34 @@ class PlaybackServiceCommandTest {
         startApp()
         useFakeLibrary()
         val first = startPlayback()
+
         fun pollute() {
             PlaybackService.state.value = PlaybackState.Playing(item("a"), 1_000L, 10_000L)
-            PlaybackService.queueState.value = PlaybackQueueSnapshot(
-                originalTrackIds = listOf("a"),
-                activeTrackIds = listOf("a"),
-                currentIndex = 0,
-            )
+            PlaybackService.queueState.value =
+                PlaybackQueueSnapshot(
+                    originalTrackIds = listOf("a"),
+                    activeTrackIds = listOf("a"),
+                    currentIndex = 0,
+                )
             PlaybackService.maxQueueSize.value = 100
             PlaybackService.mutedState.value = true
-            PlaybackService.lyricsState.value = PlaybackLyricsState(
-                "a",
-                com.amwolfstein.sistrum.lyrics.Lyric("line", "test"),
-            )
+            PlaybackService.lyricsState.value =
+                PlaybackLyricsState(
+                    "a",
+                    com.amwolfstein.sistrum.lyrics
+                        .Lyric("line", "test"),
+                )
             PlaybackService.lyricsPlay.value = 3
             PlaybackService.lyricsGeneration.set(7)
             PlaybackService.crossfadeSeconds.value = 8
             PlaybackService.blendArtworkDuringCrossfade.value = false
-            PlaybackService.artworkCrossfade.value = ArtworkCrossfadeTransition(
-                id = 1,
-                fromArtworkPath = "/a",
-                toArtworkPath = "/b",
-                startedAtElapsedMs = 0,
-            )
+            PlaybackService.artworkCrossfade.value =
+                ArtworkCrossfadeTransition(
+                    id = 1,
+                    fromArtworkPath = "/a",
+                    toArtworkPath = "/b",
+                    startedAtElapsedMs = 0,
+                )
             PlaybackService.moodRadioActive.value = true
         }
         pollute()

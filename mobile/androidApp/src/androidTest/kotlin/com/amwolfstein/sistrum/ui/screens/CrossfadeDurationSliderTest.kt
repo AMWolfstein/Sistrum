@@ -1,15 +1,15 @@
 package com.amwolfstein.sistrum.ui.screens
 
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -25,17 +25,28 @@ class CrossfadeDurationSliderTest {
                     seconds = 4,
                     enabled = true,
                     onSecondsChanged = {},
-                    modifier = androidx.compose.ui.Modifier.width(280.dp),
+                    modifier =
+                        androidx.compose.ui.Modifier
+                            .width(280.dp),
                 )
             }
         }
 
-        val trackBounds = composeTestRule.onNodeWithTag(CrossfadeDurationSliderTrackTag)
-            .fetchSemanticsNode().boundsInRoot
-        val minimumBounds = composeTestRule.onNodeWithTag(CrossfadeDurationSliderMinimumTag)
-            .fetchSemanticsNode().boundsInRoot
-        val maximumBounds = composeTestRule.onNodeWithTag(CrossfadeDurationSliderMaximumTag)
-            .fetchSemanticsNode().boundsInRoot
+        val trackBounds =
+            composeTestRule
+                .onNodeWithTag(CrossfadeDurationSliderTrackTag)
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val minimumBounds =
+            composeTestRule
+                .onNodeWithTag(CrossfadeDurationSliderMinimumTag)
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val maximumBounds =
+            composeTestRule
+                .onNodeWithTag(CrossfadeDurationSliderMaximumTag)
+                .fetchSemanticsNode()
+                .boundsInRoot
 
         assertTrue(minimumBounds.top >= trackBounds.bottom)
         assertTrue(maximumBounds.top >= trackBounds.bottom)
@@ -54,13 +65,22 @@ class CrossfadeDurationSliderTest {
                     seconds = selectedSeconds,
                     enabled = true,
                     onSecondsChanged = { selectedSeconds = it },
-                    modifier = androidx.compose.ui.Modifier.width(280.dp),
+                    modifier =
+                        androidx.compose.ui.Modifier
+                            .width(280.dp),
                 )
             }
         }
 
-        composeTestRule.onNodeWithTag(CrossfadeDurationSliderTrackTag)
-            .performTouchInput { click(centerRight - androidx.compose.ui.geometry.Offset(2f, 0f)) }
+        composeTestRule
+            .onNodeWithTag(CrossfadeDurationSliderTrackTag)
+            .performTouchInput {
+                click(
+                    centerRight -
+                        androidx.compose.ui.geometry
+                            .Offset(2f, 0f),
+                )
+            }
 
         assertEquals(12, selectedSeconds)
     }

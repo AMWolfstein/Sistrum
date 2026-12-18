@@ -1,5 +1,7 @@
 package com.amwolfstein.sistrum.parity.harness
 
+import com.amwolfstein.sistrum.parity.support.TestReference
+import com.amwolfstein.sistrum.parity.support.repoRoot
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -7,9 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.amwolfstein.sistrum.parity.support.TestReference
 import java.io.File
-import com.amwolfstein.sistrum.parity.support.repoRoot
 
 /**
  * T001 reference harness checks. The method names carry the parity row IDs so
@@ -31,12 +31,13 @@ class ReferenceHarnessTest {
         assertTrue(build.contains("BASE=\"$baseline\""))
         assertTrue(build.contains("git -C \"\${ROOT}\" archive \"\${BASE}\""))
 
-        val dependencies = listOf(
-            Dependency("scripts/build-ffmpeg-darwin.sh", "FFMPEG"),
-            Dependency("scripts/build-aubio-darwin.sh", "AUBIO"),
-            Dependency("scripts/build-fftw3-darwin.sh", "FFTW"),
-            Dependency("scripts/fetch-taglib.sh", "TAGLIB", bare = true),
-        )
+        val dependencies =
+            listOf(
+                Dependency("scripts/build-ffmpeg-darwin.sh", "FFMPEG"),
+                Dependency("scripts/build-aubio-darwin.sh", "AUBIO"),
+                Dependency("scripts/build-fftw3-darwin.sh", "FFTW"),
+                Dependency("scripts/fetch-taglib.sh", "TAGLIB", bare = true),
+            )
         for (dependency in dependencies) {
             val original = TestReference.text(dependency.script)
             val version = match(original, dependency.versionPattern())
@@ -72,15 +73,29 @@ class ReferenceHarnessTest {
 
     @Test
     fun D_TST_09_libraryFixturesMatchThePinnedBaseline() {
-        val inventory = Json.parseToJsonElement(text("workflow/tasks/M001/checks.json"))
-            .jsonObject.getValue("fixtures").jsonArray.map { it.toString().trim('"').substringAfterLast('/') }
+        val inventory =
+            Json
+                .parseToJsonElement(text("workflow/tasks/M001/checks.json"))
+                .jsonObject
+                .getValue("fixtures")
+                .jsonArray
+                .map { it.toString().trim('"').substringAfterLast('/') }
         val directory = File(root, "SistrumTests/LibraryFixtures.bundle")
-        val actual = directory.listFiles().orEmpty().filter { it.isFile }.map { it.name }.toSet()
+        val actual =
+            directory
+                .listFiles()
+                .orEmpty()
+                .filter { it.isFile }
+                .map { it.name }
+                .toSet()
         assertEquals("fixture inventory differs from checks.json", inventory.toSet(), actual)
         for (name in inventory) {
             val currentPath = "SistrumTests/LibraryFixtures.bundle/$name"
-            assertEquals("$name differs from the pinned reference", TestReference.bytes("AirmedyTests/LibraryFixtures.bundle/$name").toList(),
-                File(root, currentPath).readBytes().toList())
+            assertEquals(
+                "$name differs from the pinned reference",
+                TestReference.bytes("AirmedyTests/LibraryFixtures.bundle/$name").toList(),
+                File(root, currentPath).readBytes().toList(),
+            )
         }
     }
 
@@ -88,7 +103,13 @@ class ReferenceHarnessTest {
     fun D_TST_09_vectorsNameExistingOriginalTests() {
         val areas = setOf("queue", "lexorank", "m3u8", "mood", "palette", "lyrics", "timeline")
         val directory = File(root, "mobile/androidApp/src/test/resources/parity/vectors")
-        val files = directory.listFiles().orEmpty().filter { it.extension == "json" }.map { it.nameWithoutExtension }.toSet()
+        val files =
+            directory
+                .listFiles()
+                .orEmpty()
+                .filter { it.extension == "json" }
+                .map { it.nameWithoutExtension }
+                .toSet()
         assertEquals("vector areas differ from the gate list", areas, files)
         for (area in areas) {
             val vectors = Json.parseToJsonElement(File(directory, "$area.json").readText()).jsonObject
@@ -112,10 +133,14 @@ class ReferenceHarnessTest {
     @Test
     fun D_TST_09_goldenOutputsCoverEveryFixtureAndSignal() {
         val parity = File(root, "mobile/androidApp/src/test/resources/parity")
-        val fixtures = Json.parseToJsonElement(text("workflow/tasks/M001/checks.json"))
-            .jsonObject.getValue("fixtures").jsonArray
-            .map { it.toString().trim('"').substringAfterLast('/') }
-            .filter { it != "README.md" }
+        val fixtures =
+            Json
+                .parseToJsonElement(text("workflow/tasks/M001/checks.json"))
+                .jsonObject
+                .getValue("fixtures")
+                .jsonArray
+                .map { it.toString().trim('"').substringAfterLast('/') }
+                .filter { it != "README.md" }
         assertEquals(15, fixtures.size)
         for (name in fixtures) {
             for (kind in listOf("tags", "analysis")) {
@@ -131,10 +156,11 @@ class ReferenceHarnessTest {
             val analysis = Json.parseToJsonElement(File(parity, "analysis/$name.json").readText()).jsonObject
             assertTrue("$name has no analyzer result", analysis.containsKey("loudness_lufs"))
         }
-        val signals = Regex("""(?m)^\s{4}'([a-z0-9]+)':""")
-            .findAll(text("workflow/tasks/M001/tools/signals.py"))
-            .map { it.groupValues[1] }
-            .toSet()
+        val signals =
+            Regex("""(?m)^\s{4}'([a-z0-9]+)':""")
+                .findAll(text("workflow/tasks/M001/tools/signals.py"))
+                .map { it.groupValues[1] }
+                .toSet()
         assertEquals(9, signals.size)
         for (name in signals) {
             val output = File(parity, "analysis/signal-$name.json")
@@ -150,8 +176,12 @@ class ReferenceHarnessTest {
         assertTrue(readme.contains("TagLib 2.3.2"))
         assertTrue(readme.contains("https://github.com/taglib/taglib/tree/v2.3.2/tests/data"))
         for (name in listOf(
-            "mac-399-tagged.ape", "click.wv", "empty10ms.dsf", "empty10ms.dff",
-            "test.ogg", "correctness_gain_silent_output.opus",
+            "mac-399-tagged.ape",
+            "click.wv",
+            "empty10ms.dsf",
+            "empty10ms.dff",
+            "test.ogg",
+            "correctness_gain_silent_output.opus",
         )) {
             assertTrue("README does not record $name", readme.contains(name))
         }
@@ -169,8 +199,11 @@ class ReferenceHarnessTest {
             if (retainedDirectory.isDirectory) {
                 val retained = File(retainedDirectory, name)
                 assertTrue("$name retained Android copy is missing", retained.isFile)
-                assertEquals("$name retained Android copy differs from $baseline", original.toList(),
-                    retained.readBytes().toList())
+                assertEquals(
+                    "$name retained Android copy differs from $baseline",
+                    original.toList(),
+                    retained.readBytes().toList(),
+                )
             }
         }
     }
@@ -181,13 +214,16 @@ class ReferenceHarnessTest {
         val bare: Boolean = false,
     ) {
         fun versionPattern() = if (bare) Regex("""(?m)^VERSION="([^"]+)"""") else Regex("""(?m)^${prefix}_VERSION="([^"]+)"""")
+
         fun shaPattern() = if (bare) Regex("""(?m)^SHA256="([0-9a-f]{64})"""") else Regex("""(?m)^${prefix}_SHA256="([0-9a-f]{64})"""")
+
         fun urlPattern() = if (bare) Regex("""(?m)^${prefix}_URL="([^"]+)"""") else Regex("""(?m)^${prefix}_URL="([^"]+)"""")
     }
 
-    private fun match(text: String, pattern: Regex): String =
-        pattern.find(text)?.groupValues?.get(1) ?: error("pattern not found: ${pattern.pattern}")
+    private fun match(
+        text: String,
+        pattern: Regex,
+    ): String = pattern.find(text)?.groupValues?.get(1) ?: error("pattern not found: ${pattern.pattern}")
 
     private fun text(path: String): String = File(root, path).readText()
-
 }

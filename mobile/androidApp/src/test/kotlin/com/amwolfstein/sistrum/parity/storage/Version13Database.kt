@@ -1,8 +1,8 @@
 package com.amwolfstein.sistrum.parity.storage
 
 import android.database.sqlite.SQLiteDatabase
-import com.amwolfstein.sistrum.library.storage.StoragePaths
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.amwolfstein.sistrum.library.storage.StoragePaths
 import java.io.File
 
 /**
@@ -17,40 +17,42 @@ import java.io.File
 internal object Version13Database {
     const val IdentityHash = "d6b7a979dcd3c8fa83aa4ced1784f2da"
 
-    private val statements = listOf(
-        "CREATE TABLE IF NOT EXISTS `sync_plans` (`planId` TEXT NOT NULL, `desktopId` TEXT NOT NULL, `manifestJson` TEXT NOT NULL, `state` TEXT NOT NULL, `active` INTEGER NOT NULL, PRIMARY KEY(`planId`))",
-        "CREATE TABLE IF NOT EXISTS `sync_assets` (`planId` TEXT NOT NULL, `assetId` TEXT NOT NULL, `kind` TEXT NOT NULL, `sha256` TEXT NOT NULL, `size` INTEGER NOT NULL, `relativePath` TEXT, PRIMARY KEY(`planId`, `assetId`))",
-        "CREATE TABLE IF NOT EXISTS `sync_tracks` (`planId` TEXT NOT NULL, `trackId` TEXT NOT NULL, `title` TEXT NOT NULL, `artists` TEXT NOT NULL, `album` TEXT NOT NULL, `albumId` TEXT NOT NULL, `artworkKey` TEXT, `playCount` INTEGER NOT NULL, `createdAt` TEXT NOT NULL, `discNumber` INTEGER NOT NULL, `trackNumber` INTEGER NOT NULL, `syncOrder` INTEGER NOT NULL, `rawJson` TEXT NOT NULL, PRIMARY KEY(`planId`, `trackId`))",
-        "CREATE TABLE IF NOT EXISTS `sync_playlists` (`planId` TEXT NOT NULL, `playlistId` TEXT NOT NULL, `name` TEXT NOT NULL, `trackIdsJson` TEXT NOT NULL, `rawJson` TEXT NOT NULL, PRIMARY KEY(`planId`, `playlistId`))",
-        "CREATE VIRTUAL TABLE IF NOT EXISTS `library_search_fts` USING FTS4(`planId` TEXT NOT NULL, `entityType` TEXT NOT NULL, `entityId` TEXT NOT NULL, `content` TEXT NOT NULL)",
-        "CREATE TABLE IF NOT EXISTS `playlist_mutations` (`mutationId` TEXT NOT NULL, `playlistId` TEXT NOT NULL, `operation` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, `payloadJson` TEXT NOT NULL, `state` TEXT NOT NULL, PRIMARY KEY(`mutationId`))",
-        "CREATE TABLE IF NOT EXISTS `local_playlists` (`playlistId` TEXT NOT NULL, `name` TEXT NOT NULL, `mutationId` TEXT NOT NULL, `syncState` TEXT NOT NULL, `artworkSha256` TEXT, PRIMARY KEY(`playlistId`))",
-        "CREATE TABLE IF NOT EXISTS `playlist_artwork_staging` (`sha256` TEXT NOT NULL, `mime` TEXT NOT NULL, `size` INTEGER NOT NULL, `relativePath` TEXT NOT NULL, PRIMARY KEY(`sha256`))",
-        "CREATE TABLE IF NOT EXISTS `sync_documents` (`planId` TEXT NOT NULL, `kind` TEXT NOT NULL, `documentKey` TEXT NOT NULL, `rawJson` TEXT NOT NULL, PRIMARY KEY(`planId`, `kind`, `documentKey`))",
-        "CREATE TABLE IF NOT EXISTS `provider_lyrics` (`trackId` TEXT NOT NULL, `content` TEXT NOT NULL, `source` TEXT NOT NULL, `format` TEXT, `credit` TEXT, PRIMARY KEY(`trackId`))",
-        "CREATE TABLE IF NOT EXISTS `listening_sessions` (`id` TEXT NOT NULL, `sourceDeviceId` TEXT NOT NULL, `trackId` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `endedAt` INTEGER NOT NULL, `listenedSeconds` INTEGER NOT NULL, `qualifiedPlay` INTEGER NOT NULL, PRIMARY KEY(`id`))",
-        "CREATE TABLE IF NOT EXISTS `playback_attempts` (`id` TEXT NOT NULL, `sourceDeviceId` TEXT NOT NULL, `trackId` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `endedAt` INTEGER NOT NULL, `startPositionMs` INTEGER NOT NULL, `listenedSeconds` INTEGER NOT NULL, `endReason` TEXT, PRIMARY KEY(`id`))",
-        "CREATE TABLE IF NOT EXISTS `daily_track_listening_stats` (`sourceDeviceId` TEXT NOT NULL, `localDate` TEXT NOT NULL, `trackId` TEXT NOT NULL, `listenedSeconds` INTEGER NOT NULL, `playCount` INTEGER NOT NULL, PRIMARY KEY(`sourceDeviceId`, `localDate`, `trackId`))",
-        "CREATE TABLE IF NOT EXISTS `daily_playback_attempt_stats` (`sourceDeviceId` TEXT NOT NULL, `localDate` TEXT NOT NULL, `attempts` INTEGER NOT NULL, `completed` INTEGER NOT NULL, `skipped` INTEGER NOT NULL, `stopped` INTEGER NOT NULL, `listenedSeconds` INTEGER NOT NULL, PRIMARY KEY(`sourceDeviceId`, `localDate`))",
-        "CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)",
-        "INSERT OR REPLACE INTO room_master_table (id, identity_hash) VALUES(42, '$IdentityHash')",
-    )
+    private val statements =
+        listOf(
+            "CREATE TABLE IF NOT EXISTS `sync_plans` (`planId` TEXT NOT NULL, `desktopId` TEXT NOT NULL, `manifestJson` TEXT NOT NULL, `state` TEXT NOT NULL, `active` INTEGER NOT NULL, PRIMARY KEY(`planId`))",
+            "CREATE TABLE IF NOT EXISTS `sync_assets` (`planId` TEXT NOT NULL, `assetId` TEXT NOT NULL, `kind` TEXT NOT NULL, `sha256` TEXT NOT NULL, `size` INTEGER NOT NULL, `relativePath` TEXT, PRIMARY KEY(`planId`, `assetId`))",
+            "CREATE TABLE IF NOT EXISTS `sync_tracks` (`planId` TEXT NOT NULL, `trackId` TEXT NOT NULL, `title` TEXT NOT NULL, `artists` TEXT NOT NULL, `album` TEXT NOT NULL, `albumId` TEXT NOT NULL, `artworkKey` TEXT, `playCount` INTEGER NOT NULL, `createdAt` TEXT NOT NULL, `discNumber` INTEGER NOT NULL, `trackNumber` INTEGER NOT NULL, `syncOrder` INTEGER NOT NULL, `rawJson` TEXT NOT NULL, PRIMARY KEY(`planId`, `trackId`))",
+            "CREATE TABLE IF NOT EXISTS `sync_playlists` (`planId` TEXT NOT NULL, `playlistId` TEXT NOT NULL, `name` TEXT NOT NULL, `trackIdsJson` TEXT NOT NULL, `rawJson` TEXT NOT NULL, PRIMARY KEY(`planId`, `playlistId`))",
+            "CREATE VIRTUAL TABLE IF NOT EXISTS `library_search_fts` USING FTS4(`planId` TEXT NOT NULL, `entityType` TEXT NOT NULL, `entityId` TEXT NOT NULL, `content` TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS `playlist_mutations` (`mutationId` TEXT NOT NULL, `playlistId` TEXT NOT NULL, `operation` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, `payloadJson` TEXT NOT NULL, `state` TEXT NOT NULL, PRIMARY KEY(`mutationId`))",
+            "CREATE TABLE IF NOT EXISTS `local_playlists` (`playlistId` TEXT NOT NULL, `name` TEXT NOT NULL, `mutationId` TEXT NOT NULL, `syncState` TEXT NOT NULL, `artworkSha256` TEXT, PRIMARY KEY(`playlistId`))",
+            "CREATE TABLE IF NOT EXISTS `playlist_artwork_staging` (`sha256` TEXT NOT NULL, `mime` TEXT NOT NULL, `size` INTEGER NOT NULL, `relativePath` TEXT NOT NULL, PRIMARY KEY(`sha256`))",
+            "CREATE TABLE IF NOT EXISTS `sync_documents` (`planId` TEXT NOT NULL, `kind` TEXT NOT NULL, `documentKey` TEXT NOT NULL, `rawJson` TEXT NOT NULL, PRIMARY KEY(`planId`, `kind`, `documentKey`))",
+            "CREATE TABLE IF NOT EXISTS `provider_lyrics` (`trackId` TEXT NOT NULL, `content` TEXT NOT NULL, `source` TEXT NOT NULL, `format` TEXT, `credit` TEXT, PRIMARY KEY(`trackId`))",
+            "CREATE TABLE IF NOT EXISTS `listening_sessions` (`id` TEXT NOT NULL, `sourceDeviceId` TEXT NOT NULL, `trackId` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `endedAt` INTEGER NOT NULL, `listenedSeconds` INTEGER NOT NULL, `qualifiedPlay` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            "CREATE TABLE IF NOT EXISTS `playback_attempts` (`id` TEXT NOT NULL, `sourceDeviceId` TEXT NOT NULL, `trackId` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `endedAt` INTEGER NOT NULL, `startPositionMs` INTEGER NOT NULL, `listenedSeconds` INTEGER NOT NULL, `endReason` TEXT, PRIMARY KEY(`id`))",
+            "CREATE TABLE IF NOT EXISTS `daily_track_listening_stats` (`sourceDeviceId` TEXT NOT NULL, `localDate` TEXT NOT NULL, `trackId` TEXT NOT NULL, `listenedSeconds` INTEGER NOT NULL, `playCount` INTEGER NOT NULL, PRIMARY KEY(`sourceDeviceId`, `localDate`, `trackId`))",
+            "CREATE TABLE IF NOT EXISTS `daily_playback_attempt_stats` (`sourceDeviceId` TEXT NOT NULL, `localDate` TEXT NOT NULL, `attempts` INTEGER NOT NULL, `completed` INTEGER NOT NULL, `skipped` INTEGER NOT NULL, `stopped` INTEGER NOT NULL, `listenedSeconds` INTEGER NOT NULL, PRIMARY KEY(`sourceDeviceId`, `localDate`))",
+            "CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)",
+            "INSERT OR REPLACE INTO room_master_table (id, identity_hash) VALUES(42, '$IdentityHash')",
+        )
 
-    val expectedCounts = mapOf(
-        "sync_plans" to 1,
-        "sync_assets" to 1,
-        "sync_tracks" to 2,
-        "sync_playlists" to 1,
-        "playlist_mutations" to 1,
-        "local_playlists" to 1,
-        "sync_documents" to 1,
-        "provider_lyrics" to 1,
-        "listening_sessions" to 1,
-        "playback_attempts" to 1,
-        "daily_track_listening_stats" to 1,
-        "daily_playback_attempt_stats" to 1,
-        "library_search_fts" to 1,
-    )
+    val expectedCounts =
+        mapOf(
+            "sync_plans" to 1,
+            "sync_assets" to 1,
+            "sync_tracks" to 2,
+            "sync_playlists" to 1,
+            "playlist_mutations" to 1,
+            "local_playlists" to 1,
+            "sync_documents" to 1,
+            "provider_lyrics" to 1,
+            "listening_sessions" to 1,
+            "playback_attempts" to 1,
+            "daily_track_listening_stats" to 1,
+            "daily_playback_attempt_stats" to 1,
+            "library_search_fts" to 1,
+        )
 
     fun create(file: File) {
         file.parentFile?.mkdirs()
@@ -85,7 +87,10 @@ internal object Version13Database {
         db.execSQL(
             "INSERT INTO sync_playlists (planId, playlistId, name, trackIdsJson, rawJson) VALUES ('plan-1', 'playlist-1', 'Favorites', '[]', '{}')",
         )
-        db.execSQL("INSERT INTO library_search_fts (planId, entityType, entityId, content) VALUES ('plan-1', 'track', 'track-1', 'One Artist Album')")
+        db
+            .execSQL(
+                "INSERT INTO library_search_fts (planId, entityType, entityId, content) VALUES ('plan-1', 'track', 'track-1', 'One Artist Album')",
+            )
         db.execSQL(
             "INSERT INTO playlist_mutations (mutationId, playlistId, operation, updatedAt, payloadJson, state) VALUES ('mutation-1', 'playlist-1', 'SET_FAVORITE', 1, '{}', 'pending')",
         )
@@ -119,7 +124,10 @@ internal object Version13Database {
  * the source never checkpoints the copy. Opening the copy recovers the rows.
  */
 internal object LegacyWalFixture {
-    fun create(legacy: File, extraRows: Int = 2) {
+    fun create(
+        legacy: File,
+        extraRows: Int = 2,
+    ) {
         legacy.parentFile?.mkdirs()
         val workspace = File(legacy.parentFile, "wal-source-${System.nanoTime()}").apply { mkdirs() }
         val source = File(workspace, "library-sync.db")
@@ -147,12 +155,19 @@ internal object LegacyWalFixture {
     }
 }
 
-internal fun createUnmarkedDatabase(file: File, sql: String) {
+internal fun createUnmarkedDatabase(
+    file: File,
+    sql: String,
+) {
     file.parentFile?.mkdirs()
     SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
         db.beginTransaction()
         try {
-            sql.split(';').map(String::trim).filter(String::isNotEmpty).forEach(db::execSQL)
+            sql
+                .split(';')
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+                .forEach(db::execSQL)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -184,4 +199,7 @@ internal fun SupportSQLiteDatabase.textPragma(name: String): String =
 
 internal fun SQLiteDatabase.query(sql: String): android.database.Cursor = rawQuery(sql, null)
 
-internal fun SQLiteDatabase.query(sql: String, args: Array<String>): android.database.Cursor = rawQuery(sql, args)
+internal fun SQLiteDatabase.query(
+    sql: String,
+    args: Array<String>,
+): android.database.Cursor = rawQuery(sql, args)

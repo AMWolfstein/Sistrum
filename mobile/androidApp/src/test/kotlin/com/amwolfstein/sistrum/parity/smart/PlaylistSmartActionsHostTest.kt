@@ -1,13 +1,16 @@
 package com.amwolfstein.sistrum.parity.smart
 
 import android.app.Application
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.amwolfstein.sistrum.library.model.LibraryPlaylist
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.smart.SmartPlaylistConfig
 import com.amwolfstein.sistrum.smart.SmartRule
@@ -15,10 +18,7 @@ import com.amwolfstein.sistrum.smart.SmartRuleField
 import com.amwolfstein.sistrum.smart.SmartRuleGroup
 import com.amwolfstein.sistrum.smart.SmartRuleOperator
 import com.amwolfstein.sistrum.smart.SmartRuleValue
-import com.amwolfstein.sistrum.library.model.LibraryPlaylist
-import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
-import androidx.compose.foundation.lazy.LazyListState
 import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsContent
 import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsUiState
 import com.amwolfstein.sistrum.ui.screens.PlaylistDetailsContent
@@ -39,16 +39,21 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class PlaylistSmartActionsHostTest {
     @Before
-    fun resetLocale() { com.amwolfstein.sistrum.settings.AppLocale.resetForTest(RuntimeEnvironment.getApplication()) }
+    fun resetLocale() {
+        com.amwolfstein.sistrum.settings.AppLocale
+            .resetForTest(RuntimeEnvironment.getApplication())
+    }
 
     @get:Rule val compose = createComposeRule()
 
-    private val config = SmartPlaylistConfig(
-        root = SmartRuleGroup(
-            rules = listOf(SmartRule(SmartRuleField.Genre, SmartRuleOperator.Is, SmartRuleValue.Text("Jazz"))),
-        ),
-        liveUpdating = true,
-    )
+    private val config =
+        SmartPlaylistConfig(
+            root =
+                SmartRuleGroup(
+                    rules = listOf(SmartRule(SmartRuleField.Genre, SmartRuleOperator.Is, SmartRuleValue.Text("Jazz"))),
+                ),
+            liveUpdating = true,
+        )
 
     @Test
     fun U_LIB_15_local_smart_detail_offers_edit_rules_but_no_reorder_or_drag() {
@@ -93,12 +98,13 @@ class PlaylistSmartActionsHostTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryPlaylistsContent(
-                        uiState = LibraryPlaylistsUiState(
-                            listOf(
-                                PlaylistListItem("smart", "Local Smart", isSmart = true),
-                                PlaylistListItem("legacy", "Plain List"),
+                        uiState =
+                            LibraryPlaylistsUiState(
+                                listOf(
+                                    PlaylistListItem("smart", "Local Smart", isSmart = true),
+                                    PlaylistListItem("legacy", "Plain List"),
+                                ),
                             ),
-                        ),
                         listState = LazyListState(),
                         onPlaylistEditSmart = { edited = true },
                     )
@@ -113,16 +119,18 @@ class PlaylistSmartActionsHostTest {
         compose.onNodeWithText("Edit smart rules").assertDoesNotExist()
     }
 
-    private fun state(local: Boolean) = PlaylistDetailsUiState(
-        playlist = LibraryPlaylist(
-            id = "smart",
-            name = "Smart Mix",
-            trackIds = listOf("one"),
-            metadataJson = "{}",
-            isSmart = true,
-        ),
-        tracks = listOf(LibraryTrack(id = "one", title = "One", artists = "Artist")),
-        smartConfig = config,
-        localPlaylistIds = if (local) setOf("smart") else emptySet(),
-    )
+    private fun state(local: Boolean) =
+        PlaylistDetailsUiState(
+            playlist =
+                LibraryPlaylist(
+                    id = "smart",
+                    name = "Smart Mix",
+                    trackIds = listOf("one"),
+                    metadataJson = "{}",
+                    isSmart = true,
+                ),
+            tracks = listOf(LibraryTrack(id = "one", title = "One", artists = "Artist")),
+            smartConfig = config,
+            localPlaylistIds = if (local) setOf("smart") else emptySet(),
+        )
 }

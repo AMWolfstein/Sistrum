@@ -1,9 +1,9 @@
 package com.amwolfstein.sistrum.artwork
 
-import kotlin.math.min
-import kotlin.math.sqrt
 import com.amwolfstein.sistrum.domain.ThemeColor
 import com.amwolfstein.sistrum.domain.ThemeColors
+import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * Port of desktop `Airmedy/Infrastructure/Library/ArtworkPalette.swift`:
@@ -12,7 +12,11 @@ import com.amwolfstein.sistrum.domain.ThemeColors
  * locally; nothing here can perform I/O.
  */
 object ArtworkPalette {
-    data class RGB(val r: Int, val g: Int, val b: Int) {
+    data class RGB(
+        val r: Int,
+        val g: Int,
+        val b: Int,
+    ) {
         init {
             require(r in 0..255 && g in 0..255 && b in 0..255) { "RGB channels are 0...255" }
         }
@@ -20,7 +24,10 @@ object ArtworkPalette {
 
     val fallback: ThemeColors get() = ThemeColors.fallback
 
-    fun extract(pixels: List<RGB>, backdropPixels: List<RGB>): ThemeColors {
+    fun extract(
+        pixels: List<RGB>,
+        backdropPixels: List<RGB>,
+    ): ThemeColors {
         if (pixels.isEmpty()) return ThemeColors.fallback
         val backdrop = average(backdropPixels)
         val centers = kMeans(pixels, requested = 3, iterations = 10)
@@ -51,7 +58,11 @@ object ArtworkPalette {
         return RGB((r / count).toInt(), (g / count).toInt(), (b / count).toInt())
     }
 
-    fun kMeans(pixels: List<RGB>, requested: Int, iterations: Int): List<RGB> {
+    fun kMeans(
+        pixels: List<RGB>,
+        requested: Int,
+        iterations: Int,
+    ): List<RGB> {
         val k = min(requested, pixels.size)
         if (k <= 0) return emptyList()
         // Spread seeds across the color space so large flat backgrounds cannot
@@ -89,17 +100,21 @@ object ArtworkPalette {
             }
             for (index in centers.indices) {
                 if (counts[index] == 0) continue
-                centers[index] = RGB(
-                    (sums[index][0] / counts[index]).toInt(),
-                    (sums[index][1] / counts[index]).toInt(),
-                    (sums[index][2] / counts[index]).toInt(),
-                )
+                centers[index] =
+                    RGB(
+                        (sums[index][0] / counts[index]).toInt(),
+                        (sums[index][1] / counts[index]).toInt(),
+                        (sums[index][2] / counts[index]).toInt(),
+                    )
             }
         }
         return centers
     }
 
-    fun nearest(pixel: RGB, centers: List<RGB>): Int {
+    fun nearest(
+        pixel: RGB,
+        centers: List<RGB>,
+    ): Int {
         var best = 0
         var bestDistance = Int.MAX_VALUE
         centers.forEachIndexed { index, center ->
@@ -113,7 +128,10 @@ object ArtworkPalette {
     }
 
     /** Clusters under 0.4% of pixels are ignored; colorfulness is damped below 2%. */
-    fun mostVibrant(centers: List<RGB>, counts: List<Int>): Int {
+    fun mostVibrant(
+        centers: List<RGB>,
+        counts: List<Int>,
+    ): Int {
         val total = counts.sum()
         var best = largest(counts)
         var bestScore = -1.0
@@ -142,7 +160,13 @@ object ArtworkPalette {
     }
 
     /** The prominent remaining cluster, or the backdrop when it covers under 2%. */
-    fun muted(centers: List<RGB>, counts: List<Int>, vibrant: Int, dominant: Int, backdrop: RGB): RGB {
+    fun muted(
+        centers: List<RGB>,
+        counts: List<Int>,
+        vibrant: Int,
+        dominant: Int,
+        backdrop: RGB,
+    ): RGB {
         var best = -1
         var bestCount = -1
         var total = 0
@@ -188,7 +212,10 @@ object ArtworkPalette {
         )
     }
 
-    private fun squaredDistance(a: RGB, b: RGB): Int {
+    private fun squaredDistance(
+        a: RGB,
+        b: RGB,
+    ): Int {
         val dr = a.r - b.r
         val dg = a.g - b.g
         val db = a.b - b.b

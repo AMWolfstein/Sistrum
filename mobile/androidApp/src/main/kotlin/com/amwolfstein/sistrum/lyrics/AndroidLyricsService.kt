@@ -1,5 +1,6 @@
 package com.amwolfstein.sistrum.lyrics
 
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -8,7 +9,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 
 internal data class LyricsSearchResult(
     val provider: String,
@@ -24,21 +24,27 @@ internal class AndroidLyricsService(
 ) {
     suspend fun fetch(trackId: String) {
         val query = library.lyricsQuery(trackId) ?: return
-        val result = plugins.fetch(query) { candidate ->
-            withContext(Dispatchers.Default) {
-                try {
-                    PrepareLyrics(candidate.toLyric())
-                    true
-                } catch (_: InvalidLyricsException) {
-                    false
-                }
-            }
-        }.firstOrNull() ?: return
+        val result =
+            plugins
+                .fetch(query) { candidate ->
+                    withContext(Dispatchers.Default) {
+                        try {
+                            PrepareLyrics(candidate.toLyric())
+                            true
+                        } catch (_: InvalidLyricsException) {
+                            false
+                        }
+                    }
+                }.firstOrNull() ?: return
         currentCoroutineContext().ensureActive()
         library.saveFetchedLyrics(result.toLyric(), trackId, query)
     }
 
-    suspend fun search(trackId: String, title: String, artist: String): List<LyricsSearchResult> {
+    suspend fun search(
+        trackId: String,
+        title: String,
+        artist: String,
+    ): List<LyricsSearchResult> {
         if (title.isBlank()) return emptyList()
         val track = library.lyricsQuery(trackId) ?: LyricsPluginQuery("")
         return plugins.search(track.withSearchTerms(title, artist)).map { candidate ->
@@ -55,7 +61,10 @@ internal class AndroidLyricsService(
 
 internal fun RawPluginLyric.toLyric() = Lyric(content, source, format, credit)
 
-internal fun LyricsPluginQuery.withSearchTerms(title: String, artist: String): LyricsPluginQuery {
+internal fun LyricsPluginQuery.withSearchTerms(
+    title: String,
+    artist: String,
+): LyricsPluginQuery {
     val enteredTitle = title.trim()
     val enteredArtist = artist.trim()
     return copy(
@@ -73,12 +82,18 @@ internal fun trackLyricsQuery(
     metadata: JsonObject?,
 ): LyricsPluginQuery {
     val firstArtist = (metadata?.get("artists") as? JsonArray)?.firstOrNull() as? JsonObject
+
     fun JsonObject?.text(key: String) = (this?.get(key) as? JsonPrimitive)?.contentOrNull.orEmpty()
     return LyricsPluginQuery(
         title = title,
         artist = firstArtist.text("name").ifBlank { artists.substringBefore(',').trim() },
         album = album,
         isrc = metadata.text("isrc").trim(),
-        durationSeconds = metadata.text("duration").toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }?.toInt() ?: 0,
+        durationSeconds =
+            metadata
+                .text("duration")
+                .toDoubleOrNull()
+                ?.takeIf { it.isFinite() && it >= 0 }
+                ?.toInt() ?: 0,
     )
 }

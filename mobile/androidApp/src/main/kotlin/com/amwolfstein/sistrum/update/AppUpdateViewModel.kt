@@ -35,11 +35,12 @@ internal class AppUpdateViewModel(
         running = true
         viewModelScope.launch {
             try {
-                val release = if (showEvenIfAlreadyNoticed) {
-                    checker.checkManually(installedVersion)
-                } else {
-                    checker.check(installedVersion)
-                } ?: return@launch
+                val release =
+                    if (showEvenIfAlreadyNoticed) {
+                        checker.checkManually(installedVersion)
+                    } else {
+                        checker.check(installedVersion)
+                    } ?: return@launch
                 val markShown = checker.markShown(release)
                 if (showEvenIfAlreadyNoticed || markShown) pending.value = release
             } catch (cancelled: CancellationException) {

@@ -1,12 +1,12 @@
 package com.amwolfstein.sistrum.lyrics
 
+import com.amwolfstein.sistrum.domain.LibraryPolicy
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import com.amwolfstein.sistrum.domain.LibraryPolicy
 
 /**
  * Desktop `FileLocalLyricsStore` over a real filesystem. Production Android uses
@@ -27,9 +27,10 @@ internal class FilesystemLocalLyricsFiles : LocalLyricsFiles {
         val candidates = completedLyricsFormats(formats)
 
         if (libraryFolder != null && LibraryPolicy.contains(libraryFolder.path, path)) {
-            val local = ignoreLyricsFileFailure {
-                besideTrack(directory, basename, libraryFolder.path, settings, candidates)
-            }
+            val local =
+                ignoreLyricsFileFailure {
+                    besideTrack(directory, basename, libraryFolder.path, settings, candidates)
+                }
             currentCoroutineContext().ensureActive()
             if (local != null) return local
         }
@@ -93,33 +94,41 @@ internal class FilesystemLocalLyricsFiles : LocalLyricsFiles {
         if (exact.isDirectory && !Files.isSymbolicLink(exact.toPath())) {
             return readDirectory(exact, basename, candidates)
         }
-        val matching = resolved.listFiles()
-            .orEmpty()
-            .filter { it.isDirectory && !Files.isSymbolicLink(it.toPath()) }
-            .sortedBy { it.name }
-            .firstOrNull { it.name.equals(settings.subfolderName, ignoreCase = true) }
+        val matching =
+            resolved
+                .listFiles()
+                .orEmpty()
+                .filter { it.isDirectory && !Files.isSymbolicLink(it.toPath()) }
+                .sortedBy { it.name }
+                .firstOrNull { it.name.equals(settings.subfolderName, ignoreCase = true) }
         return matching?.let { readDirectory(it, basename, candidates) }
     }
 
-    private fun readDirectory(directory: File, basename: String, candidates: List<LyricsFormat>): Lyric? {
+    private fun readDirectory(
+        directory: File,
+        basename: String,
+        candidates: List<LyricsFormat>,
+    ): Lyric? {
         if (!directory.isDirectory) return null
         val entries = directory.listFiles().orEmpty()
         for (format in candidates) {
             val extension = format.sidecarExtension
             val wanted = "$basename.$extension"
-            val file = entries.firstOrNull { it.name == wanted }
-                ?: entries.filter { it.isFile }.sortedBy { it.name }.firstOrNull {
-                    it.name.substringBeforeLast('.', "").equals(basename, ignoreCase = true) &&
-                        it.extension.equals(extension, ignoreCase = true) &&
-                        it.name.contains('.')
-                }
-                ?: continue
+            val file =
+                entries.firstOrNull { it.name == wanted }
+                    ?: entries.filter { it.isFile }.sortedBy { it.name }.firstOrNull {
+                        it.name.substringBeforeLast('.', "").equals(basename, ignoreCase = true) &&
+                            it.extension.equals(extension, ignoreCase = true) &&
+                            it.name.contains('.')
+                    }
+                    ?: continue
             if (!file.isFile || Files.isSymbolicLink(file.toPath())) continue
             val length = file.length()
             if (length <= 0L || length > PrepareLyrics.MAX_LYRIC_BYTES) continue
-            val bytes = ignoreLyricsFileFailure {
-                file.inputStream().use { input -> input.readAtMost(PrepareLyrics.MAX_LYRIC_BYTES) }
-            } ?: continue
+            val bytes =
+                ignoreLyricsFileFailure {
+                    file.inputStream().use { input -> input.readAtMost(PrepareLyrics.MAX_LYRIC_BYTES) }
+                } ?: continue
             if (bytes.size > PrepareLyrics.MAX_LYRIC_BYTES) continue
             var content = bytes.toString(Charsets.UTF_8)
             if (content.startsWith('\uFEFF')) content = content.removePrefix("\uFEFF")

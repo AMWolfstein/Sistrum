@@ -1,18 +1,21 @@
 package com.amwolfstein.sistrum.lyrics
 
-import java.net.Proxy
-import java.net.URI
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 import okhttp3.Call
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okio.BufferedSink
+import java.net.Proxy
+import java.net.URI
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
-internal data class PluginHttpResponse(val status: Int, val body: ByteArray)
+internal data class PluginHttpResponse(
+    val status: Int,
+    val body: ByteArray,
+)
 
 internal enum class PluginHttpMethod { GET, POST, PUT, PATCH, DELETE }
 
@@ -28,7 +31,10 @@ internal class PluginHttpPolicy(
 ) {
     fun check(value: URI): URI = checkPluginUri(value.toString(), allowedHosts, requireHttps, allowPort)
 
-    fun admit(uri: URI, control: PluginCallControl) {
+    fun admit(
+        uri: URI,
+        control: PluginCallControl,
+    ) {
         val host = uri.host.lowercase()
         val interval = rateLimits.entries.firstOrNull { it.key.equals(host, ignoreCase = true) }?.value ?: return
         rateLimiter?.wait(providerID, host, interval, control)
@@ -39,23 +45,29 @@ internal class PluginHttpPolicy(
 internal class PluginRateLimiter {
     private val nextStarts = mutableMapOf<Pair<String, String>, Long>()
 
-    fun wait(providerID: String, host: String, intervalMillis: Long, control: PluginCallControl) {
+    fun wait(
+        providerID: String,
+        host: String,
+        intervalMillis: Long,
+        control: PluginCallControl,
+    ) {
         if (intervalMillis <= 0) return
         val key = providerID to host.lowercase()
         val interval = TimeUnit.MILLISECONDS.toNanos(intervalMillis)
         while (true) {
-            val waitUntil = synchronized(nextStarts) {
-                val now = System.nanoTime()
-                val next = nextStarts[key] ?: now
-                if (next >= control.deadline) {
-                    throw LyricsPluginException("Rate limit wait exceeds HTTP timeout")
+            val waitUntil =
+                synchronized(nextStarts) {
+                    val now = System.nanoTime()
+                    val next = nextStarts[key] ?: now
+                    if (next >= control.deadline) {
+                        throw LyricsPluginException("Rate limit wait exceeds HTTP timeout")
+                    }
+                    if (next <= now) {
+                        nextStarts[key] = now + interval
+                        return
+                    }
+                    next
                 }
-                if (next <= now) {
-                    nextStarts[key] = now + interval
-                    return
-                }
-                next
-            }
             // Wait outside the shared lock so another provider or host is not delayed.
             while (true) {
                 val remaining = waitUntil - System.nanoTime()
@@ -92,15 +104,18 @@ internal fun checkPluginUri(
     allowPort: Boolean = false,
 ): URI {
     val uri = URI(value)
-    require(uri.scheme in listOf("http", "https") && (!requireHttps || uri.scheme == "https") &&
-        allowedHosts.any { it.equals(uri.host, ignoreCase = true) } &&
-        uri.rawUserInfo == null && (uri.port == -1 || allowPort) &&
-        (allowPort || uri.rawAuthority == uri.host)
+    require(
+        uri.scheme in listOf("http", "https") && (!requireHttps || uri.scheme == "https") &&
+            allowedHosts.any { it.equals(uri.host, ignoreCase = true) } &&
+            uri.rawUserInfo == null && (uri.port == -1 || allowPort) &&
+            (allowPort || uri.rawAuthority == uri.host),
     ) { "Plugin HTTP URL is not allowed" }
     return uri
 }
 
-internal class PluginCallControl(timeoutMillis: Long) {
+internal class PluginCallControl(
+    timeoutMillis: Long,
+) {
     val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
     private val cancelled = AtomicBoolean()
     private val active = AtomicReference<Call?>()
@@ -138,11 +153,13 @@ internal class PluginCallControl(timeoutMillis: Long) {
 }
 
 internal object OkHttpPluginHttp : PluginHttp {
-    private val client = OkHttpClient.Builder()
-        .proxy(Proxy.NO_PROXY)
-        .followRedirects(false)
-        .retryOnConnectionFailure(false)
-        .build()
+    private val client =
+        OkHttpClient
+            .Builder()
+            .proxy(Proxy.NO_PROXY)
+            .followRedirects(false)
+            .retryOnConnectionFailure(false)
+            .build()
     private val plain = PlainHttpPluginClient()
 
     override fun request(
@@ -161,38 +178,54 @@ internal object OkHttpPluginHttp : PluginHttp {
             policy.admit(target, control)
             val remaining = deadline - System.nanoTime()
             require(remaining > 0 && !control.shouldStop()) { "Plugin HTTP timed out" }
-            val response = if (target.scheme == "http") {
-                val plainResponse = plain.send(method, target, body, headers, deadline, MaxLyricBytes, control)
-                PluginHttpResponse(plainResponse.status, plainResponse.body).let {
-                    Triple(it.status, it.body, plainResponse.location)
-                }
-            } else {
-                val request = Request.Builder().url(target.toASCIIString()).method(
-                    method.name,
-                    if (method == PluginHttpMethod.GET) null else object : RequestBody() {
-                        override fun contentType() = null
-                        override fun contentLength() = body?.size?.toLong() ?: 0L
-                        override fun isOneShot() = true
-                        override fun writeTo(sink: BufferedSink) { if (body != null) sink.write(body) }
-                    },
-                ).headers(
-                    Headers.Builder().apply {
-                        headers.forEach { (name, value) -> addUnsafeNonAscii(name, value) }
-                    }.build(),
-                ).build()
-                val call = client.newCall(request)
-                call.timeout().timeout(remaining, TimeUnit.NANOSECONDS)
-                try {
-                    control.attach(call)
-                    call.execute().use { response ->
-                        val bytes = response.body.byteStream().readBounded(MaxLyricBytes)
-                        require(!control.shouldStop() && System.nanoTime() < deadline) { "Plugin HTTP timed out" }
-                        Triple(response.code, bytes, response.header("Location"))
+            val response =
+                if (target.scheme == "http") {
+                    val plainResponse = plain.send(method, target, body, headers, deadline, MaxLyricBytes, control)
+                    PluginHttpResponse(plainResponse.status, plainResponse.body).let {
+                        Triple(it.status, it.body, plainResponse.location)
                     }
-                } finally {
-                    control.detach(call)
+                } else {
+                    val request =
+                        Request
+                            .Builder()
+                            .url(target.toASCIIString())
+                            .method(
+                                method.name,
+                                if (method == PluginHttpMethod.GET) {
+                                    null
+                                } else {
+                                    object : RequestBody() {
+                                        override fun contentType() = null
+
+                                        override fun contentLength() = body?.size?.toLong() ?: 0L
+
+                                        override fun isOneShot() = true
+
+                                        override fun writeTo(sink: BufferedSink) {
+                                            if (body != null) sink.write(body)
+                                        }
+                                    }
+                                },
+                            ).headers(
+                                Headers
+                                    .Builder()
+                                    .apply {
+                                        headers.forEach { (name, value) -> addUnsafeNonAscii(name, value) }
+                                    }.build(),
+                            ).build()
+                    val call = client.newCall(request)
+                    call.timeout().timeout(remaining, TimeUnit.NANOSECONDS)
+                    try {
+                        control.attach(call)
+                        call.execute().use { response ->
+                            val bytes = response.body.byteStream().readBounded(MaxLyricBytes)
+                            require(!control.shouldStop() && System.nanoTime() < deadline) { "Plugin HTTP timed out" }
+                            Triple(response.code, bytes, response.header("Location"))
+                        }
+                    } finally {
+                        control.detach(call)
+                    }
                 }
-            }
             val status = response.first
             val bodyBytes = response.second
             val location = response.third

@@ -1,6 +1,5 @@
 package com.amwolfstein.sistrum.parity.storage
 
-import java.io.File
 import com.amwolfstein.sistrum.library.storage.StoragePaths
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -8,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 class StoragePathsTest {
     private lateinit var root: File

@@ -19,19 +19,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.components.SistrumBottomSheet
-import com.amwolfstein.sistrum.ui.components.SistrumTextField
-import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
 import com.amwolfstein.sistrum.ui.components.ContextActionMenu
 import com.amwolfstein.sistrum.ui.components.ContextActionMenuEntry
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
+import com.amwolfstein.sistrum.ui.components.SistrumBottomSheet
+import com.amwolfstein.sistrum.ui.components.SistrumTextField
+import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
@@ -47,25 +47,47 @@ internal fun EqualizerProfileMenuBottomSheet(
         title = { Text(stringResource(R.string.equalizer_profile_options), style = MaterialTheme.typography.titleMedium) },
         onDismiss = onDismiss,
     ) {
-        ContextActionMenu(buildList {
-            add(ContextActionMenuEntry.Action(stringResource(R.string.equalizer_profile_create), MaterialSymbols.Add) { onCreate() })
-            if (isDefault) {
-                add(ContextActionMenuEntry.Action(stringResource(R.string.equalizer_profile_reset), MaterialSymbols.Refresh) { onReset() })
-            } else {
-                add(ContextActionMenuEntry.Action(stringResource(R.string.equalizer_rename), MaterialSymbols.Edit) { onRename() })
-                add(ContextActionMenuEntry.Action(stringResource(R.string.equalizer_profile_delete), MaterialSymbols.Delete, destructive = true) { onDelete() })
-            }
-        })
+        ContextActionMenu(
+            buildList {
+                add(ContextActionMenuEntry.Action(stringResource(R.string.equalizer_profile_create), MaterialSymbols.Add) { onCreate() })
+                if (isDefault) {
+                    add(
+                        ContextActionMenuEntry.Action(stringResource(R.string.equalizer_profile_reset), MaterialSymbols.Refresh) {
+                            onReset()
+                        },
+                    )
+                } else {
+                    add(ContextActionMenuEntry.Action(stringResource(R.string.equalizer_rename), MaterialSymbols.Edit) { onRename() })
+                    add(
+                        ContextActionMenuEntry
+                            .Action(stringResource(R.string.equalizer_profile_delete), MaterialSymbols.Delete, destructive = true) {
+                                onDelete()
+                            },
+                    )
+                }
+            },
+        )
     }
 }
 
 @Composable
-internal fun CreateEqualizerProfileBottomSheet(onDismiss: () -> Unit, onCreate: (String) -> Unit, initialName: String? = null) {
+internal fun CreateEqualizerProfileBottomSheet(
+    onDismiss: () -> Unit,
+    onCreate: (String) -> Unit,
+    initialName: String? = null,
+) {
     var name by remember { mutableStateOf(initialName.orEmpty()) }
     val saveLabel = stringResource(R.string.save)
-    val valid = com.amwolfstein.sistrum.player.validProfileName(name)
+    val valid =
+        com.amwolfstein.sistrum.player
+            .validProfileName(name)
     SistrumBottomSheet(
-        title = { Text(stringResource(if (initialName == null) R.string.equalizer_profile_create else R.string.equalizer_rename), style = MaterialTheme.typography.titleMedium) },
+        title = {
+            Text(
+                stringResource(if (initialName == null) R.string.equalizer_profile_create else R.string.equalizer_rename),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        },
         onDismiss = onDismiss,
         trailingAction = {
             EqualizerProfileSheetAction(
@@ -100,11 +122,14 @@ private fun EqualizerProfileSheetAction(
 ) {
     val colors = LocalSistrumColors.current
     Box(
-        modifier = Modifier.size(48.dp).clip(CircleShape)
-            .background(if (primary && enabled) colors.primary else colors.glassElevated)
-            .border(1.dp, if (primary && enabled) colors.primary else colors.borderGlass, CircleShape)
-            .semantics { contentDescription = label }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        modifier =
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(if (primary && enabled) colors.primary else colors.glassElevated)
+                .border(1.dp, if (primary && enabled) colors.primary else colors.borderGlass, CircleShape)
+                .semantics { contentDescription = label }
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         MaterialSymbol(symbol, null, size = 22.dp, tint = if (primary && enabled) colors.onPrimary else colors.textMuted)

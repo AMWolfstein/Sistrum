@@ -1,6 +1,5 @@
 package com.amwolfstein.sistrum.player
 
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -9,6 +8,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Broadcasts committed analysis results to playback. The decoder thread can
@@ -70,8 +70,12 @@ internal class PlaybackDeckGains(
      * analysis may have changed while it was opening, and a write by deck id
      * before the install would be dropped by the engine.
      */
-    suspend fun install(output: FfmpegDecoder, deck: FfmpegDecoder.Deck, item: PlaybackItem, nextId: String?): Boolean =
-        output.preload(deck, gain(item, nextId))
+    suspend fun install(
+        output: FfmpegDecoder,
+        deck: FfmpegDecoder.Deck,
+        item: PlaybackItem,
+        nextId: String?,
+    ): Boolean = output.preload(deck, gain(item, nextId))
 
     suspend fun refresh() {
         val output = decoder() ?: return
@@ -95,9 +99,10 @@ internal class PlaybackAnalysisGate(
     private val analysisEnabled: Flow<Boolean?>,
     private val onDisabled: suspend () -> Unit,
 ) {
-    fun start() = scope.launch {
-        analysisEnabled.collect { enabled ->
-            if (enabled == false) onDisabled()
+    fun start() =
+        scope.launch {
+            analysisEnabled.collect { enabled ->
+                if (enabled == false) onDisabled()
+            }
         }
-    }
 }

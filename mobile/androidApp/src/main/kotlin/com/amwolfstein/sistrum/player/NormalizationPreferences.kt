@@ -1,16 +1,16 @@
 package com.amwolfstein.sistrum.player
 
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.Preferences
+import com.amwolfstein.sistrum.SistrumApplication
+import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import com.amwolfstein.sistrum.SistrumApplication
-import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
 
 private val NormalizationEnabledKey = booleanPreferencesKey("normalization_enabled")
 private val NormalizationModeKey = stringPreferencesKey("normalization_mode")
@@ -22,8 +22,11 @@ internal typealias NormalizationEdit = NormalizationSettings.() -> Normalization
 
 internal object NormalizationEdits {
     fun enabled(value: Boolean): NormalizationEdit = { copy(enabled = value) }
+
     fun mode(value: NormalizationMode): NormalizationEdit = { copy(mode = value) }
+
     fun targetLufs(value: Float): NormalizationEdit = { copy(targetLufs = value) }
+
     fun preventClip(value: Boolean): NormalizationEdit = { copy(preventClip = value) }
 }
 
@@ -64,10 +67,11 @@ internal class NormalizationPreferences(
         context.playbackPreferencesDataStore.edit { values -> values[NormalizationEnabledKey] = false }
     }
 
-    private fun read(value: Preferences) = NormalizationSettings(
-        enabled = value[NormalizationEnabledKey] ?: false,
-        mode = if (value[NormalizationModeKey] == NormalizationMode.Album.name) NormalizationMode.Album else NormalizationMode.Track,
-        targetLufs = (value[NormalizationTargetKey] ?: -14f).let { if (it.isFinite()) it else -14f },
-        preventClip = value[NormalizationPreventClipKey] ?: true,
-    )
+    private fun read(value: Preferences) =
+        NormalizationSettings(
+            enabled = value[NormalizationEnabledKey] ?: false,
+            mode = if (value[NormalizationModeKey] == NormalizationMode.Album.name) NormalizationMode.Album else NormalizationMode.Track,
+            targetLufs = (value[NormalizationTargetKey] ?: -14f).let { if (it.isFinite()) it else -14f },
+            preventClip = value[NormalizationPreventClipKey] ?: true,
+        )
 }

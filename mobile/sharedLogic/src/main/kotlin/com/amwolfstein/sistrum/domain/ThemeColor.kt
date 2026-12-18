@@ -14,12 +14,13 @@ data class ThemeColors(
     val backdrop: String,
 ) {
     companion object {
-        val fallback = ThemeColors(
-            vibrant = "#E11D48",
-            muted = "#6B7280",
-            dominant = "#1F2937",
-            backdrop = "#1F2937",
-        )
+        val fallback =
+            ThemeColors(
+                vibrant = "#E11D48",
+                muted = "#6B7280",
+                dominant = "#1F2937",
+                backdrop = "#1F2937",
+            )
     }
 }
 

@@ -1,8 +1,7 @@
 package com.amwolfstein.sistrum.parity.shell
 
-import androidx.compose.ui.test.swipe
-import androidx.compose.ui.geometry.Offset
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -12,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import com.amwolfstein.sistrum.AppDestination
 import com.amwolfstein.sistrum.AppStackPage
@@ -47,8 +47,7 @@ class ShellScreensDeviceTest {
         compose.waitForIdle()
     }
 
-    private fun click(description: Int) =
-        compose.onAllNodesWithContentDescription(string(description)).onFirst().performClick()
+    private fun click(description: Int) = compose.onAllNodesWithContentDescription(string(description)).onFirst().performClick()
 
     @Test
     fun U_SHELL_05_U_PLAY_01_U_PLAY_02_the_mini_player_sits_under_every_page_and_drives_the_player() {

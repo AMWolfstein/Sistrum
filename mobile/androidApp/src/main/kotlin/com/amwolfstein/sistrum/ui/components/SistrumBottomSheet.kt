@@ -1,7 +1,7 @@
 package com.amwolfstein.sistrum.ui.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,8 +17,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,26 +29,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import kotlinx.coroutines.delay
 
 private val BottomSheetExitEasing = CubicBezierEasing(0.8f, 0f, 0.6f, 1f)
 private val BottomSheetDismissDragThreshold = 96.dp
@@ -80,9 +80,15 @@ fun SistrumBottomSheet(
     val density = LocalDensity.current
     val hiddenOffset = with(density) { 88.dp.toPx() }
     val dismissDragThreshold = with(density) { BottomSheetDismissDragThreshold.toPx() }
-    fun requestDismiss(action: () -> Unit = onDismiss, immediate: Boolean = dismissImmediately) {
+
+    fun requestDismiss(
+        action: () -> Unit = onDismiss,
+        immediate: Boolean = dismissImmediately,
+    ) {
         if (!dismissing) {
-            if (immediate) action() else {
+            if (immediate) {
+                action()
+            } else {
                 dismissAction = action
                 dismissing = true
             }
@@ -111,20 +117,24 @@ fun SistrumBottomSheet(
     )
     Dialog(
         onDismissRequest = { requestDismiss() },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnBackPress = true,
-            dismissOnClickOutside = false,
-            decorFitsSystemWindows = false,
-        ),
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                dismissOnBackPress = true,
+                dismissOnClickOutside = false,
+                decorFitsSystemWindows = false,
+            ),
     ) {
         val dialogWindow = (LocalView.current.parent as DialogWindowProvider).window
         SideEffect { dialogWindow.setDimAmount(0f) }
         Box(Modifier.fillMaxSize()) {
             Box(
-                Modifier.fillMaxSize()
-                    .background(colors.playerBackdrop.copy(alpha = 0.62f * sheetAlpha * (1f - (dragTranslation / dismissDragThreshold).coerceIn(0f, 1f))))
-                    .semantics { contentDescription = dismissLabel }
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        colors.playerBackdrop
+                            .copy(alpha = 0.62f * sheetAlpha * (1f - (dragTranslation / dismissDragThreshold).coerceIn(0f, 1f))),
+                    ).semantics { contentDescription = dismissLabel }
                     .clickable(
                         role = Role.Button,
                         interactionSource = backdropInteraction,
@@ -133,51 +143,58 @@ fun SistrumBottomSheet(
                     ),
             )
             Column(
-                modifier = modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope { while (true) awaitPointerEvent() }
-                    }
-                    .graphicsLayer { alpha = sheetAlpha; translationY = sheetTranslation + dragTranslation }
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(colors.glassOpaque)
-                    .border(1.dp, colors.borderGlass, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .navigationBarsPadding()
-                    .imePadding(),
+                modifier =
+                    modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope { while (true) awaitPointerEvent() }
+                        }.graphicsLayer {
+                            alpha = sheetAlpha
+                            translationY = sheetTranslation + dragTranslation
+                        }.clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+                        .background(colors.glassOpaque)
+                        .border(1.dp, colors.borderGlass, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+                        .navigationBarsPadding()
+                        .imePadding(),
             ) {
                 Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
                     Box(
-                        Modifier.width(36.dp)
+                        Modifier
+                            .width(36.dp)
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp))
                             .background(colors.textMain.copy(alpha = colors.foregroundSubtle.alpha)),
                     )
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .height(64.dp)
-                        .padding(horizontal = 12.dp)
-                        .testTag("bottom-sheet-header")
-                        .pointerInput(dismissDragThreshold) {
-                            detectVerticalDragGestures(
-                                onDragStart = { isDragging = true },
-                                onDragCancel = {
-                                    isDragging = false
-                                    dragOffset = 0f
-                                },
-                                onDragEnd = {
-                                    isDragging = false
-                                    if (dragOffset >= dismissDragThreshold) {
-                                        requestDismiss(onDragDismiss, immediate = false)
-                                    } else {
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(64.dp)
+                            .padding(horizontal = 12.dp)
+                            .testTag("bottom-sheet-header")
+                            .pointerInput(dismissDragThreshold) {
+                                detectVerticalDragGestures(
+                                    onDragStart = { isDragging = true },
+                                    onDragCancel = {
+                                        isDragging = false
                                         dragOffset = 0f
-                                    }
-                                },
-                                onVerticalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    dragOffset = (dragOffset + dragAmount).coerceAtLeast(0f)
-                                },
-                            )
-                        },
+                                    },
+                                    onDragEnd = {
+                                        isDragging = false
+                                        if (dragOffset >= dismissDragThreshold) {
+                                            requestDismiss(onDragDismiss, immediate = false)
+                                        } else {
+                                            dragOffset = 0f
+                                        }
+                                    },
+                                    onVerticalDrag = { change, dragAmount ->
+                                        change.consume()
+                                        dragOffset = (dragOffset + dragAmount).coerceAtLeast(0f)
+                                    },
+                                )
+                            },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) { leadingAction { requestDismiss() } }

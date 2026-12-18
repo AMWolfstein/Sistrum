@@ -13,10 +13,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import kotlin.math.sqrt
 
@@ -91,7 +91,9 @@ private fun DrawScope.drawPlayPauseCrossScale(
     ): Path {
         val iconLeft = center.x - iconSizePx / 2f
         val iconTop = center.y - iconSizePx / 2f
+
         fun x(value: Float) = iconLeft + iconSizePx * (value / IconViewport - 0.5f) * scale + iconSizePx / 2f
+
         fun y(value: Float) = iconTop + iconSizePx * (value / IconViewport - 0.5f) * scale + iconSizePx / 2f
         return roundedPath(
             points.map { (pointX, pointY) -> Offset(x(pointX), y(pointY)) },
@@ -123,19 +125,27 @@ private fun DrawScope.drawPlayPauseCrossScale(
     }
 }
 
-private fun roundedPath(points: List<Offset>, cornerRadius: Float): Path {
-    fun pointAlong(from: Offset, toward: Offset): Offset {
+private fun roundedPath(
+    points: List<Offset>,
+    cornerRadius: Float,
+): Path {
+    fun pointAlong(
+        from: Offset,
+        toward: Offset,
+    ): Offset {
         val delta = toward - from
         val length = sqrt(delta.x * delta.x + delta.y * delta.y)
         val distance = cornerRadius.coerceAtMost(length / 2f)
         return if (length == 0f) from else from + delta * (distance / length)
     }
-    val starts = points.indices.map { index ->
-        pointAlong(points[index], points[(index - 1 + points.size) % points.size])
-    }
-    val ends = points.indices.map { index ->
-        pointAlong(points[index], points[(index + 1) % points.size])
-    }
+    val starts =
+        points.indices.map { index ->
+            pointAlong(points[index], points[(index - 1 + points.size) % points.size])
+        }
+    val ends =
+        points.indices.map { index ->
+            pointAlong(points[index], points[(index + 1) % points.size])
+        }
     return Path().apply {
         moveTo(starts.first().x, starts.first().y)
         points.indices.forEach { index ->

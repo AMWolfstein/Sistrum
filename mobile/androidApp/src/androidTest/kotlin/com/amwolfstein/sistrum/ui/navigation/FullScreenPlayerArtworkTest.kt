@@ -9,8 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -19,8 +19,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,32 +33,46 @@ class FullScreenPlayerArtworkTest {
     @Test fun squareBackgroundBlendsInBothDirectionsAndCanReverseMidTransition() {
         var showArtwork by mutableStateOf(true)
         var theme by mutableStateOf(ThemeMode.Light)
-        val artwork = FullScreenArtwork(
-            Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888).apply {
-                eraseColor(android.graphics.Color.BLUE)
-            }.asImageBitmap(),
-            dominant = Color.Red,
-        )
+        val artwork =
+            FullScreenArtwork(
+                Bitmap
+                    .createBitmap(2, 2, Bitmap.Config.ARGB_8888)
+                    .apply {
+                        eraseColor(android.graphics.Color.BLUE)
+                    }.asImageBitmap(),
+                dominant = Color.Red,
+            )
         compose.setContent {
             SistrumTheme(theme) {
                 FullScreenPlayerBackground(
-                    artwork = artwork, outgoingArtwork = null, incomingArtwork = null,
-                    crossfadeProgress = 1f, isArtworkCrossfading = false,
+                    artwork = artwork,
+                    outgoingArtwork = null,
+                    incomingArtwork = null,
+                    crossfadeProgress = 1f,
+                    isArtworkCrossfading = false,
                     modifier = Modifier.size(128.dp).testTag("background_probe"),
-                    showArtwork = showArtwork, livingArtworkBackground = false,
+                    showArtwork = showArtwork,
+                    livingArtworkBackground = false,
                 )
             }
         }
         compose.mainClock.autoAdvance = false
+
         fun sample(): Color {
             val pixels = compose.onNodeWithTag("background_probe").captureToImage().toPixelMap()
             return pixels[pixels.width / 2, pixels.height / 2]
         }
-        fun distance(a: Color, b: Color): Float =
-            maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
+
+        fun distance(
+            a: Color,
+            b: Color,
+        ): Float = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
 
         for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
-            compose.runOnIdle { theme = mode; showArtwork = true }
+            compose.runOnIdle {
+                theme = mode
+                showArtwork = true
+            }
             compose.mainClock.advanceTimeBy(300)
             val main = sample()
             compose.runOnIdle { showArtwork = false }
@@ -100,15 +114,22 @@ class FullScreenPlayerArtworkTest {
                     contentAlignment = Alignment.Center,
                 ) {
                     FullScreenPlayerArtwork(
-                        artwork = null, outgoingArtwork = null, incomingArtwork = null,
-                        crossfadeProgress = 1f, isArtworkCrossfading = false,
-                        modifier = Modifier.size(128.dp), livingArtworkBackground = living,
+                        artwork = null,
+                        outgoingArtwork = null,
+                        incomingArtwork = null,
+                        crossfadeProgress = 1f,
+                        isArtworkCrossfading = false,
+                        modifier = Modifier.size(128.dp),
+                        livingArtworkBackground = living,
                     )
                 }
             }
         }
         for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
-            compose.runOnIdle { theme = mode; living = false }
+            compose.runOnIdle {
+                theme = mode
+                living = false
+            }
             val solid = compose.onNodeWithTag("shadow_probe").captureToImage()
             compose.runOnIdle { living = true }
             val raised = compose.onNodeWithTag("shadow_probe").captureToImage()

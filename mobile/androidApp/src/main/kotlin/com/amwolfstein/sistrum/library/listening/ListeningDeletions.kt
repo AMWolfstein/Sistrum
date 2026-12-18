@@ -9,13 +9,22 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 internal object ListeningDeletions {
     /** Whether a new playback of this ID on this phone must not be written. */
-    fun blocksWrite(db: SupportSQLiteDatabase, trackId: String): Boolean =
-        tableExists(db, "listening_deleted_tracks") && db.query(
-            "SELECT 1 FROM listening_deleted_tracks WHERE track_id = ? LIMIT 1",
-            arrayOf<Any?>(trackId),
-        ).use { it.moveToFirst() }
+    fun blocksWrite(
+        db: SupportSQLiteDatabase,
+        trackId: String,
+    ): Boolean =
+        tableExists(db, "listening_deleted_tracks") &&
+            db
+                .query(
+                    "SELECT 1 FROM listening_deleted_tracks WHERE track_id = ? LIMIT 1",
+                    arrayOf<Any?>(trackId),
+                ).use { it.moveToFirst() }
 
-    private fun tableExists(db: SupportSQLiteDatabase, name: String): Boolean =
-        db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1", arrayOf<Any?>(name))
+    private fun tableExists(
+        db: SupportSQLiteDatabase,
+        name: String,
+    ): Boolean =
+        db
+            .query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1", arrayOf<Any?>(name))
             .use { it.moveToFirst() }
 }

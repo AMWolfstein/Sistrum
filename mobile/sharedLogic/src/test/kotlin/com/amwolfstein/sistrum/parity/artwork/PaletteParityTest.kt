@@ -1,13 +1,13 @@
 package com.amwolfstein.sistrum.parity.artwork
 
+import com.amwolfstein.sistrum.artwork.ArtworkPalette
+import com.amwolfstein.sistrum.artwork.PlaylistCover
+import com.amwolfstein.sistrum.domain.ThemeColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import com.amwolfstein.sistrum.artwork.ArtworkPalette
-import com.amwolfstein.sistrum.artwork.PlaylistCover
-import com.amwolfstein.sistrum.domain.ThemeColors
 
 /** Port of `AirmedyTests/ArtworkPaletteTests.swift` (desktop palette_test.go vectors). */
 class PaletteParityTest {
@@ -35,13 +35,14 @@ class PaletteParityTest {
 
         // This vector separates one pass from the converged result: one pass
         // lands on a different set of centers.
-        val iterationVector = listOf(
-            RGB(110, 105, 252),
-            RGB(180, 210, 244),
-            RGB(83, 1, 160),
-            RGB(131, 25, 229),
-            RGB(236, 164, 31),
-        )
+        val iterationVector =
+            listOf(
+                RGB(110, 105, 252),
+                RGB(180, 210, 244),
+                RGB(83, 1, 160),
+                RGB(131, 25, 229),
+                RGB(236, 164, 31),
+            )
         val onePass = ArtworkPalette.kMeans(iterationVector, requested = 3, iterations = 1)
         val tenPasses = ArtworkPalette.kMeans(iterationVector, requested = 3, iterations = 10)
         assertEquals(
@@ -60,38 +61,39 @@ class PaletteParityTest {
         // These centers change between nine and ten iterations, so this goes
         // through ArtworkPalette.extract (not kMeans directly) and fails if the
         // production caller at ArtworkPalette.kt:26 stops using ten iterations.
-        val vector = listOf(
-            RGB(184, 85, 92),
-            RGB(147, 147, 108),
-            RGB(133, 85, 232),
-            RGB(57, 69, 175),
-            RGB(67, 117, 96),
-            RGB(119, 114, 105),
-            RGB(182, 26, 42),
-            RGB(92, 146, 92),
-            RGB(175, 149, 231),
-            RGB(131, 4, 245),
-            RGB(134, 44, 155),
-            RGB(60, 240, 228),
-            RGB(248, 120, 39),
-            RGB(117, 133, 229),
-            RGB(100, 176, 91),
-            RGB(205, 82, 74),
-            RGB(165, 101, 8),
-            RGB(53, 33, 27),
-            RGB(237, 78, 197),
-            RGB(188, 175, 145),
-            RGB(222, 6, 13),
-            RGB(132, 99, 163),
-            RGB(127, 107, 167),
-            RGB(28, 93, 35),
-            RGB(136, 137, 148),
-            RGB(116, 104, 47),
-            RGB(212, 77, 42),
-            RGB(128, 239, 173),
-            RGB(220, 90, 190),
-            RGB(159, 188, 101),
-        )
+        val vector =
+            listOf(
+                RGB(184, 85, 92),
+                RGB(147, 147, 108),
+                RGB(133, 85, 232),
+                RGB(57, 69, 175),
+                RGB(67, 117, 96),
+                RGB(119, 114, 105),
+                RGB(182, 26, 42),
+                RGB(92, 146, 92),
+                RGB(175, 149, 231),
+                RGB(131, 4, 245),
+                RGB(134, 44, 155),
+                RGB(60, 240, 228),
+                RGB(248, 120, 39),
+                RGB(117, 133, 229),
+                RGB(100, 176, 91),
+                RGB(205, 82, 74),
+                RGB(165, 101, 8),
+                RGB(53, 33, 27),
+                RGB(237, 78, 197),
+                RGB(188, 175, 145),
+                RGB(222, 6, 13),
+                RGB(132, 99, 163),
+                RGB(127, 107, 167),
+                RGB(28, 93, 35),
+                RGB(136, 137, 148),
+                RGB(116, 104, 47),
+                RGB(212, 77, 42),
+                RGB(128, 239, 173),
+                RGB(220, 90, 190),
+                RGB(159, 188, 101),
+            )
         assertEquals(
             ThemeColors(
                 vibrant = "#A14829",
@@ -135,14 +137,24 @@ class PaletteParityTest {
             ArtworkPalette.muted(centers, counts = listOf(2043, 1473, 580), vibrant = 2, dominant = 0, backdrop = backdrop),
         )
         // Exactly 2% qualifies: count * 50 == total.
-        val exact = ArtworkPalette.muted(
-            centers, counts = listOf(49, 2, 49), vibrant = 0, dominant = 2, backdrop = backdrop,
-        )
+        val exact =
+            ArtworkPalette.muted(
+                centers,
+                counts = listOf(49, 2, 49),
+                vibrant = 0,
+                dominant = 2,
+                backdrop = backdrop,
+            )
         assertEquals(centers[1], exact)
         // Under 2% falls back.
-        val under = ArtworkPalette.muted(
-            centers, counts = listOf(50, 1, 49), vibrant = 0, dominant = 2, backdrop = backdrop,
-        )
+        val under =
+            ArtworkPalette.muted(
+                centers,
+                counts = listOf(50, 1, 49),
+                vibrant = 0,
+                dominant = 2,
+                backdrop = backdrop,
+            )
         assertEquals(backdrop, under)
     }
 

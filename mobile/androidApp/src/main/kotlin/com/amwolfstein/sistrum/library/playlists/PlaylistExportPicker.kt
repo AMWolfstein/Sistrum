@@ -24,22 +24,26 @@ internal class PlaylistExportPicker(
 ) : DefaultLifecycleObserver {
     private var playlistId: String? = null
     private var destination: Uri? = null
-    private val launcher = activity.registerForActivityResult(
-        ActivityResultContracts.CreateDocument("audio/x-mpegurl"),
-    ) { uri ->
-        if (uri == null) {
-            playlistId = null
-        } else {
-            destination = uri
-            deliver()
+    private val launcher =
+        activity.registerForActivityResult(
+            ActivityResultContracts.CreateDocument("audio/x-mpegurl"),
+        ) { uri ->
+            if (uri == null) {
+                playlistId = null
+            } else {
+                destination = uri
+                deliver()
+            }
         }
-    }
 
     init {
         activity.lifecycle.addObserver(this)
     }
 
-    fun pick(playlistId: String, fileName: String) {
+    fun pick(
+        playlistId: String,
+        fileName: String,
+    ) {
         this.playlistId = playlistId
         destination = null
         launcher.launch(fileName)

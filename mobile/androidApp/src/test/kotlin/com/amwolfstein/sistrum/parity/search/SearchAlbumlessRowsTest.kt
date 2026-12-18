@@ -7,10 +7,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryArtist
 import com.amwolfstein.sistrum.library.model.LibraryComposer
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.screens.ArtistDetailsContent
 import com.amwolfstein.sistrum.ui.screens.ArtistDetailsUiState
 import com.amwolfstein.sistrum.ui.screens.ComposerDetailsContent
@@ -36,11 +36,12 @@ class SearchAlbumlessRowsTest {
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 ArtistDetailsContent(
-                    uiState = ArtistDetailsUiState(
-                        artist = LibraryArtist("artist", "Solo Singer"),
-                        tracks = listOf(loose),
-                        albumlessTracks = listOf(loose),
-                    ),
+                    uiState =
+                        ArtistDetailsUiState(
+                            artist = LibraryArtist("artist", "Solo Singer"),
+                            tracks = listOf(loose),
+                            albumlessTracks = listOf(loose),
+                        ),
                     listState = rememberLazyListState(),
                     onTrackClick = { clicked = it },
                 )
@@ -56,11 +57,12 @@ class SearchAlbumlessRowsTest {
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 ComposerDetailsContent(
-                    uiState = ComposerDetailsUiState(
-                        composer = LibraryComposer("composer", "Writer"),
-                        tracks = listOf(loose),
-                        albumlessTracks = listOf(loose),
-                    ),
+                    uiState =
+                        ComposerDetailsUiState(
+                            composer = LibraryComposer("composer", "Writer"),
+                            tracks = listOf(loose),
+                            albumlessTracks = listOf(loose),
+                        ),
                     listState = rememberLazyListState(),
                     // The app always pads this hero below the top bar.
                     contentPadding = PaddingValues(top = 80.dp),

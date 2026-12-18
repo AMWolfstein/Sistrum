@@ -1,21 +1,20 @@
 package com.amwolfstein.sistrum.update
 
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.net.HttpURLConnection
+import java.net.URL
 
 internal class GitHubAppReleaseSource(
     private val fetch: suspend (String) -> String = ::fetchReleaseJson,
 ) : AppReleaseSource {
     private val json = Json { ignoreUnknownKeys = true }
 
-    override suspend fun latestTag(): String =
-        json.decodeFromString<ReleaseManifest>(fetch(ManifestUrl)).android.tag
+    override suspend fun latestTag(): String = json.decodeFromString<ReleaseManifest>(fetch(ManifestUrl)).android.tag
 
     override suspend fun publishedRelease(tag: String): AppUpdate? {
         val version = requireNotNull(ReleaseChannel.Android.versionOf(tag))
@@ -32,10 +31,14 @@ internal class GitHubAppReleaseSource(
 }
 
 @Serializable
-private data class ReleaseManifest(val android: ReleasePointer)
+private data class ReleaseManifest(
+    val android: ReleasePointer,
+)
 
 @Serializable
-private data class ReleasePointer(val tag: String)
+private data class ReleasePointer(
+    val tag: String,
+)
 
 @Serializable
 private data class GitHubRelease(
@@ -47,20 +50,28 @@ private data class GitHubRelease(
 )
 
 @Serializable
-private data class ReleaseAsset(val name: String, val state: String)
+private data class ReleaseAsset(
+    val name: String,
+    val state: String,
+)
 
-private suspend fun fetchReleaseJson(address: String): String = withContext(Dispatchers.IO) {
-    ensureActive()
-    val connection = (URL(address).openConnection() as HttpURLConnection).apply {
-        connectTimeout = 10_000
-        readTimeout = 10_000
-        setRequestProperty("Accept", "application/vnd.github+json")
-        setRequestProperty("User-Agent", "Sistrum-Android")
+private suspend fun fetchReleaseJson(address: String): String =
+    withContext(Dispatchers.IO) {
+        ensureActive()
+        val connection =
+            (URL(address).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10_000
+                readTimeout = 10_000
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("User-Agent", "Sistrum-Android")
+            }
+        try {
+            check(connection.responseCode == HttpURLConnection.HTTP_OK) { "Update check HTTP ${connection.responseCode}" }
+            connection.inputStream
+                .bufferedReader()
+                .use { it.readText() }
+                .also { ensureActive() }
+        } finally {
+            connection.disconnect()
+        }
     }
-    try {
-        check(connection.responseCode == HttpURLConnection.HTTP_OK) { "Update check HTTP ${connection.responseCode}" }
-        connection.inputStream.bufferedReader().use { it.readText() }.also { ensureActive() }
-    } finally {
-        connection.disconnect()
-    }
-}

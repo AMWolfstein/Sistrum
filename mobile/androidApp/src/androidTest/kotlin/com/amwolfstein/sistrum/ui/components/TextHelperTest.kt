@@ -17,8 +17,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -43,7 +43,9 @@ class TextHelperTest {
         for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
             compose.runOnIdle { theme = mode }
             val results = mutableListOf<TextLayoutResult>()
-            compose.onNodeWithText(text).assertHasNoClickAction()
+            compose
+                .onNodeWithText(text)
+                .assertHasNoClickAction()
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
             val layout = results.single()
             assertEquals(muted, layout.layoutInput.style.color)

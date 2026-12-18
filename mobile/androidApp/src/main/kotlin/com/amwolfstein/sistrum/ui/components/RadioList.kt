@@ -34,12 +34,16 @@ fun <T> RadioList(
         options.forEachIndexed { index, option ->
             val selected = selectedValue == option.value
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .selectable(
-                        selected = selected, enabled = enabled, role = Role.RadioButton,
-                        onClick = { onValueSelected(option.value) },
-                    )
-                    .padding(horizontal = 16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .selectable(
+                            selected = selected,
+                            enabled = enabled,
+                            role = Role.RadioButton,
+                            onClick = { onValueSelected(option.value) },
+                        ).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -48,18 +52,25 @@ fun <T> RadioList(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (enabled) colors.textMain else colors.textMuted,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                if (selected) MaterialSymbol(
-                    symbol = MaterialSymbols.Check, contentDescription = null,
-                    tint = colors.primary, size = 24.dp,
-                    modifier = Modifier.testTag("radio_list_selected_check"),
+                if (selected) {
+                    MaterialSymbol(
+                        symbol = MaterialSymbols.Check,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        size = 24.dp,
+                        modifier = Modifier.testTag("radio_list_selected_check"),
+                    )
+                }
+            }
+            if (index < options.lastIndex) {
+                ActionListDivider(
+                    style = ActionListDividerStyle.FullWidth,
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-            if (index < options.lastIndex) ActionListDivider(
-                style = ActionListDividerStyle.FullWidth,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
         }
     }
 }

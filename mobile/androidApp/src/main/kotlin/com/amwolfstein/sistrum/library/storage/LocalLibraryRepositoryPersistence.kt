@@ -1,23 +1,7 @@
 package com.amwolfstein.sistrum.library.storage
 
 import androidx.room.withTransaction
-import java.time.Instant
-import java.time.LocalDate
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
+import com.amwolfstein.sistrum.artistartwork.ArtistArtworkProviderPreference
 import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.Artist
 import com.amwolfstein.sistrum.domain.Composer
@@ -31,15 +15,15 @@ import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.domain.TrackImport
 import com.amwolfstein.sistrum.domain.WatchedFolder
 import com.amwolfstein.sistrum.library.Md5LibraryIdentity
+import com.amwolfstein.sistrum.library.artwork.AlbumArtworkRevisions
+import com.amwolfstein.sistrum.library.artwork.ArtistArtworkRecord
 import com.amwolfstein.sistrum.library.browse.GroupedAlbumTracks
 import com.amwolfstein.sistrum.library.browse.HomeOverview
 import com.amwolfstein.sistrum.library.browse.LibraryEntityDetails
-import com.amwolfstein.sistrum.library.artwork.AlbumArtworkRevisions
-import com.amwolfstein.sistrum.library.artwork.ArtistArtworkRecord
-import com.amwolfstein.sistrum.artistartwork.ArtistArtworkProviderPreference
 import com.amwolfstein.sistrum.library.search.LocalSearchIndex
 import com.amwolfstein.sistrum.library.search.SearchHit
 import com.amwolfstein.sistrum.library.search.SearchQuery
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import com.amwolfstein.sistrum.lyrics.LocalLyricsSettings
 import com.amwolfstein.sistrum.lyrics.Lyric
 import com.amwolfstein.sistrum.lyrics.LyricsFolder
@@ -47,7 +31,23 @@ import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.lyrics.LyricsPluginQuery
 import com.amwolfstein.sistrum.lyrics.LyricsRepository
 import com.amwolfstein.sistrum.lyrics.StoredLyrics
-import com.amwolfstein.sistrum.library.storage.SistrumDatabase
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import java.time.Instant
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 internal suspend fun LocalLibraryRepository.persist(
     value: TrackImport,
@@ -81,17 +81,19 @@ internal suspend fun LocalLibraryRepository.persist(
                     // The edited track no longer supplies a cover. Another track's inherited
                     // copy of the removed album key is not an independent cover, so only a
                     // different embedded key may replace it.
-                    val replacement = if (previousTrackArtwork.isEmpty()) {
-                        ""
-                    } else if (coverStillEmbedded) {
-                        previousTrackArtwork
-                    } else {
-                        dao.otherTrackArtworkKey(
-                            albumID,
-                            track.id,
-                            previousTrackArtwork,
-                        ).orEmpty()
-                    }
+                    val replacement =
+                        if (previousTrackArtwork.isEmpty()) {
+                            ""
+                        } else if (coverStillEmbedded) {
+                            previousTrackArtwork
+                        } else {
+                            dao
+                                .otherTrackArtworkKey(
+                                    albumID,
+                                    track.id,
+                                    previousTrackArtwork,
+                                ).orEmpty()
+                        }
                     album = album.copy(artworkKey = replacement)
                     if (previousTrackArtwork.isNotEmpty()) {
                         dao.replaceInheritedTrackArtwork(
@@ -177,12 +179,13 @@ internal suspend fun LocalLibraryRepository.persist(
         value.genres.forEachIndexed { position, genre -> dao.insertTrackGenre(track.id, genre.id, position) }
         dao.clearTrackComposers(track.id)
         value.composers.forEachIndexed { position, composer -> dao.insertTrackComposer(track.id, composer.id, position) }
-        val metadataChanged = previousMetadata != null && (
-            previousMetadata.title != value.track.title ||
-                previousMetadata.rawArtists != value.track.rawArtistNames ||
-                previousMetadata.isrc != value.track.isrc ||
-                previousMetadata.duration != value.track.duration ||
-                previousMetadata.albumTitle.orEmpty() != value.album.title
+        val metadataChanged =
+            previousMetadata != null && (
+                previousMetadata.title != value.track.title ||
+                    previousMetadata.rawArtists != value.track.rawArtistNames ||
+                    previousMetadata.isrc != value.track.isrc ||
+                    previousMetadata.duration != value.track.duration ||
+                    previousMetadata.albumTitle.orEmpty() != value.album.title
             )
         // Desktop metadata edits clear the cached provider lyric; the embedded tag text survives
         // because upsertLyrics only replaces meta_content below.
@@ -194,8 +197,14 @@ internal suspend fun LocalLibraryRepository.persist(
         after = effectiveAlbumCovers(affectedAlbums)
     }
     LocalDataInvalidation.changed(
-        "lyrics", "tracks", "albums", "artists", "genres", "composers",
-        "daily_track_listening_stats", "daily_playback_attempt_stats",
+        "lyrics",
+        "tracks",
+        "albums",
+        "artists",
+        "genres",
+        "composers",
+        "daily_track_listening_stats",
+        "daily_playback_attempt_stats",
     )
     publishCoverChanges(before, after)
 }
@@ -215,7 +224,10 @@ internal suspend fun LocalLibraryRepository.albumIDsForTracks(trackIDs: Collecti
     return albums
 }
 
-internal fun LocalLibraryRepository.publishCoverChanges(before: Map<String, String?>, after: Map<String, String?>) {
+internal fun LocalLibraryRepository.publishCoverChanges(
+    before: Map<String, String?>,
+    after: Map<String, String?>,
+) {
     for (albumID in before.keys + after.keys) {
         if (before[albumID] != after[albumID]) artworkRevisions.artworkChanged(albumID)
     }
@@ -247,26 +259,29 @@ internal suspend fun LocalLibraryRepository.cleanupEntities() {
  */
 internal suspend fun LocalLibraryRepository.rebuildRelationships(settings: LibrarySettings) {
     for (raw in dao.rawTracks()) {
-        val metadata = MetadataRead(
-            track = Track(
-                id = raw.id,
-                path = raw.path,
-                title = raw.title,
-                artworkKey = raw.artworkKey,
-                rawArtistNames = raw.rawArtists,
-                rawAlbumArtistNames = raw.rawAlbumArtists,
-                rawGenreNames = raw.rawGenres,
-                rawComposerNames = raw.rawComposers,
-            ),
-            album = Album(
-                title = raw.albumTitle,
-                sortTitle = raw.albumSortTitle,
-                releaseDate = raw.albumReleaseDate,
-                originalDate = raw.albumOriginalDate,
-                copyright = raw.albumCopyright,
-                artworkKey = raw.albumArtworkKey,
-            ),
-        )
+        val metadata =
+            MetadataRead(
+                track =
+                    Track(
+                        id = raw.id,
+                        path = raw.path,
+                        title = raw.title,
+                        artworkKey = raw.artworkKey,
+                        rawArtistNames = raw.rawArtists,
+                        rawAlbumArtistNames = raw.rawAlbumArtists,
+                        rawGenreNames = raw.rawGenres,
+                        rawComposerNames = raw.rawComposers,
+                    ),
+                album =
+                    Album(
+                        title = raw.albumTitle,
+                        sortTitle = raw.albumSortTitle,
+                        releaseDate = raw.albumReleaseDate,
+                        originalDate = raw.albumOriginalDate,
+                        copyright = raw.albumCopyright,
+                        artworkKey = raw.albumArtworkKey,
+                    ),
+            )
         val import = LibraryPolicy.build(metadata, settings, identity)
         val artists = import.artists
         val albumArtists = import.albumArtists
@@ -336,17 +351,19 @@ internal suspend fun LocalLibraryRepository.rebuildRelationships(settings: Libra
 }
 
 internal fun LocalLibraryRepository.decodeDelimiters(encoded: String): List<String> {
-    val values = try {
-        json.decodeFromString(ListSerializer(String.serializer()), encoded)
-    } catch (failure: IllegalArgumentException) {
-        throw LibraryException(LibraryError.InvalidSettings)
-    }
-    val settingsCheck = LibrarySettings(
-        artists = values,
-        albumArtists = values,
-        genres = values,
-        composers = values,
-    )
+    val values =
+        try {
+            json.decodeFromString(ListSerializer(String.serializer()), encoded)
+        } catch (failure: IllegalArgumentException) {
+            throw LibraryException(LibraryError.InvalidSettings)
+        }
+    val settingsCheck =
+        LibrarySettings(
+            artists = values,
+            albumArtists = values,
+            genres = values,
+            composers = values,
+        )
     settingsCheck.validate()
     return values
 }

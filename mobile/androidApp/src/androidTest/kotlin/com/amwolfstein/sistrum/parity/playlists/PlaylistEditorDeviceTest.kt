@@ -1,30 +1,30 @@
 package com.amwolfstein.sistrum.parity.playlists
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.smart.SmartPlaylistConfig
 import com.amwolfstein.sistrum.smart.SmartRule
 import com.amwolfstein.sistrum.smart.SmartRuleField
 import com.amwolfstein.sistrum.smart.SmartRuleOperator
 import com.amwolfstein.sistrum.smart.SmartRuleValue
-import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.PlaylistContextMenu
 import com.amwolfstein.sistrum.ui.components.TrackContextMenu
 import com.amwolfstein.sistrum.ui.components.TrackContextMenuActions
@@ -47,7 +47,10 @@ class PlaylistEditorDeviceTest {
     @get:Rule val compose = createComposeRule()
 
     private fun string(id: Int) =
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+        androidx.test.platform.app.InstrumentationRegistry
+            .getInstrumentation()
+            .targetContext
+            .getString(id)
 
     @Test
     fun U_DLG_04_playlist_editor_requires_name_and_import_preview_seeds_the_name() {
@@ -56,8 +59,11 @@ class PlaylistEditorDeviceTest {
         var imported: String? = null
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
-                if (importing) ImportPlaylistBottomSheet(initialName = "Écoute", onDismiss = {}, onImport = { imported = it })
-                else CreatePlaylistBottomSheet(onDismiss = {}, onCreate = { name, _ -> created = name })
+                if (importing) {
+                    ImportPlaylistBottomSheet(initialName = "Écoute", onDismiss = {}, onImport = { imported = it })
+                } else {
+                    CreatePlaylistBottomSheet(onDismiss = {}, onCreate = { name, _ -> created = name })
+                }
             }
         }
         compose.onNodeWithTag("playlist-create-button").assertIsNotEnabled()
@@ -76,9 +82,10 @@ class PlaylistEditorDeviceTest {
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 LibraryPlaylistsContent(
-                    uiState = LibraryPlaylistsUiState(
-                        listOf(PlaylistListItem("smart", "Smart Mix", isSmart = true)),
-                    ),
+                    uiState =
+                        LibraryPlaylistsUiState(
+                            listOf(PlaylistListItem("smart", "Smart Mix", isSmart = true)),
+                        ),
                     listState = LazyListState(),
                 )
             }
@@ -98,7 +105,10 @@ class PlaylistEditorDeviceTest {
                         expanded = true,
                         onDismiss = {},
                         onEditSmart = { edited = true },
-                        anchor = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier) },
+                        anchor = {
+                            androidx.compose.foundation.layout
+                                .Box(androidx.compose.ui.Modifier)
+                        },
                     )
                 }
             }
@@ -112,16 +122,18 @@ class PlaylistEditorDeviceTest {
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 PlaylistDetailsContent(
-                    uiState = PlaylistDetailsUiState(
-                        playlist = com.amwolfstein.sistrum.library.model.LibraryPlaylist(
-                            id = "smart",
-                            name = "Smart Mix",
-                            trackIds = listOf("one"),
-                            metadataJson = "{}",
-                            isSmart = true,
+                    uiState =
+                        PlaylistDetailsUiState(
+                            playlist =
+                                com.amwolfstein.sistrum.library.model.LibraryPlaylist(
+                                    id = "smart",
+                                    name = "Smart Mix",
+                                    trackIds = listOf("one"),
+                                    metadataJson = "{}",
+                                    isSmart = true,
+                                ),
+                            tracks = listOf(LibraryTrack(id = "one", title = "One", artists = "Artist")),
                         ),
-                        tracks = listOf(LibraryTrack(id = "one", title = "One", artists = "Artist")),
-                    ),
                 )
             }
         }
@@ -151,7 +163,12 @@ class PlaylistEditorDeviceTest {
             // The editor flattens the visible leaf into a child group, exactly
             // like the desktop draft does on save.
             assertEquals(emptyList<SmartRule>(), saved!!.root.rules)
-            val savedRule = saved!!.root.groups.single().rules.single()
+            val savedRule =
+                saved!!
+                    .root.groups
+                    .single()
+                    .rules
+                    .single()
             assertEquals(SmartRuleField.Genre, savedRule.field)
             assertEquals(SmartRuleValue.Text("Jazz"), savedRule.value)
             assertEquals(SmartRuleOperator.Is, savedRule.op)
@@ -162,16 +179,21 @@ class PlaylistEditorDeviceTest {
     fun U_PLAY_12_mood_radio_action_is_offered_for_analyzed_tracks() {
         var started: String? = null
         compose.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                TrackContextMenu(
-                    track = LibraryTrack(id = "seed", title = "Seed", artists = "Artist"),
-                    expanded = true,
-                    onDismiss = {},
-                    actions = TrackContextMenuActions(moodRadio = true),
-                    onStartMoodRadio = { started = it.id },
-                    anchor = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier) },
-                )
-            } }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    TrackContextMenu(
+                        track = LibraryTrack(id = "seed", title = "Seed", artists = "Artist"),
+                        expanded = true,
+                        onDismiss = {},
+                        actions = TrackContextMenuActions(moodRadio = true),
+                        onStartMoodRadio = { started = it.id },
+                        anchor = {
+                            androidx.compose.foundation.layout
+                                .Box(androidx.compose.ui.Modifier)
+                        },
+                    )
+                }
+            }
         }
         compose.onNodeWithText("Start Mood Radio").performClick()
         assertEquals("seed", started)
@@ -189,14 +211,15 @@ class PlaylistEditorDeviceTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryPlaylistsContent(
-                        uiState = LibraryPlaylistsUiState(
-                            listOf(
-                                PlaylistListItem("favorites", "Favorites"),
-                                PlaylistListItem("pinned", "Pinned Mix", isPinned = true),
-                                PlaylistListItem("second", "Second Mix", isPinned = true),
-                                PlaylistListItem("other", "Other Mix"),
+                        uiState =
+                            LibraryPlaylistsUiState(
+                                listOf(
+                                    PlaylistListItem("favorites", "Favorites"),
+                                    PlaylistListItem("pinned", "Pinned Mix", isPinned = true),
+                                    PlaylistListItem("second", "Second Mix", isPinned = true),
+                                    PlaylistListItem("other", "Other Mix"),
+                                ),
                             ),
-                        ),
                         listState = LazyListState(),
                         onPlaylistPin = { pinCalls += it },
                     )

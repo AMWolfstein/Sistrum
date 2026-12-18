@@ -20,15 +20,15 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import java.util.Locale
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.util.Locale
 
 class FindLyricsContentTest {
     @get:Rule val compose = createComposeRule()
@@ -38,9 +38,10 @@ class FindLyricsContentTest {
         var metadata by mutableStateOf("{}")
         var density = 1f
         compose.setContent {
-            val configuration = Configuration(LocalConfiguration.current).apply {
-                setLocale(Locale.forLanguageTag("ru"))
-            }
+            val configuration =
+                Configuration(LocalConfiguration.current).apply {
+                    setLocale(Locale.forLanguageTag("ru"))
+                }
             val context = LocalContext.current.createConfigurationContext(configuration)
             density = LocalDensity.current.density
             CompositionLocalProvider(
@@ -59,7 +60,8 @@ class FindLyricsContentTest {
 
         val label = "Длительность"
         val placeholderLayouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(label, useUnmergedTree = true)
+        compose
+            .onNodeWithText(label, useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(placeholderLayouts) }
         assertEquals(1, placeholderLayouts.single().lineCount)
         assertFalse(placeholderLayouts.single().hasVisualOverflow)

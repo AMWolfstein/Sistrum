@@ -16,7 +16,9 @@ internal data class LocalPlaylistRow(
     val updatedAt: String,
 )
 
-internal data class LocalPlaylistPinRow(val pinnedAt: String?)
+internal data class LocalPlaylistPinRow(
+    val pinnedAt: String?,
+)
 
 /**
  * Typed access to the playlist tables created by the desktop V006 port.
@@ -80,13 +82,27 @@ internal interface LocalPlaylistDao {
         WHERE id = :id AND is_smart = 1
         """,
     )
-    suspend fun updateSmartRules(id: String, rules: String, name: String?, now: String): Int
+    suspend fun updateSmartRules(
+        id: String,
+        rules: String,
+        name: String?,
+        now: String,
+    ): Int
 
     @Query("UPDATE playlists SET name = :name, description = :description, updated_at = :now WHERE id = :id")
-    suspend fun updateDetails(id: String, name: String, description: String, now: String): Int
+    suspend fun updateDetails(
+        id: String,
+        name: String,
+        description: String,
+        now: String,
+    ): Int
 
     @Query("UPDATE playlists SET artwork_key = :artworkKey, updated_at = :now WHERE id = :id")
-    suspend fun updateArtwork(id: String, artworkKey: String?, now: String): Int
+    suspend fun updateArtwork(
+        id: String,
+        artworkKey: String?,
+        now: String,
+    ): Int
 
     @Query("DELETE FROM playlists WHERE id = :id")
     suspend fun deletePlaylist(id: String): Int
@@ -95,7 +111,11 @@ internal interface LocalPlaylistDao {
     suspend fun pin(id: String): LocalPlaylistPinRow?
 
     @Query("UPDATE playlists SET pinned_at = :pinnedAt, updated_at = :now WHERE id = :id")
-    suspend fun updatePin(id: String, pinnedAt: String?, now: String): Int
+    suspend fun updatePin(
+        id: String,
+        pinnedAt: String?,
+        now: String,
+    ): Int
 
     @Query("SELECT COALESCE(MAX(position), '') FROM playlist_tracks WHERE playlist_id = :playlistID")
     suspend fun lastPosition(playlistID: String): String
@@ -106,7 +126,11 @@ internal interface LocalPlaylistDao {
         VALUES (:playlistID, :trackID, :position)
         """,
     )
-    suspend fun insertMembership(playlistID: String, trackID: String, position: String)
+    suspend fun insertMembership(
+        playlistID: String,
+        trackID: String,
+        position: String,
+    )
 
     @Query("SELECT track_id FROM playlist_tracks WHERE playlist_id = :playlistID ORDER BY position, track_id")
     suspend fun trackIDs(playlistID: String): List<String>
@@ -115,19 +139,32 @@ internal interface LocalPlaylistDao {
         "SELECT track_id FROM playlist_tracks WHERE playlist_id = :playlistID " +
             "ORDER BY position, track_id LIMIT :limit",
     )
-    suspend fun trackIDs(playlistID: String, limit: Int): List<String>
+    suspend fun trackIDs(
+        playlistID: String,
+        limit: Int,
+    ): List<String>
 
     @Query("SELECT position FROM playlist_tracks WHERE playlist_id = :playlistID AND track_id = :trackID")
-    suspend fun position(playlistID: String, trackID: String): String?
+    suspend fun position(
+        playlistID: String,
+        trackID: String,
+    ): String?
 
     @Query("UPDATE playlist_tracks SET position = :position WHERE playlist_id = :playlistID AND track_id = :trackID")
-    suspend fun updatePosition(playlistID: String, trackID: String, position: String)
+    suspend fun updatePosition(
+        playlistID: String,
+        trackID: String,
+        position: String,
+    )
 
     @Query("DELETE FROM playlist_tracks WHERE playlist_id = :playlistID")
     suspend fun clearMemberships(playlistID: String)
 
     @Query("DELETE FROM playlist_tracks WHERE playlist_id = :playlistID AND track_id IN (:trackIDs)")
-    suspend fun removeMemberships(playlistID: String, trackIDs: List<String>): Int
+    suspend fun removeMemberships(
+        playlistID: String,
+        trackIDs: List<String>,
+    ): Int
 
     @Query("SELECT playlist_id FROM playlist_tracks WHERE track_id = :trackID ORDER BY playlist_id")
     suspend fun playlistIDs(trackID: String): List<String>

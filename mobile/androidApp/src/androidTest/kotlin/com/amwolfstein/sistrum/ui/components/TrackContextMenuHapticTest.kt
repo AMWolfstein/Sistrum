@@ -1,18 +1,18 @@
 package com.amwolfstein.sistrum.ui.components
 
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -26,19 +26,26 @@ class TrackContextMenuHapticTest {
         val haptics = mutableListOf<HapticFeedbackType>()
         var change: Boolean? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                CompositionLocalProvider(LocalHapticFeedback provides object : HapticFeedback {
-                    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
-                }) {
-                    TrackContextMenu(
-                        track = LibraryTrack(id = "track", title = "Track", artists = "Artist"),
-                        expanded = true,
-                        onDismiss = {},
-                        onFavoriteChange = { _, favorite -> change = favorite },
-                        anchor = { Box(Modifier) },
-                    )
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    CompositionLocalProvider(
+                        LocalHapticFeedback provides
+                            object : HapticFeedback {
+                                override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                                    haptics += hapticFeedbackType
+                                }
+                            },
+                    ) {
+                        TrackContextMenu(
+                            track = LibraryTrack(id = "track", title = "Track", artists = "Artist"),
+                            expanded = true,
+                            onDismiss = {},
+                            onFavoriteChange = { _, favorite -> change = favorite },
+                            anchor = { Box(Modifier) },
+                        )
+                    }
                 }
-} }
+            }
         }
 
         composeTestRule.onNodeWithText("Add to favorites").performClick()
@@ -53,19 +60,26 @@ class TrackContextMenuHapticTest {
         val haptics = mutableListOf<HapticFeedbackType>()
         var change: Boolean? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                CompositionLocalProvider(LocalHapticFeedback provides object : HapticFeedback {
-                    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
-                }) {
-                    TrackContextMenu(
-                        track = LibraryTrack(id = "track", title = "Track", artists = "Artist", metadataJson = "{\"is_favorite\":true}"),
-                        expanded = true,
-                        onDismiss = {},
-                        onFavoriteChange = { _, favorite -> change = favorite },
-                        anchor = { Box(Modifier) },
-                    )
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    CompositionLocalProvider(
+                        LocalHapticFeedback provides
+                            object : HapticFeedback {
+                                override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                                    haptics += hapticFeedbackType
+                                }
+                            },
+                    ) {
+                        TrackContextMenu(
+                            track = LibraryTrack(id = "track", title = "Track", artists = "Artist", metadataJson = "{\"is_favorite\":true}"),
+                            expanded = true,
+                            onDismiss = {},
+                            onFavoriteChange = { _, favorite -> change = favorite },
+                            anchor = { Box(Modifier) },
+                        )
+                    }
                 }
-} }
+            }
         }
 
         composeTestRule.onNodeWithText("Remove from favorites").performClick()
@@ -78,14 +92,16 @@ class TrackContextMenuHapticTest {
     @Test
     fun findLyricsOpensTheTrackContextSheet() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                TrackContextMenu(
-                    track = LibraryTrack(id = "track", title = "Track", artists = "Artist"),
-                    expanded = true,
-                    onDismiss = {},
-                    anchor = { Box(Modifier) },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    TrackContextMenu(
+                        track = LibraryTrack(id = "track", title = "Track", artists = "Artist"),
+                        expanded = true,
+                        onDismiss = {},
+                        anchor = { Box(Modifier) },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Find lyrics").performClick()

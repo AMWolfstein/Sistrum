@@ -2,19 +2,53 @@ package com.amwolfstein.sistrum.parity.playlists
 
 import android.app.Application
 import android.graphics.Bitmap
-import android.graphics.Color as AndroidColor
 import android.net.Uri
 import androidx.sqlite.db.SupportSQLiteDatabase
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.util.Base64
-import java.util.concurrent.TimeUnit
+import com.amwolfstein.sistrum.domain.ArtworkSize
+import com.amwolfstein.sistrum.domain.Track
+import com.amwolfstein.sistrum.domain.WatchedFolder
+import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
+import com.amwolfstein.sistrum.library.metadata.MetadataExtractor
+import com.amwolfstein.sistrum.library.metadata.ScanFile
+import com.amwolfstein.sistrum.library.model.LibraryPlaylist
+import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.library.playlists.FavoritesPlaylistID
+import com.amwolfstein.sistrum.library.playlists.FilePlaylistFiles
+import com.amwolfstein.sistrum.library.playlists.LocalPlaylistRepository
+import com.amwolfstein.sistrum.library.playlists.M3U8Entry
+import com.amwolfstein.sistrum.library.playlists.M3U8Playlist
+import com.amwolfstein.sistrum.library.playlists.PlaylistEntryResolver
+import com.amwolfstein.sistrum.library.playlists.PlaylistService
+import com.amwolfstein.sistrum.library.scan.AccessibleFolder
+import com.amwolfstein.sistrum.library.scan.FavoriteChange
+import com.amwolfstein.sistrum.library.scan.FolderScan
+import com.amwolfstein.sistrum.library.scan.LibraryFiles
+import com.amwolfstein.sistrum.library.scan.LibraryService
+import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
+import com.amwolfstein.sistrum.library.scan.ScanScheduling
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
+import com.amwolfstein.sistrum.parity.support.awaitSchedulerConditionSuspend
+import com.amwolfstein.sistrum.player.PlaybackController
+import com.amwolfstein.sistrum.player.PlaybackItemResolver
+import com.amwolfstein.sistrum.player.PlaybackLibraryEvents
+import com.amwolfstein.sistrum.smart.SmartPlaylistConfig
+import com.amwolfstein.sistrum.smart.SmartRule
+import com.amwolfstein.sistrum.smart.SmartRuleField
+import com.amwolfstein.sistrum.smart.SmartRuleGroup
+import com.amwolfstein.sistrum.smart.SmartRuleOperator
+import com.amwolfstein.sistrum.smart.SmartRuleValue
+import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsViewModel
+import com.amwolfstein.sistrum.ui.screens.PlaylistDetailsViewModel
+import com.amwolfstein.sistrum.ui.screens.PlaylistListItem
+import com.amwolfstein.sistrum.ui.screens.isFavorite
+import com.amwolfstein.sistrum.ui.screens.playlistDetailsUiStateFor
+import com.amwolfstein.sistrum.ui.screens.playlistSections
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -23,53 +57,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import com.amwolfstein.sistrum.domain.ArtworkSize
-import com.amwolfstein.sistrum.domain.Track
-import com.amwolfstein.sistrum.domain.WatchedFolder
-import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
-import com.amwolfstein.sistrum.library.metadata.MetadataExtractor
-import com.amwolfstein.sistrum.library.metadata.ScanFile
-import com.amwolfstein.sistrum.library.playlists.FavoritesPlaylistID
-import com.amwolfstein.sistrum.library.playlists.FilePlaylistFiles
-import com.amwolfstein.sistrum.library.playlists.LocalPlaylistRepository
-import com.amwolfstein.sistrum.library.playlists.M3U8Entry
-import com.amwolfstein.sistrum.library.playlists.M3U8Playlist
-import com.amwolfstein.sistrum.library.playlists.PlaylistService
-import com.amwolfstein.sistrum.library.playlists.PlaylistEntryResolver
-import com.amwolfstein.sistrum.library.scan.AccessibleFolder
-import com.amwolfstein.sistrum.library.scan.FavoriteChange
-import com.amwolfstein.sistrum.library.scan.FolderScan
-import com.amwolfstein.sistrum.library.scan.LibraryFiles
-import com.amwolfstein.sistrum.library.scan.LibraryService
-import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
-import com.amwolfstein.sistrum.library.scan.ScanScheduling
-import com.amwolfstein.sistrum.library.storage.SistrumStorage
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.player.PlaybackController
-import com.amwolfstein.sistrum.player.PlaybackItemResolver
-import com.amwolfstein.sistrum.player.PlaybackLibraryEvents
-import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsViewModel
-import com.amwolfstein.sistrum.ui.screens.PlaylistDetailsViewModel
-import com.amwolfstein.sistrum.ui.screens.PlaylistListItem
-import com.amwolfstein.sistrum.ui.screens.playlistDetailsUiStateFor
-import com.amwolfstein.sistrum.ui.screens.playlistSections
-import com.amwolfstein.sistrum.ui.screens.isFavorite
-import com.amwolfstein.sistrum.smart.SmartPlaylistConfig
-import com.amwolfstein.sistrum.smart.SmartRule
-import com.amwolfstein.sistrum.smart.SmartRuleField
-import com.amwolfstein.sistrum.smart.SmartRuleGroup
-import com.amwolfstein.sistrum.smart.SmartRuleOperator
-import com.amwolfstein.sistrum.smart.SmartRuleValue
-import com.amwolfstein.sistrum.library.model.LibraryPlaylist
-import com.amwolfstein.sistrum.library.model.LibraryTrack
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -86,7 +81,12 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import com.amwolfstein.sistrum.parity.support.awaitSchedulerConditionSuspend
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.Base64
+import java.util.concurrent.TimeUnit
+import android.graphics.Color as AndroidColor
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
@@ -104,28 +104,31 @@ class PlaylistScreenParityTest {
     private val scheduler = TestCoroutineScheduler()
 
     @Before
-    fun setUp() = runBlocking {
-        Dispatchers.setMain(StandardTestDispatcher(scheduler))
-        root = File(System.getProperty("java.io.tmpdir"), "sistrum-playlist-screen-${System.nanoTime()}").apply { mkdirs() }
-        storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
-        storage.start()
-        library = LocalLibraryRepository(storage.database)
-        repository = LocalPlaylistRepository(storage.database, library)
-        files = FilePlaylistFiles()
-        artwork = DiskArtworkCache(File(root, "artwork"), Dispatchers.IO)
-        var nextID = 0
-        service = PlaylistService(
-            repository = repository,
-            files = com.amwolfstein.sistrum.library.playlists.AndroidPlaylistFiles(
-                RuntimeEnvironment.getApplication().contentResolver,
-                files,
-            ),
-            artwork = { data -> artwork.publishCover(data) },
-            makeID = { "p${nextID++}" },
-        )
-        favoriteChanges = MutableSharedFlow(extraBufferCapacity = 16)
-        libraryUpdates = MutableStateFlow(LibrarySnapshot())
-    }
+    fun setUp() =
+        runBlocking {
+            Dispatchers.setMain(StandardTestDispatcher(scheduler))
+            root = File(System.getProperty("java.io.tmpdir"), "sistrum-playlist-screen-${System.nanoTime()}").apply { mkdirs() }
+            storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+            storage.start()
+            library = LocalLibraryRepository(storage.database)
+            repository = LocalPlaylistRepository(storage.database, library)
+            files = FilePlaylistFiles()
+            artwork = DiskArtworkCache(File(root, "artwork"), Dispatchers.IO)
+            var nextID = 0
+            service =
+                PlaylistService(
+                    repository = repository,
+                    files =
+                        com.amwolfstein.sistrum.library.playlists.AndroidPlaylistFiles(
+                            RuntimeEnvironment.getApplication().contentResolver,
+                            files,
+                        ),
+                    artwork = { data -> artwork.publishCover(data) },
+                    makeID = { "p${nextID++}" },
+                )
+            favoriteChanges = MutableSharedFlow(extraBufferCapacity = 16)
+            libraryUpdates = MutableStateFlow(LibrarySnapshot())
+        }
 
     @After
     fun tearDown() {
@@ -193,16 +196,17 @@ class PlaylistScreenParityTest {
     private fun viewModel(
         resolve: (suspend (List<M3U8Entry>) -> List<String>)? = null,
         playlistService: PlaylistService = service,
-    ): LibraryPlaylistsViewModel = LibraryPlaylistsViewModel(
-        context = RuntimeEnvironment.getApplication(),
-        service = playlistService,
-        library = library,
-        artwork = artwork,
-        libraryService = { null },
-        favoriteChanges = favoriteChanges,
-        libraryUpdates = libraryUpdates,
-        resolveEntries = resolve,
-    )
+    ): LibraryPlaylistsViewModel =
+        LibraryPlaylistsViewModel(
+            context = RuntimeEnvironment.getApplication(),
+            service = playlistService,
+            library = library,
+            artwork = artwork,
+            libraryService = { null },
+            favoriteChanges = favoriteChanges,
+            libraryUpdates = libraryUpdates,
+            resolveEntries = resolve,
+        )
 
     private fun detailsViewModel(): PlaylistDetailsViewModel =
         PlaylistDetailsViewModel(
@@ -215,376 +219,494 @@ class PlaylistScreenParityTest {
         )
 
     private suspend fun await(condition: () -> Boolean) =
-        awaitSchedulerConditionSuspend(scheduler, timeoutMs = 10_000, message = "condition did not become true", pollMs = 5, condition = condition)
+        awaitSchedulerConditionSuspend(
+            scheduler,
+            timeoutMs = 10_000,
+            message = "condition did not become true",
+            pollMs = 5,
+            condition = condition,
+        )
 
     @Test
-    fun D_ART_06_D_PLN_27_favorites_order_uses_title_not_id_and_a_flip_changes_the_cover() = runBlocking {
-        val red = artworkKey(pngBytes(AndroidColor.RED))
-        val blue = artworkKey(pngBytes(AndroidColor.BLUE))
-        val green = artworkKey(pngBytes(AndroidColor.GREEN))
-        // IDs sort in the opposite order from titles, so an ID-ordered
-        // implementation cannot pass the membership assertion.
-        insertTrack("z", title = "A", favorite = true, artworkKey = red)
-        insertTrack("y", title = "B", favorite = true, artworkKey = red)
-        insertTrack("x", title = "C", favorite = true, artworkKey = blue)
-        insertTrack("w", title = "D", favorite = true, artworkKey = blue)
-        insertTrack("v", title = "0", favorite = false, artworkKey = green)
-        val playlist = service.create("Mix", trackIDs = listOf("z", "y"))
+    fun D_ART_06_D_PLN_27_favorites_order_uses_title_not_id_and_a_flip_changes_the_cover() =
+        runBlocking {
+            val red = artworkKey(pngBytes(AndroidColor.RED))
+            val blue = artworkKey(pngBytes(AndroidColor.BLUE))
+            val green = artworkKey(pngBytes(AndroidColor.GREEN))
+            // IDs sort in the opposite order from titles, so an ID-ordered
+            // implementation cannot pass the membership assertion.
+            insertTrack("z", title = "A", favorite = true, artworkKey = red)
+            insertTrack("y", title = "B", favorite = true, artworkKey = red)
+            insertTrack("x", title = "C", favorite = true, artworkKey = blue)
+            insertTrack("w", title = "D", favorite = true, artworkKey = blue)
+            insertTrack("v", title = "0", favorite = false, artworkKey = green)
+            val playlist = service.create("Mix", trackIDs = listOf("z", "y"))
 
-        val model = viewModel()
-        await { model.uiState.value.isLoaded && model.uiState.value.playlists.isNotEmpty() }
-        val favorites = model.uiState.value.playlists.first { it.isFavorite }
-        assertEquals(listOf("z", "y", "x", "w"), favorites.trackIds)
-        assertEquals(artwork.artworkFile(red, ArtworkSize.Medium)!!.absolutePath, favorites.artworkPaths.single())
-
-        val mix = model.uiState.value.playlists.first { it.id == playlist.id }
-        val mixCover = mix.artworkPaths.single()
-
-        // Remove an unrelated row behind both view models' backs. A full
-        // reload would drop it; a favorite event must refresh Favorites only.
-        val other = service.create("Other")
-        val details = detailsViewModel()
-        await { model.uiState.value.allPlaylists.any { it.id == other.id } }
-        await { details.uiState.value.playlists.any { it.id == other.id } }
-        db().execSQL("DELETE FROM playlists WHERE id=?", arrayOf(other.id))
-
-        library.updateFavorite("v", true)
-        favoriteChanges.emit(FavoriteChange("v", true))
-        await { model.uiState.value.allPlaylists.first { it.isFavorite }.trackIds.first() == "v" }
-        val refreshed = model.uiState.value.allPlaylists.first { it.isFavorite }
-        assertEquals(listOf("v", "z", "y", "x", "w"), refreshed.trackIds)
-        // The flip moves v (green) into the first four, so the fallback is now
-        // the first unique key: green.
-        assertEquals(artwork.artworkFile(green, ArtworkSize.Medium)!!.absolutePath, refreshed.artworkPaths.single())
-        assertEquals(mixCover, model.uiState.value.allPlaylists.first { it.id == playlist.id }.artworkPaths.single())
-        assertTrue("unrelated playlist stays without a full reload", model.uiState.value.allPlaylists.any { it.id == other.id })
-
-        await { details.uiState.value.playlists.first { it.isFavorite }.trackIds.firstOrNull() == "v" }
-        val detailsFavorites = playlistDetailsUiStateFor(details.uiState.value, FavoritesPlaylistID)
-        assertEquals(listOf("v", "z", "y", "x", "w"), detailsFavorites.tracks.map { it.id })
-        assertEquals(artwork.artworkFile(green, ArtworkSize.Medium)!!.absolutePath, detailsFavorites.artworkPaths.first())
-        assertTrue("details keeps the unrelated playlist without a full reload", details.uiState.value.playlists.any { it.id == other.id })
-        val detailsMix = playlistDetailsUiStateFor(details.uiState.value, playlist.id)
-        assertEquals(mixCover, detailsMix.artworkPaths.single())
-    }
-
-    @Test
-    fun D_PLN_14_G_11_live_favorite_dependent_playlists_refresh_every_screen_and_frozen_stays() = runBlocking {
-        val red = artworkKey(pngBytes(AndroidColor.RED))
-        val blue = artworkKey(pngBytes(AndroidColor.BLUE))
-        val green = artworkKey(pngBytes(AndroidColor.GREEN))
-        insertTrack("z", title = "A", favorite = true, artworkKey = red)
-        insertTrack("y", title = "B", favorite = true, artworkKey = red)
-        insertTrack("x", title = "C", favorite = true, artworkKey = blue)
-        insertTrack("v", title = "0", favorite = false, artworkKey = green)
-        val favoriteRule = SmartRule(SmartRuleField.IsFavorite, SmartRuleOperator.Is, SmartRuleValue.Bool(true))
-        val live = service.createSmart(
-            "Live favorites",
-            config = SmartPlaylistConfig(root = SmartRuleGroup(rules = listOf(favoriteRule)), liveUpdating = true),
-        )
-        val frozen = service.createSmart(
-            "Frozen favorites",
-            config = SmartPlaylistConfig(root = SmartRuleGroup(rules = listOf(favoriteRule)), liveUpdating = false),
-        )
-        val model = viewModel()
-        val details = detailsViewModel()
-        await { model.uiState.value.allPlaylists.any { it.id == live.id } }
-        await { details.uiState.value.playlists.any { it.id == live.id } }
-        val liveBefore = model.uiState.value.allPlaylists.first { it.id == live.id }
-        val frozenBefore = model.uiState.value.allPlaylists.first { it.id == frozen.id }
-        val liveCoverBefore = liveBefore.artworkPaths.single()
-
-        library.updateFavorite("v", true)
-        favoriteChanges.emit(FavoriteChange("v", true))
-
-        await {
-            model.uiState.value.allPlaylists.first { it.id == live.id }.trackIds == listOf("v", "z", "y", "x")
-        }
-        val liveAfter = model.uiState.value.allPlaylists.first { it.id == live.id }
-        val frozenAfter = model.uiState.value.allPlaylists.first { it.id == frozen.id }
-        assertEquals(listOf("z", "y", "x"), frozenAfter.trackIds)
-        assertNotEquals(liveCoverBefore, liveAfter.artworkPaths.single())
-
-        await {
-            playlistDetailsUiStateFor(details.uiState.value, live.id).tracks.map { it.id } == listOf("v", "z", "y", "x")
-        }
-        val liveDetails = playlistDetailsUiStateFor(details.uiState.value, live.id)
-        val frozenDetails = playlistDetailsUiStateFor(details.uiState.value, frozen.id)
-        assertNotEquals(liveCoverBefore, liveDetails.artworkPaths.first())
-        assertEquals(listOf("z", "y", "x"), frozenDetails.tracks.map { it.id })
-        // Play and Shuffle take exactly this list, so both now play the new favorite.
-        assertEquals(listOf("v", "z", "y", "x"), liveDetails.tracks.map { it.id })
-        assertEquals(
-            frozenBefore.artworkPaths.single(),
-            model.uiState.value.allPlaylists.first { it.id == frozen.id }.artworkPaths.single(),
-        )
-    }
-
-    @Test
-    fun D_PLN_14_details_reload_cannot_overwrite_a_newer_favorite_patch() = runBlocking {
-        insertTrack("v", title = "0", favorite = false)
-        insertTrack("a", title = "A", favorite = true)
-        val favoriteRule = SmartRule(SmartRuleField.IsFavorite, SmartRuleOperator.Is, SmartRuleValue.Bool(true))
-        val live = service.createSmart(
-            "Live favorites",
-            config = SmartPlaylistConfig(root = SmartRuleGroup(rules = listOf(favoriteRule)), liveUpdating = true),
-        )
-        val other = service.create("Other")
-        val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
-        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
-        var blockOnce = false
-        var liveReadBeforePatch = false
-        val details = PlaylistDetailsViewModel(
-            service = service,
-            library = library,
-            artwork = artwork,
-            playbackController = PlaybackController(RuntimeEnvironment.getApplication()) { null },
-            favoriteChanges = favoriteChanges,
-            libraryUpdates = libraryUpdates,
-            trackIds = { id ->
-                if (id == live.id) liveReadBeforePatch = true
-                if (id == other.id && blockOnce) {
-                    blockOnce = false
-                    entered.complete(Unit)
-                    release.await()
-                }
-                service.trackIDs(id)
-            },
-        )
-        await { details.uiState.value.playlists.any { it.id == live.id } }
-        assertEquals(listOf("a"), playlistDetailsUiStateFor(details.uiState.value, live.id).tracks.map { it.id })
-
-        // A full reload reads the live membership, then stalls on a later row.
-        blockOnce = true
-        service.create("Reload trigger")
-        await { entered.isCompleted }
-        assertTrue("the live row was read before the stall", liveReadBeforePatch)
-
-        library.updateFavorite("v", true)
-        favoriteChanges.emit(FavoriteChange("v", true))
-        scheduler.advanceUntilIdle()
-
-        release.complete(Unit)
-        await {
-            playlistDetailsUiStateFor(details.uiState.value, live.id).tracks.map { it.id } == listOf("v", "a")
-        }
-    }
-
-    @Test
-    fun D_PLN_08_D_PLN_27_filter_keeps_picker_and_pin_order_and_rename_preserves_description() = runBlocking {
-        val alpha = service.create("Alpha", description = "Keep this description")
-        val hidden = service.create("Nope", description = "B")
-        val charlie = service.create("Charlie", description = "C")
-        val delta = service.create("Delta", description = "D")
-        val model = viewModel()
-        await { model.uiState.value.allPlaylists.size == 5 }
-        assertEquals(false, model.uiState.value.allPlaylists.first { it.id == alpha.id }.isPinned)
-        val sections = playlistSections(model.uiState.value.playlists)
-        assertNotNull(sections.favorites)
-        assertFalse(sections.pinned.any { it.isFavorite })
-
-        for (id in listOf(alpha.id, hidden.id, charlie.id, delta.id)) {
-            model.togglePinned(id)
-            await { model.uiState.value.allPlaylists.first { it.id == id }.isPinned }
-        }
-        // Move the later-named hidden row between Alpha and Charlie before
-        // filtering, so it is not simply appended after the visible rows.
-        model.movePinned(hidden.id, charlie.id)
-        await {
-            model.uiState.value.allPlaylists
-                .filterNot { it.id == FavoritesPlaylistID }
-                .map { it.id }
-                .take(4) == listOf(alpha.id, hidden.id, charlie.id, delta.id)
-        }
-
-        model.setFilterQuery("l")
-        await { model.uiState.value.playlists.size == 3 }
-        val filteredIds = model.uiState.value.playlists.map { it.id }
-        assertFalse(filteredIds.contains(hidden.id))
-        assertEquals(5, model.uiState.value.allPlaylists.size)
-        assertTrue(model.uiState.value.allPlaylists.any { it.id == hidden.id })
-
-        // Moving Delta before Charlie while Bravo is hidden must preserve
-        // Bravo's position in the full saved order.
-        model.movePinned(delta.id, charlie.id)
-        await {
-            model.uiState.value.allPlaylists
-                .filterNot { it.id == FavoritesPlaylistID }
-                .map { it.id }
-                .take(4) == listOf(alpha.id, hidden.id, delta.id, charlie.id)
-        }
-        model.setFilterQuery("")
-        await { model.uiState.value.playlists.size == 5 }
-        assertEquals(
-            listOf(alpha.id, hidden.id, delta.id, charlie.id),
-            model.uiState.value.playlists.map { it.id }.filterNot { it == FavoritesPlaylistID }.take(4),
-        )
-
-        model.updatePlaylist(alpha.id, "Renamed Mix")
-        await { model.uiState.value.allPlaylists.any { it.id == alpha.id && it.name == "Renamed Mix" } }
-        assertEquals("Keep this description", service.playlist(alpha.id).description)
-    }
-
-    @Test
-    fun D_PLN_25_import_owns_one_job_and_cancel_stops_after_resolution_started() = runBlocking {
-        insertTrack("a", title = "A")
-        val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
-        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
-        var resolutions = 0
-        val model = viewModel(
-            resolve = { entries ->
-                resolutions++
-                entered.complete(Unit)
-                release.await()
-                entries.map { "a" }
-            },
-        )
-        val uri = Uri.parse("content://com.amwolfstein.sistrum.test/import.m3u8")
-        val content = "#EXTM3U\n#PLAYLIST:Imported\n#EXTINF:0,A\n/Music/a.mp3\n".toByteArray()
-        Shadows.shadowOf(RuntimeEnvironment.getApplication().contentResolver)
-            .registerInputStreamSupplier(uri) { ByteArrayInputStream(content) }
-        model.previewImport(uri)
-        await { model.uiState.value.importPreviewName == "Imported" }
-
-        model.confirmImport("Imported")
-        await { entered.isCompleted }
-        model.confirmImport("Imported")
-        scheduler.runCurrent()
-        assertEquals(1, resolutions)
-
-        model.cancelImport()
-        release.complete(Unit)
-        scheduler.advanceUntilIdle()
-        assertFalse(model.uiState.value.importRunning)
-        assertTrue(service.playlists().none { it.name == "Imported" })
-    }
-
-    @Test
-    fun D_PLN_25_preview_is_owned_by_one_job_and_stale_results_are_dropped() = runBlocking {
-        val gated = GatedPlaylistFiles()
-        gated.expect("content://test/one")
-        gated.expect("content://test/two")
-        gated.expect("content://test/three")
-        val gatedService = PlaylistService(
-            repository = repository,
-            files = gated,
-            artwork = { data -> artwork.publishCover(data) },
-            makeID = { "g${System.nanoTime()}" },
-        )
-        val model = viewModel(playlistService = gatedService)
-        model.previewImport(Uri.parse("content://test/one"))
-        await { gated.started.containsKey("content://test/one") }
-        model.previewImport(Uri.parse("content://test/two"))
-        await { gated.started.containsKey("content://test/two") }
-
-        // The first preview finishes after the second was selected and must
-        // not replace it or reopen the sheet.
-        gated.finish("content://test/one", M3U8Playlist(name = "One"))
-        scheduler.advanceUntilIdle()
-        assertNull(model.uiState.value.importPreviewName)
-        gated.finish("content://test/two", M3U8Playlist(name = "Two"))
-        await { model.uiState.value.importPreviewName == "Two" }
-
-        // A dismissed preview cannot report a late failure into the next one.
-        model.previewImport(Uri.parse("content://test/three"))
-        await { gated.started.containsKey("content://test/three") }
-        model.cancelImport()
-        gated.fail("content://test/three", IllegalStateException("late failure"))
-        scheduler.advanceUntilIdle()
-        assertNull(model.uiState.value.importPreviewName)
-        assertNull(model.uiState.value.error)
-    }
-
-    @Test
-    fun D_PLN_25_settings_cancel_stops_the_real_import_admission() = runBlocking {
-        val music = File(root, "Music").apply { mkdirs() }
-        val song = File(music, "song.flac").apply { writeText("x") }
-        val folder = AccessibleFolder("folder", music.path, "grant".toByteArray())
-        library.addFolder(WatchedFolder(folder.id, folder.path), folder.bookmark)
-        val gatedFiles = object : LibraryFiles {
-            val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
-            val release = kotlinx.coroutines.CompletableDeferred<Unit>()
-            override suspend fun select(locator: String) = folder
-            override suspend fun scan(folder: AccessibleFolder) = FolderScan(emptyList(), emptyList())
-            override suspend fun audioFile(folder: AccessibleFolder, path: String): ScanFile {
-                entered.complete(Unit)
-                release.await()
-                return ScanFile(song.path, song.length(), 0)
+            val model = viewModel()
+            await {
+                model.uiState.value.isLoaded &&
+                    model.uiState.value.playlists
+                        .isNotEmpty()
             }
+            val favorites =
+                model.uiState.value.playlists
+                    .first { it.isFavorite }
+            assertEquals(listOf("z", "y", "x", "w"), favorites.trackIds)
+            assertEquals(artwork.artworkFile(red, ArtworkSize.Medium)!!.absolutePath, favorites.artworkPaths.single())
+
+            val mix =
+                model.uiState.value.playlists
+                    .first { it.id == playlist.id }
+            val mixCover = mix.artworkPaths.single()
+
+            // Remove an unrelated row behind both view models' backs. A full
+            // reload would drop it; a favorite event must refresh Favorites only.
+            val other = service.create("Other")
+            val details = detailsViewModel()
+            await {
+                model.uiState.value.allPlaylists
+                    .any { it.id == other.id }
+            }
+            await {
+                details.uiState.value.playlists
+                    .any { it.id == other.id }
+            }
+            db().execSQL("DELETE FROM playlists WHERE id=?", arrayOf(other.id))
+
+            library.updateFavorite("v", true)
+            favoriteChanges.emit(FavoriteChange("v", true))
+            await {
+                model.uiState.value.allPlaylists
+                    .first { it.isFavorite }
+                    .trackIds
+                    .first() == "v"
+            }
+            val refreshed =
+                model.uiState.value.allPlaylists
+                    .first { it.isFavorite }
+            assertEquals(listOf("v", "z", "y", "x", "w"), refreshed.trackIds)
+            // The flip moves v (green) into the first four, so the fallback is now
+            // the first unique key: green.
+            assertEquals(artwork.artworkFile(green, ArtworkSize.Medium)!!.absolutePath, refreshed.artworkPaths.single())
+            assertEquals(
+                mixCover,
+                model.uiState.value.allPlaylists
+                    .first { it.id == playlist.id }
+                    .artworkPaths
+                    .single(),
+            )
+            assertTrue(
+                "unrelated playlist stays without a full reload",
+                model.uiState.value.allPlaylists
+                    .any { it.id == other.id },
+            )
+
+            await {
+                details.uiState.value.playlists
+                    .first { it.isFavorite }
+                    .trackIds
+                    .firstOrNull() == "v"
+            }
+            val detailsFavorites = playlistDetailsUiStateFor(details.uiState.value, FavoritesPlaylistID)
+            assertEquals(listOf("v", "z", "y", "x", "w"), detailsFavorites.tracks.map { it.id })
+            assertEquals(artwork.artworkFile(green, ArtworkSize.Medium)!!.absolutePath, detailsFavorites.artworkPaths.first())
+            assertTrue(
+                "details keeps the unrelated playlist without a full reload",
+                details.uiState.value.playlists
+                    .any { it.id == other.id },
+            )
+            val detailsMix = playlistDetailsUiStateFor(details.uiState.value, playlist.id)
+            assertEquals(mixCover, detailsMix.artworkPaths.single())
         }
-        val scan = LibraryService(
-            repository = library,
-            files = gatedFiles,
-            extractor = object : MetadataExtractor {
-                override suspend fun extract(file: ScanFile) = com.amwolfstein.sistrum.domain.MetadataRead(
-                    track = Track(path = file.path, title = "Song"),
-                    album = com.amwolfstein.sistrum.domain.Album(),
+
+    @Test
+    fun D_PLN_14_G_11_live_favorite_dependent_playlists_refresh_every_screen_and_frozen_stays() =
+        runBlocking {
+            val red = artworkKey(pngBytes(AndroidColor.RED))
+            val blue = artworkKey(pngBytes(AndroidColor.BLUE))
+            val green = artworkKey(pngBytes(AndroidColor.GREEN))
+            insertTrack("z", title = "A", favorite = true, artworkKey = red)
+            insertTrack("y", title = "B", favorite = true, artworkKey = red)
+            insertTrack("x", title = "C", favorite = true, artworkKey = blue)
+            insertTrack("v", title = "0", favorite = false, artworkKey = green)
+            val favoriteRule = SmartRule(SmartRuleField.IsFavorite, SmartRuleOperator.Is, SmartRuleValue.Bool(true))
+            val live =
+                service.createSmart(
+                    "Live favorites",
+                    config = SmartPlaylistConfig(root = SmartRuleGroup(rules = listOf(favoriteRule)), liveUpdating = true),
                 )
-            },
-            artwork = artwork,
-            scheduling = ScanScheduling.None,
-        )
-        val import = async {
-            service.importM3U8(
-                M3U8Playlist(entries = listOf(M3U8Entry(path = song.path, title = "Song"))),
-                "Settings Cancel",
-                PlaylistEntryResolver { entries -> scan.resolvePlaylistEntries(entries) },
+            val frozen =
+                service.createSmart(
+                    "Frozen favorites",
+                    config = SmartPlaylistConfig(root = SmartRuleGroup(rules = listOf(favoriteRule)), liveUpdating = false),
+                )
+            val model = viewModel()
+            val details = detailsViewModel()
+            await {
+                model.uiState.value.allPlaylists
+                    .any { it.id == live.id }
+            }
+            await {
+                details.uiState.value.playlists
+                    .any { it.id == live.id }
+            }
+            val liveBefore =
+                model.uiState.value.allPlaylists
+                    .first { it.id == live.id }
+            val frozenBefore =
+                model.uiState.value.allPlaylists
+                    .first { it.id == frozen.id }
+            val liveCoverBefore = liveBefore.artworkPaths.single()
+
+            library.updateFavorite("v", true)
+            favoriteChanges.emit(FavoriteChange("v", true))
+
+            await {
+                model.uiState.value.allPlaylists
+                    .first { it.id == live.id }
+                    .trackIds == listOf("v", "z", "y", "x")
+            }
+            val liveAfter =
+                model.uiState.value.allPlaylists
+                    .first { it.id == live.id }
+            val frozenAfter =
+                model.uiState.value.allPlaylists
+                    .first { it.id == frozen.id }
+            assertEquals(listOf("z", "y", "x"), frozenAfter.trackIds)
+            assertNotEquals(liveCoverBefore, liveAfter.artworkPaths.single())
+
+            await {
+                playlistDetailsUiStateFor(details.uiState.value, live.id).tracks.map { it.id } == listOf("v", "z", "y", "x")
+            }
+            val liveDetails = playlistDetailsUiStateFor(details.uiState.value, live.id)
+            val frozenDetails = playlistDetailsUiStateFor(details.uiState.value, frozen.id)
+            assertNotEquals(liveCoverBefore, liveDetails.artworkPaths.first())
+            assertEquals(listOf("z", "y", "x"), frozenDetails.tracks.map { it.id })
+            // Play and Shuffle take exactly this list, so both now play the new favorite.
+            assertEquals(listOf("v", "z", "y", "x"), liveDetails.tracks.map { it.id })
+            assertEquals(
+                frozenBefore.artworkPaths.single(),
+                model.uiState.value.allPlaylists
+                    .first { it.id == frozen.id }
+                    .artworkPaths
+                    .single(),
             )
         }
-        gatedFiles.entered.await()
-        scan.cancel()
-        gatedFiles.release.complete(Unit)
-        assertTrue(runCatching { import.await() }.exceptionOrNull() is kotlinx.coroutines.CancellationException)
-        assertTrue(service.playlists().none { it.name == "Settings Cancel" })
-        scan.shutdown()
-    }
 
     @Test
-    fun D_PLN_25_cancelled_import_keeps_the_admission_until_its_job_exits() = runBlocking {
-        val gate = Gate()
-        val (scan, entries) = importScan(audioFileGate = gate)
-        val import = async { importEntries(scan, entries, "Held") }
-        gate.entered.await()
-        scan.cancel()
+    fun D_PLN_14_details_reload_cannot_overwrite_a_newer_favorite_patch() =
+        runBlocking {
+            insertTrack("v", title = "0", favorite = false)
+            insertTrack("a", title = "A", favorite = true)
+            val favoriteRule = SmartRule(SmartRuleField.IsFavorite, SmartRuleOperator.Is, SmartRuleValue.Bool(true))
+            val live =
+                service.createSmart(
+                    "Live favorites",
+                    config = SmartPlaylistConfig(root = SmartRuleGroup(rules = listOf(favoriteRule)), liveUpdating = true),
+                )
+            val other = service.create("Other")
+            val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+            var blockOnce = false
+            var liveReadBeforePatch = false
+            val details =
+                PlaylistDetailsViewModel(
+                    service = service,
+                    library = library,
+                    artwork = artwork,
+                    playbackController = PlaybackController(RuntimeEnvironment.getApplication()) { null },
+                    favoriteChanges = favoriteChanges,
+                    libraryUpdates = libraryUpdates,
+                    trackIds = { id ->
+                        if (id == live.id) liveReadBeforePatch = true
+                        if (id == other.id && blockOnce) {
+                            blockOnce = false
+                            entered.complete(Unit)
+                            release.await()
+                        }
+                        service.trackIDs(id)
+                    },
+                )
+            await {
+                details.uiState.value.playlists
+                    .any { it.id == live.id }
+            }
+            assertEquals(listOf("a"), playlistDetailsUiStateFor(details.uiState.value, live.id).tracks.map { it.id })
 
-        val busy = scan.snapshot.value.busy
-        val second = runCatching { scan.resolvePlaylistEntries(entries) }.exceptionOrNull()
-        // Release before asserting: a failed assert must not leave the held import waiting forever.
-        gate.release.complete(Unit)
-        val outcome = runCatching { import.await() }.exceptionOrNull()
+            // A full reload reads the live membership, then stalls on a later row.
+            blockOnce = true
+            service.create("Reload trigger")
+            await { entered.isCompleted }
+            assertTrue("the live row was read before the stall", liveReadBeforePatch)
 
-        assertTrue("the running import still owns the library", busy)
-        assertTrue("no second job: $second", second is com.amwolfstein.sistrum.domain.LibraryException)
-        assertTrue(outcome is kotlinx.coroutines.CancellationException)
-        assertFalse(scan.snapshot.value.busy)
-        assertTrue(service.playlists().none { it.name == "Held" })
-        scan.shutdown()
-    }
+            library.updateFavorite("v", true)
+            favoriteChanges.emit(FavoriteChange("v", true))
+            scheduler.advanceUntilIdle()
+
+            release.complete(Unit)
+            await {
+                playlistDetailsUiStateFor(details.uiState.value, live.id).tracks.map { it.id } == listOf("v", "a")
+            }
+        }
 
     @Test
-    fun D_PLN_25_cancel_during_the_final_refresh_creates_no_playlist() = runBlocking {
-        val gate = Gate()
-        val (scan, entries) = importScan(changedGate = gate)
-        val import = async { importEntries(scan, entries, "Late Cancel") }
-        gate.entered.await()
-        scan.cancel()
-        gate.release.complete(Unit)
+    fun D_PLN_08_D_PLN_27_filter_keeps_picker_and_pin_order_and_rename_preserves_description() =
+        runBlocking {
+            val alpha = service.create("Alpha", description = "Keep this description")
+            val hidden = service.create("Nope", description = "B")
+            val charlie = service.create("Charlie", description = "C")
+            val delta = service.create("Delta", description = "D")
+            val model = viewModel()
+            await { model.uiState.value.allPlaylists.size == 5 }
+            assertEquals(
+                false,
+                model.uiState.value.allPlaylists
+                    .first { it.id == alpha.id }
+                    .isPinned,
+            )
+            val sections = playlistSections(model.uiState.value.playlists)
+            assertNotNull(sections.favorites)
+            assertFalse(sections.pinned.any { it.isFavorite })
 
-        assertTrue(runCatching { import.await() }.exceptionOrNull() is kotlinx.coroutines.CancellationException)
-        assertFalse(scan.snapshot.value.busy)
-        assertTrue(service.playlists().none { it.name == "Late Cancel" })
-        scan.shutdown()
-    }
+            for (id in listOf(alpha.id, hidden.id, charlie.id, delta.id)) {
+                model.togglePinned(id)
+                await {
+                    model.uiState.value.allPlaylists
+                        .first { it.id == id }
+                        .isPinned
+                }
+            }
+            // Move the later-named hidden row between Alpha and Charlie before
+            // filtering, so it is not simply appended after the visible rows.
+            model.movePinned(hidden.id, charlie.id)
+            await {
+                model.uiState.value.allPlaylists
+                    .filterNot { it.id == FavoritesPlaylistID }
+                    .map { it.id }
+                    .take(4) == listOf(alpha.id, hidden.id, charlie.id, delta.id)
+            }
+
+            model.setFilterQuery("l")
+            await { model.uiState.value.playlists.size == 3 }
+            val filteredIds =
+                model.uiState.value.playlists
+                    .map { it.id }
+            assertFalse(filteredIds.contains(hidden.id))
+            assertEquals(5, model.uiState.value.allPlaylists.size)
+            assertTrue(
+                model.uiState.value.allPlaylists
+                    .any { it.id == hidden.id },
+            )
+
+            // Moving Delta before Charlie while Bravo is hidden must preserve
+            // Bravo's position in the full saved order.
+            model.movePinned(delta.id, charlie.id)
+            await {
+                model.uiState.value.allPlaylists
+                    .filterNot { it.id == FavoritesPlaylistID }
+                    .map { it.id }
+                    .take(4) == listOf(alpha.id, hidden.id, delta.id, charlie.id)
+            }
+            model.setFilterQuery("")
+            await { model.uiState.value.playlists.size == 5 }
+            assertEquals(
+                listOf(alpha.id, hidden.id, delta.id, charlie.id),
+                model.uiState.value.playlists
+                    .map { it.id }
+                    .filterNot { it == FavoritesPlaylistID }
+                    .take(4),
+            )
+
+            model.updatePlaylist(alpha.id, "Renamed Mix")
+            await {
+                model.uiState.value.allPlaylists
+                    .any { it.id == alpha.id && it.name == "Renamed Mix" }
+            }
+            assertEquals("Keep this description", service.playlist(alpha.id).description)
+        }
+
+    @Test
+    fun D_PLN_25_import_owns_one_job_and_cancel_stops_after_resolution_started() =
+        runBlocking {
+            insertTrack("a", title = "A")
+            val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+            var resolutions = 0
+            val model =
+                viewModel(
+                    resolve = { entries ->
+                        resolutions++
+                        entered.complete(Unit)
+                        release.await()
+                        entries.map { "a" }
+                    },
+                )
+            val uri = Uri.parse("content://com.amwolfstein.sistrum.test/import.m3u8")
+            val content = "#EXTM3U\n#PLAYLIST:Imported\n#EXTINF:0,A\n/Music/a.mp3\n".toByteArray()
+            Shadows
+                .shadowOf(RuntimeEnvironment.getApplication().contentResolver)
+                .registerInputStreamSupplier(uri) { ByteArrayInputStream(content) }
+            model.previewImport(uri)
+            await { model.uiState.value.importPreviewName == "Imported" }
+
+            model.confirmImport("Imported")
+            await { entered.isCompleted }
+            model.confirmImport("Imported")
+            scheduler.runCurrent()
+            assertEquals(1, resolutions)
+
+            model.cancelImport()
+            release.complete(Unit)
+            scheduler.advanceUntilIdle()
+            assertFalse(model.uiState.value.importRunning)
+            assertTrue(service.playlists().none { it.name == "Imported" })
+        }
+
+    @Test
+    fun D_PLN_25_preview_is_owned_by_one_job_and_stale_results_are_dropped() =
+        runBlocking {
+            val gated = GatedPlaylistFiles()
+            gated.expect("content://test/one")
+            gated.expect("content://test/two")
+            gated.expect("content://test/three")
+            val gatedService =
+                PlaylistService(
+                    repository = repository,
+                    files = gated,
+                    artwork = { data -> artwork.publishCover(data) },
+                    makeID = { "g${System.nanoTime()}" },
+                )
+            val model = viewModel(playlistService = gatedService)
+            model.previewImport(Uri.parse("content://test/one"))
+            await { gated.started.containsKey("content://test/one") }
+            model.previewImport(Uri.parse("content://test/two"))
+            await { gated.started.containsKey("content://test/two") }
+
+            // The first preview finishes after the second was selected and must
+            // not replace it or reopen the sheet.
+            gated.finish("content://test/one", M3U8Playlist(name = "One"))
+            scheduler.advanceUntilIdle()
+            assertNull(model.uiState.value.importPreviewName)
+            gated.finish("content://test/two", M3U8Playlist(name = "Two"))
+            await { model.uiState.value.importPreviewName == "Two" }
+
+            // A dismissed preview cannot report a late failure into the next one.
+            model.previewImport(Uri.parse("content://test/three"))
+            await { gated.started.containsKey("content://test/three") }
+            model.cancelImport()
+            gated.fail("content://test/three", IllegalStateException("late failure"))
+            scheduler.advanceUntilIdle()
+            assertNull(model.uiState.value.importPreviewName)
+            assertNull(model.uiState.value.error)
+        }
+
+    @Test
+    fun D_PLN_25_settings_cancel_stops_the_real_import_admission() =
+        runBlocking {
+            val music = File(root, "Music").apply { mkdirs() }
+            val song = File(music, "song.flac").apply { writeText("x") }
+            val folder = AccessibleFolder("folder", music.path, "grant".toByteArray())
+            library.addFolder(WatchedFolder(folder.id, folder.path), folder.bookmark)
+            val gatedFiles =
+                object : LibraryFiles {
+                    val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+                    val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+
+                    override suspend fun select(locator: String) = folder
+
+                    override suspend fun scan(folder: AccessibleFolder) = FolderScan(emptyList(), emptyList())
+
+                    override suspend fun audioFile(
+                        folder: AccessibleFolder,
+                        path: String,
+                    ): ScanFile {
+                        entered.complete(Unit)
+                        release.await()
+                        return ScanFile(song.path, song.length(), 0)
+                    }
+                }
+            val scan =
+                LibraryService(
+                    repository = library,
+                    files = gatedFiles,
+                    extractor =
+                        object : MetadataExtractor {
+                            override suspend fun extract(file: ScanFile) =
+                                com.amwolfstein.sistrum.domain.MetadataRead(
+                                    track = Track(path = file.path, title = "Song"),
+                                    album =
+                                        com.amwolfstein.sistrum.domain
+                                            .Album(),
+                                )
+                        },
+                    artwork = artwork,
+                    scheduling = ScanScheduling.None,
+                )
+            val import =
+                async {
+                    service.importM3U8(
+                        M3U8Playlist(entries = listOf(M3U8Entry(path = song.path, title = "Song"))),
+                        "Settings Cancel",
+                        PlaylistEntryResolver { entries -> scan.resolvePlaylistEntries(entries) },
+                    )
+                }
+            gatedFiles.entered.await()
+            scan.cancel()
+            gatedFiles.release.complete(Unit)
+            assertTrue(runCatching { import.await() }.exceptionOrNull() is kotlinx.coroutines.CancellationException)
+            assertTrue(service.playlists().none { it.name == "Settings Cancel" })
+            scan.shutdown()
+        }
+
+    @Test
+    fun D_PLN_25_cancelled_import_keeps_the_admission_until_its_job_exits() =
+        runBlocking {
+            val gate = Gate()
+            val (scan, entries) = importScan(audioFileGate = gate)
+            val import = async { importEntries(scan, entries, "Held") }
+            gate.entered.await()
+            scan.cancel()
+
+            val busy = scan.snapshot.value.busy
+            val second = runCatching { scan.resolvePlaylistEntries(entries) }.exceptionOrNull()
+            // Release before asserting: a failed assert must not leave the held import waiting forever.
+            gate.release.complete(Unit)
+            val outcome = runCatching { import.await() }.exceptionOrNull()
+
+            assertTrue("the running import still owns the library", busy)
+            assertTrue("no second job: $second", second is com.amwolfstein.sistrum.domain.LibraryException)
+            assertTrue(outcome is kotlinx.coroutines.CancellationException)
+            assertFalse(scan.snapshot.value.busy)
+            assertTrue(service.playlists().none { it.name == "Held" })
+            scan.shutdown()
+        }
+
+    @Test
+    fun D_PLN_25_cancel_during_the_final_refresh_creates_no_playlist() =
+        runBlocking {
+            val gate = Gate()
+            val (scan, entries) = importScan(changedGate = gate)
+            val import = async { importEntries(scan, entries, "Late Cancel") }
+            gate.entered.await()
+            scan.cancel()
+            gate.release.complete(Unit)
+
+            assertTrue(runCatching { import.await() }.exceptionOrNull() is kotlinx.coroutines.CancellationException)
+            assertFalse(scan.snapshot.value.busy)
+            assertTrue(service.playlists().none { it.name == "Late Cancel" })
+            scan.shutdown()
+        }
 
     private class Gate {
         val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
         val release = kotlinx.coroutines.CompletableDeferred<Unit>()
 
         /** Models work that cannot stop at once when cancelled. */
-        suspend fun pass() = withContext(kotlinx.coroutines.NonCancellable) {
-            // Only the first caller is held, so a wrongly admitted second job fails the test instead of hanging it.
-            if (entered.complete(Unit)) release.await()
-        }
+        suspend fun pass() =
+            withContext(kotlinx.coroutines.NonCancellable) {
+                // Only the first caller is held, so a wrongly admitted second job fails the test instead of hanging it.
+                if (entered.complete(Unit)) release.await()
+            }
     }
 
     private suspend fun importScan(
@@ -595,75 +717,102 @@ class PlaylistScreenParityTest {
         val song = File(music, "song.flac").apply { writeText("x") }
         val folder = AccessibleFolder("folder", music.path, "grant".toByteArray())
         library.addFolder(WatchedFolder(folder.id, folder.path), folder.bookmark)
-        val scan = LibraryService(
-            repository = library,
-            files = object : LibraryFiles {
-                override suspend fun select(locator: String) = folder
-                override suspend fun scan(folder: AccessibleFolder) = FolderScan(emptyList(), emptyList())
-                override suspend fun audioFile(folder: AccessibleFolder, path: String): ScanFile {
-                    audioFileGate?.pass()
-                    return ScanFile(song.path, song.length(), 0)
-                }
-            },
-            extractor = object : MetadataExtractor {
-                override suspend fun extract(file: ScanFile) = com.amwolfstein.sistrum.domain.MetadataRead(
-                    track = Track(path = file.path, title = "Song"),
-                    album = com.amwolfstein.sistrum.domain.Album(),
-                )
-            },
-            artwork = artwork,
-            scheduling = ScanScheduling.None,
-            onChanged = { changedGate?.pass() },
-        )
+        val scan =
+            LibraryService(
+                repository = library,
+                files =
+                    object : LibraryFiles {
+                        override suspend fun select(locator: String) = folder
+
+                        override suspend fun scan(folder: AccessibleFolder) = FolderScan(emptyList(), emptyList())
+
+                        override suspend fun audioFile(
+                            folder: AccessibleFolder,
+                            path: String,
+                        ): ScanFile {
+                            audioFileGate?.pass()
+                            return ScanFile(song.path, song.length(), 0)
+                        }
+                    },
+                extractor =
+                    object : MetadataExtractor {
+                        override suspend fun extract(file: ScanFile) =
+                            com.amwolfstein.sistrum.domain.MetadataRead(
+                                track = Track(path = file.path, title = "Song"),
+                                album =
+                                    com.amwolfstein.sistrum.domain
+                                        .Album(),
+                            )
+                    },
+                artwork = artwork,
+                scheduling = ScanScheduling.None,
+                onChanged = { changedGate?.pass() },
+            )
         return scan to listOf(M3U8Entry(path = song.path, title = "Song"))
     }
 
-    private suspend fun importEntries(scan: LibraryService, entries: List<M3U8Entry>, name: String) =
-        service.importM3U8(
-            M3U8Playlist(entries = entries),
-            name,
-            PlaylistEntryResolver { scan.resolvePlaylistEntries(it) },
-        )
+    private suspend fun importEntries(
+        scan: LibraryService,
+        entries: List<M3U8Entry>,
+        name: String,
+    ) = service.importM3U8(
+        M3U8Playlist(entries = entries),
+        name,
+        PlaylistEntryResolver { scan.resolvePlaylistEntries(it) },
+    )
 
     @Test
-    fun G_12_open_picker_follows_committed_membership() = runBlocking {
-        insertTrack("local")
-        val target = service.create("Target")
-        val model = viewModel()
-        await { model.uiState.value.allPlaylists.any { it.id == target.id } }
-        var offered = emptyList<LibraryPlaylist>()
-        val collector = launch(Dispatchers.Unconfined) {
-            model.compatiblePlaylistUpdates(listOf("local")).collect { offered = it }
+    fun G_12_open_picker_follows_committed_membership() =
+        runBlocking {
+            insertTrack("local")
+            val target = service.create("Target")
+            val model = viewModel()
+            await {
+                model.uiState.value.allPlaylists
+                    .any { it.id == target.id }
+            }
+            var offered = emptyList<LibraryPlaylist>()
+            val collector =
+                launch(Dispatchers.Unconfined) {
+                    model.compatiblePlaylistUpdates(listOf("local")).collect { offered = it }
+                }
+
+            fun checked() = offered.firstOrNull { it.id == target.id }?.trackIds
+
+            await { checked() == emptyList<String>() }
+            model.changePlaylistMembership(target.id, listOf("local"), true)
+            await { checked() == listOf("local") }
+            model.changePlaylistMembership(target.id, listOf("local"), false)
+            await { checked() == emptyList<String>() }
+            collector.cancel()
         }
-        fun checked() = offered.firstOrNull { it.id == target.id }?.trackIds
-
-        await { checked() == emptyList<String>() }
-        model.changePlaylistMembership(target.id, listOf("local"), true)
-        await { checked() == listOf("local") }
-        model.changePlaylistMembership(target.id, listOf("local"), false)
-        await { checked() == emptyList<String>() }
-        collector.cancel()
-    }
 
     @Test
-    fun G_12_mirror_playlists_are_neither_offered_nor_written() = runBlocking {
-        // Local authority replaced the sync mirror; a local smart playlist is
-        // visible but never offered as a manual write target.
-        insertTrack("local")
-        val localTarget = service.create("Local Target")
-        insertLocalExtraPlaylists()
-        val model = viewModel()
-        await { model.uiState.value.allPlaylists.any { it.id == localTarget.id } }
-        assertTrue(model.uiState.value.allPlaylists.any { it.id == "smart" })
-        assertEquals(listOf(localTarget.id, "manual").sorted(), model.compatiblePlaylists(listOf("local")).map { it.id }.sorted())
-        assertTrue(model.compatiblePlaylists(listOf("sync1")).isEmpty())
-        val errors = mutableListOf<String>()
-        val collector = launch(start = CoroutineStart.UNDISPATCHED) { model.actionErrors.collect { errors += it } }
-        model.changePlaylistMembership("smart", listOf("local"), true)
-        await { errors.isNotEmpty() }
-        assertTrue(service.trackIDs(localTarget.id).isEmpty())
-        collector.cancel()
-    }
+    fun G_12_mirror_playlists_are_neither_offered_nor_written() =
+        runBlocking {
+            // Local authority replaced the sync mirror; a local smart playlist is
+            // visible but never offered as a manual write target.
+            insertTrack("local")
+            val localTarget = service.create("Local Target")
+            insertLocalExtraPlaylists()
+            val model = viewModel()
+            await {
+                model.uiState.value.allPlaylists
+                    .any { it.id == localTarget.id }
+            }
+            assertTrue(
+                model.uiState.value.allPlaylists
+                    .any { it.id == "smart" },
+            )
+            assertEquals(listOf(localTarget.id, "manual").sorted(), model.compatiblePlaylists(listOf("local")).map { it.id }.sorted())
+            assertTrue(model.compatiblePlaylists(listOf("sync1")).isEmpty())
+            val errors = mutableListOf<String>()
+            val collector = launch(start = CoroutineStart.UNDISPATCHED) { model.actionErrors.collect { errors += it } }
+            model.changePlaylistMembership("smart", listOf("local"), true)
+            await { errors.isNotEmpty() }
+            assertTrue(service.trackIDs(localTarget.id).isEmpty())
+            collector.cancel()
+        }
 
     private fun insertLocalExtraPlaylists() {
         db().execSQL(
@@ -674,48 +823,62 @@ class PlaylistScreenParityTest {
     }
 
     @Test
-    fun G_13_player_menus_show_the_flag_that_a_favorite_write_changes() = runBlocking {
-        insertTrack("local", favorite = false)
-        val mirror = listOf(
-            LibraryTrack(id = "local", title = "Local", artists = "A", metadataJson = """{"is_favorite":false,"genre":"x"}"""),
-            LibraryTrack(id = "sync1", title = "Sync", artists = "A", metadataJson = """{"is_favorite":true}"""),
-        )
-        var flags = emptyMap<String, Boolean>()
-        val (scan, _) = importScan()
-        val collector = launch(Dispatchers.Default) {
-            com.amwolfstein.sistrum.library.playlists.localFavoritesFlow(library, scan).collect { flags = it }
-        }
-        await { flags["local"] == false }
+    fun G_13_player_menus_show_the_flag_that_a_favorite_write_changes() =
+        runBlocking {
+            insertTrack("local", favorite = false)
+            val mirror =
+                listOf(
+                    LibraryTrack(id = "local", title = "Local", artists = "A", metadataJson = """{"is_favorite":false,"genre":"x"}"""),
+                    LibraryTrack(id = "sync1", title = "Sync", artists = "A", metadataJson = """{"is_favorite":true}"""),
+                )
+            var flags = emptyMap<String, Boolean>()
+            val (scan, _) = importScan()
+            val collector =
+                launch(Dispatchers.Default) {
+                    com.amwolfstein.sistrum.library.playlists
+                        .localFavoritesFlow(library, scan)
+                        .collect { flags = it }
+                }
+            await { flags["local"] == false }
 
-        scan.updateFavorite("local", true)
-        await { flags["local"] == true }
-        val shown = com.amwolfstein.sistrum.library.playlists.overlayLocalFavorites(mirror, flags)
-        assertTrue("local authority wins over the stale mirror", shown[0].isFavorite())
-        assertTrue(shown[0].metadataJson.contains("genre"))
-        assertTrue("sync-only tracks keep the mirror flag", shown[1].isFavorite())
-        collector.cancel()
-        scan.shutdown()
-    }
+            scan.updateFavorite("local", true)
+            await { flags["local"] == true }
+            val shown =
+                com.amwolfstein.sistrum.library.playlists
+                    .overlayLocalFavorites(mirror, flags)
+            assertTrue("local authority wins over the stale mirror", shown[0].isFavorite())
+            assertTrue(shown[0].metadataJson.contains("genre"))
+            assertTrue("sync-only tracks keep the mirror flag", shown[1].isFavorite())
+            collector.cancel()
+            scan.shutdown()
+        }
 
     @Test
-    fun U_PLAY_12_a_newly_imported_local_track_offers_mood_radio_and_a_mirror_only_track_does_not() = runBlocking {
-        insertTrack("local")
-        var flags = emptyMap<String, Boolean>()
-        val (scan, entries) = importScan()
-        val collector = launch(Dispatchers.Default) {
-            com.amwolfstein.sistrum.library.playlists.localFavoritesFlow(library, scan).collect { flags = it }
-        }
-        fun offered(enabled: Boolean) = com.amwolfstein.sistrum.ui.components.moodRadioActionTrackIds(flags, enabled)
-        await { offered(true) == setOf("local") }
+    fun U_PLAY_12_a_newly_imported_local_track_offers_mood_radio_and_a_mirror_only_track_does_not() =
+        runBlocking {
+            insertTrack("local")
+            var flags = emptyMap<String, Boolean>()
+            val (scan, entries) = importScan()
+            val collector =
+                launch(Dispatchers.Default) {
+                    com.amwolfstein.sistrum.library.playlists
+                        .localFavoritesFlow(library, scan)
+                        .collect { flags = it }
+                }
 
-        // No analysis result exists for the imported track.
-        val added = scan.resolvePlaylistEntries(entries).single()
-        await { added in offered(true) }
-        assertEquals("sync-only mirror ids are never offered", setOf("local", added), offered(true))
-        assertTrue(offered(false).isEmpty())
-        collector.cancel()
-        scan.shutdown()
-    }
+            fun offered(enabled: Boolean) =
+                com.amwolfstein.sistrum.ui.components
+                    .moodRadioActionTrackIds(flags, enabled)
+            await { offered(true) == setOf("local") }
+
+            // No analysis result exists for the imported track.
+            val added = scan.resolvePlaylistEntries(entries).single()
+            await { added in offered(true) }
+            assertEquals("sync-only mirror ids are never offered", setOf("local", added), offered(true))
+            assertTrue(offered(false).isEmpty())
+            collector.cancel()
+            scan.shutdown()
+        }
 
     private class GatedPlaylistFiles : com.amwolfstein.sistrum.library.playlists.PlaylistFiles {
         val started = mutableMapOf<String, kotlinx.coroutines.CompletableDeferred<Unit>>()
@@ -726,11 +889,17 @@ class PlaylistScreenParityTest {
             started[location] = kotlinx.coroutines.CompletableDeferred()
         }
 
-        fun finish(location: String, playlist: M3U8Playlist) {
+        fun finish(
+            location: String,
+            playlist: M3U8Playlist,
+        ) {
             gates.getValue(location).complete(Result.success(playlist))
         }
 
-        fun fail(location: String, error: Throwable) {
+        fun fail(
+            location: String,
+            error: Throwable,
+        ) {
             gates.getValue(location).complete(Result.failure(error))
         }
 
@@ -739,134 +908,169 @@ class PlaylistScreenParityTest {
             return gates.getValue(location).await().getOrThrow()
         }
 
-        override suspend fun write(name: String, tracks: List<Track>, location: String) = Unit
+        override suspend fun write(
+            name: String,
+            tracks: List<Track>,
+            location: String,
+        ) = Unit
     }
 
     @Test
-    fun G_12_export_failure_is_kept_until_a_screen_shows_and_dismisses_it() = runBlocking {
-        val playlist = service.create("Mix")
-        // A restored activity: the playlists page never opened and nothing collects yet.
-        val model = viewModel()
-        // A destination the storage provider refuses: a directory cannot be opened for writing.
-        val refused = File(root, "refused.m3u8").apply { mkdirs() }
+    fun G_12_export_failure_is_kept_until_a_screen_shows_and_dismisses_it() =
+        runBlocking {
+            val playlist = service.create("Mix")
+            // A restored activity: the playlists page never opened and nothing collects yet.
+            val model = viewModel()
+            // A destination the storage provider refuses: a directory cannot be opened for writing.
+            val refused = File(root, "refused.m3u8").apply { mkdirs() }
 
-        model.exportPlaylist(playlist.id, Uri.parse(refused.path))
-        await { model.exportError.value != null }
+            model.exportPlaylist(playlist.id, Uri.parse(refused.path))
+            await { model.exportError.value != null }
 
-        assertNull("not confined to the playlists page", model.uiState.value.error)
-        model.clearExportError()
-        assertNull(model.exportError.value)
-    }
-
-    @Test
-    fun G_12_only_offers_targets_that_can_write_the_whole_batch() = runBlocking {
-        insertTrack("local")
-        val localTarget = service.create("Local Target")
-        val model = viewModel()
-        await { model.uiState.value.allPlaylists.any { it.id == localTarget.id } }
-        assertEquals(listOf(localTarget.id), model.compatiblePlaylists(listOf("local")).map { it.id })
-        assertTrue(model.compatiblePlaylists(listOf("local", "sync1")).isEmpty())
-
-        val errors = mutableListOf<String>()
-        val collector = launch { model.actionErrors.collect { errors += it } }
-        model.changePlaylistMembership(localTarget.id, listOf("sync1"), true)
-        await { errors.isNotEmpty() }
-        assertTrue(service.trackIDs(localTarget.id).isEmpty())
-
-        model.createPlaylist("Mixed", initialTrackIds = listOf("local", "sync1"))
-        await { errors.size == 2 }
-        assertTrue(service.playlists().none { it.name == "Mixed" })
-        collector.cancel()
-    }
-
-    @Test
-    fun G_12_G_13_screen_shows_only_local_playlists_and_favorites() = runBlocking {
-        insertTrack("local", title = "Local", favorite = true)
-        val mine = service.create("Mine")
-        insertLocalExtraPlaylists()
-        val model = viewModel()
-        await { model.uiState.value.playlists.any { it.id == mine.id } }
-        await { model.uiState.value.playlists.first { it.isFavorite }.trackIds == listOf("local") }
-        assertTrue(model.uiState.value.playlists.any { it.id == "smart" || it.id == "manual" })
-
-        val details = detailsViewModel()
-        await { details.uiState.value.playlists.any { it.id == mine.id } }
-        assertTrue(details.uiState.value.playlists.any { it.id == "smart" || it.id == "manual" })
-        assertEquals(
-            listOf("local"),
-            playlistDetailsUiStateFor(details.uiState.value, FavoritesPlaylistID).tracks.map { it.id },
-        )
-    }
-
-    @Test
-    fun G_13_favorites_write_local_track_ids_and_leave_unknown_ids_alone() = runBlocking {
-        insertTrack("local")
-        val scan = libraryService()
-        val changes = mutableListOf<FavoriteChange>()
-        val collector = CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            scan.favoriteChanges().collect { changes += it }
+            assertNull("not confined to the playlists page", model.uiState.value.error)
+            model.clearExportError()
+            assertNull(model.exportError.value)
         }
-        val updates = com.amwolfstein.sistrum.library.playlists.FavoriteUpdates(
-            localTrackIds = { ids -> library.availablePlaybackTrackIDs(ids) },
-            updateLocal = { id, favorite -> scan.updateFavorite(id, favorite) },
-        )
-        updates.set("local", true)
-        await { changes.any { it.trackID == "local" && it.isFavorite } }
-        assertTrue(library.playbackTracks(listOf("local")).single().isFavorite)
-        assertFalse(updates.set("sync-only", true))
-
-        updates.setAll(listOf("local", "sync-only"), false)
-        await { changes.any { it.trackID == "local" && !it.isFavorite } }
-        assertFalse(library.playbackTracks(listOf("local")).single().isFavorite)
-        assertTrue(changes.none { it.trackID == "sync-only" })
-        collector.cancel()
-    }
 
     @Test
-    fun D_PLN_28_cancelled_lease_release_does_not_disable_cleanup_and_cover_is_jpeg_png_only() = runBlocking {
-        val entered = java.util.concurrent.CountDownLatch(1)
-        val blocked = java.util.concurrent.CountDownLatch(1)
-        var blockNext = false
-        val cache = DiskArtworkCache(File(root, "lease-artwork"), Dispatchers.IO) {
-            if (blockNext) {
-                entered.countDown()
-                blocked.await(5, TimeUnit.SECONDS)
+    fun G_12_only_offers_targets_that_can_write_the_whole_batch() =
+        runBlocking {
+            insertTrack("local")
+            val localTarget = service.create("Local Target")
+            val model = viewModel()
+            await {
+                model.uiState.value.allPlaylists
+                    .any { it.id == localTarget.id }
             }
-        }
-        val publication = cache.publish(pngBytes(AndroidColor.RED))
-        blockNext = true
-        val blocker = async(Dispatchers.IO) { cache.publish(pngBytes(AndroidColor.BLUE)) }
-        assertTrue(entered.await(5, TimeUnit.SECONDS))
-        val release = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) { publication.release() }
-        release.cancelAndJoin()
-        blocked.countDown()
-        val second = blocker.await()
-        second.release()
+            assertEquals(listOf(localTarget.id), model.compatiblePlaylists(listOf("local")).map { it.id })
+            assertTrue(model.compatiblePlaylists(listOf("local", "sync1")).isEmpty())
 
-        var activeKeysCalled = false
-        cache.cleanup {
-            activeKeysCalled = true
-            emptySet()
-        }
-        assertTrue("a cancelled release must not starve cleanup", activeKeysCalled)
+            val errors = mutableListOf<String>()
+            val collector = launch { model.actionErrors.collect { errors += it } }
+            model.changePlaylistMembership(localTarget.id, listOf("sync1"), true)
+            await { errors.isNotEmpty() }
+            assertTrue(service.trackIDs(localTarget.id).isEmpty())
 
-        val before = service.playlist(FavoritesPlaylistID).artworkKey
-        assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { service.setArtwork(FavoritesPlaylistID, webpBytes()) }
+            model.createPlaylist("Mixed", initialTrackIds = listOf("local", "sync1"))
+            await { errors.size == 2 }
+            assertTrue(service.playlists().none { it.name == "Mixed" })
+            collector.cancel()
         }
-        assertEquals(before, service.playlist(FavoritesPlaylistID).artworkKey)
-    }
 
-    private fun libraryService(): LibraryService = LibraryService(
-        repository = library,
-        files = object : LibraryFiles {
-            override suspend fun select(locator: String) = AccessibleFolder("f", root.path, ByteArray(0))
-            override suspend fun scan(folder: AccessibleFolder) = FolderScan(emptyList(), emptyList())
-        },
-        extractor = object : MetadataExtractor {
-            override suspend fun extract(file: ScanFile) = throw UnsupportedOperationException()
-        },
-        artwork = artwork,
-        scheduling = ScanScheduling.None,
-    )
+    @Test
+    fun G_12_G_13_screen_shows_only_local_playlists_and_favorites() =
+        runBlocking {
+            insertTrack("local", title = "Local", favorite = true)
+            val mine = service.create("Mine")
+            insertLocalExtraPlaylists()
+            val model = viewModel()
+            await {
+                model.uiState.value.playlists
+                    .any { it.id == mine.id }
+            }
+            await {
+                model.uiState.value.playlists
+                    .first { it.isFavorite }
+                    .trackIds == listOf("local")
+            }
+            assertTrue(
+                model.uiState.value.playlists
+                    .any { it.id == "smart" || it.id == "manual" },
+            )
+
+            val details = detailsViewModel()
+            await {
+                details.uiState.value.playlists
+                    .any { it.id == mine.id }
+            }
+            assertTrue(
+                details.uiState.value.playlists
+                    .any { it.id == "smart" || it.id == "manual" },
+            )
+            assertEquals(
+                listOf("local"),
+                playlistDetailsUiStateFor(details.uiState.value, FavoritesPlaylistID).tracks.map { it.id },
+            )
+        }
+
+    @Test
+    fun G_13_favorites_write_local_track_ids_and_leave_unknown_ids_alone() =
+        runBlocking {
+            insertTrack("local")
+            val scan = libraryService()
+            val changes = mutableListOf<FavoriteChange>()
+            val collector =
+                CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+                    scan.favoriteChanges().collect { changes += it }
+                }
+            val updates =
+                com.amwolfstein.sistrum.library.playlists.FavoriteUpdates(
+                    localTrackIds = { ids -> library.availablePlaybackTrackIDs(ids) },
+                    updateLocal = { id, favorite -> scan.updateFavorite(id, favorite) },
+                )
+            updates.set("local", true)
+            await { changes.any { it.trackID == "local" && it.isFavorite } }
+            assertTrue(library.playbackTracks(listOf("local")).single().isFavorite)
+            assertFalse(updates.set("sync-only", true))
+
+            updates.setAll(listOf("local", "sync-only"), false)
+            await { changes.any { it.trackID == "local" && !it.isFavorite } }
+            assertFalse(library.playbackTracks(listOf("local")).single().isFavorite)
+            assertTrue(changes.none { it.trackID == "sync-only" })
+            collector.cancel()
+        }
+
+    @Test
+    fun D_PLN_28_cancelled_lease_release_does_not_disable_cleanup_and_cover_is_jpeg_png_only() =
+        runBlocking {
+            val entered = java.util.concurrent.CountDownLatch(1)
+            val blocked = java.util.concurrent.CountDownLatch(1)
+            var blockNext = false
+            val cache =
+                DiskArtworkCache(File(root, "lease-artwork"), Dispatchers.IO) {
+                    if (blockNext) {
+                        entered.countDown()
+                        blocked.await(5, TimeUnit.SECONDS)
+                    }
+                }
+            val publication = cache.publish(pngBytes(AndroidColor.RED))
+            blockNext = true
+            val blocker = async(Dispatchers.IO) { cache.publish(pngBytes(AndroidColor.BLUE)) }
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            val release = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) { publication.release() }
+            release.cancelAndJoin()
+            blocked.countDown()
+            val second = blocker.await()
+            second.release()
+
+            var activeKeysCalled = false
+            cache.cleanup {
+                activeKeysCalled = true
+                emptySet()
+            }
+            assertTrue("a cancelled release must not starve cleanup", activeKeysCalled)
+
+            val before = service.playlist(FavoritesPlaylistID).artworkKey
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking { service.setArtwork(FavoritesPlaylistID, webpBytes()) }
+            }
+            assertEquals(before, service.playlist(FavoritesPlaylistID).artworkKey)
+        }
+
+    private fun libraryService(): LibraryService =
+        LibraryService(
+            repository = library,
+            files =
+                object : LibraryFiles {
+                    override suspend fun select(locator: String) = AccessibleFolder("f", root.path, ByteArray(0))
+
+                    override suspend fun scan(folder: AccessibleFolder) = FolderScan(emptyList(), emptyList())
+                },
+            extractor =
+                object : MetadataExtractor {
+                    override suspend fun extract(file: ScanFile) = throw UnsupportedOperationException()
+                },
+            artwork = artwork,
+            scheduling = ScanScheduling.None,
+        )
 }

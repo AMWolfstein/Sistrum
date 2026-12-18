@@ -1,10 +1,13 @@
 package com.amwolfstein.sistrum.library.search
 
-import androidx.room.withTransaction
-import androidx.sqlite.db.SupportSQLiteDatabase
 import android.database.sqlite.SQLiteDatabase
 import android.os.CancellationSignal
 import android.os.OperationCanceledException
+import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.amwolfstein.sistrum.domain.TrackImport
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabaseIdentity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -13,11 +16,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.domain.TrackImport
-import com.amwolfstein.sistrum.library.storage.SistrumDatabaseIdentity
-import com.amwolfstein.sistrum.library.storage.SistrumDatabase
-import kotlin.math.ln
 import java.util.Locale
+import kotlin.math.ln
 
 /**
  * Port of desktop `SQLiteSearch` over the native V007-equivalent schema.
@@ -29,7 +29,9 @@ import java.util.Locale
  * index write; a search reads them and ranks the prefix matches inside one read
  * snapshot, so a concurrent rebuild cannot mix two index generations.
  */
-internal class LocalSearchIndex(private val database: SistrumDatabase) {
+internal class LocalSearchIndex(
+    private val database: SistrumDatabase,
+) {
     /** Test seam: runs after the request signal is registered and before the first query. */
     internal var searchSignalHook: ((CancellationSignal) -> Unit)? = null
 
@@ -39,7 +41,10 @@ internal class LocalSearchIndex(private val database: SistrumDatabase) {
     /** Test seam: observes the ranked statement for an `EXPLAIN QUERY PLAN` assertion. */
     internal var searchStatementHook: ((String, Array<Any>) -> Unit)? = null
 
-    fun upsert(db: SupportSQLiteDatabase, document: SearchDocument) {
+    fun upsert(
+        db: SupportSQLiteDatabase,
+        document: SearchDocument,
+    ) {
         val fields = document.fields()
         val tokensByField = fields.map { (field, text) -> field to SearchPolicy.tokens(text) }
         val length = tokensByField.sumOf { it.second.size }
@@ -65,16 +70,19 @@ internal class LocalSearchIndex(private val database: SistrumDatabase) {
                 length.toLong(),
             ),
         )
-        val docId = db.query(
-            "SELECT id FROM search_documents WHERE doc_type=? AND entity_id=?",
-            arrayOf(document.type.raw, document.id),
-        ).use { cursor ->
-            if (cursor.moveToFirst()) cursor.getLong(0) else return
-        }
+        val docId =
+            db
+                .query(
+                    "SELECT id FROM search_documents WHERE doc_type=? AND entity_id=?",
+                    arrayOf(document.type.raw, document.id),
+                ).use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getLong(0) else return
+                }
         db.execSQL("DELETE FROM search_tokens WHERE doc_id=?", arrayOf(docId))
-        val statement = db.compileStatement(
-            "INSERT INTO search_tokens(doc_id,field,position,token) VALUES (?,?,?,?)",
-        )
+        val statement =
+            db.compileStatement(
+                "INSERT INTO search_tokens(doc_id,field,position,token) VALUES (?,?,?,?)",
+            )
         try {
             for ((field, tokens) in tokensByField) {
                 for ((position, token) in tokens.withIndex()) {
@@ -92,7 +100,11 @@ internal class LocalSearchIndex(private val database: SistrumDatabase) {
     }
 
     /** Desktop `indexImport`: track, album, credited artists and composers in one transaction. */
-    fun indexImport(db: SupportSQLiteDatabase, value: TrackImport, track: com.amwolfstein.sistrum.domain.Track) {
+    fun indexImport(
+        db: SupportSQLiteDatabase,
+        value: TrackImport,
+        track: com.amwolfstein.sistrum.domain.Track,
+    ) {
         upsert(
             db,
             SearchDocument.track(
@@ -116,19 +128,27 @@ internal class LocalSearchIndex(private val database: SistrumDatabase) {
         }
     }
 
-    fun upsertPlaylist(db: SupportSQLiteDatabase, id: String, name: String, description: String) {
+    fun upsertPlaylist(
+        db: SupportSQLiteDatabase,
+        id: String,
+        name: String,
+        description: String,
+    ) {
         upsert(db, SearchDocument.playlist(id, name, description))
     }
 
-    suspend fun documentCount(): Int = withContext(Dispatchers.IO) {
-        database.openHelper.writableDatabase.query(
-            "SELECT document_count FROM search_index_state WHERE id=1",
-        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
-    }
+    suspend fun documentCount(): Int =
+        withContext(Dispatchers.IO) {
+            database.openHelper.writableDatabase
+                .query(
+                    "SELECT document_count FROM search_index_state WHERE id=1",
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+        }
 
-    suspend fun isInitialIndexComplete(): Boolean = withContext(Dispatchers.IO) {
-        isInitialIndexComplete(database.openHelper.writableDatabase)
-    }
+    suspend fun isInitialIndexComplete(): Boolean =
+        withContext(Dispatchers.IO) {
+            isInitialIndexComplete(database.openHelper.writableDatabase)
+        }
 
     fun isInitialIndexComplete(db: SupportSQLiteDatabase): Boolean =
         db.query("SELECT initial_complete FROM search_index_state WHERE id=1").use { cursor ->
@@ -146,43 +166,46 @@ internal class LocalSearchIndex(private val database: SistrumDatabase) {
      * the coroutine interrupts the SQLite statement immediately, not only after
      * the job unwinds.
      */
-    suspend fun search(query: SearchQuery): List<SearchHit> = withContext(Dispatchers.IO) {
-        if (query.isEmpty) return@withContext emptyList()
-        val signal = CancellationSignal()
-        // A child coroutine runs its finally block as soon as the request's job
-        // is cancelled, including while this coroutine is blocked in SQLite.
-        // Job completion handlers fire too late to interrupt the statement.
-        val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
+    suspend fun search(query: SearchQuery): List<SearchHit> =
+        withContext(Dispatchers.IO) {
+            if (query.isEmpty) return@withContext emptyList()
+            val signal = CancellationSignal()
+            // A child coroutine runs its finally block as soon as the request's job
+            // is cancelled, including while this coroutine is blocked in SQLite.
+            // Job completion handlers fire too late to interrupt the statement.
+            val watcher =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        signal.cancel()
+                    }
+                }
             try {
-                awaitCancellation()
+                openReader().use { reader ->
+                    // SAVEPOINT starts a deferred transaction. Android turns BEGIN
+                    // into an exclusive one. Closing the connection ends it.
+                    reader.execSQL("SAVEPOINT search_snapshot")
+                    searchSnapshot(reader, query, signal)
+                }
+            } catch (_: OperationCanceledException) {
+                throw CancellationException("Search was cancelled")
             } finally {
-                signal.cancel()
+                watcher.cancel()
             }
         }
-        try {
-            openReader().use { reader ->
-                // SAVEPOINT starts a deferred transaction. Android turns BEGIN
-                // into an exclusive one. Closing the connection ends it.
-                reader.execSQL("SAVEPOINT search_snapshot")
-                searchSnapshot(reader, query, signal)
-            }
-        } catch (_: OperationCanceledException) {
-            throw CancellationException("Search was cancelled")
-        } finally {
-            watcher.cancel()
-        }
-    }
 
     private fun openReader(): SQLiteDatabase {
         // Creates, migrates and admits the database before a second handle sees it.
         database.openHelper.writableDatabase
-        val reader = SQLiteDatabase.openDatabase(
-            checkNotNull(database.openHelper.databaseName),
-            null,
-            SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
-            // The default handler deletes a corrupt file; this one keeps it for repair.
-            SistrumDatabaseIdentity.NoDeleteOnCorruption,
-        )
+        val reader =
+            SQLiteDatabase.openDatabase(
+                checkNotNull(database.openHelper.databaseName),
+                null,
+                SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+                // The default handler deletes a corrupt file; this one keeps it for repair.
+                SistrumDatabaseIdentity.NoDeleteOnCorruption,
+            )
         reader.rawQuery("PRAGMA busy_timeout = 5000", null).use { it.moveToFirst() }
         return reader
     }
@@ -196,38 +219,51 @@ internal class LocalSearchIndex(private val database: SistrumDatabase) {
         searchSignalHook?.invoke(signal)
         currentCoroutineContext().ensureActive()
 
-        val (documentCount, totalLength) = db.rawQuery(
-            "SELECT document_count, total_length FROM search_index_state WHERE id=1",
-            null,
-            signal,
-        ).use { cursor ->
-            if (cursor.moveToFirst()) cursor.getInt(0) to cursor.getLong(1) else 0 to 0L
-        }
+        val (documentCount, totalLength) =
+            db
+                .rawQuery(
+                    "SELECT document_count, total_length FROM search_index_state WHERE id=1",
+                    null,
+                    signal,
+                ).use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getInt(0) to cursor.getLong(1) else 0 to 0L
+                }
         if (documentCount <= 0) return emptyList()
         val averageLength = totalLength.toDouble() / documentCount
 
         // A repeated term adds its BM25 part once per repeat, as in FTS5.
-        val terms = query.terms.groupingBy { it }.eachCount().entries.toList()
+        val terms =
+            query.terms
+                .groupingBy { it }
+                .eachCount()
+                .entries
+                .toList()
         val matches = matchTables(terms.map { it.key })
 
         // FTS5 computes each query phrase's document frequency over the whole index.
         val documentFrequencies = IntArray(terms.size)
-        db.rawQuery(
-            "WITH $matches SELECT term, count(DISTINCT doc_id) FROM occurrences GROUP BY term",
-            null,
-            signal,
-        ).use { cursor ->
-            while (cursor.moveToNext()) documentFrequencies[cursor.getInt(0)] = cursor.getInt(1)
-        }
+        db
+            .rawQuery(
+                "WITH $matches SELECT term, count(DISTINCT doc_id) FROM occurrences GROUP BY term",
+                null,
+                signal,
+            ).use { cursor ->
+                while (cursor.moveToNext()) documentFrequencies[cursor.getInt(0)] = cursor.getInt(1)
+            }
         if (documentFrequencies.any { it <= 0 }) return emptyList()
 
         searchSnapshotHook?.invoke()
         currentCoroutineContext().ensureActive()
 
-        val weights = terms.indices.map { term ->
-            terms[term].value * idf(documentFrequencies[term], documentCount)
-        }
-        val phrase = query.terms.takeIf { it.size > 1 }?.flatten().orEmpty()
+        val weights =
+            terms.indices.map { term ->
+                terms[term].value * idf(documentFrequencies[term], documentCount)
+            }
+        val phrase =
+            query.terms
+                .takeIf { it.size > 1 }
+                ?.flatten()
+                .orEmpty()
         val sql = rankedStatement(matches, weights, phrase, averageLength)
         searchStatementHook?.invoke(sql, emptyArray())
         return db.rawQuery(sql, null, signal).use { cursor ->
@@ -252,14 +288,15 @@ internal class LocalSearchIndex(private val database: SistrumDatabase) {
      * and old Android SQLite allows just 999 bound arguments.
      */
     private fun matchTables(terms: List<List<String>>): String {
-        val rows = terms.withIndex().joinToString(",") { (term, tokens) ->
-            tokens.indices.joinToString(",") { offset ->
-                val token = tokens[offset]
-                // The upper bound covers every prefix match, or only the token itself.
-                val bound = if (offset == tokens.lastIndex) 0x10FFFF else 1
-                "($term,$offset,${tokens.size},'$token','$token'||char($bound))"
+        val rows =
+            terms.withIndex().joinToString(",") { (term, tokens) ->
+                tokens.indices.joinToString(",") { offset ->
+                    val token = tokens[offset]
+                    // The upper bound covers every prefix match, or only the token itself.
+                    val bound = if (offset == tokens.lastIndex) 0x10FFFF else 1
+                    "($term,$offset,${tokens.size},'$token','$token'||char($bound))"
+                }
             }
-        }
         return """
             q(term, off, len, low, high) AS (VALUES $rows),
             occurrences AS (
@@ -280,9 +317,12 @@ internal class LocalSearchIndex(private val database: SistrumDatabase) {
     ): String {
         fun number(value: Double) = String.format(Locale.ROOT, "%.17g", value)
         val weightRows = weights.withIndex().joinToString(",") { (term, weight) -> "($term,${number(weight)})" }
-        val phraseTables = if (phrase.isEmpty()) "" else {
-            val rows = phrase.withIndex().joinToString(",") { (offset, token) -> "($offset,'$token')" }
-            """
+        val phraseTables =
+            if (phrase.isEmpty()) {
+                ""
+            } else {
+                val rows = phrase.withIndex().joinToString(",") { (offset, token) -> "($offset,'$token')" }
+                """
             , p(off, token) AS (VALUES $rows),
             phrases AS (
                 SELECT search_tokens.doc_id AS doc_id
@@ -291,7 +331,7 @@ internal class LocalSearchIndex(private val database: SistrumDatabase) {
                 HAVING count(*) = ${phrase.size}
             )
             """.trimIndent()
-        }
+            }
         val isPhrase = if (phrase.isEmpty()) "0" else "d.id IN (SELECT doc_id FROM phrases)"
         // `frequencies` is ordered by document and term, so equal documents add
         // their parts in the same order and tie exactly.
@@ -314,20 +354,25 @@ internal class LocalSearchIndex(private val database: SistrumDatabase) {
         """.trimIndent()
     }
 
-    private fun idf(documentFrequency: Int, documentCount: Int): Double {
+    private fun idf(
+        documentFrequency: Int,
+        documentCount: Int,
+    ): Double {
         val value = ln((documentCount - documentFrequency + 0.5) / (documentFrequency + 0.5))
         // SQLite FTS5 replaces a zero or negative IDF with a tiny positive value.
         return if (value <= 0) 1e-6 else value
     }
 
     /** Desktop `rebuildSearchIndex`, cancellable and transactional as a whole. */
-    suspend fun rebuild() = database.withTransaction {
-        rebuildInTransaction(database.openHelper.writableDatabase)
-    }
+    suspend fun rebuild() =
+        database.withTransaction {
+            rebuildInTransaction(database.openHelper.writableDatabase)
+        }
 
     suspend fun rebuildInTransaction(db: SupportSQLiteDatabase) {
         currentCoroutineContext().ensureActive()
         db.execSQL("DELETE FROM search_documents")
+
         fun names(sql: String): Map<String, List<String>> {
             val result = linkedMapOf<String, MutableList<String>>()
             db.query(sql).use { cursor ->
@@ -337,46 +382,50 @@ internal class LocalSearchIndex(private val database: SistrumDatabase) {
             }
             return result
         }
-        val trackArtists = names(
-            """
+        val trackArtists =
+            names(
+                """
             SELECT j.track_id AS owner, a.name FROM track_artists j
             JOIN artists a ON a.id=j.artist_id ORDER BY j.track_id, j.position
             """.trimIndent(),
-        )
-        val trackGenres = names(
-            """
+            )
+        val trackGenres =
+            names(
+                """
             SELECT j.track_id AS owner, g.name FROM track_genres j
             JOIN genres g ON g.id=j.genre_id ORDER BY j.track_id, j.position
             """.trimIndent(),
-        )
+            )
         currentCoroutineContext().ensureActive()
-        db.query(
-            """
+        db
+            .query(
+                """
             SELECT t.id AS id, t.title AS title, COALESCE(a.title,'') AS album
             FROM tracks t LEFT JOIN albums a ON a.id=t.album_id
             """.trimIndent(),
-        ).use { cursor ->
-            while (cursor.moveToNext()) {
-                currentCoroutineContext().ensureActive()
-                val id = cursor.getString(0)
-                upsert(
-                    db,
-                    SearchDocument.track(
-                        id = id,
-                        title = cursor.getString(1),
-                        artists = trackArtists[id].orEmpty(),
-                        album = cursor.getString(2),
-                        genres = trackGenres[id].orEmpty(),
-                    ),
-                )
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    currentCoroutineContext().ensureActive()
+                    val id = cursor.getString(0)
+                    upsert(
+                        db,
+                        SearchDocument.track(
+                            id = id,
+                            title = cursor.getString(1),
+                            artists = trackArtists[id].orEmpty(),
+                            album = cursor.getString(2),
+                            genres = trackGenres[id].orEmpty(),
+                        ),
+                    )
+                }
             }
-        }
-        val albumArtists = names(
-            """
+        val albumArtists =
+            names(
+                """
             SELECT j.album_id AS owner, a.name FROM album_artists j
             JOIN artists a ON a.id=j.artist_id ORDER BY j.album_id, j.position
             """.trimIndent(),
-        )
+            )
         db.query("SELECT id,title FROM albums").use { cursor ->
             while (cursor.moveToNext()) {
                 currentCoroutineContext().ensureActive()

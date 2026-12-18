@@ -1,9 +1,14 @@
 package com.amwolfstein.sistrum.parity.support
 
 import android.os.Looper
-import java.io.File
-import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
+import com.amwolfstein.sistrum.SistrumApplication
+import com.amwolfstein.sistrum.player.CrossfadeDisabledSeconds
+import com.amwolfstein.sistrum.player.MaxPlaybackQueueSize
+import com.amwolfstein.sistrum.player.PlaybackLyricsState
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import com.amwolfstein.sistrum.player.PlaybackService
+import com.amwolfstein.sistrum.player.PlaybackSessionStore
+import com.amwolfstein.sistrum.player.PlaybackState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Delay
 import kotlinx.coroutines.Job
@@ -15,14 +20,9 @@ import org.junit.Assert.assertTrue
 import org.junit.rules.ExternalResource
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
-import com.amwolfstein.sistrum.SistrumApplication
-import com.amwolfstein.sistrum.player.CrossfadeDisabledSeconds
-import com.amwolfstein.sistrum.player.MaxPlaybackQueueSize
-import com.amwolfstein.sistrum.player.PlaybackLyricsState
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
-import com.amwolfstein.sistrum.player.PlaybackService
-import com.amwolfstein.sistrum.player.PlaybackSessionStore
-import com.amwolfstein.sistrum.player.PlaybackState
+import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 /** Draws queued work on the Robolectric main looper. */
 fun idleMainLooper() {
@@ -62,7 +62,11 @@ fun awaitConditionWithoutLooper(
 }
 
 /** Waits for a coroutine job while drawing the main looper, with a bounded deadline. */
-fun awaitJob(job: Job, timeoutMs: Long = 10_000, message: String = "job did not complete") {
+fun awaitJob(
+    job: Job,
+    timeoutMs: Long = 10_000,
+    message: String = "job did not complete",
+) {
     val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
     while (!job.isCompleted) {
         idleMainLooper()
@@ -74,7 +78,11 @@ fun awaitJob(job: Job, timeoutMs: Long = 10_000, message: String = "job did not 
 }
 
 /** Joins a job with a real timeout; callers that need main-looper pumping should use [awaitJob]. */
-fun joinBounded(job: Job, timeoutMs: Long = 10_000, message: String = "job did not complete") {
+fun joinBounded(
+    job: Job,
+    timeoutMs: Long = 10_000,
+    message: String = "job did not complete",
+) {
     try {
         runBlocking { withTimeout(timeoutMs) { job.join() } }
     } catch (timeout: TimeoutCancellationException) {
@@ -113,8 +121,9 @@ fun repoRoot(): File =
 
 /** Cached reference text from the pinned desktop baseline; no git history needed at test time. */
 object TestReference {
-    private val loader: ClassLoader = TestReference::class.java.classLoader
-        ?: error("missing class loader for test reference fixtures")
+    private val loader: ClassLoader =
+        TestReference::class.java.classLoader
+            ?: error("missing class loader for test reference fixtures")
 
     fun bytes(path: String): ByteArray =
         loader.getResourceAsStream("parity/reference/$path")?.use { it.readBytes() }
@@ -123,8 +132,7 @@ object TestReference {
     fun text(path: String): String = bytes(path).toString(Charsets.UTF_8)
 }
 
-fun sha256(bytes: ByteArray): String =
-    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
 /**
  * Resets every process-wide playback flow before and after each test, including on failure,

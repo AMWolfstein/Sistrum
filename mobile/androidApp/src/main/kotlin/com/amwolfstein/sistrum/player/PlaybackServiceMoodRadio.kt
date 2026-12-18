@@ -1,22 +1,7 @@
 package com.amwolfstein.sistrum.player
-import com.amwolfstein.sistrum.player.PlaybackService.Companion.moodRadioActive
-import com.amwolfstein.sistrum.player.PlaybackService.Companion.state
-import com.amwolfstein.sistrum.player.PlaybackService.MoodRadioBackend
-import com.amwolfstein.sistrum.player.PlaybackService.MoodRadioRefill
-import com.amwolfstein.sistrum.player.PlaybackService.MoodRadioStart
-
-import com.amwolfstein.sistrum.widget.playerWidgetSnapshot
-import com.amwolfstein.sistrum.widget.PlayerWidgetSnapshot
-import com.amwolfstein.sistrum.widget.PlayerWidget
-import com.amwolfstein.sistrum.library.playlists.FavoriteUpdates
-import com.amwolfstein.sistrum.library.playlists.AndroidPlaylistRuntime
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.Notification
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.drawable.Icon
-import android.net.Uri
 import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
@@ -25,23 +10,49 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaDescription
 import android.media.MediaMetadata
 import android.media.session.MediaSession
-import android.media.session.PlaybackState as AndroidMediaPlaybackState
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
-import com.amwolfstein.sistrum.logging.SistrumLog as Log
-import java.io.File
-import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import android.util.LruCache
+import com.amwolfstein.sistrum.MainActivity
+import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.SistrumApplication
+import com.amwolfstein.sistrum.library.listening.ListeningEffect
+import com.amwolfstein.sistrum.library.listening.PlaybackListeningTracker
+import com.amwolfstein.sistrum.library.metadata.MetadataRecoveryGate
+import com.amwolfstein.sistrum.library.playlists.AndroidPlaylistRuntime
+import com.amwolfstein.sistrum.library.playlists.FavoriteUpdates
+import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
+import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.library.storage.StorageStatus
+import com.amwolfstein.sistrum.lyrics.Lyric
+import com.amwolfstein.sistrum.lyrics.LyricsLibraryService
+import com.amwolfstein.sistrum.lyrics.SafLocalLyricsFiles
+import com.amwolfstein.sistrum.mood.MoodRadioBatchSize
+import com.amwolfstein.sistrum.mood.MoodRadioCandidateLimit
+import com.amwolfstein.sistrum.mood.MoodRadioRefillThreshold
+import com.amwolfstein.sistrum.mood.MoodRadioTrack
+import com.amwolfstein.sistrum.mood.selectMoodRadioCandidates
+import com.amwolfstein.sistrum.player.PlaybackService.Companion.moodRadioActive
+import com.amwolfstein.sistrum.player.PlaybackService.Companion.state
+import com.amwolfstein.sistrum.player.PlaybackService.MoodRadioBackend
+import com.amwolfstein.sistrum.player.PlaybackService.MoodRadioRefill
+import com.amwolfstein.sistrum.player.PlaybackService.MoodRadioStart
+import com.amwolfstein.sistrum.widget.PlayerWidget
+import com.amwolfstein.sistrum.widget.PlayerWidgetSnapshot
+import com.amwolfstein.sistrum.widget.playerWidgetSnapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -51,48 +62,38 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import com.amwolfstein.sistrum.MainActivity
-import com.amwolfstein.sistrum.SistrumApplication
-import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.library.listening.ListeningEffect
-import com.amwolfstein.sistrum.library.metadata.MetadataRecoveryGate
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import android.media.session.PlaybackState as AndroidMediaPlaybackState
 import com.amwolfstein.sistrum.library.listening.PlaybackEndReason as ListeningEndReason
-import com.amwolfstein.sistrum.library.listening.PlaybackListeningTracker
-import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.storage.StorageStatus
-import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
-import com.amwolfstein.sistrum.lyrics.Lyric
-import com.amwolfstein.sistrum.lyrics.LyricsLibraryService
-import com.amwolfstein.sistrum.lyrics.SafLocalLyricsFiles
-import com.amwolfstein.sistrum.mood.MoodRadioBatchSize
-import com.amwolfstein.sistrum.mood.MoodRadioCandidateLimit
-import com.amwolfstein.sistrum.mood.MoodRadioRefillThreshold
-import com.amwolfstein.sistrum.mood.MoodRadioTrack
-import com.amwolfstein.sistrum.mood.selectMoodRadioCandidates
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
-internal fun PlaybackService.moodRadioBackend(): MoodRadioBackend =
-    dependencies.moodRadioBackend ?: realMoodRadioBackend
+internal fun PlaybackService.moodRadioBackend(): MoodRadioBackend = dependencies.moodRadioBackend ?: realMoodRadioBackend
 
 /** Runs before the command lock; a newer Play or Start invalidates the request. */
-internal suspend fun PlaybackService.resolveMoodRadioStart(seedId: String, request: Int): MoodRadioStart? {
+internal suspend fun PlaybackService.resolveMoodRadioStart(
+    seedId: String,
+    request: Int,
+): MoodRadioStart? {
     val backend = moodRadioBackend()
     // Taken before any wait, so a change during a slow read is noticed.
     val library = libraryRevision
@@ -106,11 +107,12 @@ internal suspend fun PlaybackService.resolveMoodRadioStart(seedId: String, reque
         return null
     }
     // A search failure is not "no candidates": the queue must stay intact.
-    val ranked = runCatching { backend.similarTracks(seedId, emptyList()) }.getOrElse { error ->
-        if (error is CancellationException) throw error
-        Log.w(PlaybackLogTag, "Mood Radio search failed seed=$seedId", error)
-        return null
-    }
+    val ranked =
+        runCatching { backend.similarTracks(seedId, emptyList()) }.getOrElse { error ->
+            if (error is CancellationException) throw error
+            Log.w(PlaybackLogTag, "Mood Radio search failed seed=$seedId", error)
+            return null
+        }
     if (request != requestGeneration.get()) return null
     if (!analysisEnabledOrFalse(backend)) {
         Log.d(PlaybackLogTag, "Mood Radio dropped: analysis was disabled during the search")
@@ -123,8 +125,7 @@ internal suspend fun PlaybackService.resolveMoodRadioStart(seedId: String, reque
     return MoodRadioStart(seedId, ranked, request, library, analysisEpoch)
 }
 
-internal suspend fun PlaybackService.analysisEnabledOrFalse(backend: MoodRadioBackend): Boolean =
-    analysisEnabledOrNull(backend) ?: false
+internal suspend fun PlaybackService.analysisEnabledOrFalse(backend: MoodRadioBackend): Boolean = analysisEnabledOrNull(backend) ?: false
 
 internal suspend fun PlaybackService.analysisEnabledOrNull(backend: MoodRadioBackend): Boolean? =
     runCatching { backend.analysisEnabled() }.getOrElse { error ->
@@ -133,8 +134,7 @@ internal suspend fun PlaybackService.analysisEnabledOrNull(backend: MoodRadioBac
         null
     }
 
-internal fun PlaybackService.analysisOffEpoch(): Int =
-    (application as? LibraryRuntimeHost)?.libraryRuntime?.analysisOffCount?.value ?: 0
+internal fun PlaybackService.analysisOffEpoch(): Int = (application as? LibraryRuntimeHost)?.libraryRuntime?.analysisOffCount?.value ?: 0
 
 internal fun PlaybackService.liveAnalysisDisabled(): Boolean =
     (application as? LibraryRuntimeHost)?.libraryRuntime?.analysisEnabled?.value == false
@@ -162,10 +162,11 @@ internal suspend fun PlaybackService.startMoodRadio(start: MoodRadioStart) {
     val loaded = state.value.trackIdOrNull()
     // A finished queue keeps the track's state but has released its file.
     val output = decoder
-    val keepsCurrent = queue.snapshot().currentTrackId == start.seedId &&
-        loaded == start.seedId &&
-        output != null && !output.isCrossfading() &&
-        listeningFadeOutgoing == null
+    val keepsCurrent =
+        queue.snapshot().currentTrackId == start.seedId &&
+            loaded == start.seedId &&
+            output != null && !output.isCrossfading() &&
+            listeningFadeOutgoing == null
     if (keepsCurrent) {
         queue.replaceKeepingCurrent(batch)
     } else {
@@ -182,7 +183,11 @@ internal suspend fun PlaybackService.startMoodRadio(start: MoodRadioStart) {
     if (start.analysisEpoch != analysisOffEpoch()) return
     moodRadioActive.value = true
     publishQueue()
-    Log.d(PlaybackLogTag, "Mood Radio started seed=${start.seedId} added=${selected.size} queueSize=${queue.snapshot().activeTrackIds.size}")
+    Log
+        .d(
+            PlaybackLogTag,
+            "Mood Radio started seed=${start.seedId} added=${selected.size} queueSize=${queue.snapshot().activeTrackIds.size}",
+        )
 }
 
 internal fun PlaybackService.currentMoodRadioRefill(): MoodRadioRefill? {
@@ -207,26 +212,27 @@ internal fun PlaybackService.requestMoodRadioRefill() {
     if (moodRadioRefillJob != null || refill == lastMoodRadioRefill) return
     lastMoodRadioRefill = refill
     val backend = moodRadioBackend()
-    val job = scope.launch(start = CoroutineStart.LAZY) {
-        val candidates = runCatching { backend.similarTracks(refill.seed, refill.order) }.getOrNull()
-        if (!kotlinx.coroutines.currentCoroutineContext().isActive) return@launch
-        // The analysis switch is another database read. Do it here, never
-        // inside the command lock that transport shares.
-        val enabled = analysisEnabledOrNull(backend)
-        if (!kotlinx.coroutines.currentCoroutineContext().isActive) return@launch
-        commandMutex.withLock {
-            moodRadioRefillJob = null
-            if (!moodRadioActive.value || refill.station != moodRadioRevision) return@withLock
-            try {
-                commitMoodRadioRefill(backend, refill, candidates, enabled)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                // Same handling as the audio ticker: never an uncaught crash.
-                fail(state.value.trackIdOrNull(), error.message ?: "Audio output failed")
+    val job =
+        scope.launch(start = CoroutineStart.LAZY) {
+            val candidates = runCatching { backend.similarTracks(refill.seed, refill.order) }.getOrNull()
+            if (!kotlinx.coroutines.currentCoroutineContext().isActive) return@launch
+            // The analysis switch is another database read. Do it here, never
+            // inside the command lock that transport shares.
+            val enabled = analysisEnabledOrNull(backend)
+            if (!kotlinx.coroutines.currentCoroutineContext().isActive) return@launch
+            commandMutex.withLock {
+                moodRadioRefillJob = null
+                if (!moodRadioActive.value || refill.station != moodRadioRevision) return@withLock
+                try {
+                    commitMoodRadioRefill(backend, refill, candidates, enabled)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    // Same handling as the audio ticker: never an uncaught crash.
+                    fail(state.value.trackIdOrNull(), error.message ?: "Audio output failed")
+                }
             }
         }
-    }
     moodRadioRefillJob = job
     job.start()
 }
@@ -265,7 +271,11 @@ internal suspend fun PlaybackService.commitMoodRadioRefill(
     publishQueue()
     // Desktop schedules preload as soon as `next` changes.
     preloadNext()
-    Log.d(PlaybackLogTag, "Mood Radio refilled seed=${refill.seed} added=${selected.size} queueSize=${queue.snapshot().activeTrackIds.size}")
+    Log
+        .d(
+            PlaybackLogTag,
+            "Mood Radio refilled seed=${refill.seed} added=${selected.size} queueSize=${queue.snapshot().activeTrackIds.size}",
+        )
 }
 
 internal fun PlaybackService.endMoodRadio() {

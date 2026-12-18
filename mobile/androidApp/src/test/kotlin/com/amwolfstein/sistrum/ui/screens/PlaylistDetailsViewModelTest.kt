@@ -12,10 +12,11 @@ class PlaylistDetailsViewModelTest {
 
     @Test
     fun resolvesTracksInPlaylistOrderAndSkipsUnavailableIds() {
-        val state = PlaylistDetailsUiState(
-            playlists = listOf(LibraryPlaylist("mix", "Mix", listOf("second", "missing", "first"), "{}")),
-            allTracks = listOf(first, second),
-        )
+        val state =
+            PlaylistDetailsUiState(
+                playlists = listOf(LibraryPlaylist("mix", "Mix", listOf("second", "missing", "first"), "{}")),
+                allTracks = listOf(first, second),
+            )
 
         val result = playlistDetailsUiStateFor(state, "mix")
 
@@ -27,10 +28,11 @@ class PlaylistDetailsViewModelTest {
     fun derivesFavoritesTracksFromSyncedTrackMetadata() {
         val favorite = LibraryTrack("favorite", "Favorite", "Artist", metadataJson = """{"is_favorite":true}""")
         val notFavorite = LibraryTrack("other", "Other", "Artist", metadataJson = """{"is_favorite":false}""")
-        val result = playlistDetailsUiStateFor(
-            PlaylistDetailsUiState(allTracks = listOf(favorite, notFavorite)),
-            FavoritesPlaylistId,
-        )
+        val result =
+            playlistDetailsUiStateFor(
+                PlaylistDetailsUiState(allTracks = listOf(favorite, notFavorite)),
+                FavoritesPlaylistId,
+            )
 
         assertEquals(FavoritesPlaylistId, result.playlist?.id)
         assertEquals(listOf("favorite"), result.tracks.map { it.id })

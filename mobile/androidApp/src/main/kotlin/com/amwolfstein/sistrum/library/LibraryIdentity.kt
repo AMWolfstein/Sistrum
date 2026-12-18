@@ -9,11 +9,25 @@ import java.security.MessageDigest
  * persisted ID format; changing them would orphan every local row.
  */
 internal object Md5LibraryIdentity {
-    private val namespace = byteArrayOf(
-        0x6b, 0xa7.toByte(), 0xb8.toByte(), 0x11, 0x9d.toByte(), 0xad.toByte(),
-        0x11, 0xd1.toByte(), 0x80.toByte(), 0xb4.toByte(), 0x00, 0xc0.toByte(),
-        0x4f, 0xd4.toByte(), 0x30, 0xc8.toByte(),
-    )
+    private val namespace =
+        byteArrayOf(
+            0x6b,
+            0xa7.toByte(),
+            0xb8.toByte(),
+            0x11,
+            0x9d.toByte(),
+            0xad.toByte(),
+            0x11,
+            0xd1.toByte(),
+            0x80.toByte(),
+            0xb4.toByte(),
+            0x00,
+            0xc0.toByte(),
+            0x4f,
+            0xd4.toByte(),
+            0x30,
+            0xc8.toByte(),
+        )
 
     fun id(seed: String): String {
         val digest = MessageDigest.getInstance("MD5")

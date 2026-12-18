@@ -1,5 +1,6 @@
 package com.amwolfstein.sistrum.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -29,12 +30,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.annotation.StringRes
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.screens.SortOrder
 import com.amwolfstein.sistrum.ui.screens.AlbumLayoutMode
+import com.amwolfstein.sistrum.ui.screens.SortOrder
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import dev.chrisbanes.haze.HazeState
 
 data class LibrarySortOption<T>(
     val value: T,
@@ -71,7 +71,9 @@ fun <T> LibrarySortHeaderButton(
         offset = DpOffset.Zero,
         width = 220.dp,
         hazeState = hazeState,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        shape =
+            androidx.compose.foundation.shape
+                .RoundedCornerShape(24.dp),
         anchor = {
             SistrumGlassIconButton(
                 hazeState = hazeState,
@@ -96,12 +98,13 @@ fun <T> LibrarySortHeaderButton(
                     expanded = false
                 },
                 layoutMode = layoutMode,
-                onLayoutModeSelected = onLayoutModeSelected?.let { callback ->
-                    { layout ->
-                        callback(layout)
-                        expanded = false
-                    }
-                },
+                onLayoutModeSelected =
+                    onLayoutModeSelected?.let { callback ->
+                        { layout ->
+                            callback(layout)
+                            expanded = false
+                        }
+                    },
             )
         },
     )
@@ -125,17 +128,17 @@ private fun <T> LibrarySortMenu(
         options.forEachIndexed { index, option ->
             val selected = option.value == selectedOption
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .selectable(
-                        selected = selected,
-                        onClick = { onSortOptionSelected(option.value) },
-                        role = Role.RadioButton,
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    )
-                    .padding(horizontal = 16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .selectable(
+                            selected = selected,
+                            onClick = { onSortOptionSelected(option.value) },
+                            role = Role.RadioButton,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (selected) {
@@ -158,70 +161,74 @@ private fun <T> LibrarySortMenu(
 
             if (index < options.lastIndex) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 46.dp, end = 16.dp)
-                        .heightIn(min = 1.dp)
-                        .background(colors.borderGlass, RectangleShape),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 46.dp, end = 16.dp)
+                            .heightIn(min = 1.dp)
+                            .background(colors.borderGlass, RectangleShape),
                 )
             }
         }
 
         // Order only means something once a column is sorted.
         if (selectedOption != null) {
-        // Divider before Order toggle
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .heightIn(min = 1.dp)
-                .background(colors.borderGlass, RectangleShape),
-        )
+            // Divider before Order toggle
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .heightIn(min = 1.dp)
+                        .background(colors.borderGlass, RectangleShape),
+            )
 
-        // ASC / DESC toggle row
-        val orderTextRes = if (sortOrder == SortOrder.Ascending) R.string.sort_order_asc else R.string.sort_order_desc
-        val orderSymbol = if (sortOrder == SortOrder.Ascending) {
-            MaterialSymbols.ArrowUpward
-        } else {
-            MaterialSymbols.ArrowDownward
-        }
+            // ASC / DESC toggle row
+            val orderTextRes = if (sortOrder == SortOrder.Ascending) R.string.sort_order_asc else R.string.sort_order_desc
+            val orderSymbol =
+                if (sortOrder == SortOrder.Ascending) {
+                    MaterialSymbols.ArrowUpward
+                } else {
+                    MaterialSymbols.ArrowDownward
+                }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .selectable(
-                    selected = false,
-                    onClick = onToggleSortOrder,
-                    role = Role.Button,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .selectable(
+                            selected = false,
+                            onClick = onToggleSortOrder,
+                            role = Role.Button,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MaterialSymbol(
+                    symbol = orderSymbol,
+                    contentDescription = null,
+                    size = 18.dp,
+                    tint = colors.primary,
                 )
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MaterialSymbol(
-                symbol = orderSymbol,
-                contentDescription = null,
-                size = 18.dp,
-                tint = colors.primary,
-            )
-            Text(
-                text = stringResource(orderTextRes),
-                modifier = Modifier.padding(start = 12.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textMain,
-            )
-        }
+                Text(
+                    text = stringResource(orderTextRes),
+                    modifier = Modifier.padding(start = 12.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textMain,
+                )
+            }
         }
 
         if (layoutMode != null && onLayoutModeSelected != null) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .heightIn(min = 1.dp)
-                    .background(colors.borderGlass, RectangleShape),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .heightIn(min = 1.dp)
+                        .background(colors.borderGlass, RectangleShape),
             )
             Text(
                 text = stringResource(R.string.album_display_layout),
@@ -243,19 +250,21 @@ private fun <T> LibrarySortMenu(
 
         if (toggles.isNotEmpty()) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .heightIn(min = 1.dp)
-                    .background(colors.borderGlass, RectangleShape),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .heightIn(min = 1.dp)
+                        .background(colors.borderGlass, RectangleShape),
             )
             toggles.forEach { toggle ->
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .toggleable(value = toggle.checked, role = Role.Checkbox, onValueChange = { toggle.onToggle() })
-                        .padding(horizontal = 16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(value = toggle.checked, role = Role.Checkbox, onValueChange = { toggle.onToggle() })
+                            .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (toggle.checked) {
@@ -286,17 +295,17 @@ private fun AlbumLayoutOption(
     val labelRes = if (mode == AlbumLayoutMode.List) R.string.album_display_list else R.string.album_display_grid
     val symbol = if (mode == AlbumLayoutMode.List) MaterialSymbols.ViewList else MaterialSymbols.GridView
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .selectable(
-                selected = selected,
-                onClick = { onSelected(mode) },
-                role = Role.RadioButton,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            )
-            .padding(horizontal = 16.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .selectable(
+                    selected = selected,
+                    onClick = { onSelected(mode) },
+                    role = Role.RadioButton,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (selected) {

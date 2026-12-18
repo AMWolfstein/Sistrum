@@ -1,35 +1,35 @@
 package com.amwolfstein.sistrum.ui.navigation
 
-import androidx.compose.ui.test.swipe
-import androidx.compose.ui.unit.Dp
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotDisplayed
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.swipeDown
-import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.chrisbanes.haze.rememberHazeState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.AppDestination
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackItem
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import dev.chrisbanes.haze.rememberHazeState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -82,10 +82,18 @@ class MiniPlayerTest {
         playbackState = PlaybackState.Playing(item, positionMs = 0L, durationMs = 120_000L)
         composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.mainClock.advanceTimeByFrame()
-        val startingTop = composeTestRule.onNodeWithText(item.title).fetchSemanticsNode().boundsInRoot.top
+        val startingTop =
+            composeTestRule
+                .onNodeWithText(item.title)
+                .fetchSemanticsNode()
+                .boundsInRoot.top
 
         composeTestRule.mainClock.advanceTimeBy(300)
-        val restingTop = composeTestRule.onNodeWithText(item.title).fetchSemanticsNode().boundsInRoot.top
+        val restingTop =
+            composeTestRule
+                .onNodeWithText(item.title)
+                .fetchSemanticsNode()
+                .boundsInRoot.top
 
         assertTrue(
             "Mini player should slide upward when playback starts (start=$startingTop, end=$restingTop)",
@@ -287,11 +295,12 @@ class MiniPlayerTest {
 
         // The mini-player remains mounted while playback queue state changes.
         // Swipe must observe the new queue just like the visible Next button.
-        queue = PlaybackQueueSnapshot(
-            originalTrackIds = listOf("track-1", "track-2"),
-            activeTrackIds = listOf("track-1", "track-2"),
-            currentIndex = 0,
-        )
+        queue =
+            PlaybackQueueSnapshot(
+                originalTrackIds = listOf("track-1", "track-2"),
+                activeTrackIds = listOf("track-1", "track-2"),
+                currentIndex = 0,
+            )
         swipeMetadata(item.title, -80.dp)
         composeTestRule.waitUntil(timeoutMillis = 2_000) { calls.isNotEmpty() }
 
@@ -303,20 +312,22 @@ class MiniPlayerTest {
         var compact by mutableStateOf(true)
         val calls = mutableListOf<String>()
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                NavigationChrome(
-                    selectedDestination = AppDestination.Home,
-                    playbackState = PlaybackState.Playing(item, positionMs = 0L, durationMs = 120_000L),
-                    hazeState = rememberHazeState(),
-                    compact = compact,
-                    onExpandClick = { compact = false },
-                    onDestinationSelected = {},
-                    onPreviousClick = { calls += "previous" },
-                    onPlayPauseClick = { calls += "pause" },
-                    onNextClick = { calls += "next" },
-                    onMiniPlayerDismiss = { compact = false },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    NavigationChrome(
+                        selectedDestination = AppDestination.Home,
+                        playbackState = PlaybackState.Playing(item, positionMs = 0L, durationMs = 120_000L),
+                        hazeState = rememberHazeState(),
+                        compact = compact,
+                        onExpandClick = { compact = false },
+                        onDestinationSelected = {},
+                        onPreviousClick = { calls += "previous" },
+                        onPlayPauseClick = { calls += "pause" },
+                        onNextClick = { calls += "next" },
+                        onMiniPlayerDismiss = { compact = false },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithContentDescription("Home").assertExists()
@@ -333,7 +344,10 @@ class MiniPlayerTest {
     }
 
     /** Swipes across the title or artist itself; the merged node also covers the transport buttons. */
-    private fun swipeMetadata(text: String, distance: Dp) {
+    private fun swipeMetadata(
+        text: String,
+        distance: Dp,
+    ) {
         composeTestRule.onNodeWithText(text, useUnmergedTree = true).performTouchInput {
             val start = if (distance.value < 0) Offset(-distance.toPx(), centerY) else Offset(1f, centerY)
             swipe(start, start + Offset(distance.toPx(), 0f), durationMillis = 200)
@@ -352,30 +366,33 @@ class MiniPlayerTest {
         contextTrack: LibraryTrack? = null,
         onFullScreenPlayerDragEnd: (Boolean) -> Unit = {},
     ) {
-        SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-            NavigationChrome(
-                selectedDestination = AppDestination.Home,
-                playbackState = state,
-                playbackQueue = queue,
-                hazeState = rememberHazeState(),
-                onDestinationSelected = {},
-                onPreviousClick = onPrevious,
-                onPlayPauseClick = onPlayPause,
-                onNextClick = onNext,
-                onMiniPlayerDismiss = onDismiss,
-                onOpenFullScreenPlayer = onOpenFullScreenPlayer,
-                onFullScreenPlayerDragEnd = onFullScreenPlayerDragEnd,
-                contextTrack = contextTrack,
-            )
-} }
+        SistrumTheme(themeMode = ThemeMode.Dark) {
+            AnchoredPopupMenuHost(hazeState = null) {
+                NavigationChrome(
+                    selectedDestination = AppDestination.Home,
+                    playbackState = state,
+                    playbackQueue = queue,
+                    hazeState = rememberHazeState(),
+                    onDestinationSelected = {},
+                    onPreviousClick = onPrevious,
+                    onPlayPauseClick = onPlayPause,
+                    onNextClick = onNext,
+                    onMiniPlayerDismiss = onDismiss,
+                    onOpenFullScreenPlayer = onOpenFullScreenPlayer,
+                    onFullScreenPlayerDragEnd = onFullScreenPlayerDragEnd,
+                    contextTrack = contextTrack,
+                )
+            }
+        }
     }
 
     private companion object {
-        val item = PlaybackItem(
-            trackId = "track-1",
-            title = "A very long title that should move across the mini player",
-            artist = "A very long artist name that should also move",
-            audioPath = "/audio/track-1.flac",
-        )
+        val item =
+            PlaybackItem(
+                trackId = "track-1",
+                title = "A very long title that should move across the mini player",
+                artist = "A very long artist name that should also move",
+                audioPath = "/audio/track-1.flac",
+            )
     }
 }

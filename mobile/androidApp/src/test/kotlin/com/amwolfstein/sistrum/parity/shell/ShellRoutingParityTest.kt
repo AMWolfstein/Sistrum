@@ -2,6 +2,7 @@ package com.amwolfstein.sistrum.parity.shell
 
 import android.app.Application
 import android.view.KeyEvent
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
 import com.amwolfstein.sistrum.player.PlaybackItem
 import com.amwolfstein.sistrum.player.PlaybackLibrary
@@ -19,7 +20,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -49,30 +49,40 @@ class ShellRoutingParityTest {
         PlaybackService.mutedState.value = false
     }
 
-    private fun target() = PlaybackShortcutTarget(
-        AndroidPlaybackRuntime.controller(),
-        stepSystemVolume = { volumeSteps += it },
-        openSearch = { searches++ },
-    )
+    private fun target() =
+        PlaybackShortcutTarget(
+            AndroidPlaybackRuntime.controller(),
+            stepSystemVolume = { volumeSteps += it },
+            openSearch = { searches++ },
+        )
 
-    private fun commands(): List<String> = generateSequence { shadowOf(app).nextStartedService }
-        .map { it.action.orEmpty().substringAfterLast('.') }
-        .toList()
+    private fun commands(): List<String> =
+        generateSequence { shadowOf(app).nextStartedService }
+            .map { it.action.orEmpty().substringAfterLast('.') }
+            .toList()
 
     private fun withQueue() {
         PlaybackService.queueState.value = PlaybackQueueSnapshot(activeTrackIds = listOf("a", "b"), currentIndex = 0)
     }
 
-    private fun key(code: Int, meta: Int = 0, action: Int = KeyEvent.ACTION_DOWN, repeat: Int = 0) =
-        KeyEvent(0L, 0L, action, code, repeat, meta)
+    private fun key(
+        code: Int,
+        meta: Int = 0,
+        action: Int = KeyEvent.ACTION_DOWN,
+        repeat: Int = 0,
+    ) = KeyEvent(0L, 0L, action, code, repeat, meta)
 
     private val ctrl = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
     private val alt = KeyEvent.META_ALT_ON or KeyEvent.META_ALT_LEFT_ON
 
     @Test
     fun D_05_U_SHELL_09_every_desktop_key_has_the_same_meaning() {
-        fun match(code: Int, character: Char? = null, command: Boolean = true, option: Boolean = false) =
-            matchPlayerShortcut(code, character, command, option, shift = false)
+        fun match(
+            code: Int,
+            character: Char? = null,
+            command: Boolean = true,
+            option: Boolean = false,
+        ) = matchPlayerShortcut(code, character, command, option, shift = false)
         assertEquals(PlayerShortcut.TogglePlayPause, match(KeyEvent.KEYCODE_SPACE, command = false))
         assertEquals(PlayerShortcut.Next, match(KeyEvent.KEYCODE_DPAD_RIGHT))
         assertEquals(PlayerShortcut.Previous, match(KeyEvent.KEYCODE_DPAD_LEFT))
@@ -93,9 +103,15 @@ class ShellRoutingParityTest {
         withQueue()
         val target = target()
         listOf(
-            PlayerShortcut.TogglePlayPause, PlayerShortcut.Next, PlayerShortcut.Previous,
-            PlayerShortcut.FastForward, PlayerShortcut.Rewind, PlayerShortcut.ToggleMute,
-            PlayerShortcut.ToggleShuffle, PlayerShortcut.CycleRepeat, PlayerShortcut.Search,
+            PlayerShortcut.TogglePlayPause,
+            PlayerShortcut.Next,
+            PlayerShortcut.Previous,
+            PlayerShortcut.FastForward,
+            PlayerShortcut.Rewind,
+            PlayerShortcut.ToggleMute,
+            PlayerShortcut.ToggleShuffle,
+            PlayerShortcut.CycleRepeat,
+            PlayerShortcut.Search,
         ).forEach(target::run)
         assertEquals(
             listOf("TOGGLE_PLAY_PAUSE", "NEXT", "PREVIOUS", "SEEK_BY", "SEEK_BY", "TOGGLE_MUTE", "TOGGLE_SHUFFLE", "CYCLE_REPEAT"),
@@ -110,9 +126,10 @@ class ShellRoutingParityTest {
         val target = target()
         target.run(PlayerShortcut.FastForward)
         target.run(PlayerShortcut.Rewind)
-        val offsets = generateSequence { shadowOf(app).nextStartedService }
-            .map { it.getLongExtra(PlaybackService.PositionMsExtra, 0L) }
-            .toList()
+        val offsets =
+            generateSequence { shadowOf(app).nextStartedService }
+                .map { it.getLongExtra(PlaybackService.PositionMsExtra, 0L) }
+                .toList()
         assertEquals(listOf(10_000L, -10_000L), offsets)
     }
 
@@ -154,13 +171,24 @@ class ShellRoutingParityTest {
 
     private object EmptyLibrary : PlaybackLibrary {
         override suspend fun item(trackId: String): PlaybackItem? = null
+
         override suspend fun items(trackIds: List<String>): List<PlaybackItem> = emptyList()
+
         override suspend fun availableTrackIds(trackIds: Collection<String>): Set<String> = emptySet()
-        override suspend fun libraryItems(offset: Int, limit: Int): List<PlaybackItem> = emptyList()
+
+        override suspend fun libraryItems(
+            offset: Int,
+            limit: Int,
+        ): List<PlaybackItem> = emptyList()
+
         override suspend fun albumItems(albumId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun artistItems(artistId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun genreItems(genreId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun composerItems(composerId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun sampleItems(limit: Int): List<PlaybackItem> = emptyList()
     }
 }

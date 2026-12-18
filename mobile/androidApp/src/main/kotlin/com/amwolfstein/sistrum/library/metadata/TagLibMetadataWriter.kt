@@ -10,7 +10,11 @@ import com.amwolfstein.sistrum.library.scan.AccessibleFolder
 import com.amwolfstein.sistrum.library.scan.LibraryFiles
 
 internal interface MetadataWriter {
-    suspend fun read(folder: AccessibleFolder, path: String): MetadataRead
+    suspend fun read(
+        folder: AccessibleFolder,
+        path: String,
+    ): MetadataRead
+
     suspend fun write(
         folder: AccessibleFolder,
         path: String,
@@ -19,8 +23,10 @@ internal interface MetadataWriter {
     ): MetadataWriteStamp
 
     /** Saves the original of a conflicted edit where the user chose. */
-    suspend fun saveOriginalCopy(path: String, target: ExportTarget): Unit =
-        throw UnsupportedOperationException()
+    suspend fun saveOriginalCopy(
+        path: String,
+        target: ExportTarget,
+    ): Unit = throw UnsupportedOperationException()
 }
 
 /**
@@ -44,14 +50,19 @@ internal class TagLibMetadataWriter(
     ) -> Boolean = NativeTagLib::nativeWrite,
     private val prepareNative: () -> Unit = NativeTagLib::ensureLoaded,
 ) : MetadataWriter {
-    override suspend fun read(folder: AccessibleFolder, path: String): MetadataRead {
+    override suspend fun read(
+        folder: AccessibleFolder,
+        path: String,
+    ): MetadataRead {
         transaction.requireAvailable(path)
         val file = files.audioFile(folder, path) ?: throw LibraryException(LibraryError.MissingTrack)
         return files.open(file) { extractor.extract(it) }
     }
 
-    override suspend fun saveOriginalCopy(path: String, target: ExportTarget) =
-        transaction.exportOriginal(path, target)
+    override suspend fun saveOriginalCopy(
+        path: String,
+        target: ExportTarget,
+    ) = transaction.exportOriginal(path, target)
 
     override suspend fun write(
         folder: AccessibleFolder,
@@ -60,13 +71,14 @@ internal class TagLibMetadataWriter(
         baseline: MetadataUpdate?,
     ): MetadataWriteStamp {
         fields.validate()
-        val mime = fields.artwork?.let {
-            try {
-                MetadataArtworkValidator.validate(it)
-            } catch (_: IllegalArgumentException) {
-                throw MetadataEditException(MetadataEditError.InvalidArtwork)
+        val mime =
+            fields.artwork?.let {
+                try {
+                    MetadataArtworkValidator.validate(it)
+                } catch (_: IllegalArgumentException) {
+                    throw MetadataEditException(MetadataEditError.InvalidArtwork)
+                }
             }
-        }
         transaction.requireAvailable(path)
         val prepared = transaction.prepare(folder, path)
         try {
@@ -88,11 +100,12 @@ internal class TagLibMetadataWriter(
 
     private fun readNative(path: String): MetadataRead {
         prepareNative()
-        val payload = try {
-            NativeTagLib.nativeReadTyped(path.toByteArray(Charsets.UTF_8), NativeTagLib.fileType(path))
-        } catch (failure: java.io.IOException) {
-            throw MetadataReadException("Unable to read tags for $path", failure)
-        } ?: throw MetadataReadException("Unable to read tags for $path")
+        val payload =
+            try {
+                NativeTagLib.nativeReadTyped(path.toByteArray(Charsets.UTF_8), NativeTagLib.fileType(path))
+            } catch (failure: java.io.IOException) {
+                throw MetadataReadException("Unable to read tags for $path", failure)
+            } ?: throw MetadataReadException("Unable to read tags for $path")
         val file = java.io.File(path)
         return extractor.decode(
             payload,
@@ -104,7 +117,11 @@ internal class TagLibMetadataWriter(
      * The newest tags with only the user's changed fields on top. Paired values share one tag, so
      * each half is merged on its own: a number another app changed survives an edit of its total.
      */
-    private fun merge(before: MetadataRead, fields: MetadataUpdate, base: MetadataUpdate): MetadataUpdate =
+    private fun merge(
+        before: MetadataRead,
+        fields: MetadataUpdate,
+        base: MetadataUpdate,
+    ): MetadataUpdate =
         MetadataUpdate(before).apply {
             if (fields.title != base.title) title = fields.title
             if (fields.albumTitle != base.albumTitle) albumTitle = fields.albumTitle
@@ -137,12 +154,15 @@ internal class TagLibMetadataWriter(
         val albumArtistChanged = fields.albumArtist != base.albumArtist
         val genreChanged = fields.genre != base.genre
         val composerChanged = fields.composer != base.composer
-        val dateChanged = fields.releaseDate != base.releaseDate ||
-            fields.originalDate != base.originalDate
-        val trackChanged = fields.trackNumber != base.trackNumber ||
-            fields.totalTracks != base.totalTracks
-        val discChanged = fields.discNumber != base.discNumber ||
-            fields.totalDiscs != base.totalDiscs
+        val dateChanged =
+            fields.releaseDate != base.releaseDate ||
+                fields.originalDate != base.originalDate
+        val trackChanged =
+            fields.trackNumber != base.trackNumber ||
+                fields.totalTracks != base.totalTracks
+        val discChanged =
+            fields.discNumber != base.discNumber ||
+                fields.totalDiscs != base.totalDiscs
         val bpmChanged = fields.bpm != base.bpm
         val labelChanged = fields.label != base.label
         val isrcChanged = fields.isrc != base.isrc
@@ -150,7 +170,11 @@ internal class TagLibMetadataWriter(
         val remove = linkedSetOf<String>()
         val keys = mutableListOf<String>()
         val values = mutableListOf<String>()
-        fun set(key: String, value: String) {
+
+        fun set(
+            key: String,
+            value: String,
+        ) {
             keys += key
             values += value
         }
@@ -202,15 +226,16 @@ internal class TagLibMetadataWriter(
         val artworkChange = fields.artwork != null || fields.removeArtwork
         if (remove.isEmpty() && keys.isEmpty() && !artworkChange) return
         prepareNative()
-        val saved = writeNative(
-            path.toByteArray(Charsets.UTF_8),
-            NativeTagLib.fileType(path),
-            (remove.toList() + keys).map { it.encodeToByteArray() }.toTypedArray(),
-            (remove.map { "" } + values).map { it.encodeToByteArray() }.toTypedArray(),
-            fields.artwork,
-            mime,
-            fields.removeArtwork,
-        )
+        val saved =
+            writeNative(
+                path.toByteArray(Charsets.UTF_8),
+                NativeTagLib.fileType(path),
+                (remove.toList() + keys).map { it.encodeToByteArray() }.toTypedArray(),
+                (remove.map { "" } + values).map { it.encodeToByteArray() }.toTypedArray(),
+                fields.artwork,
+                mime,
+                fields.removeArtwork,
+            )
         if (!saved) throw MetadataEditException(MetadataEditError.UnsupportedWrite)
     }
 
@@ -231,22 +256,30 @@ internal class TagLibMetadataWriter(
             throw MetadataEditException(MetadataEditError.UnsupportedWrite)
         }
         when {
-            fields.removeArtwork -> if (after.artwork != null) {
-                throw MetadataEditException(MetadataEditError.UnsupportedWrite)
+            fields.removeArtwork -> {
+                if (after.artwork != null) {
+                    throw MetadataEditException(MetadataEditError.UnsupportedWrite)
+                }
             }
-            fields.artwork != null -> if (after.artwork == null || !after.artwork!!.contentEquals(fields.artwork)) {
-                throw MetadataEditException(MetadataEditError.UnsupportedWrite)
+
+            fields.artwork != null -> {
+                if (after.artwork == null || !after.artwork!!.contentEquals(fields.artwork)) {
+                    throw MetadataEditException(MetadataEditError.UnsupportedWrite)
+                }
             }
-            else -> if (!before.artwork.contentEqualsNullable(after.artwork)) {
-                throw MetadataEditException(MetadataEditError.UnsupportedWrite)
+
+            else -> {
+                if (!before.artwork.contentEqualsNullable(after.artwork)) {
+                    throw MetadataEditException(MetadataEditError.UnsupportedWrite)
+                }
             }
         }
     }
 
-    private fun ByteArray?.contentEqualsNullable(other: ByteArray?): Boolean = when {
-        this == null && other == null -> true
-        this != null && other != null -> contentEquals(other)
-        else -> false
-    }
-
+    private fun ByteArray?.contentEqualsNullable(other: ByteArray?): Boolean =
+        when {
+            this == null && other == null -> true
+            this != null && other != null -> contentEquals(other)
+            else -> false
+        }
 }

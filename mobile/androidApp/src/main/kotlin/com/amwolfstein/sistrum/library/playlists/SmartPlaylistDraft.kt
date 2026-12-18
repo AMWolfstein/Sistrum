@@ -1,10 +1,5 @@
 package com.amwolfstein.sistrum.library.playlists
 
-import java.math.BigDecimal
-import java.text.DecimalFormatSymbols
-import java.text.NumberFormat
-import java.text.ParsePosition
-import java.util.Locale
 import com.amwolfstein.sistrum.smart.SmartPlaylistConfig
 import com.amwolfstein.sistrum.smart.SmartPlaylistException
 import com.amwolfstein.sistrum.smart.SmartPlaylistLimit
@@ -17,10 +12,18 @@ import com.amwolfstein.sistrum.smart.SmartRuleOperand
 import com.amwolfstein.sistrum.smart.SmartRuleOperator
 import com.amwolfstein.sistrum.smart.SmartRuleValue
 import com.amwolfstein.sistrum.smart.SmartRuleValueKind
+import java.math.BigDecimal
+import java.text.DecimalFormatSymbols
+import java.text.NumberFormat
+import java.text.ParsePosition
+import java.util.Locale
 
 /** Desktop `SmartPlaylistNumberInput`: parse a whole localized number, empty means zero. */
 internal object SmartPlaylistNumberInput {
-    fun parse(input: String, locale: Locale): Double? {
+    fun parse(
+        input: String,
+        locale: Locale,
+    ): Double? {
         val text = input.trim()
         if (text.isEmpty()) return 0.0
         val format = NumberFormat.getNumberInstance(locale)
@@ -30,7 +33,10 @@ internal object SmartPlaylistNumberInput {
         return value.toDouble().takeIf(Double::isFinite)
     }
 
-    fun limitCount(input: String, locale: Locale): Long? {
+    fun limitCount(
+        input: String,
+        locale: Locale,
+    ): Long? {
         val text = input.trim()
         if (text.isEmpty()) return 1L
         val format = NumberFormat.getNumberInstance(locale)
@@ -47,7 +53,10 @@ internal object SmartPlaylistNumberInput {
         return runCatching { exact.longValueExact() }.getOrNull()
     }
 
-    fun format(number: Double, locale: Locale): String {
+    fun format(
+        number: Double,
+        locale: Locale,
+    ): String {
         val plain = BigDecimal.valueOf(number).stripTrailingZeros().toPlainString()
         val separator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
         return plain.replace('.', separator)
@@ -71,9 +80,10 @@ internal data class SmartPlaylistDraft(
         val flag: Boolean = true,
     ) {
         val operators: List<SmartRuleOperator>
-            get() = OperatorOrder.filter {
-                it in this.field.operators && (this.field != SmartRuleField.PlayCount || it != SmartRuleOperator.Between)
-            }
+            get() =
+                OperatorOrder.filter {
+                    it in this.field.operators && (this.field != SmartRuleField.PlayCount || it != SmartRuleOperator.Between)
+                }
 
         fun selectField(field: SmartRuleField): Rule {
             val next = if (field.valueKind == SmartRuleValueKind.Number) "0" else ""
@@ -90,16 +100,24 @@ internal data class SmartPlaylistDraft(
         fun rule(locale: Locale): SmartRule {
             fun number(text: String): SmartRuleValue =
                 SmartPlaylistNumberInput.parse(text, locale)?.let(SmartRuleValue::Number) ?: SmartRuleValue.Text("")
-            val operand = when (field.valueKind) {
-                SmartRuleValueKind.Text -> SmartRuleValue.Text(value)
-                SmartRuleValueKind.Bool -> SmartRuleValue.Bool(flag)
-                SmartRuleValueKind.Number ->
-                    if (op == SmartRuleOperator.Between) {
-                        SmartRuleValue.ListValue(listOf(number(value), number(upper)))
-                    } else {
-                        number(value)
+            val operand =
+                when (field.valueKind) {
+                    SmartRuleValueKind.Text -> {
+                        SmartRuleValue.Text(value)
                     }
-            }
+
+                    SmartRuleValueKind.Bool -> {
+                        SmartRuleValue.Bool(flag)
+                    }
+
+                    SmartRuleValueKind.Number -> {
+                        if (op == SmartRuleOperator.Between) {
+                            SmartRuleValue.ListValue(listOf(number(value), number(upper)))
+                        } else {
+                            number(value)
+                        }
+                    }
+                }
             return SmartRule(field, op, operand)
         }
 
@@ -109,17 +127,18 @@ internal data class SmartPlaylistDraft(
             }
 
         private companion object {
-            val OperatorOrder = listOf(
-                SmartRuleOperator.Is,
-                SmartRuleOperator.IsNot,
-                SmartRuleOperator.Contains,
-                SmartRuleOperator.Gt,
-                SmartRuleOperator.Lt,
-                SmartRuleOperator.Gte,
-                SmartRuleOperator.Lte,
-                SmartRuleOperator.Between,
-                SmartRuleOperator.InLastDays,
-            )
+            val OperatorOrder =
+                listOf(
+                    SmartRuleOperator.Is,
+                    SmartRuleOperator.IsNot,
+                    SmartRuleOperator.Contains,
+                    SmartRuleOperator.Gt,
+                    SmartRuleOperator.Lt,
+                    SmartRuleOperator.Gte,
+                    SmartRuleOperator.Lte,
+                    SmartRuleOperator.Between,
+                    SmartRuleOperator.InLastDays,
+                )
         }
     }
 
@@ -130,15 +149,21 @@ internal data class SmartPlaylistDraft(
 
     val ruleCount: Int get() = groups.sumOf { it.rules.size }
 
-    fun config(locale: Locale, limit: SmartPlaylistLimit, liveUpdating: Boolean): SmartPlaylistConfig {
-        val children = groups.filter { it.rules.isNotEmpty() }.map { group ->
-            SmartRuleGroup(match = group.match, rules = group.rules.map { it.rule(locale) })
-        }
-        val config = SmartPlaylistConfig(
-            root = SmartRuleGroup(match = match, groups = children),
-            limit = limit,
-            liveUpdating = liveUpdating,
-        )
+    fun config(
+        locale: Locale,
+        limit: SmartPlaylistLimit,
+        liveUpdating: Boolean,
+    ): SmartPlaylistConfig {
+        val children =
+            groups.filter { it.rules.isNotEmpty() }.map { group ->
+                SmartRuleGroup(match = group.match, rules = group.rules.map { it.rule(locale) })
+            }
+        val config =
+            SmartPlaylistConfig(
+                root = SmartRuleGroup(match = match, groups = children),
+                limit = limit,
+                liveUpdating = liveUpdating,
+            )
         config.validate()
         if (children.any { child -> child.rules.any { !it.isValidInFilterEditor } }) {
             throw SmartPlaylistException(com.amwolfstein.sistrum.smart.SmartPlaylistError.InvalidRule)
@@ -147,7 +172,10 @@ internal data class SmartPlaylistDraft(
     }
 
     companion object {
-        fun from(root: SmartRuleGroup, locale: Locale): SmartPlaylistDraft? {
+        fun from(
+            root: SmartRuleGroup,
+            locale: Locale,
+        ): SmartPlaylistDraft? {
             // Flattening a deeper tree can change how mixed All/Any groups match tracks.
             if (!root.groups.all { it.groups.isEmpty() }) return null
             if (root.ruleCount > SmartPlaylistConfig.MaxRules) return null
@@ -166,15 +194,27 @@ internal data class SmartPlaylistDraft(
                     var rule = Rule().selectField(stored.field)
                     if (stored.op !in rule.operators) return null
                     rule = rule.selectOperator(stored.op)
-                    rule = when (operand) {
-                        is SmartRuleOperand.Text -> rule.copy(value = operand.value)
-                        is SmartRuleOperand.Bool -> rule.copy(flag = operand.value)
-                        is SmartRuleOperand.Number -> rule.copy(value = SmartPlaylistNumberInput.format(operand.value, locale))
-                        is SmartRuleOperand.Range -> rule.copy(
-                            value = SmartPlaylistNumberInput.format(operand.lower, locale),
-                            upper = SmartPlaylistNumberInput.format(operand.upper, locale),
-                        )
-                    }
+                    rule =
+                        when (operand) {
+                            is SmartRuleOperand.Text -> {
+                                rule.copy(value = operand.value)
+                            }
+
+                            is SmartRuleOperand.Bool -> {
+                                rule.copy(flag = operand.value)
+                            }
+
+                            is SmartRuleOperand.Number -> {
+                                rule.copy(value = SmartPlaylistNumberInput.format(operand.value, locale))
+                            }
+
+                            is SmartRuleOperand.Range -> {
+                                rule.copy(
+                                    value = SmartPlaylistNumberInput.format(operand.lower, locale),
+                                    upper = SmartPlaylistNumberInput.format(operand.upper, locale),
+                                )
+                            }
+                        }
                     rules += rule
                 }
                 groups += Group(leaf.match, rules)

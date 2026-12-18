@@ -2,16 +2,16 @@ package com.amwolfstein.sistrum.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.amwolfstein.sistrum.library.model.LibraryArtist
+import com.amwolfstein.sistrum.ui.libraryAlphabeticalComparator
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import com.amwolfstein.sistrum.library.model.LibraryArtist
-import com.amwolfstein.sistrum.ui.libraryAlphabeticalComparator
 
 enum class ArtistSortOption {
     Name,
@@ -35,32 +35,31 @@ internal class LibraryArtistsViewModel(
         private val sortPreferences: LibrarySortPreferences<ArtistSortOption>,
     ) : androidx.lifecycle.ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return LibraryArtistsViewModel(local, sortPreferences) as T
-        }
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = LibraryArtistsViewModel(local, sortPreferences) as T
     }
 
     private val filterQueryFlow = MutableStateFlow("")
     private val appliedFilterQuery = filterQueryFlow.debouncedLibrarySearchQuery()
 
-    val uiState: StateFlow<LibraryArtistsUiState> = combine(
-        local.state,
-        sortPreferences.selection,
-        filterQueryFlow,
-        appliedFilterQuery,
-    ) { snapshot, (option, order), query, appliedQuery ->
-        LibraryArtistsUiState(
-            isLoaded = snapshot != null,
-            artists = sortArtists(snapshot?.artists.orEmpty().filter { matchesLibraryTextFilter(appliedQuery, it.name) }, option, order),
-            filterQuery = query,
-            sortOption = option,
-            sortOrder = order,
+    val uiState: StateFlow<LibraryArtistsUiState> =
+        combine(
+            local.state,
+            sortPreferences.selection,
+            filterQueryFlow,
+            appliedFilterQuery,
+        ) { snapshot, (option, order), query, appliedQuery ->
+            LibraryArtistsUiState(
+                isLoaded = snapshot != null,
+                artists = sortArtists(snapshot?.artists.orEmpty().filter { matchesLibraryTextFilter(appliedQuery, it.name) }, option, order),
+                filterQuery = query,
+                sortOption = option,
+                sortOrder = order,
+            )
+        }.flowOn(Dispatchers.Default).stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = LibraryArtistsUiState(isLoaded = false),
         )
-    }.flowOn(Dispatchers.Default).stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = LibraryArtistsUiState(isLoaded = false),
-    )
 
     fun setSortOption(option: ArtistSortOption) {
         viewModelScope.launch { sortPreferences.setOption(option) }
@@ -80,13 +79,19 @@ internal fun sortArtists(
     option: ArtistSortOption,
     order: SortOrder,
 ): List<LibraryArtist> {
-    val comparator = when (option) {
-        ArtistSortOption.Name -> compareBy<LibraryArtist, String>(libraryAlphabeticalComparator) { it.sortName }
-            .thenBy { it.id }
-        ArtistSortOption.DateAdded -> compareBy<LibraryArtist> { it.createdAt }
-            .thenBy(libraryAlphabeticalComparator) { it.sortName }
-            .thenBy { it.id }
-    }
+    val comparator =
+        when (option) {
+            ArtistSortOption.Name -> {
+                compareBy<LibraryArtist, String>(libraryAlphabeticalComparator) { it.sortName }
+                    .thenBy { it.id }
+            }
+
+            ArtistSortOption.DateAdded -> {
+                compareBy<LibraryArtist> { it.createdAt }
+                    .thenBy(libraryAlphabeticalComparator) { it.sortName }
+                    .thenBy { it.id }
+            }
+        }
     val sorted = artists.sortedWith(comparator)
     return if (order == SortOrder.Descending) sorted.reversed() else sorted
 }

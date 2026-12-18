@@ -5,28 +5,28 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import com.amwolfstein.sistrum.App
-import com.amwolfstein.sistrum.ui.screens.LibraryTracksUiState
-import com.amwolfstein.sistrum.LibraryTracksModel
-import com.amwolfstein.sistrum.LibraryDestinationModel
-import com.amwolfstein.sistrum.AppStackPage
-import com.amwolfstein.sistrum.AppIntent
-import com.amwolfstein.sistrum.AppDestinationModels
-import androidx.compose.ui.test.onNodeWithContentDescription
 import com.amwolfstein.sistrum.AppDestination
+import com.amwolfstein.sistrum.AppDestinationModels
+import com.amwolfstein.sistrum.AppIntent
+import com.amwolfstein.sistrum.AppStackPage
+import com.amwolfstein.sistrum.LibraryDestinationModel
+import com.amwolfstein.sistrum.LibraryTracksModel
 import com.amwolfstein.sistrum.MainViewModel
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.AppLanguage
 import com.amwolfstein.sistrum.settings.SettingsDefaults
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.settings.ThemeModeStore
+import com.amwolfstein.sistrum.ui.screens.LibraryTracksUiState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -42,25 +42,36 @@ class HomeNavigationHostTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val viewModel = MainViewModel(object : ThemeModeStore {
-        override val themeMode: Flow<ThemeMode> = flowOf(ThemeMode.Dark)
-        override val reduceTransparency: Flow<Boolean> = flowOf(true)
-        override val accentColor: Flow<String> = flowOf(SettingsDefaults.AccentHex)
-        override val language: Flow<AppLanguage> = flowOf(SettingsDefaults.Language)
-        override suspend fun setThemeMode(themeMode: ThemeMode) = Unit
-        override suspend fun setReduceTransparency(enabled: Boolean) = Unit
-        override suspend fun setAccentColor(hex: String) = Unit
-        override suspend fun setLanguage(language: AppLanguage) = Unit
-    })
+    private val viewModel =
+        MainViewModel(
+            object : ThemeModeStore {
+                override val themeMode: Flow<ThemeMode> = flowOf(ThemeMode.Dark)
+                override val reduceTransparency: Flow<Boolean> = flowOf(true)
+                override val accentColor: Flow<String> = flowOf(SettingsDefaults.AccentHex)
+                override val language: Flow<AppLanguage> = flowOf(SettingsDefaults.Language)
+
+                override suspend fun setThemeMode(themeMode: ThemeMode) = Unit
+
+                override suspend fun setReduceTransparency(enabled: Boolean) = Unit
+
+                override suspend fun setAccentColor(hex: String) = Unit
+
+                override suspend fun setLanguage(language: AppLanguage) = Unit
+            },
+        )
 
     private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
 
     private fun showApp(
-        destinations: AppDestinationModels = AppDestinationModels(
-            home = com.amwolfstein.sistrum.HomeDestinationModel(
-                state = com.amwolfstein.sistrum.ui.screens.HomeUiState(isLoaded = true),
+        destinations: AppDestinationModels =
+            AppDestinationModels(
+                home =
+                    com.amwolfstein.sistrum.HomeDestinationModel(
+                        state =
+                            com.amwolfstein.sistrum.ui.screens
+                                .HomeUiState(isLoaded = true),
+                    ),
             ),
-        ),
     ) = compose.setContent {
         val state by viewModel.uiState.collectAsState()
         App(uiState = state, destinations = destinations, onIntent = viewModel::dispatch)
@@ -87,13 +98,16 @@ class HomeNavigationHostTest {
      */
     @Test
     fun U_HOME_05_recently_added_has_its_own_page_reached_from_the_library_and_back() {
-        val destinations = AppDestinationModels(
-            library = LibraryDestinationModel(
-                tracks = LibraryTracksModel(
-                    state = LibraryTracksUiState(isLoaded = true),
-                ),
-            ),
-        )
+        val destinations =
+            AppDestinationModels(
+                library =
+                    LibraryDestinationModel(
+                        tracks =
+                            LibraryTracksModel(
+                                state = LibraryTracksUiState(isLoaded = true),
+                            ),
+                    ),
+            )
         compose.setContent {
             val state by viewModel.uiState.collectAsState()
             App(uiState = state, destinations = destinations, onIntent = viewModel::dispatch)

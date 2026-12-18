@@ -25,44 +25,45 @@ internal fun SettingsContent(
 ) {
     Column(modifier = modifier) {
         ActionList(
-            items = listOf(
-                ActionListItem(
-                    R.string.settings_general,
-                    leadingSymbol = MaterialSymbols.Settings,
-                    leadingIconBackground = SettingsIconTint.General,
-                    onClick = onGeneralSelected,
+            items =
+                listOf(
+                    ActionListItem(
+                        R.string.settings_general,
+                        leadingSymbol = MaterialSymbols.Settings,
+                        leadingIconBackground = SettingsIconTint.General,
+                        onClick = onGeneralSelected,
+                    ),
+                    ActionListItem(
+                        R.string.settings_appearance,
+                        leadingSymbol = MaterialSymbols.Palette,
+                        leadingIconBackground = SettingsIconTint.Appearance,
+                        onClick = onAppearanceSelected,
+                    ),
+                    ActionListItem(
+                        R.string.settings_library,
+                        leadingSymbol = MaterialSymbols.Library,
+                        leadingIconBackground = SettingsIconTint.Library,
+                        onClick = onLibrarySelected,
+                    ),
+                    ActionListItem(
+                        R.string.settings_playback,
+                        leadingSymbol = MaterialSymbols.Subwoofer,
+                        leadingIconBackground = SettingsIconTint.Playback,
+                        onClick = onPlaybackSelected,
+                    ),
+                    ActionListItem(
+                        R.string.settings_integration,
+                        leadingSymbol = MaterialSymbols.Extension,
+                        leadingIconBackground = SettingsIconTint.Integration,
+                        onClick = onIntegrationSelected,
+                    ),
+                    ActionListItem(
+                        R.string.settings_about,
+                        leadingSymbol = MaterialSymbols.Info,
+                        leadingIconBackground = SettingsIconTint.About,
+                        onClick = onAboutSelected,
+                    ),
                 ),
-                ActionListItem(
-                    R.string.settings_appearance,
-                    leadingSymbol = MaterialSymbols.Palette,
-                    leadingIconBackground = SettingsIconTint.Appearance,
-                    onClick = onAppearanceSelected,
-                ),
-                ActionListItem(
-                    R.string.settings_library,
-                    leadingSymbol = MaterialSymbols.Library,
-                    leadingIconBackground = SettingsIconTint.Library,
-                    onClick = onLibrarySelected,
-                ),
-                ActionListItem(
-                    R.string.settings_playback,
-                    leadingSymbol = MaterialSymbols.Subwoofer,
-                    leadingIconBackground = SettingsIconTint.Playback,
-                    onClick = onPlaybackSelected,
-                ),
-                ActionListItem(
-                    R.string.settings_integration,
-                    leadingSymbol = MaterialSymbols.Extension,
-                    leadingIconBackground = SettingsIconTint.Integration,
-                    onClick = onIntegrationSelected,
-                ),
-                ActionListItem(
-                    R.string.settings_about,
-                    leadingSymbol = MaterialSymbols.Info,
-                    leadingIconBackground = SettingsIconTint.About,
-                    onClick = onAboutSelected,
-                ),
-            ),
             containerStyle = ActionListContainerStyle.Card,
         )
     }

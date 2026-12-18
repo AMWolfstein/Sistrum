@@ -1,5 +1,8 @@
 package com.amwolfstein.sistrum.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,15 +11,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,11 +37,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 enum class DetailHeroArtworkShape { Square, Circle }
 
@@ -122,12 +122,26 @@ fun DetailHero(
     ) {
         if (showArtwork) {
             Box(
-                modifier = Modifier.size(artworkSize).clip(artworkClip).background(colors.glassElevated).border(1.dp, colors.borderGlass, artworkClip),
+                modifier =
+                    Modifier
+                        .size(artworkSize)
+                        .clip(artworkClip)
+                        .background(colors.glassElevated)
+                        .border(1.dp, colors.borderGlass, artworkClip),
                 contentAlignment = Alignment.Center,
             ) {
-                if (artworkContent != null) artworkContent()
-                else if (bitmap != null) Image(bitmap = bitmap, contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-                else MaterialSymbol(fallbackSymbol, null, size = 44.dp, tint = colors.textMuted)
+                if (artworkContent != null) {
+                    artworkContent()
+                } else if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = null,
+                        modifier = Modifier.matchParentSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    MaterialSymbol(fallbackSymbol, null, size = 44.dp, tint = colors.textMuted)
+                }
             }
         }
         Column(
@@ -135,23 +149,46 @@ fun DetailHero(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = colors.textMain, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = colors.textMain,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
             subtitle?.takeIf(String::isNotBlank)?.let { value ->
-                Text(value, style = MaterialTheme.typography.bodyMedium, color = if (onSubtitleClick != null) colors.primary else colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = if (onSubtitleClick != null) Modifier.clickable(onClick = onSubtitleClick) else Modifier)
+                Text(
+                    value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (onSubtitleClick != null) colors.primary else colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = if (onSubtitleClick != null) Modifier.clickable(onClick = onSubtitleClick) else Modifier,
+                )
             }
             metadata?.takeIf(String::isNotBlank)?.let { value ->
-                Text(value, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                Text(
+                    value,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             DetailHeroGlassAction(MaterialSymbols.Shuffle, shuffleLabel, onShuffleClick)
             Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(colors.textMain)
-                    .semantics { contentDescription = playLabel }
-                    .clickable(role = Role.Button, onClick = onPlayClick)
-                    .padding(horizontal = 26.dp, vertical = 10.dp),
+                modifier =
+                    Modifier
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(colors.textMain)
+                        .semantics { contentDescription = playLabel }
+                        .clickable(role = Role.Button, onClick = onPlayClick)
+                        .padding(horizontal = 26.dp, vertical = 10.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     MaterialSymbol(MaterialSymbols.PlayArrow, null, size = 20.dp, tint = colors.background, filled = true)
@@ -164,18 +201,28 @@ fun DetailHero(
 }
 
 @Composable
-private fun DetailHeroGlassAction(symbol: String, label: String, onClick: () -> Unit) {
+private fun DetailHeroGlassAction(
+    symbol: String,
+    label: String,
+    onClick: () -> Unit,
+) {
     val colors = LocalSistrumColors.current
     Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .semantics { contentDescription = label }
-            .clickable(role = Role.Button, onClick = onClick),
+        modifier =
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .semantics { contentDescription = label }
+                .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier.size(40.dp).clip(CircleShape).background(colors.glassElevated).border(1.dp, colors.borderGlass, CircleShape),
+            modifier =
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(colors.glassElevated)
+                    .border(1.dp, colors.borderGlass, CircleShape),
             contentAlignment = Alignment.Center,
         ) { MaterialSymbol(symbol, null, size = 20.dp, tint = colors.textMain, filled = true) }
     }

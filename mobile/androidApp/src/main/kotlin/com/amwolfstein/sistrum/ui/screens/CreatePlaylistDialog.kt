@@ -3,14 +3,15 @@ package com.amwolfstein.sistrum.ui.screens
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,18 +37,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Image
-import com.amwolfstein.sistrum.ui.components.rememberArtworkThumbnail
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.ui.components.MaterialSymbol
+import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.SistrumBottomSheet
 import com.amwolfstein.sistrum.ui.components.SistrumTextField
 import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
-import com.amwolfstein.sistrum.ui.components.MaterialSymbol
-import com.amwolfstein.sistrum.ui.components.MaterialSymbols
+import com.amwolfstein.sistrum.ui.components.rememberArtworkThumbnail
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
-internal fun CreatePlaylistBottomSheet(onDismiss: () -> Unit, onCreate: (String, Uri?) -> Unit) {
+internal fun CreatePlaylistBottomSheet(
+    onDismiss: () -> Unit,
+    onCreate: (String, Uri?) -> Unit,
+) {
     PlaylistEditorBottomSheet(
         title = stringResource(R.string.playlist_create_title),
         actionLabel = stringResource(R.string.create),
@@ -107,15 +110,26 @@ private fun PlaylistEditorBottomSheet(
 ) {
     val colors = LocalSistrumColors.current
     val context = LocalContext.current
-    var name by androidx.compose.runtime.saveable.rememberSaveable(initialName) { mutableStateOf(initialName) }
+    var name by androidx.compose.runtime.saveable
+        .rememberSaveable(initialName) { mutableStateOf(initialName) }
     var artworkUri by remember { mutableStateOf<Uri?>(null) }
     var clearArtwork by remember { mutableStateOf(false) }
-    val imageLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia(),
-    ) { uri -> artworkUri = uri; if (uri != null) clearArtwork = false }
-    val artwork = remember(artworkUri) {
-        artworkUri?.let { uri -> context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)?.asImageBitmap() }
-    }
+    val imageLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.PickVisualMedia(),
+        ) { uri ->
+            artworkUri = uri
+            if (uri != null) clearArtwork = false
+        }
+    val artwork =
+        remember(artworkUri) {
+            artworkUri?.let { uri ->
+                context.contentResolver
+                    .openInputStream(uri)
+                    ?.use(BitmapFactory::decodeStream)
+                    ?.asImageBitmap()
+            }
+        }
     val existingArtwork = rememberArtworkThumbnail(artworkPath, targetPx = 336)
     val valid = !busy && (!showNameInput || name.trim().isNotEmpty())
     SistrumBottomSheet(
@@ -126,8 +140,10 @@ private fun PlaylistEditorBottomSheet(
         },
         trailingAction = {
             CreatePlaylistSheetIconButton(
-                MaterialSymbols.Check, actionLabel,
-                { onSave(name.trim(), artworkUri, clearArtwork) }, enabled = valid,
+                MaterialSymbols.Check,
+                actionLabel,
+                { onSave(name.trim(), artworkUri, clearArtwork) },
+                enabled = valid,
                 modifier = Modifier.testTag("playlist-create-button"),
                 primary = true,
             )
@@ -135,13 +151,23 @@ private fun PlaylistEditorBottomSheet(
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                modifier = Modifier.size(168.dp).clip(RoundedCornerShape(18.dp)).background(colors.glassElevated)
-                    .border(1.dp, colors.borderGlass, RoundedCornerShape(18.dp)).testTag("playlist-artwork-picker")
-                    .clickable(onClick = { imageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }),
+                modifier =
+                    Modifier
+                        .size(168.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(colors.glassElevated)
+                        .border(1.dp, colors.borderGlass, RoundedCornerShape(18.dp))
+                        .testTag("playlist-artwork-picker")
+                        .clickable(
+                            onClick = { imageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (artwork != null) Image(artwork, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-                else if (!clearArtwork && existingArtwork != null) Image(existingArtwork, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                if (artwork != null) {
+                    Image(artwork, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                } else if (!clearArtwork && existingArtwork != null) {
+                    Image(existingArtwork, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CreatePlaylistSheetIconButton(
                         MaterialSymbols.Image,
@@ -153,7 +179,10 @@ private fun PlaylistEditorBottomSheet(
                         CreatePlaylistSheetIconButton(
                             MaterialSymbols.Close,
                             stringResource(R.string.playlist_clear_artwork),
-                            { artworkUri = null; clearArtwork = canClearArtwork },
+                            {
+                                artworkUri = null
+                                clearArtwork = canClearArtwork
+                            },
                         )
                     }
                 }
@@ -183,18 +212,33 @@ private fun CreatePlaylistSheetIconButton(
 ) {
     val colors = LocalSistrumColors.current
     Box(
-        modifier = modifier.size(48.dp).clip(RoundedCornerShape(24.dp))
-            .background(if (primary) if (enabled) colors.primary else colors.buttonSecondary else colors.glassElevated)
-            .border(1.dp, if (primary && enabled) colors.primary else colors.borderGlass, RoundedCornerShape(24.dp))
-            .semantics { contentDescription = label }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        modifier =
+            modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(
+                    if (primary) {
+                        if (enabled) colors.primary else colors.buttonSecondary
+                    } else {
+                        colors.glassElevated
+                    },
+                ).border(1.dp, if (primary && enabled) colors.primary else colors.borderGlass, RoundedCornerShape(24.dp))
+                .semantics { contentDescription = label }
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         MaterialSymbol(
             symbol,
             null,
             size = 22.dp,
-            tint = if (primary && enabled) colors.onPrimary else if (enabled) colors.textMain else colors.textMuted,
+            tint =
+                if (primary && enabled) {
+                    colors.onPrimary
+                } else if (enabled) {
+                    colors.textMain
+                } else {
+                    colors.textMuted
+                },
         )
     }
 }

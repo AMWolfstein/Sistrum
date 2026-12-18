@@ -1,8 +1,8 @@
 package com.amwolfstein.sistrum.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,23 +12,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import dev.chrisbanes.haze.HazeState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.components.AlbumRow
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.ui.components.AlbumContextMenu
+import com.amwolfstein.sistrum.ui.components.AlbumRow
 import com.amwolfstein.sistrum.ui.components.DiscGridItem
 import com.amwolfstein.sistrum.ui.components.HeroCard
-import com.amwolfstein.sistrum.ui.components.LibraryVirtualList
 import com.amwolfstein.sistrum.ui.components.LibraryPlaybackActions
 import com.amwolfstein.sistrum.ui.components.LibraryTextFilter
+import com.amwolfstein.sistrum.ui.components.LibraryVirtualList
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.discGridColumnCount
 import com.amwolfstein.sistrum.ui.components.discGridItems
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import dev.chrisbanes.haze.HazeState
 
 @Composable
 internal fun LibraryAlbumsContent(
@@ -49,25 +49,27 @@ internal fun LibraryAlbumsContent(
 ) {
     var contextAlbumId by remember { mutableStateOf<String?>(null) }
     val unknownArtist = stringResource(R.string.album_unknown_artist)
-    val gridItems = remember(uiState.albums, unknownArtist) {
-        uiState.albums.map { album ->
-            DiscGridItem(
-                id = album.id,
-                title = album.title,
-                subtitle = album.artist.ifBlank { unknownArtist },
-                artworkPath = album.artworkPath,
-                fallbackSymbol = MaterialSymbols.Album,
+    val gridItems =
+        remember(uiState.albums, unknownArtist) {
+            uiState.albums.map { album ->
+                DiscGridItem(
+                    id = album.id,
+                    title = album.title,
+                    subtitle = album.artist.ifBlank { unknownArtist },
+                    artworkPath = album.artworkPath,
+                    fallbackSymbol = MaterialSymbols.Album,
+                )
+            }
+        }
+    val listPadding =
+        remember(contentPadding) {
+            PaddingValues(
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding(),
+                start = 0.dp,
+                end = 0.dp,
             )
         }
-    }
-    val listPadding = remember(contentPadding) {
-        PaddingValues(
-            top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding(),
-            start = 0.dp,
-            end = 0.dp,
-        )
-    }
     BoxWithConstraints(modifier = modifier) {
         val columns = discGridColumnCount(maxWidth - 48.dp)
         LibraryVirtualList(
@@ -97,11 +99,12 @@ internal fun LibraryAlbumsContent(
                     hazeState = hazeState,
                 )
             },
-            alphabeticalIndexKey = when (uiState.sortOption) {
-                AlbumSortOption.Name -> { album -> album.sortTitle.ifBlank { album.title } }
-                AlbumSortOption.Artist -> { album -> album.sortArtist.ifBlank { album.artist } }
-                else -> null
-            },
+            alphabeticalIndexKey =
+                when (uiState.sortOption) {
+                    AlbumSortOption.Name -> { album -> album.sortTitle.ifBlank { album.title } }
+                    AlbumSortOption.Artist -> { album -> album.sortArtist.ifBlank { album.artist } }
+                    else -> null
+                },
             alphabeticalIndexItemsPerLazyItem = if (uiState.layoutMode == AlbumLayoutMode.Grid) columns else 1,
             emptyContent = {
                 Column(
@@ -109,62 +112,74 @@ internal fun LibraryAlbumsContent(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     HeroCard(
-                        title = stringResource(if (uiState.filterQuery.isBlank()) R.string.albums_empty_title else R.string.albums_no_match_title),
-                        description = stringResource(if (uiState.filterQuery.isBlank()) R.string.albums_empty_description else R.string.filter_no_match_description),
+                        title =
+                            stringResource(
+                                if (uiState.filterQuery.isBlank()) R.string.albums_empty_title else R.string.albums_no_match_title,
+                            ),
+                        description =
+                            stringResource(
+                                if (uiState.filterQuery.isBlank()) R.string.albums_empty_description else R.string.filter_no_match_description,
+                            ),
                         symbol = MaterialSymbols.Album,
                     )
                 }
             },
-            customItemsContent = if (uiState.layoutMode == AlbumLayoutMode.Grid) {
-                {
-                    discGridItems(
-                        items = gridItems,
-                        columns = columns,
-                        horizontalContentPadding = 24.dp,
-                        onClick = { albumId -> uiState.albums.find { it.id == albumId }?.let { album -> onAlbumClick?.invoke(album) } },
-                        onLongClick = { albumId -> contextAlbumId = albumId },
-                        itemWrapper = { item, itemModifier, content ->
-                            val album = uiState.albums.find { it.id == item.id }
-                            if (album == null) {
-                                content()
-                            } else {
-                                val tracks = if (contextAlbumId == album.id) {
-                                    remember(album.id, uiState.tracks) {
-                                        albumDetailsUiStateFor(AlbumDetailsUiState(albums = uiState.albums, tracks = uiState.tracks), album.id).tracks
-                                    }
+            customItemsContent =
+                if (uiState.layoutMode == AlbumLayoutMode.Grid) {
+                    {
+                        discGridItems(
+                            items = gridItems,
+                            columns = columns,
+                            horizontalContentPadding = 24.dp,
+                            onClick = { albumId -> uiState.albums.find { it.id == albumId }?.let { album -> onAlbumClick?.invoke(album) } },
+                            onLongClick = { albumId -> contextAlbumId = albumId },
+                            itemWrapper = { item, itemModifier, content ->
+                                val album = uiState.albums.find { it.id == item.id }
+                                if (album == null) {
+                                    content()
                                 } else {
-                                    emptyList()
+                                    val tracks =
+                                        if (contextAlbumId == album.id) {
+                                            remember(album.id, uiState.tracks) {
+                                                albumDetailsUiStateFor(
+                                                    AlbumDetailsUiState(albums = uiState.albums, tracks = uiState.tracks),
+                                                    album.id,
+                                                ).tracks
+                                            }
+                                        } else {
+                                            emptyList()
+                                        }
+                                    AlbumContextMenu(
+                                        tracks = tracks,
+                                        expanded = contextAlbumId == album.id,
+                                        onDismiss = { if (contextAlbumId == album.id) contextAlbumId = null },
+                                        hazeState = hazeState,
+                                        playbackQueue = playbackQueue,
+                                        onPlay = { onAlbumPlay(album.id, false) },
+                                        onShuffle = { onAlbumPlay(album.id, true) },
+                                        onPlayNext = onAlbumPlayNext,
+                                        onAddToQueue = onAlbumAddToQueue,
+                                        onAddToFavorites = onAlbumAddToFavorites,
+                                        onBottomSheetRequested = onTrackContextBottomSheet,
+                                        modifier = itemModifier,
+                                        anchor = content,
+                                    )
                                 }
-                                AlbumContextMenu(
-                                    tracks = tracks,
-                                    expanded = contextAlbumId == album.id,
-                                    onDismiss = { if (contextAlbumId == album.id) contextAlbumId = null },
-                                    hazeState = hazeState,
-                                    playbackQueue = playbackQueue,
-                                    onPlay = { onAlbumPlay(album.id, false) },
-                                    onShuffle = { onAlbumPlay(album.id, true) },
-                                    onPlayNext = onAlbumPlayNext,
-                                    onAddToQueue = onAlbumAddToQueue,
-                                    onAddToFavorites = onAlbumAddToFavorites,
-                                    onBottomSheetRequested = onTrackContextBottomSheet,
-                                    modifier = itemModifier,
-                                    anchor = content,
-                                )
-                            }
-                        },
-                    )
-                }
-            } else {
-                null
-            },
+                            },
+                        )
+                    }
+                } else {
+                    null
+                },
         ) { album ->
-            val tracks = if (contextAlbumId == album.id) {
-                remember(album.id, uiState.tracks) {
-                    albumDetailsUiStateFor(AlbumDetailsUiState(albums = uiState.albums, tracks = uiState.tracks), album.id).tracks
+            val tracks =
+                if (contextAlbumId == album.id) {
+                    remember(album.id, uiState.tracks) {
+                        albumDetailsUiStateFor(AlbumDetailsUiState(albums = uiState.albums, tracks = uiState.tracks), album.id).tracks
+                    }
+                } else {
+                    emptyList()
                 }
-            } else {
-                emptyList()
-            }
             AlbumContextMenu(
                 tracks = tracks,
                 expanded = contextAlbumId == album.id,

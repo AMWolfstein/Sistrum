@@ -9,7 +9,10 @@ import android.content.Intent
  * the run id in the intent only; the periodic WorkRequest stays enqueued for the next wake.
  */
 internal class LibraryScanCancelReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent?) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent?,
+    ) {
         if (intent?.action != Action) return
         val application = context.applicationContext as? LibraryRuntimeHost ?: return
         val runId = intent.getLongExtra(ExtraRunId, -1L)

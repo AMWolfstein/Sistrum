@@ -1,18 +1,19 @@
 package com.amwolfstein.sistrum.parity.lyrics
 
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.amwolfstein.sistrum.lyrics.Lyric
-import com.amwolfstein.sistrum.lyrics.LocalLyricsSettings
-import com.amwolfstein.sistrum.lyrics.LyricsFormat
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryArtist
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.lyrics.LocalLyricsSettings
+import com.amwolfstein.sistrum.lyrics.Lyric
+import com.amwolfstein.sistrum.lyrics.LyricsFormat
+import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.FindLyricsContent
 import com.amwolfstein.sistrum.ui.components.FindLyricsSearchState
 import com.amwolfstein.sistrum.ui.navigation.FullScreenPlayerLyricsPanel
@@ -23,7 +24,6 @@ import com.amwolfstein.sistrum.ui.screens.ArtistDetailsUiState
 import com.amwolfstein.sistrum.ui.screens.LyricsContent
 import com.amwolfstein.sistrum.ui.screens.LyricsSettingsUiState
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
-import androidx.compose.foundation.lazy.rememberLazyListState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -78,15 +78,19 @@ class LyricsDeviceTest {
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 LyricsContent(
-                    localLyrics = LyricsSettingsUiState(
-                        settings = LocalLyricsSettings(
-                            preferLocal = true,
-                            subfolderEnabled = true,
-                            subfolderName = "lyrics",
-                            folderEnabled = true,
-                            folder = com.amwolfstein.sistrum.lyrics.LyricsFolder("/storage/emulated/0/Music", "content://tree"),
+                    localLyrics =
+                        LyricsSettingsUiState(
+                            settings =
+                                LocalLyricsSettings(
+                                    preferLocal = true,
+                                    subfolderEnabled = true,
+                                    subfolderName = "lyrics",
+                                    folderEnabled = true,
+                                    folder =
+                                        com.amwolfstein.sistrum.lyrics
+                                            .LyricsFolder("/storage/emulated/0/Music", "content://tree"),
+                                ),
                         ),
-                    ),
                 )
             }
         }
@@ -97,6 +101,7 @@ class LyricsDeviceTest {
         composeTestRule.onNodeWithTag("settings.lyrics.chooseFolder").assertIsDisplayed()
         composeTestRule.onNodeWithTag("settings.lyrics.supportedExtensions").assertIsDisplayed()
     }
+
     @Test
     fun U_PLAY_09_find_lyrics_opens_with_track_and_search_fields() {
         val track = LibraryTrack(id = "track", title = "Song", artists = "Artist", album = "Album")
@@ -114,16 +119,19 @@ class LyricsDeviceTest {
     fun U_LIB_07_artist_artwork_editor_is_reachable_from_artist_details() {
         var opened = false
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                ArtistDetailsContent(
-                    uiState = ArtistDetailsUiState(
-                        artist = LibraryArtist("artist", "Artist"),
-                        allArtists = listOf(LibraryArtist("artist", "Artist")),
-                    ),
-                    listState = rememberLazyListState(),
-                    onEditArtwork = { opened = true },
-                )
-            } }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    ArtistDetailsContent(
+                        uiState =
+                            ArtistDetailsUiState(
+                                artist = LibraryArtist("artist", "Artist"),
+                                allArtists = listOf(LibraryArtist("artist", "Artist")),
+                            ),
+                        listState = rememberLazyListState(),
+                        onEditArtwork = { opened = true },
+                    )
+                }
+            }
         }
         composeTestRule.onNodeWithTag("artistArtwork.edit").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Artist options").performClick()
@@ -137,23 +145,24 @@ class LyricsDeviceTest {
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 ArtistArtworkContent(
-                    state = ArtistArtworkUiState(
-                        plugins = listOf(
-                            com.amwolfstein.sistrum.artistartwork.ArtistArtworkPlugin(
-                                id = "wikimedia",
-                                name = "Wikimedia",
-                                bundled = true,
-                                status = com.amwolfstein.sistrum.artistartwork.ArtistArtworkPluginStatus.Ready,
-                            ),
+                    state =
+                        ArtistArtworkUiState(
+                            plugins =
+                                listOf(
+                                    com.amwolfstein.sistrum.artistartwork.ArtistArtworkPlugin(
+                                        id = "wikimedia",
+                                        name = "Wikimedia",
+                                        bundled = true,
+                                        status = com.amwolfstein.sistrum.artistartwork.ArtistArtworkPluginStatus.Ready,
+                                    ),
+                                ),
+                            automaticFetch = false,
+                            loaded = true,
                         ),
-                        automaticFetch = false,
-                        loaded = true,
-                    ),
                 )
             }
         }
         composeTestRule.onNodeWithTag("settings.artistArtworkPlugins.automaticFetch").assertIsDisplayed()
         composeTestRule.onNodeWithTag("settings.artistArtworkPlugins.install").assertIsDisplayed()
     }
-
 }

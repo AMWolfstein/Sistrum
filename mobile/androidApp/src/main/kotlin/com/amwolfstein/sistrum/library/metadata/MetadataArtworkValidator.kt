@@ -3,7 +3,10 @@ package com.amwolfstein.sistrum.library.metadata
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 
-internal data class ArtworkDimensions(val width: Int, val height: Int)
+internal data class ArtworkDimensions(
+    val width: Int,
+    val height: Int,
+)
 
 /**
  * The decode boundary used while validating an embedded or fetched picture.
@@ -13,7 +16,11 @@ internal data class ArtworkDimensions(val width: Int, val height: Int)
  */
 internal interface ArtworkDecoder {
     fun bounds(data: ByteArray): ArtworkDimensions?
-    fun decodes(data: ByteArray, dimensions: ArtworkDimensions): Boolean
+
+    fun decodes(
+        data: ByteArray,
+        dimensions: ArtworkDimensions,
+    ): Boolean
 }
 
 /**
@@ -34,12 +41,16 @@ internal object MetadataArtworkValidator {
     private val jpegSignature = byteArrayOf(0xff.toByte(), 0xd8.toByte(), 0xff.toByte())
 
     /** Returns `image/png` or `image/jpeg`; throws [IllegalArgumentException] otherwise. */
-    fun validate(data: ByteArray, decoder: ArtworkDecoder = BitmapArtworkDecoder): String {
+    fun validate(
+        data: ByteArray,
+        decoder: ArtworkDecoder = BitmapArtworkDecoder,
+    ): String {
         require(data.isNotEmpty() && data.size <= MaxBytes) { "Artwork exceeds 32 MiB or is empty" }
         val mime = mime(data)
         require(ImageCompleteness.isComplete(data)) { "Artwork is incomplete" }
-        val dimensions = decoder.bounds(data)
-            ?: throw IllegalArgumentException("Artwork has no readable dimensions")
+        val dimensions =
+            decoder.bounds(data)
+                ?: throw IllegalArgumentException("Artwork has no readable dimensions")
         require(dimensions.width > 0 && dimensions.height > 0) { "Artwork has invalid dimensions" }
         require(dimensions.width <= MaxSide && dimensions.height <= MaxSide) {
             "Artwork exceeds 16384 px per side"
@@ -53,11 +64,12 @@ internal object MetadataArtworkValidator {
 
     fun isAccepted(data: ByteArray): Boolean = runCatching { validate(data) }.isSuccess
 
-    fun mime(data: ByteArray): String = when {
-        data.startsWith(pngSignature) -> "image/png"
-        data.startsWith(jpegSignature) -> "image/jpeg"
-        else -> throw IllegalArgumentException("Artwork is not JPEG or PNG")
-    }
+    fun mime(data: ByteArray): String =
+        when {
+            data.startsWith(pngSignature) -> "image/png"
+            data.startsWith(jpegSignature) -> "image/jpeg"
+            else -> throw IllegalArgumentException("Artwork is not JPEG or PNG")
+        }
 
     private fun ByteArray.startsWith(prefix: ByteArray): Boolean {
         if (size < prefix.size) return false
@@ -82,20 +94,24 @@ internal object BitmapArtworkDecoder : ArtworkDecoder {
         return ArtworkDimensions(options.outWidth, options.outHeight)
     }
 
-    override fun decodes(data: ByteArray, dimensions: ArtworkDimensions): Boolean {
+    override fun decodes(
+        data: ByteArray,
+        dimensions: ArtworkDimensions,
+    ): Boolean {
         var sample = 1
         val longest = maxOf(dimensions.width, dimensions.height)
         while ((longest + sample - 1) / sample > MaxDecodeSide) sample *= 2
         return try {
-            val bitmap: Bitmap = BitmapFactory.decodeByteArray(
-                data,
-                0,
-                data.size,
-                BitmapFactory.Options().apply {
-                    inSampleSize = sample
-                    inPreferredConfig = Bitmap.Config.ARGB_8888
-                },
-            ) ?: return false
+            val bitmap: Bitmap =
+                BitmapFactory.decodeByteArray(
+                    data,
+                    0,
+                    data.size,
+                    BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    },
+                ) ?: return false
             bitmap.recycle()
             true
         } catch (_: RuntimeException) {

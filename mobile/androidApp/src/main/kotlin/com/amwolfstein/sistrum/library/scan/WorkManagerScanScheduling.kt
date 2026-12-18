@@ -5,8 +5,8 @@ import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import java.util.concurrent.TimeUnit
 import com.amwolfstein.sistrum.domain.LibrarySettings
+import java.util.concurrent.TimeUnit
 
 /**
  * Applies the approved Android background difference: periodic work exists
@@ -15,7 +15,9 @@ import com.amwolfstein.sistrum.domain.LibrarySettings
  * `15s` interval stays in the in-process scheduler because WorkManager cannot
  * repeat that fast. Enqueuing a separate `launch` worker would scan twice.
  */
-internal class WorkManagerScanScheduling(context: Context) : ScanScheduling {
+internal class WorkManagerScanScheduling(
+    context: Context,
+) : ScanScheduling {
     private val workManager = WorkManager.getInstance(context.applicationContext)
 
     override fun apply(settings: LibrarySettings) {
@@ -27,9 +29,10 @@ internal class WorkManagerScanScheduling(context: Context) : ScanScheduling {
             workManager.cancelUniqueWork(ScanWorkNames.Fallback)
             return
         }
-        val request = PeriodicWorkRequestBuilder<LibraryScanWorker>(periodic, TimeUnit.MINUTES)
-            .setConstraints(Constraints.NONE)
-            .build()
+        val request =
+            PeriodicWorkRequestBuilder<LibraryScanWorker>(periodic, TimeUnit.MINUTES)
+                .setConstraints(Constraints.NONE)
+                .build()
         workManager.enqueueUniquePeriodicWork(
             ScanWorkNames.Periodic,
             ExistingPeriodicWorkPolicy.UPDATE,

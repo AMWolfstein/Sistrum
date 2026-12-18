@@ -4,19 +4,33 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** Playback timing shared by lyrics surfaces (`LyricsTimeline.swift`). Line and word times are in milliseconds. */
-class LyricsTimeline(lines: List<LyricLine>, format: LyricsFormat, val hasWordTiming: Boolean = false) {
+class LyricsTimeline(
+    lines: List<LyricLine>,
+    format: LyricsFormat,
+    val hasWordTiming: Boolean = false,
+) {
     sealed interface Row {
-        data class Group(val index: Int) : Row
-        data class Interlude(val gap: LyricsInterlude) : Row
+        data class Group(
+            val index: Int,
+        ) : Row
+
+        data class Interlude(
+            val gap: LyricsInterlude,
+        ) : Row
     }
 
-    class Group(val lines: List<LyricLine>) {
+    class Group(
+        val lines: List<LyricLine>,
+    ) {
         val seekTime: Int get() = lines[0].startTime
         val startTime: Int get() = lines.minOf(LyricLine::startTime)
         val endTime: Int get() = lines.maxOf(LyricLine::endTime)
 
         /** Pins time outside every line and word span, including an optional visual release. */
-        fun renderTime(milliseconds: Double, trailingDuration: Double = 0.0): Double {
+        fun renderTime(
+            milliseconds: Double,
+            trailingDuration: Double = 0.0,
+        ): Double {
             if (!milliseconds.isFinite()) return milliseconds
             var start = Int.MAX_VALUE
             var end = Int.MIN_VALUE
@@ -39,7 +53,12 @@ class LyricsTimeline(lines: List<LyricLine>, format: LyricsFormat, val hasWordTi
         val focus: Row? = null,
     )
 
-    private class Bounds(val group: Int, val start: Double, val end: Double, val latestEnd: Double)
+    private class Bounds(
+        val group: Int,
+        val start: Double,
+        val end: Double,
+        val latestEnd: Double,
+    )
 
     val groups: List<Group>
     val rows: List<Row>
@@ -58,9 +77,12 @@ class LyricsTimeline(lines: List<LyricLine>, format: LyricsFormat, val hasWordTi
                 grouped += mutableListOf(line)
             }
         }
-        groups = grouped.map(::Group).withIndex()
-            .sortedWith(compareBy({ it.value.startTime }, { it.index }))
-            .map { it.value }
+        groups =
+            grouped
+                .map(::Group)
+                .withIndex()
+                .sortedWith(compareBy({ it.value.startTime }, { it.index }))
+                .map { it.value }
 
         val bounds = mutableListOf<Bounds>()
         val rows = mutableListOf<Row>()
@@ -121,7 +143,11 @@ class LyricsTimeline(lines: List<LyricLine>, format: LyricsFormat, val hasWordTi
     companion object {
         private const val InterludeMinimum = 7_000.0
 
-        fun wordProgress(startTime: Int, endTime: Int, milliseconds: Double): Double {
+        fun wordProgress(
+            startTime: Int,
+            endTime: Int,
+            milliseconds: Double,
+        ): Double {
             val start = startTime.toDouble()
             val end = endTime.toDouble()
             if (!milliseconds.isFinite() || milliseconds < start) return 0.0
@@ -131,8 +157,15 @@ class LyricsTimeline(lines: List<LyricLine>, format: LyricsFormat, val hasWordTi
     }
 }
 
-data class LyricsInterlude(val startTime: Double, val endTime: Double, val nextGroupIndex: Int) {
-    fun isDotLit(index: Int, milliseconds: Double): Boolean {
+data class LyricsInterlude(
+    val startTime: Double,
+    val endTime: Double,
+    val nextGroupIndex: Int,
+) {
+    fun isDotLit(
+        index: Int,
+        milliseconds: Double,
+    ): Boolean {
         if (milliseconds >= endTime) return false
         val lightTime = endTime - (DOT_COUNT - index) * 1_000.0
         return milliseconds >= max(startTime, lightTime)

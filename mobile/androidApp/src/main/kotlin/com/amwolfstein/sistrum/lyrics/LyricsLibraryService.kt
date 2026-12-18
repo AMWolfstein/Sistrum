@@ -1,5 +1,7 @@
 package com.amwolfstein.sistrum.lyrics
 
+import com.amwolfstein.sistrum.domain.LibraryError
+import com.amwolfstein.sistrum.domain.LibraryException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -7,8 +9,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.domain.LibraryError
-import com.amwolfstein.sistrum.domain.LibraryException
 
 /**
  * Port of the pinned desktop `LyricsService`: local sidecar, embedded tag, cached provider result,
@@ -37,11 +37,12 @@ internal class LyricsLibraryService(
 
         val formats = localFormatOrder()
         val path = repository.trackPath(trackId)
-        val local = if (path != null) {
-            files.read(path, repository.accessibleFolder(path), settings, formats) ?: stored.embedded
-        } else {
-            stored.embedded
-        }
+        val local =
+            if (path != null) {
+                files.read(path, repository.accessibleFolder(path), settings, formats) ?: stored.embedded
+            } else {
+                stored.embedded
+            }
         if (!force && settings.preferLocal && local != null) return local
         if (!force && stored.provider != null) return stored.provider
 
@@ -50,35 +51,39 @@ internal class LyricsLibraryService(
             try {
                 val query = repository.lyricsQuery(trackId)
                 if (query != null) {
-                    val result = plugins.fetch(query) { candidate ->
-                        withContext(Dispatchers.Default) {
-                            try {
-                                PrepareLyrics(candidate.toLyric())
-                                true
-                            } catch (_: InvalidLyricsException) {
-                                false
-                            }
-                        }
-                    }.firstOrNull()
+                    val result =
+                        plugins
+                            .fetch(query) { candidate ->
+                                withContext(Dispatchers.Default) {
+                                    try {
+                                        PrepareLyrics(candidate.toLyric())
+                                        true
+                                    } catch (_: InvalidLyricsException) {
+                                        false
+                                    }
+                                }
+                            }.firstOrNull()
                     if (result != null) {
                         val lyric = result.toLyric()
                         // The lookup can be slow: a selection saved since `stored` was read wins, and a
                         // result for metadata that was reindexed meanwhile is dropped.
-                        provider = cacheWrites.withLock {
-                            currentCoroutineContext().ensureActive()
-                            if (!isCurrent()) return null
-                            val current = repository.lyrics(trackId).provider
-                            if (current != stored.provider) return@withLock current
-                            val saved = try {
-                                repository.saveFetchedLyrics(lyric, trackId, query)
-                            } catch (error: CancellationException) {
-                                throw error
-                            } catch (error: Exception) {
-                                report("lyrics fetch cache write failed", error.message.orEmpty())
-                                throw error
+                        provider =
+                            cacheWrites.withLock {
+                                currentCoroutineContext().ensureActive()
+                                if (!isCurrent()) return null
+                                val current = repository.lyrics(trackId).provider
+                                if (current != stored.provider) return@withLock current
+                                val saved =
+                                    try {
+                                        repository.saveFetchedLyrics(lyric, trackId, query)
+                                    } catch (error: CancellationException) {
+                                        throw error
+                                    } catch (error: Exception) {
+                                        report("lyrics fetch cache write failed", error.message.orEmpty())
+                                        throw error
+                                    }
+                                if (saved) lyric else current
                             }
-                            if (saved) lyric else current
-                        }
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -92,20 +97,29 @@ internal class LyricsLibraryService(
         return if (settings.preferLocal) local ?: provider else provider ?: local
     }
 
-    suspend fun save(lyric: Lyric, trackId: String): Lyric {
+    suspend fun save(
+        lyric: Lyric,
+        trackId: String,
+    ): Lyric {
         withContext(Dispatchers.Default) { PrepareLyrics(lyric) }
         cacheWrites.withLock { repository.saveLyrics(lyric, trackId, manual = true) }
         return lyric
     }
 
     /** Desktop `FindLyricsModal` save-to-file option: write the selected result beside the track. */
-    suspend fun export(result: LyricsSearchResult, trackId: String) {
-        val path = repository.trackPath(trackId)
-            ?: throw LibraryException(LibraryError.UnavailableFolder)
-        val folder = repository.accessibleFolder(path)
-            ?: throw LibraryException(LibraryError.UnavailableFolder)
-        val format = result.lyric.format
-            ?: throw IllegalArgumentException("The lyric has no explicit format")
+    suspend fun export(
+        result: LyricsSearchResult,
+        trackId: String,
+    ) {
+        val path =
+            repository.trackPath(trackId)
+                ?: throw LibraryException(LibraryError.UnavailableFolder)
+        val folder =
+            repository.accessibleFolder(path)
+                ?: throw LibraryException(LibraryError.UnavailableFolder)
+        val format =
+            result.lyric.format
+                ?: throw IllegalArgumentException("The lyric has no explicit format")
         files.writeSidecar(result.lyric, path, folder, format)
     }
 
@@ -118,14 +132,15 @@ internal class LyricsLibraryService(
 
     /** The user's global format order, shared with provider ranking. */
     suspend fun localFormatOrder(): List<LyricsFormat> {
-        val saved = try {
-            plugins?.preferences()?.formats
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            report("lyrics settings load failed operation=local", error.message.orEmpty())
-            null
-        }
+        val saved =
+            try {
+                plugins?.preferences()?.formats
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                report("lyrics settings load failed operation=local", error.message.orEmpty())
+                null
+            }
         return completedLyricsFormats(saved.orEmpty())
     }
 }

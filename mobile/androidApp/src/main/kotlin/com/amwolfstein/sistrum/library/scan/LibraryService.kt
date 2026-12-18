@@ -1,8 +1,18 @@
 package com.amwolfstein.sistrum.library.scan
 
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.time.Duration.Companion.seconds
+import com.amwolfstein.sistrum.domain.ArtworkCache
+import com.amwolfstein.sistrum.domain.LibraryError
+import com.amwolfstein.sistrum.domain.LibraryException
+import com.amwolfstein.sistrum.domain.LibraryPolicy
+import com.amwolfstein.sistrum.domain.LibrarySettings
+import com.amwolfstein.sistrum.domain.MetadataRead
+import com.amwolfstein.sistrum.domain.WatchedFolder
+import com.amwolfstein.sistrum.library.Md5LibraryIdentity
+import com.amwolfstein.sistrum.library.metadata.MetadataExtractor
+import com.amwolfstein.sistrum.library.metadata.MetadataImporter
+import com.amwolfstein.sistrum.library.metadata.ScanFile
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.library.storage.LocalLibraryState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -21,27 +31,17 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.domain.ArtworkCache
-import com.amwolfstein.sistrum.domain.LibraryError
-import com.amwolfstein.sistrum.domain.LibraryException
-import com.amwolfstein.sistrum.domain.LibraryPolicy
-import com.amwolfstein.sistrum.domain.LibrarySettings
-import com.amwolfstein.sistrum.domain.MetadataRead
-import com.amwolfstein.sistrum.domain.WatchedFolder
-import com.amwolfstein.sistrum.library.Md5LibraryIdentity
-import com.amwolfstein.sistrum.library.metadata.MetadataExtractor
-import com.amwolfstein.sistrum.library.metadata.MetadataImporter
-import com.amwolfstein.sistrum.library.metadata.ScanFile
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.storage.LocalLibraryState
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Duration.Companion.seconds
 
 internal data class LibraryIssue(
     val path: String,
@@ -49,7 +49,9 @@ internal data class LibraryIssue(
     val reason: LibraryError? = null,
 )
 
-internal enum class LibraryPhase(val rawValue: String) {
+internal enum class LibraryPhase(
+    val rawValue: String,
+) {
     Idle("idle"),
     Scanning("scanning"),
     Importing("importing"),
@@ -78,7 +80,10 @@ internal data class LibrarySnapshot(
 )
 
 /** A persisted favorite flip, published only for explicit favorite changes. */
-internal data class FavoriteChange(val trackID: String, val isFavorite: Boolean)
+internal data class FavoriteChange(
+    val trackID: String,
+    val isFavorite: Boolean,
+)
 
 /**
  * Port of desktop `LibraryService`.
@@ -105,7 +110,8 @@ internal class LibraryService(
     internal val onTracksDeleted: suspend (Set<String>) -> Unit = {},
     private val onFavoriteChanged: suspend (FavoriteChange) -> Unit = {},
     internal val editRegistry: com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry =
-        com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry(),
+        com.amwolfstein.sistrum.library.metadata
+            .MetadataEditRegistry(),
 ) {
     internal val workers = maxOf(1, minOf(workers, 8))
     internal val _snapshot = MutableStateFlow(LibrarySnapshot())
@@ -114,6 +120,7 @@ internal class LibraryService(
     internal var state: LocalLibraryState? = null
     internal var scheduler: Job? = null
     internal var mutation: Job? = null
+
     @Volatile internal var stopped = false
     internal val admissionLock = Any()
     internal val relinkOutcomes = java.util.concurrent.ConcurrentHashMap<Long, CompletableDeferred<Unit>>()
@@ -122,6 +129,7 @@ internal class LibraryService(
     internal var admission: Admission? = null
 
     internal enum class ScanOwner { User, Scheduler, Worker }
+
     internal enum class SchedulerStart { Startup, Immediate, AfterWorkerScan }
 
     /**
@@ -129,7 +137,11 @@ internal class LibraryService(
      * consumes it, so a Cancel that arrives before consumption can release the
      * Busy reservation without releasing a newer run.
      */
-    internal class Admission(val id: Long, val owner: ScanOwner, val scan: Boolean) {
+    internal class Admission(
+        val id: Long,
+        val owner: ScanOwner,
+        val scan: Boolean,
+    ) {
         var cancelled = false
         var workStarted = false
         var job: Job? = null
@@ -193,12 +205,13 @@ internal class LibraryService(
      * its own cancellation path.
      */
     fun releaseUnconsumed(id: Long) {
-        val release = synchronized(admissionLock) {
-            val active = admission ?: return
-            if (active.id != id || active.workStarted || active.job != null) return
-            active.cancelled = true
-            true
-        }
+        val release =
+            synchronized(admissionLock) {
+                val active = admission ?: return
+                if (active.id != id || active.workStarted || active.job != null) return
+                active.cancelled = true
+                true
+            }
         if (release) failBusy(LibraryPhase.Cancelled)
     }
 
@@ -236,8 +249,9 @@ internal class LibraryService(
     }
 
     suspend fun addFolder(locator: String) {
-        val id = begin(false, LibraryPhase.Scanning, ScanOwner.User)
-            ?: throw LibraryException(LibraryError.Busy)
+        val id =
+            begin(false, LibraryPhase.Scanning, ScanOwner.User)
+                ?: throw LibraryException(LibraryError.Busy)
         if (foregroundOwner.ownsScans) {
             try {
                 foregroundOwner.request(ForegroundScanRequest.AddFolder(locator, id))
@@ -251,13 +265,20 @@ internal class LibraryService(
     }
 
     /** Runs an add already reserved by [addFolder] and started by the foreground service. */
-    internal suspend fun addFolderAdmitted(locator: String, admission: Long) {
+    internal suspend fun addFolderAdmitted(
+        locator: String,
+        admission: Long,
+    ) {
         addFolderNow(locator, admission)
     }
 
-    suspend fun restoreAccess(folder: WatchedFolder, locator: String) {
-        val id = begin(false, LibraryPhase.Scanning, ScanOwner.User)
-            ?: throw LibraryException(LibraryError.Busy)
+    suspend fun restoreAccess(
+        folder: WatchedFolder,
+        locator: String,
+    ) {
+        val id =
+            begin(false, LibraryPhase.Scanning, ScanOwner.User)
+                ?: throw LibraryException(LibraryError.Busy)
         if (foregroundOwner.ownsScans) {
             // Like the pinned Swift relink, the call completes only once the
             // selection is validated and the bookmark is written, or rethrows
@@ -281,7 +302,11 @@ internal class LibraryService(
     }
 
     /** Runs a relink already reserved by [restoreAccess] and started by the foreground service. */
-    internal suspend fun restoreAccessAdmitted(folder: WatchedFolder, locator: String, admission: Long) {
+    internal suspend fun restoreAccessAdmitted(
+        folder: WatchedFolder,
+        locator: String,
+        admission: Long,
+    ) {
         restoreAccessNow(folder, locator, admission)
     }
 
@@ -324,9 +349,10 @@ internal class LibraryService(
             throw LibraryException(LibraryError.Busy)
         }
         synchronized(admissionLock) {
-            admission = Admission(++admissionCounter, ScanOwner.User, scan = false).apply {
-                workStarted = true
-            }
+            admission =
+                Admission(++admissionCounter, ScanOwner.User, scan = false).apply {
+                    workStarted = true
+                }
         }
         _snapshot.update {
             it.copy(busy = true, background = false, phase = LibraryPhase.Idle, revision = it.revision + 1)
@@ -367,20 +393,21 @@ internal class LibraryService(
         val owner = if (background) ScanOwner.Scheduler else ScanOwner.User
         val id = begin(background, LibraryPhase.Indexing, owner, scan = false) ?: return
         beforeOptimizeRegistration?.invoke()
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            try {
-                optimizeStartGate?.await()
-                currentCoroutineContext().ensureActive()
-                repository.rebuildSearchIndex()
-                setPhase(LibraryPhase.Complete)
-            } catch (cancelled: CancellationException) {
-                setPhase(LibraryPhase.Cancelled)
-                throw cancelled
-            } catch (error: Throwable) {
-                report(error, "")
-                setPhase(LibraryPhase.Failed)
+        val job =
+            scope.launch(start = CoroutineStart.LAZY) {
+                try {
+                    optimizeStartGate?.await()
+                    currentCoroutineContext().ensureActive()
+                    repository.rebuildSearchIndex()
+                    setPhase(LibraryPhase.Complete)
+                } catch (cancelled: CancellationException) {
+                    setPhase(LibraryPhase.Cancelled)
+                    throw cancelled
+                } catch (error: Throwable) {
+                    report(error, "")
+                    setPhase(LibraryPhase.Failed)
+                }
             }
-        }
         try {
             claimAdmission(id, job)
         } catch (_: CancellationException) {
@@ -407,17 +434,20 @@ internal class LibraryService(
      * and a failed first run all stay incomplete until a rebuild commits.
      */
     suspend fun rebuildSearchIndexIfEmpty() {
-        val complete = runCatching { repository.isSearchIndexInitialized() }.getOrElse {
-            report(it, "")
-            return
-        }
+        val complete =
+            runCatching { repository.isSearchIndexInitialized() }.getOrElse {
+                report(it, "")
+                return
+            }
         if (complete) return
         optimizeSearch(background = true)
     }
 
-    suspend fun sync(background: Boolean = false) {        if (foregroundOwner.ownsScans) {
-            val id = begin(background, LibraryPhase.Scanning, if (background) ScanOwner.Scheduler else ScanOwner.User)
-                ?: return
+    suspend fun sync(background: Boolean = false) {
+        if (foregroundOwner.ownsScans) {
+            val id =
+                begin(background, LibraryPhase.Scanning, if (background) ScanOwner.Scheduler else ScanOwner.User)
+                    ?: return
             try {
                 if (!foregroundOwner.request(ForegroundScanRequest.FullSync(id, background))) {
                     // The owner handed the scan to its background fallback.
@@ -435,13 +465,19 @@ internal class LibraryService(
     }
 
     /** Runs a full sync already reserved by [sync] and started by the foreground service. */
-    internal suspend fun syncAdmitted(background: Boolean, admission: Long) {
+    internal suspend fun syncAdmitted(
+        background: Boolean,
+        admission: Long,
+    ) {
         syncNow(background, admitted = true, admission = admission)
     }
 
     suspend fun toggleFavorite(id: String): Boolean = updateFavorite(id, null)
 
-    suspend fun updateFavorite(id: String, setTo: Boolean?): Boolean {
+    suspend fun updateFavorite(
+        id: String,
+        setTo: Boolean?,
+    ): Boolean {
         val favorite = repository.updateFavorite(id, setTo)
         val change = FavoriteChange(id, favorite)
         _favoriteChanges.emit(change)
@@ -457,79 +493,85 @@ internal class LibraryService(
      */
     suspend fun resolvePlaylistEntries(entries: List<com.amwolfstein.sistrum.library.playlists.M3U8Entry>): List<String> {
         if (entries.isEmpty()) return emptyList()
-        val id = begin(false, LibraryPhase.Importing, ScanOwner.User, scan = false)
-            ?: throw LibraryException(LibraryError.Busy)
+        val id =
+            begin(false, LibraryPhase.Importing, ScanOwner.User, scan = false)
+                ?: throw LibraryException(LibraryError.Busy)
         var inserted = false
         var released = false
         try {
             // The work runs as the admission's job, so a Cancel stops this job
             // and the admission stays owned until it has really exited.
-            val resolved = coroutineScope {
-                claimAdmission(id, currentCoroutineContext()[Job]!!)
-                val state = repository.state()
-                val folders = repository.folderGrants().map { AccessibleFolder(it.id, it.path, it.bookmark) }
-                val settings = state.settings
-                val importer = MetadataImporter(
-                    artwork = artwork,
-                    extractor = extractor,
-                    reportArtworkError = { file, error -> report(error, file.path) },
-                )
-                val ids = mutableListOf<String>()
-                for (entry in entries) {
-                    if (admissionCancelled(id)) throw CancellationException("Playlist import cancelled")
-                    currentCoroutineContext().ensureActive()
-                    val folder = folders.firstOrNull { LibraryPolicy.contains(it.path, entry.path) } ?: continue
-                    val file = try {
-                        files.audioFile(folder, entry.path)
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Throwable) {
-                        report(error, entry.path)
-                        null
-                    } ?: continue
-                    val existing = repository.trackID(file.path)
-                    if (existing != null) {
-                        ids += existing
-                        continue
-                    }
-                    try {
-                        files.withAccess(folder) {
-                            val metadata = files.open(file) { importer.read(it) }
-                            var track = metadata.track
-                            val album = metadata.album
-                            if (track.title.isEmpty() && entry.title.isNotEmpty()) {
-                                track = track.copy(
-                                    title = entry.title,
-                                    sortTitle = track.sortTitle.ifEmpty { LibraryPolicy.sort(entry.title) },
-                                )
-                            }
-                            if (track.rawArtistNames.isEmpty() && entry.artist.isNotEmpty()) {
-                                track = track.copy(rawArtistNames = entry.artist)
-                            }
-                            currentCoroutineContext().ensureActive()
-                            val value = LibraryPolicy.build(
-                                metadata.copy(track = track, album = album),
-                                settings,
-                                identity,
-                            )
-                            currentCoroutineContext().ensureActive()
-                            repository.persist(value)
-                            ids += value.track.id
-                            inserted = true
+            val resolved =
+                coroutineScope {
+                    claimAdmission(id, currentCoroutineContext()[Job]!!)
+                    val state = repository.state()
+                    val folders = repository.folderGrants().map { AccessibleFolder(it.id, it.path, it.bookmark) }
+                    val settings = state.settings
+                    val importer =
+                        MetadataImporter(
+                            artwork = artwork,
+                            extractor = extractor,
+                            reportArtworkError = { file, error -> report(error, file.path) },
+                        )
+                    val ids = mutableListOf<String>()
+                    for (entry in entries) {
+                        if (admissionCancelled(id)) throw CancellationException("Playlist import cancelled")
+                        currentCoroutineContext().ensureActive()
+                        val folder = folders.firstOrNull { LibraryPolicy.contains(it.path, entry.path) } ?: continue
+                        val file =
+                            try {
+                                files.audioFile(folder, entry.path)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Throwable) {
+                                report(error, entry.path)
+                                null
+                            } ?: continue
+                        val existing = repository.trackID(file.path)
+                        if (existing != null) {
+                            ids += existing
+                            continue
                         }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Throwable) {
-                        report(error, entry.path)
+                        try {
+                            files.withAccess(folder) {
+                                val metadata = files.open(file) { importer.read(it) }
+                                var track = metadata.track
+                                val album = metadata.album
+                                if (track.title.isEmpty() && entry.title.isNotEmpty()) {
+                                    track =
+                                        track.copy(
+                                            title = entry.title,
+                                            sortTitle = track.sortTitle.ifEmpty { LibraryPolicy.sort(entry.title) },
+                                        )
+                                }
+                                if (track.rawArtistNames.isEmpty() && entry.artist.isNotEmpty()) {
+                                    track = track.copy(rawArtistNames = entry.artist)
+                                }
+                                currentCoroutineContext().ensureActive()
+                                val value =
+                                    LibraryPolicy.build(
+                                        metadata.copy(track = track, album = album),
+                                        settings,
+                                        identity,
+                                    )
+                                currentCoroutineContext().ensureActive()
+                                repository.persist(value)
+                                ids += value.track.id
+                                inserted = true
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Throwable) {
+                            report(error, entry.path)
+                        }
                     }
+                    currentCoroutineContext().ensureActive()
+                    if (inserted) {
+                        refresh()
+                        onChanged()
+                    }
+                    ids
                 }
-                currentCoroutineContext().ensureActive()
-                if (inserted) {
-                    refresh()
-                    onChanged()
-                }
-                ids
-            }
             // A Cancel that lands after the last suspension must still stop the
             // caller before it creates the playlist, so check and release at once.
             synchronized(admissionLock) {
@@ -558,8 +600,15 @@ internal class LibraryService(
     }
 
     internal sealed interface Parsed {
-        data class Metadata(val value: MetadataRead, val epoch: Long) : Parsed
-        data class Failure(val path: String, val message: String) : Parsed
+        data class Metadata(
+            val value: MetadataRead,
+            val epoch: Long,
+        ) : Parsed
+
+        data class Failure(
+            val path: String,
+            val message: String,
+        ) : Parsed
     }
 
     /** A metadata edit changed the database without a folder scan. */
@@ -567,7 +616,11 @@ internal class LibraryService(
         refresh()
     }
 
-    internal suspend fun scanFolder(folder: AccessibleFolder, settings: LibrarySettings, force: Boolean) {
+    internal suspend fun scanFolder(
+        folder: AccessibleFolder,
+        settings: LibrarySettings,
+        force: Boolean,
+    ) {
         setPhase(LibraryPhase.Scanning)
         _snapshot.update { it.copy(path = folder.path, revision = it.revision + 1) }
         val scan = files.scan(folder)
@@ -580,17 +633,19 @@ internal class LibraryService(
         // whole root. Only the deletion of tracks under an ambiguous directory
         // is withheld, and the metadata version is not advanced while any
         // ambiguity remains.
-        val protectedDirectories = scan.unverifiedDirectories.filterTo(sortedSetOf()) { directory ->
-            stamps.values.any { track -> LibraryPolicy.contains(directory, track.path) }
-        }
+        val protectedDirectories =
+            scan.unverifiedDirectories.filterTo(sortedSetOf()) { directory ->
+                stamps.values.any { track -> LibraryPolicy.contains(directory, track.path) }
+            }
         protectedDirectories.forEach { directory ->
             report(LibraryIssue(directory, "Empty listing of $directory could not be verified"))
         }
-        val pending = scan.files.filter { file ->
-            if (force) return@filter true
-            val track = stamps[file.path] ?: return@filter true
-            track.fileSize != file.size || track.mtime != file.mtime
-        }
+        val pending =
+            scan.files.filter { file ->
+                if (force) return@filter true
+                val track = stamps[file.path] ?: return@filter true
+                track.fileSize != file.size || track.mtime != file.mtime
+            }
         _snapshot.update {
             it.copy(
                 total = scan.files.size,
@@ -600,113 +655,122 @@ internal class LibraryService(
             )
         }
 
-        val importer = MetadataImporter(
-            artwork = artwork,
-            extractor = extractor,
-            reportArtworkError = { file, error -> report(error, file.path) },
-        )
-        val pendingReads = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        val importer =
+            MetadataImporter(
+                artwork = artwork,
+                extractor = extractor,
+                reportArtworkError = { file, error -> report(error, file.path) },
+            )
+        val pendingReads =
+            java.util.concurrent.ConcurrentHashMap
+                .newKeySet<String>()
+
         fun releaseRead(path: String) {
             if (pendingReads.remove(path)) editRegistry.endRead(path)
         }
         try {
-        coroutineScope {
-            val queue = Channel<ScanFile>(capacity = workers)
-            val results = Channel<Parsed>(capacity = workers)
-            val workersJob = launch(start = CoroutineStart.DEFAULT) {
-                coroutineScope {
-                    repeat(this@LibraryService.workers) {
-                        launch {
-                            for (file in queue) {
-                                val epoch = editRegistry.beginRead(file.path)
-                                pendingReads += file.path
-                                val parsed = try {
-                                    Parsed.Metadata(files.open(file) { importer.read(it) }, epoch)
-                                } catch (cancelled: CancellationException) {
-                                    releaseRead(file.path)
-                                    throw cancelled
-                                } catch (error: Throwable) {
-                                    releaseRead(file.path)
-                                    Parsed.Failure(
-                                        file.path,
-                                        error.message?.takeIf { it.isNotBlank() }
-                                            ?: error::class.java.simpleName,
-                                    )
-                                }
-                                try {
-                                    results.send(parsed)
-                                } catch (cancelled: CancellationException) {
-                                    releaseRead(file.path)
-                                    throw cancelled
+            coroutineScope {
+                val queue = Channel<ScanFile>(capacity = workers)
+                val results = Channel<Parsed>(capacity = workers)
+                val workersJob =
+                    launch(start = CoroutineStart.DEFAULT) {
+                        coroutineScope {
+                            repeat(this@LibraryService.workers) {
+                                launch {
+                                    for (file in queue) {
+                                        val epoch = editRegistry.beginRead(file.path)
+                                        pendingReads += file.path
+                                        val parsed =
+                                            try {
+                                                Parsed.Metadata(files.open(file) { importer.read(it) }, epoch)
+                                            } catch (cancelled: CancellationException) {
+                                                releaseRead(file.path)
+                                                throw cancelled
+                                            } catch (error: Throwable) {
+                                                releaseRead(file.path)
+                                                Parsed.Failure(
+                                                    file.path,
+                                                    error.message?.takeIf { it.isNotBlank() }
+                                                        ?: error::class.java.simpleName,
+                                                )
+                                            }
+                                        try {
+                                            results.send(parsed)
+                                        } catch (cancelled: CancellationException) {
+                                            releaseRead(file.path)
+                                            throw cancelled
+                                        }
+                                    }
                                 }
                             }
                         }
+                        results.close()
                     }
-                }
-                results.close()
-            }
-            val producerJob = launch {
-                try {
-                    for (file in pending) queue.send(file)
-                } catch (_: ClosedSendChannelException) {
-                    // A cancelled worker closed the queue; cancellation is
-                    // handled by the enclosing scope.
-                } finally {
-                    queue.close()
-                }
-            }
-            for (parsed in results) {
-                currentCoroutineContext().ensureActive()
-                when (parsed) {
-                    is Parsed.Failure -> {
-                        _snapshot.update { it.copy(path = parsed.path, revision = it.revision + 1) }
-                        report(LibraryIssue(parsed.path, parsed.message))
-                    }
-                    is Parsed.Metadata -> {
-                        val metadata = parsed.value
-                        val path = metadata.track.path
-                        _snapshot.update { it.copy(path = path, revision = it.revision + 1) }
-                        var publishOwned = false
+                val producerJob =
+                    launch {
                         try {
-                            currentCoroutineContext().ensureActive()
-                            publishOwned = true
-                            // The epoch check and the database write share one critical section,
-                            // so a read taken before an edit can never commit after that edit.
-                            editRegistry.publish(
-                                path,
-                                parsed.epoch,
-                            ) {
-                                repository.persist(LibraryPolicy.build(metadata, settings, identity))
-                            }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (error: Throwable) {
-                            report(error, path)
+                            for (file in pending) queue.send(file)
+                        } catch (_: ClosedSendChannelException) {
+                            // A cancelled worker closed the queue; cancellation is
+                            // handled by the enclosing scope.
                         } finally {
-                            if (publishOwned) {
-                                // publish() always ends the read in its own finally.
-                                pendingReads.remove(path)
-                            } else {
-                                releaseRead(path)
+                            queue.close()
+                        }
+                    }
+                for (parsed in results) {
+                    currentCoroutineContext().ensureActive()
+                    when (parsed) {
+                        is Parsed.Failure -> {
+                            _snapshot.update { it.copy(path = parsed.path, revision = it.revision + 1) }
+                            report(LibraryIssue(parsed.path, parsed.message))
+                        }
+
+                        is Parsed.Metadata -> {
+                            val metadata = parsed.value
+                            val path = metadata.track.path
+                            _snapshot.update { it.copy(path = path, revision = it.revision + 1) }
+                            var publishOwned = false
+                            try {
+                                currentCoroutineContext().ensureActive()
+                                publishOwned = true
+                                // The epoch check and the database write share one critical section,
+                                // so a read taken before an edit can never commit after that edit.
+                                editRegistry.publish(
+                                    path,
+                                    parsed.epoch,
+                                ) {
+                                    repository.persist(LibraryPolicy.build(metadata, settings, identity))
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Throwable) {
+                                report(error, path)
+                            } finally {
+                                if (publishOwned) {
+                                    // publish() always ends the read in its own finally.
+                                    pendingReads.remove(path)
+                                } else {
+                                    releaseRead(path)
+                                }
                             }
                         }
                     }
+                    _snapshot.update { snapshot ->
+                        val current = snapshot.current + 1
+                        snapshot.copy(
+                            current = current,
+                            revision =
+                                if (current % 16 == 0 || current == snapshot.total) {
+                                    snapshot.revision + 1
+                                } else {
+                                    snapshot.revision
+                                },
+                        )
+                    }
                 }
-                _snapshot.update { snapshot ->
-                    val current = snapshot.current + 1
-                    snapshot.copy(
-                        current = current,
-                        revision = if (current % 16 == 0 || current == snapshot.total) {
-                            snapshot.revision + 1
-                        } else {
-                            snapshot.revision
-                        },
-                    )
-                }
+                producerJob.join()
+                workersJob.join()
             }
-            producerJob.join()
-            workersJob.join()
-        }
         } finally {
             // A cancelled scan may abandon parsed results before publish; release
             // their active-read reservations so idle paths can still be evicted.
@@ -726,11 +790,12 @@ internal class LibraryService(
             }
         }
         currentCoroutineContext().ensureActive()
-        val deleted = repository.reconcile(
-            root = folder.path,
-            found = scan.files.map { it.path }.toSet(),
-            protectedDirectories = protectedDirectories,
-        )
+        val deleted =
+            repository.reconcile(
+                root = folder.path,
+                found = scan.files.map { it.path }.toSet(),
+                protectedDirectories = protectedDirectories,
+            )
         notifyTracksDeleted(deleted)
         refresh()
     }

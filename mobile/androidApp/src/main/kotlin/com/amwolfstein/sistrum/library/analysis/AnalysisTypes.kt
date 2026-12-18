@@ -4,7 +4,9 @@ import com.amwolfstein.sistrum.library.scan.AccessibleFolder
 
 /** Port of desktop `AnalysisComponents` (option set: ffmpeg = 1, aubio = 2). */
 @JvmInline
-internal value class AnalysisComponents(val rawValue: Int) {
+internal value class AnalysisComponents(
+    val rawValue: Int,
+) {
     operator fun contains(other: AnalysisComponents): Boolean = rawValue and other.rawValue == other.rawValue
 
     val isEmpty: Boolean get() = rawValue == 0
@@ -92,17 +94,48 @@ internal data class MoodValues(
 /** Port of desktop `AnalysisRepository`. */
 internal interface AnalysisRepository {
     suspend fun analysisSettings(): AnalysisSettings
-    suspend fun saveAnalysisSettings(enabled: Boolean?, workers: Int?)
+
+    suspend fun saveAnalysisSettings(
+        enabled: Boolean?,
+        workers: Int?,
+    )
+
     suspend fun markAnalysisChanged()
+
     suspend fun pendingAnalysis(limit: Int): List<String>
+
     suspend fun analysisTrack(id: String): AnalysisTrack?
-    suspend fun saveFeatures(id: String, stamp: Pair<Long, Long>, features: TrackFeatures, components: AnalysisComponents): Boolean
-    suspend fun failAnalysis(id: String, stamp: Pair<Long, Long>, components: AnalysisComponents)
-    suspend fun analysisProgress(done: Int, active: Boolean): AnalysisProgress
+
+    suspend fun saveFeatures(
+        id: String,
+        stamp: Pair<Long, Long>,
+        features: TrackFeatures,
+        components: AnalysisComponents,
+    ): Boolean
+
+    suspend fun failAnalysis(
+        id: String,
+        stamp: Pair<Long, Long>,
+        components: AnalysisComponents,
+    )
+
+    suspend fun analysisProgress(
+        done: Int,
+        active: Boolean,
+    ): AnalysisProgress
+
     suspend fun failedAnalysis(): List<AnalysisFailure>
+
     suspend fun retryAnalysis(): List<String>
+
     suspend fun rawFeatures(): List<Pair<String, TrackFeatures>>
-    suspend fun saveMood(values: List<MoodValues>, version: Int, generation: Int): Boolean
+
+    suspend fun saveMood(
+        values: List<MoodValues>,
+        version: Int,
+        generation: Int,
+    ): Boolean
+
     suspend fun savePercentiles(
         values: Map<String, AnalysisPercentile>,
         moodVersion: Int,
@@ -116,14 +149,21 @@ internal interface AnalysisRepository {
      * so a restart recomputes instead of keeping mixed-version mood values.
      */
     suspend fun finishMood(generation: Int): Boolean
+
     suspend fun percentiles(): Pair<Map<String, AnalysisPercentile>, java.time.Instant?>
+
     suspend fun moodDensityGrid(): com.amwolfstein.sistrum.smart.MoodDensityGrid
 }
 
 /** Port of desktop `AudioAnalyzer`. */
 internal fun interface AudioAnalyzer {
-    suspend fun analyze(path: String, components: AnalysisComponents): TrackFeatures
+    suspend fun analyze(
+        path: String,
+        components: AnalysisComponents,
+    ): TrackFeatures
 }
 
 /** Error raised for a non-cancellation native failure ("Audio analysis failed (code)"). */
-internal class AudioAnalysisException(message: String) : Exception(message)
+internal class AudioAnalysisException(
+    message: String,
+) : Exception(message)

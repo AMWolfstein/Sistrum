@@ -1,9 +1,9 @@
 package com.amwolfstein.sistrum.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,8 +23,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -76,55 +76,67 @@ fun <T> LibraryVirtualList(
         }
     }
 
-    val filterScrollConnection = remember(listState, filterActive, filterContent, filterThresholdPx) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput || filterContent == null) return Offset.Zero
-                if (!filterVisible && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 && available.y > 0f) {
-                    revealDistancePx += available.y
-                    if (revealDistancePx >= filterThresholdPx) {
-                        filterVisible = true
-                        hideDistancePx = 0f
+    val filterScrollConnection =
+        remember(listState, filterActive, filterContent, filterThresholdPx) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (source != NestedScrollSource.UserInput || filterContent == null) return Offset.Zero
+                    if (!filterVisible && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 &&
+                        available.y > 0f
+                    ) {
+                        revealDistancePx += available.y
+                        if (revealDistancePx >= filterThresholdPx) {
+                            filterVisible = true
+                            hideDistancePx = 0f
+                            revealDistancePx = 0f
+                        }
+                        return Offset(0f, available.y)
+                    } else if (!filterVisible && revealDistancePx > 0f && available.y < 0f) {
+                        val consumedY = maxOf(available.y, -revealDistancePx)
+                        revealDistancePx += consumedY
+                        return Offset(0f, consumedY)
+                    } else if (filterVisible && !filterActive && available.y < 0f) {
+                        hideDistancePx = (hideDistancePx - available.y).coerceAtMost(filterThresholdPx)
+                        if (hideDistancePx >= filterThresholdPx) {
+                            filterVisible = false
+                        }
+                        return Offset(0f, available.y)
+                    } else if (filterVisible && !filterActive && hideDistancePx > 0f && available.y > 0f) {
+                        val consumedY = minOf(available.y, hideDistancePx)
+                        hideDistancePx -= consumedY
+                        return Offset(0f, consumedY)
+                    } else if (available.y < 0f) {
                         revealDistancePx = 0f
                     }
-                    return Offset(0f, available.y)
-                } else if (!filterVisible && revealDistancePx > 0f && available.y < 0f) {
-                    val consumedY = maxOf(available.y, -revealDistancePx)
-                    revealDistancePx += consumedY
-                    return Offset(0f, consumedY)
-                } else if (filterVisible && !filterActive && available.y < 0f) {
-                    hideDistancePx = (hideDistancePx - available.y).coerceAtMost(filterThresholdPx)
-                    if (hideDistancePx >= filterThresholdPx) {
-                        filterVisible = false
-                    }
-                    return Offset(0f, available.y)
-                } else if (filterVisible && !filterActive && hideDistancePx > 0f && available.y > 0f) {
-                    val consumedY = minOf(available.y, hideDistancePx)
-                    hideDistancePx -= consumedY
-                    return Offset(0f, consumedY)
-                } else if (available.y < 0f) {
-                    revealDistancePx = 0f
+                    return Offset.Zero
                 }
-                return Offset.Zero
-            }
 
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput || filterContent == null) return Offset.Zero
-                return Offset.Zero
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (source != NestedScrollSource.UserInput || filterContent == null) return Offset.Zero
+                    return Offset.Zero
+                }
             }
         }
-    }
 
     val colors = LocalSistrumColors.current
-    val alphabeticalIndexEntries = remember(items, alphabeticalIndexKey, filterContent, leadingContent, alphabeticalIndexItemsPerLazyItem) {
-        alphabeticalIndexKey?.let { indexKey ->
-            alphabeticalIndexEntries(
-                values = items.map(indexKey),
-                itemOffset = (if (filterContent == null) 0 else 1) + (if (leadingContent == null) 0 else 1),
-                itemsPerLazyItem = alphabeticalIndexItemsPerLazyItem,
-            )
-        }.orEmpty()
-    }
+    val alphabeticalIndexEntries =
+        remember(items, alphabeticalIndexKey, filterContent, leadingContent, alphabeticalIndexItemsPerLazyItem) {
+            alphabeticalIndexKey
+                ?.let { indexKey ->
+                    alphabeticalIndexEntries(
+                        values = items.map(indexKey),
+                        itemOffset = (if (filterContent == null) 0 else 1) + (if (leadingContent == null) 0 else 1),
+                        itemsPerLazyItem = alphabeticalIndexItemsPerLazyItem,
+                    )
+                }.orEmpty()
+        }
     if (filterContent != null) {
         // Keep the filter in a stable lazy item while its query changes the
         // result set. Replacing the entire list when there are no matches
@@ -220,12 +232,13 @@ private fun LibraryListDivider(
     colors: com.amwolfstein.sistrum.ui.theme.SistrumColors,
 ) {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .height(1.dp)
-            .background(colors.borderGlass)
-            .then(if (testTag == null) Modifier else Modifier.testTag(testTag)),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .height(1.dp)
+                .background(colors.borderGlass)
+                .then(if (testTag == null) Modifier else Modifier.testTag(testTag)),
     )
 }
 
@@ -240,29 +253,36 @@ private fun LibraryTextFilterSlot(
     val density = LocalDensity.current
     val previewHeight = with(density) { previewHeightPx.coerceIn(0f, LibraryTextFilterHeight.toPx()).toDp() }
     val dismissalProgress = with(density) { dismissalProgressPx.coerceIn(0f, LibraryTextFilterHeight.toPx()).toDp() }
-    val targetHeight = libraryTextFilterSlotTargetHeight(
-        visible = visible,
-        dismissalProgress = dismissalProgress,
-        previewHeight = previewHeight,
-    )
+    val targetHeight =
+        libraryTextFilterSlotTargetHeight(
+            visible = visible,
+            dismissalProgress = dismissalProgress,
+            previewHeight = previewHeight,
+        )
     val displayedHeight by animateDpAsState(
         targetValue = targetHeight,
-        animationSpec = if (
-            libraryTextFilterSlotUsesDragSnap(
-                isUserDragging = isUserDragging,
-                visible = visible,
-                dismissalProgressPx = dismissalProgressPx,
-                previewHeightPx = previewHeightPx,
-            )
-        ) snap() else tween(180),
+        animationSpec =
+            if (
+                libraryTextFilterSlotUsesDragSnap(
+                    isUserDragging = isUserDragging,
+                    visible = visible,
+                    dismissalProgressPx = dismissalProgressPx,
+                    previewHeightPx = previewHeightPx,
+                )
+            ) {
+                snap()
+            } else {
+                tween(180)
+            },
         label = "library-text-filter-height",
     )
     val isFullyOpen = visible && dismissalProgressPx == 0f && displayedHeight == LibraryTextFilterHeight
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(displayedHeight)
-            .clipToBounds(),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(displayedHeight)
+                .clipToBounds(),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -277,18 +297,21 @@ internal fun libraryTextFilterSlotTargetHeight(
     visible: Boolean,
     dismissalProgress: Dp,
     previewHeight: Dp,
-): Dp = when {
-    visible -> (LibraryTextFilterHeight - dismissalProgress).coerceAtLeast(0.dp)
-    // A closed filter must occupy no space. Retaining a clipped tail of the
-    // text field exposes its bottom edge as a stray divider.
-    else -> previewHeight
-}
+): Dp =
+    when {
+        visible -> (LibraryTextFilterHeight - dismissalProgress).coerceAtLeast(0.dp)
+
+        // A closed filter must occupy no space. Retaining a clipped tail of the
+        // text field exposes its bottom edge as a stray divider.
+        else -> previewHeight
+    }
 
 internal fun libraryTextFilterSlotUsesDragSnap(
     isUserDragging: Boolean,
     visible: Boolean,
     dismissalProgressPx: Float,
     previewHeightPx: Float,
-): Boolean = isUserDragging && (
-    previewHeightPx > 0f || (visible && dismissalProgressPx > 0f)
-)
+): Boolean =
+    isUserDragging && (
+        previewHeightPx > 0f || (visible && dismissalProgressPx > 0f)
+    )

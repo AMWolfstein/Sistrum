@@ -1,0 +1,12 @@
+root = true
+
+[*.{kt,kts}]
+# TOR009 baseline: intentional Kotlin names (screaming-snake-case constants and
+# long desktop-parity test names); renaming is out of scope for formatting.
+ktlint_standard_property-naming = disabled
+ktlint_standard_function-naming = disabled
+# TOR009 baseline: this rule's auto-fix changes indentation inside raw string
+# literals, which changes their runtime text/test expectations.
+ktlint_standard_string-template-indent = disabled
+# Keep the ktlint default line length; long lines remain reported, not hand-edited.
+max_line_length = 140

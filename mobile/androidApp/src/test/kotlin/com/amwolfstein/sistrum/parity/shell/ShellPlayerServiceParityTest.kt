@@ -8,19 +8,13 @@ import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Looper
 import android.view.KeyEvent
-import java.io.File
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.parity.audio.render
 import com.amwolfstein.sistrum.parity.audio.wav
 import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
+import com.amwolfstein.sistrum.parity.support.awaitCondition
+import com.amwolfstein.sistrum.parity.support.joinBounded
 import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
 import com.amwolfstein.sistrum.player.FfmpegDecoder
 import com.amwolfstein.sistrum.player.PlaybackItem
@@ -35,6 +29,13 @@ import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.RepeatMode
 import com.amwolfstein.sistrum.player.fadeWindowMs
 import com.amwolfstein.sistrum.widget.playerWidgetSnapshot
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,8 +44,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
-import com.amwolfstein.sistrum.parity.support.joinBounded
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -53,7 +52,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
-import com.amwolfstein.sistrum.parity.support.awaitCondition
+import java.io.File
+import java.util.concurrent.TimeUnit
 
 /** The real service with no activity: what widget, notification, media keys and shortcuts all drive. */
 @RunWith(RobolectricTestRunner::class)
@@ -105,24 +105,44 @@ class ShellPlayerServiceParityTest {
     /** Waits until any in-flight service command/poll (and its side effects) has finished. */
     private fun awaitCommandLockIdle() {
         val owner = service!!.get()
-        val mutex = owner.javaClass.getDeclaredField("commandMutex").apply { isAccessible = true }.get(owner) as Mutex
+        val mutex =
+            owner.javaClass
+                .getDeclaredField("commandMutex")
+                .apply { isAccessible = true }
+                .get(owner) as Mutex
         runBlocking { withTimeout(5_000) { mutex.withLock { } } }
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun command(action: String, edit: Intent.() -> Unit = {}): Job? {
+    private fun command(
+        action: String,
+        edit: Intent.() -> Unit = {},
+    ): Job? {
         val owner = service!!.get()
-        val scope = owner.javaClass.getDeclaredField("scope").apply { isAccessible = true }.get(owner) as CoroutineScope
+        val scope =
+            owner.javaClass
+                .getDeclaredField("scope")
+                .apply { isAccessible = true }
+                .get(owner) as CoroutineScope
         val scopeJob = scope.coroutineContext[Job]!!
         val before = scopeJob.children.toSet()
         owner.onStartCommand(PlaybackService.intent(app, action).apply(edit), 0, ++startId)
         return scopeJob.children.firstOrNull { it !in before }
     }
 
-    private fun remote(action: String, edit: Intent.() -> Unit = {}): Job? =
-        command(action) { putExtra(PlaybackService.RemoteExtra, true); edit() }
+    private fun remote(
+        action: String,
+        edit: Intent.() -> Unit = {},
+    ): Job? =
+        command(action) {
+            putExtra(PlaybackService.RemoteExtra, true)
+            edit()
+        }
 
-    private fun joinJob(job: Job, what: String = "command") {
+    private fun joinJob(
+        job: Job,
+        what: String = "command",
+    ) {
         joinBounded(job, timeoutMs = 10_000, message = "Timed out waiting for $what")
         shadowOf(Looper.getMainLooper()).idle()
     }
@@ -138,7 +158,12 @@ class ShellPlayerServiceParityTest {
 
     private fun <T> withPlayer(block: FfmpegDecoder.() -> T): T {
         val owner = service!!.get()
-        fun field(name: String) = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(owner)
+
+        fun field(name: String) =
+            owner.javaClass
+                .getDeclaredField(name)
+                .apply { isAccessible = true }
+                .get(owner)
         return runBlocking { (field("commandMutex") as Mutex).withLock { (field("decoder") as FfmpegDecoder).block() } }
     }
 
@@ -222,6 +247,7 @@ class ShellPlayerServiceParityTest {
         withPlayer { render(4 * 48_000 + 100) }
         await { playing("b") }
         val manager = app.getSystemService(NotificationManager::class.java)
+
         fun notice() = manager.activeNotifications.singleOrNull { it.tag?.startsWith("track-advance-") == true }
         await { notice() != null }
         val extras = notice()!!.notification.extras
@@ -235,11 +261,12 @@ class ShellPlayerServiceParityTest {
         runBlocking {
             PlaybackSessionStore(app).save(
                 PlaybackSession(
-                    queue = PlaybackQueueSnapshot(
-                        originalTrackIds = listOf(id),
-                        activeTrackIds = listOf(id),
-                        currentIndex = 0,
-                    ),
+                    queue =
+                        PlaybackQueueSnapshot(
+                            originalTrackIds = listOf(id),
+                            activeTrackIds = listOf(id),
+                            currentIndex = 0,
+                        ),
                     positionMs = 0L,
                     trackId = id,
                 ),
@@ -248,7 +275,9 @@ class ShellPlayerServiceParityTest {
     }
 
     private fun serviceNotification(title: String): android.app.Notification? =
-        app.getSystemService(NotificationManager::class.java).activeNotifications
+        app
+            .getSystemService(NotificationManager::class.java)
+            .activeNotifications
             .firstOrNull { it.notification.extras?.getString("android.title") == title }
             ?.notification
 
@@ -303,9 +332,10 @@ class ShellPlayerServiceParityTest {
             assertTrue(state is PlaybackState.Paused)
             firstToggle = checkNotNull(remote(PlaybackService.ActionTogglePlayPause)) { "no first toggle job" }
             secondToggle = checkNotNull(remote(PlaybackService.ActionTogglePlayPause)) { "no second toggle job" }
-            volumeCommand = checkNotNull(command(PlaybackService.ActionSetVolume) { putExtra(PlaybackService.VolumeExtra, 0.25f) }) {
-                "no volume job"
-            }
+            volumeCommand =
+                checkNotNull(command(PlaybackService.ActionSetVolume) { putExtra(PlaybackService.VolumeExtra, 0.25f) }) {
+                    "no volume job"
+                }
             // All three are pending while restore is held; nothing has run yet.
             assertTrue(!firstToggle.isCompleted && !secondToggle.isCompleted && !volumeCommand.isCompleted)
         } finally {
@@ -356,7 +386,9 @@ class ShellPlayerServiceParityTest {
         await {
             manager.activeNotifications.any {
                 it.notification.extras?.getString("android.title") == "Title a" &&
-                    it.notification.actions?.getOrNull(1)?.title == app.getString(R.string.player_play)
+                    it.notification.actions
+                        ?.getOrNull(1)
+                        ?.title == app.getString(R.string.player_play)
             }
         }
         val notification = serviceNotification("Title a")
@@ -412,9 +444,11 @@ class ShellPlayerServiceParityTest {
     fun D_APP_17_D_DEP_26_an_old_sounding_advance_channel_is_migrated_to_a_silent_one() {
         val manager = app.getSystemService(NotificationManager::class.java)
         val oldSound = Uri.parse("content://settings/system/notification_sound")
-        val attributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-            .build()
+        val attributes =
+            AudioAttributes
+                .Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .build()
         manager.createNotificationChannel(
             NotificationChannel("track-advance", "Track advance", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 setSound(oldSound, attributes)
@@ -437,9 +471,11 @@ class ShellPlayerServiceParityTest {
     fun D_APP_17_D_DEP_26_a_user_disabled_advance_channel_is_not_bypassed() {
         val manager = app.getSystemService(NotificationManager::class.java)
         val oldSound = Uri.parse("content://settings/system/notification_sound")
-        val attributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-            .build()
+        val attributes =
+            AudioAttributes
+                .Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .build()
         manager.createNotificationChannel(
             NotificationChannel("track-advance", "Track advance", NotificationManager.IMPORTANCE_NONE).apply {
                 setSound(oldSound, attributes)
@@ -452,15 +488,28 @@ class ShellPlayerServiceParityTest {
         assertEquals(NotificationManager.IMPORTANCE_NONE, manager.getNotificationChannel("track-advance").importance)
     }
 
-    private class Library(private val tracks: Map<String, PlaybackItem>) : PlaybackLibrary {
+    private class Library(
+        private val tracks: Map<String, PlaybackItem>,
+    ) : PlaybackLibrary {
         override suspend fun item(trackId: String) = tracks[trackId]
+
         override suspend fun items(trackIds: List<String>) = trackIds.mapNotNull(tracks::get)
+
         override suspend fun availableTrackIds(trackIds: Collection<String>) = trackIds.filter(tracks::containsKey).toSet()
-        override suspend fun libraryItems(offset: Int, limit: Int) = tracks.values.drop(offset).take(limit)
+
+        override suspend fun libraryItems(
+            offset: Int,
+            limit: Int,
+        ) = tracks.values.drop(offset).take(limit)
+
         override suspend fun albumItems(albumId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun artistItems(artistId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun genreItems(genreId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun composerItems(composerId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun sampleItems(limit: Int) = tracks.values.take(limit)
     }
 }

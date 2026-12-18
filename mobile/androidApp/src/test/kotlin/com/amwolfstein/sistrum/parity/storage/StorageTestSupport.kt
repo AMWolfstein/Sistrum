@@ -11,8 +11,7 @@ import com.amwolfstein.sistrum.library.storage.SistrumStorage
  * helper in a passthrough connection pool, so both the support database and the
  * Room connection must be the same object.
  */
-internal fun supportDatabaseOf(storage: SistrumStorage): SupportSQLiteDatabase =
-    storage.database.openHelper.writableDatabase
+internal fun supportDatabaseOf(storage: SistrumStorage): SupportSQLiteDatabase = storage.database.openHelper.writableDatabase
 
 internal fun frameworkConnectionPoolSize(storage: SistrumStorage): Int {
     val support = supportDatabaseOf(storage)
@@ -34,8 +33,12 @@ internal fun roomSupportDatabase(storage: SistrumStorage): SupportSQLiteDatabase
     return connection.db
 }
 
-internal fun pragmaInt(db: SupportSQLiteDatabase, sql: String): Int =
-    db.query(sql).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else -1 }
+internal fun pragmaInt(
+    db: SupportSQLiteDatabase,
+    sql: String,
+): Int = db.query(sql).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else -1 }
 
-internal fun pragmaText(db: SupportSQLiteDatabase, sql: String): String =
-    db.query(sql).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else "" }
+internal fun pragmaText(
+    db: SupportSQLiteDatabase,
+    sql: String,
+): String = db.query(sql).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else "" }

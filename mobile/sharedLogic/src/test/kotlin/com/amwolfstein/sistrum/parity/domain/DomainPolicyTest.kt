@@ -1,15 +1,9 @@
 package com.amwolfstein.sistrum.parity.domain
 
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.AudioQuality
-import com.amwolfstein.sistrum.domain.LexoRank
 import com.amwolfstein.sistrum.domain.InvalidRankException
+import com.amwolfstein.sistrum.domain.LexoRank
 import com.amwolfstein.sistrum.domain.LibraryError
 import com.amwolfstein.sistrum.domain.LibraryException
 import com.amwolfstein.sistrum.domain.LibraryPolicy
@@ -28,6 +22,12 @@ import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackRequest
 import com.amwolfstein.sistrum.player.QueueTransition
 import com.amwolfstein.sistrum.player.RepeatMode
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -40,7 +40,6 @@ import kotlin.test.assertTrue
  * from the same vector set.
  */
 class DomainPolicyTest {
-
     @Test
     fun D_DOM_01_path_is_the_track_identity() {
         val metadata = MetadataRead(Track(path = "/Music/one.flac", title = "Title"), Album())
@@ -53,13 +52,14 @@ class DomainPolicyTest {
 
     @Test
     fun D_DOM_02_raw_metadata_is_kept_and_split() {
-        val track = Track(
-            path = "/Music/one.flac",
-            rawArtistNames = "Artist A; Artist B",
-            rawAlbumArtistNames = "Album Artist",
-            rawGenreNames = "Rock; Pop",
-            rawComposerNames = "Composer",
-        )
+        val track =
+            Track(
+                path = "/Music/one.flac",
+                rawArtistNames = "Artist A; Artist B",
+                rawAlbumArtistNames = "Album Artist",
+                rawGenreNames = "Rock; Pop",
+                rawComposerNames = "Composer",
+            )
         val album = Album(title = "Album")
         val imported = LibraryPolicy.build(MetadataRead(track, album), LibrarySettings()) { "id:$it" }
         assertEquals("Artist A; Artist B", imported.track.rawArtistNames)
@@ -85,14 +85,15 @@ class DomainPolicyTest {
 
     @Test
     fun D_DOM_04_valid_intervals_and_periods() {
-        val expected = mapOf(
-            "manual" to null,
-            "launch" to null,
-            "15s" to 15,
-            "15m" to 900,
-            "30m" to 1_800,
-            "1h" to 3_600,
-        )
+        val expected =
+            mapOf(
+                "manual" to null,
+                "launch" to null,
+                "15s" to 15,
+                "15m" to 900,
+                "30m" to 1_800,
+                "1h" to 3_600,
+            )
         for ((interval, seconds) in expected) {
             val settings = LibrarySettings(interval = interval)
             assertEquals(seconds, settings.periodSeconds, interval)
@@ -197,8 +198,14 @@ class DomainPolicyTest {
     fun D_DOM_10_library_error_cases_are_exact() {
         assertEquals(
             listOf(
-                "busy", "duplicateFolder", "coveredFolder", "invalidSettings",
-                "invalidMetadata", "unavailableFolder", "storageClosed", "missingTrack",
+                "busy",
+                "duplicateFolder",
+                "coveredFolder",
+                "invalidSettings",
+                "invalidMetadata",
+                "unavailableFolder",
+                "storageClosed",
+                "missingTrack",
             ),
             LibraryError.entries.map { it.raw },
         )
@@ -561,8 +568,15 @@ class DomainPolicyTest {
             update.validate()
         }
         for (date in listOf(
-            "0000", "2023-02-29", "2024-13", "24", "2024-1", "2024-01-32",
-            "2024-01-01T12:00:00Z", "2024-00", "2024-01-00",
+            "0000",
+            "2023-02-29",
+            "2024-13",
+            "24",
+            "2024-1",
+            "2024-01-32",
+            "2024-01-01T12:00:00Z",
+            "2024-00",
+            "2024-01-00",
         )) {
             val update = MetadataUpdate(releaseDate = date)
             assertEquals(
@@ -639,8 +653,16 @@ class DomainPolicyTest {
             error("queue vector has no track IDs")
         }
 
-    private fun vectorStrings(name: String, key: String): List<String> {
-        val value = Json.parseToJsonElement(readVector(name)).jsonObject.getValue(key).jsonArray
+    private fun vectorStrings(
+        name: String,
+        key: String,
+    ): List<String> {
+        val value =
+            Json
+                .parseToJsonElement(readVector(name))
+                .jsonObject
+                .getValue(key)
+                .jsonArray
         return value.mapNotNull { it.jsonPrimitive.content.trim('"') }
     }
 }

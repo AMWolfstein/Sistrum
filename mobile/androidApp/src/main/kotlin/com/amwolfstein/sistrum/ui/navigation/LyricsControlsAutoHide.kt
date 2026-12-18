@@ -14,15 +14,19 @@ import kotlinx.coroutines.delay
 internal const val LyricsControlsAutoHideDelayMs = 5_000L
 
 /** Milliseconds left before idle controls collapse; never negative. */
-internal fun lyricsControlsAutoHideRemainingMs(lastInteractionNanos: Long, nowNanos: Long): Long =
-    (LyricsControlsAutoHideDelayMs - (nowNanos - lastInteractionNanos) / 1_000_000L).coerceAtLeast(0L)
+internal fun lyricsControlsAutoHideRemainingMs(
+    lastInteractionNanos: Long,
+    nowNanos: Long,
+): Long = (LyricsControlsAutoHideDelayMs - (nowNanos - lastInteractionNanos) / 1_000_000L).coerceAtLeast(0L)
 
 /**
  * Phone Lyrics collapses the fullscreen controls after [LyricsControlsAutoHideDelayMs] without
  * any pointer input on them. The interaction time is a plain field so pointer moves do not recompose.
  */
 @Stable
-internal class LyricsControlsAutoHideState(private val clock: () -> Long = System::nanoTime) {
+internal class LyricsControlsAutoHideState(
+    private val clock: () -> Long = System::nanoTime,
+) {
     var collapsed by mutableStateOf(false)
         private set
     var pointerDown by mutableStateOf(false)
@@ -57,7 +61,10 @@ internal class LyricsControlsAutoHideState(private val clock: () -> Long = Syste
 
 /** Runs the idle timer only while [enabled]; disabling it always expands the controls again. */
 @Composable
-internal fun LyricsControlsAutoHideEffect(state: LyricsControlsAutoHideState, enabled: Boolean) {
+internal fun LyricsControlsAutoHideEffect(
+    state: LyricsControlsAutoHideState,
+    enabled: Boolean,
+) {
     LaunchedEffect(state, enabled, state.pointerDown, state.collapsed) {
         if (!enabled) {
             state.expand()

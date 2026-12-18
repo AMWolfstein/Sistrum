@@ -1,32 +1,54 @@
 package com.amwolfstein.sistrum.musicbrainz
 
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 internal interface MusicBrainzCache {
-    suspend fun payload(key: String, nowMillis: Long): ByteArray?
-    suspend fun save(key: String, payload: ByteArray, nowMillis: Long, expiresAtMillis: Long?)
+    suspend fun payload(
+        key: String,
+        nowMillis: Long,
+    ): ByteArray?
+
+    suspend fun save(
+        key: String,
+        payload: ByteArray,
+        nowMillis: Long,
+        expiresAtMillis: Long?,
+    )
+
     suspend fun deleteExpired(nowMillis: Long)
+
     suspend fun delete(key: String)
 }
 
-internal class LocalMusicBrainzCache(private val database: SistrumDatabase) : MusicBrainzCache {
+internal class LocalMusicBrainzCache(
+    private val database: SistrumDatabase,
+) : MusicBrainzCache {
     private fun db() = database.openHelper.writableDatabase
 
-    override suspend fun payload(key: String, nowMillis: Long): ByteArray? =
-        db().query(
-            "SELECT payload FROM musicbrainz_cache WHERE request_key = ? AND (expires_at IS NULL OR expires_at > ?)",
-            arrayOf<Any?>(key, nowMillis),
-        ).use { cursor -> if (cursor.moveToFirst()) cursor.getBlob(0) else null }
+    override suspend fun payload(
+        key: String,
+        nowMillis: Long,
+    ): ByteArray? =
+        db()
+            .query(
+                "SELECT payload FROM musicbrainz_cache WHERE request_key = ? AND (expires_at IS NULL OR expires_at > ?)",
+                arrayOf<Any?>(key, nowMillis),
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getBlob(0) else null }
 
-    override suspend fun save(key: String, payload: ByteArray, nowMillis: Long, expiresAtMillis: Long?) {
+    override suspend fun save(
+        key: String,
+        payload: ByteArray,
+        nowMillis: Long,
+        expiresAtMillis: Long?,
+    ) {
         db().execSQL(
             "INSERT OR REPLACE INTO musicbrainz_cache (request_key, payload, fetched_at, expires_at) VALUES (?,?,?,?)",
             arrayOf<Any?>(key, payload, nowMillis, expiresAtMillis),
@@ -52,57 +74,70 @@ internal data class MusicBrainzHttpResponse(
 
 internal interface MusicBrainzTransport {
     suspend fun send(url: String): MusicBrainzHttpResponse
+
     fun close() {}
 }
 
 internal class MusicBrainzHttpClient(
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .followRedirects(false)
-        .followSslRedirects(false)
-        .build(),
+    private val client: OkHttpClient =
+        OkHttpClient
+            .Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build(),
     private val userAgent: String = "Sistrum/1.0.0 (https://github.com/AMWolfstein/Sistrum)",
 ) : MusicBrainzTransport {
     @Volatile private var active: okhttp3.Call? = null
 
     override suspend fun send(url: String): MusicBrainzHttpResponse =
         kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
-            val request = Request.Builder()
-                .url(url)
-                .header("User-Agent", userAgent)
-                .header("Accept", "application/json")
-                .get()
-                .build()
+            val request =
+                Request
+                    .Builder()
+                    .url(url)
+                    .header("User-Agent", userAgent)
+                    .header("Accept", "application/json")
+                    .get()
+                    .build()
             val call = client.newCall(request)
             active = call
             continuation.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : okhttp3.Callback {
-                override fun onFailure(call: okhttp3.Call, error: java.io.IOException) {
-                    active = null
-                    if (continuation.isActive) continuation.resumeWithException(error)
-                }
-
-                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-                    active = null
-                    try {
-                        response.use {
-                            val body = it.body?.bytes() ?: ByteArray(0)
-                            if (continuation.isActive) {
-                                continuation.resume(
-                                    MusicBrainzHttpResponse(
-                                        status = it.code,
-                                        body = body,
-                                        retryAfter = it.header("Retry-After"),
-                                    ),
-                                )
-                            }
-                        }
-                    } catch (error: Throwable) {
+            call.enqueue(
+                object : okhttp3.Callback {
+                    override fun onFailure(
+                        call: okhttp3.Call,
+                        error: java.io.IOException,
+                    ) {
+                        active = null
                         if (continuation.isActive) continuation.resumeWithException(error)
                     }
-                }
-            })
+
+                    override fun onResponse(
+                        call: okhttp3.Call,
+                        response: okhttp3.Response,
+                    ) {
+                        active = null
+                        try {
+                            response.use {
+                                val body = it.body?.bytes() ?: ByteArray(0)
+                                if (continuation.isActive) {
+                                    continuation.resume(
+                                        MusicBrainzHttpResponse(
+                                            status = it.code,
+                                            body = body,
+                                            retryAfter = it.header("Retry-After"),
+                                        ),
+                                    )
+                                }
+                            }
+                        } catch (error: Throwable) {
+                            if (continuation.isActive) continuation.resumeWithException(error)
+                        }
+                    }
+                },
+            )
         }
 
     override fun close() {
@@ -117,6 +152,7 @@ internal class MusicBrainzRequestPool(
 ) {
     private val mutex = Mutex()
     private var nextStartMillis = 0L
+
     @Volatile private var closed = false
 
     suspend fun send(url: String): MusicBrainzHttpResponse {
@@ -150,15 +186,17 @@ internal class MusicBrainzRequestPool(
         val text = value?.trim().orEmpty()
         if (text.isEmpty()) return null
         text.toLongOrNull()?.let { return it.coerceAtLeast(0) * 1_000 }
-        val formats = listOf(
-            "EEE, dd MMM yyyy HH:mm:ss zzz",
-            "EEEE, dd-MMM-yy HH:mm:ss zzz",
-            "EEE MMM d HH:mm:ss yyyy",
-        )
+        val formats =
+            listOf(
+                "EEE, dd MMM yyyy HH:mm:ss zzz",
+                "EEEE, dd-MMM-yy HH:mm:ss zzz",
+                "EEE MMM d HH:mm:ss yyyy",
+            )
         for (pattern in formats) {
-            val formatter = java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply {
-                timeZone = java.util.TimeZone.getTimeZone("GMT")
-            }
+            val formatter =
+                java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply {
+                    timeZone = java.util.TimeZone.getTimeZone("GMT")
+                }
             val parsed = runCatching { formatter.parse(text) }.getOrNull() ?: continue
             return (parsed.time - clock.wallNowMillis()).coerceAtLeast(0)
         }

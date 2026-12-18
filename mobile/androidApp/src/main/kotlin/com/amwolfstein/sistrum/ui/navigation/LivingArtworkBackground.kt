@@ -65,9 +65,12 @@ internal fun LivingArtworkBackground(
     var size by remember { mutableStateOf(IntSize.Zero) }
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
     DisposableEffect(context) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) { motionEnabled = ValueAnimator.areAnimatorsEnabled() }
-        }
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    motionEnabled = ValueAnimator.areAnimatorsEnabled()
+                }
+            }
         context.contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, observer)
         onDispose { context.contentResolver.unregisterContentObserver(observer) }
     }
@@ -78,7 +81,13 @@ internal fun LivingArtworkBackground(
         renderer.update(style, cover, lifecycleState.isAtLeast(Lifecycle.State.STARTED), motionEnabled, size, density)
     }
     // Compose owns the final pixels, including panel transforms, clipping and Haze recording.
-    Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { size = it }.testTag("living_artwork_background")) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .clipToBounds()
+            .onSizeChanged { size = it }
+            .testTag("living_artwork_background"),
+    ) {
         image?.let {
             Image(bitmap = it, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
             ArtworkDither()
@@ -87,7 +96,10 @@ internal fun LivingArtworkBackground(
 }
 
 /** A cover identified by its source, so a re-decoded bitmap of the same file does not restart a fade. */
-private class LivingArtworkCover(val key: Any, val bitmap: Bitmap)
+private class LivingArtworkCover(
+    val key: Any,
+    val bitmap: Bitmap,
+)
 
 /**
  * Renders into small offscreen GL framebuffers and reads each frame back into an immutable bitmap,
@@ -110,9 +122,11 @@ private class LivingArtworkRenderer(
     private var coverKey: Any? = null
     private var viewSize = IntSize.Zero
     private var density = 1f
+
     @Volatile private var active = false
     private var motion = true
     private var failed = false
+
     @Volatile private var closed = false
     private var lastFrame = 0L
 
@@ -126,33 +140,46 @@ private class LivingArtworkRenderer(
     private var pixels: ByteBuffer? = null
 
     @Volatile private var pendingImage: ImageBitmap? = null
+
     @Volatile private var pendingClear = false
-    private val publishFrame = Runnable {
-        if (closed || !active) return@Runnable
-        if (pendingClear) onFrame(null) else pendingImage?.let(onFrame)
-    }
-
-    private val frame = object : Runnable {
-        override fun run() {
-            if (!active || failed || closed) return
-            try {
-                val now = SystemClock.uptimeMillis()
-                val delta = if (lastFrame == 0L) 0.0 else (now - lastFrame).toDouble()
-                lastFrame = now
-                val stop = when (style) {
-                    LivingArtworkStyle.Blurred -> renderBlurred(delta)
-                    else -> renderMesh(delta)
-                }
-                if (stop) {
-                    lastFrame = 0L
-                } else {
-                    handler.postDelayed(this, FRAME_INTERVAL_MS)
-                }
-            } catch (error: Exception) { fail(error) }
+    private val publishFrame =
+        Runnable {
+            if (closed || !active) return@Runnable
+            if (pendingClear) onFrame(null) else pendingImage?.let(onFrame)
         }
-    }
 
-    fun update(style: LivingArtworkStyle, cover: LivingArtworkCover?, started: Boolean, animations: Boolean, size: IntSize, density: Float) {
+    private val frame =
+        object : Runnable {
+            override fun run() {
+                if (!active || failed || closed) return
+                try {
+                    val now = SystemClock.uptimeMillis()
+                    val delta = if (lastFrame == 0L) 0.0 else (now - lastFrame).toDouble()
+                    lastFrame = now
+                    val stop =
+                        when (style) {
+                            LivingArtworkStyle.Blurred -> renderBlurred(delta)
+                            else -> renderMesh(delta)
+                        }
+                    if (stop) {
+                        lastFrame = 0L
+                    } else {
+                        handler.postDelayed(this, FRAME_INTERVAL_MS)
+                    }
+                } catch (error: Exception) {
+                    fail(error)
+                }
+            }
+        }
+
+    fun update(
+        style: LivingArtworkStyle,
+        cover: LivingArtworkCover?,
+        started: Boolean,
+        animations: Boolean,
+        size: IntSize,
+        density: Float,
+    ) {
         if (closed) return
         handler.post {
             if (failed || closed) return@post
@@ -171,7 +198,9 @@ private class LivingArtworkRenderer(
                     if (cover?.key != coverKey) setCover(cover)
                 }
                 schedule()
-            } catch (error: Exception) { fail(error) }
+            } catch (error: Exception) {
+                fail(error)
+            }
         }
     }
 
@@ -190,6 +219,7 @@ private class LivingArtworkRenderer(
                 val rotations = List(4) { kotlin.random.Random.nextDouble() * Math.PI * 2 }
                 blurred.push(BlurredArtworkScene.Container(createCoverTexture(bitmap), rotations))
             }
+
             else -> {
                 if (cover == null) {
                     mesh.isNoCover = true
@@ -203,7 +233,12 @@ private class LivingArtworkRenderer(
 
     // Mesh gradient
 
-    private class MeshLayer(val vertexBuffer: Int, val indexBuffer: Int, val indexCount: Int, val texture: Int)
+    private class MeshLayer(
+        val vertexBuffer: Int,
+        val indexBuffer: Int,
+        val indexCount: Int,
+        val texture: Int,
+    )
 
     private fun createMeshLayer(bitmap: Bitmap): MeshLayer {
         val size = LivingArtworkImage.SIZE
@@ -223,20 +258,45 @@ private class LivingArtworkRenderer(
         val texture = genTexture()
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
         GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
-        GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, size, size, 0, GLES30.GL_RGBA,
-            GLES30.GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(rgba.size).put(rgba).position(0))
+        GLES30.glTexImage2D(
+            GLES30.GL_TEXTURE_2D,
+            0,
+            GLES30.GL_RGBA8,
+            size,
+            size,
+            0,
+            GLES30.GL_RGBA,
+            GLES30.GL_UNSIGNED_BYTE,
+            ByteBuffer.allocateDirect(rgba.size).put(rgba).position(0),
+        )
         setSampling(GLES30.GL_LINEAR, GLES30.GL_LINEAR, GLES30.GL_MIRRORED_REPEAT)
         val geometry = LivingArtworkMesh.geometry(LivingArtworkMesh.chooseControlPoints())
         val buffers = IntArray(2)
         GLES30.glGenBuffers(2, buffers, 0)
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, buffers[0])
-        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, geometry.vertices.size * 4,
-            ByteBuffer.allocateDirect(geometry.vertices.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
-                .put(geometry.vertices).position(0), GLES30.GL_STATIC_DRAW)
+        GLES30.glBufferData(
+            GLES30.GL_ARRAY_BUFFER,
+            geometry.vertices.size * 4,
+            ByteBuffer
+                .allocateDirect(geometry.vertices.size * 4)
+                .order(ByteOrder.nativeOrder())
+                .asFloatBuffer()
+                .put(geometry.vertices)
+                .position(0),
+            GLES30.GL_STATIC_DRAW,
+        )
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, buffers[1])
-        GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, geometry.indices.size * 4,
-            ByteBuffer.allocateDirect(geometry.indices.size * 4).order(ByteOrder.nativeOrder()).asIntBuffer()
-                .put(geometry.indices).position(0), GLES30.GL_STATIC_DRAW)
+        GLES30.glBufferData(
+            GLES30.GL_ELEMENT_ARRAY_BUFFER,
+            geometry.indices.size * 4,
+            ByteBuffer
+                .allocateDirect(geometry.indices.size * 4)
+                .order(ByteOrder.nativeOrder())
+                .asIntBuffer()
+                .put(geometry.indices)
+                .position(0),
+            GLES30.GL_STATIC_DRAW,
+        )
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0)
         checkGl("mesh layer")
@@ -249,7 +309,12 @@ private class LivingArtworkRenderer(
     }
 
     /** MSAA keeps the folded mesh edges smooth before the frame is upscaled. */
-    private class MeshTargets(val width: Int, val height: Int, val multisample: Target, val resolved: Target)
+    private class MeshTargets(
+        val width: Int,
+        val height: Int,
+        val multisample: Target,
+        val resolved: Target,
+    )
 
     private fun renderMesh(delta: Double): Boolean {
         val programs = checkNotNull(programs)
@@ -264,12 +329,19 @@ private class LivingArtworkRenderer(
         val width = scaledSize(viewSize.width)
         val height = scaledSize(viewSize.height)
         val output = ensureOutput(width, height)
-        val targets = meshTargets?.takeIf { it.width == width && it.height == height } ?: run {
-            meshTargets?.let { it.multisample.delete(); it.resolved.delete() }
-            MeshTargets(width, height,
-                Target.renderbuffer(width, height, GLES30.GL_RGBA8, maxSamples(GLES30.GL_RGBA8)),
-                Target.texture(width, height, GLES30.GL_RGBA8, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE)).also { meshTargets = it }
-        }
+        val targets =
+            meshTargets?.takeIf { it.width == width && it.height == height } ?: run {
+                meshTargets?.let {
+                    it.multisample.delete()
+                    it.resolved.delete()
+                }
+                MeshTargets(
+                    width,
+                    height,
+                    Target.renderbuffer(width, height, GLES30.GL_RGBA8, maxSamples(GLES30.GL_RGBA8)),
+                    Target.texture(width, height, GLES30.GL_RGBA8, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE),
+                ).also { meshTargets = it }
+            }
         val angle = meshFrameTime / 1e4 * 2
         GLES30.glViewport(0, 0, width, height)
         mesh.layers.forEachIndexed { index, layer ->
@@ -300,8 +372,10 @@ private class LivingArtworkRenderer(
             GLES30.glEnable(GLES30.GL_BLEND)
             GLES30.glBlendFuncSeparate(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA, GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
             GLES30.glUseProgram(programs.meshComposite.id)
-            GLES30.glUniform1f(programs.meshComposite["uAlpha"],
-                LivingArtworkFades.easeInOutSine(layer.alpha.coerceIn(0.0, 1.0)).toFloat())
+            GLES30.glUniform1f(
+                programs.meshComposite["uAlpha"],
+                LivingArtworkFades.easeInOutSine(layer.alpha.coerceIn(0.0, 1.0)).toFloat(),
+            )
             bindTexture(0, targets.resolved.texture, programs.meshComposite["uFrame"])
             GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
         }
@@ -312,14 +386,23 @@ private class LivingArtworkRenderer(
 
     // Blurred
 
-    private class CoverTexture(val id: Int)
+    private class CoverTexture(
+        val id: Int,
+    )
 
     /** The cover as a mipmapped premultiplied RGBA texture, bounded to 1024 px. */
     private fun createCoverTexture(bitmap: Bitmap): CoverTexture {
         val scale = min(1.0, 1024.0 / max(bitmap.width, bitmap.height).coerceAtLeast(1))
         val width = max(1, (bitmap.width * scale).roundToInt())
         val height = max(1, (bitmap.height * scale).roundToInt())
-        val source = if (width == bitmap.width && height == bitmap.height) bitmap else Bitmap.createScaledBitmap(bitmap, width, height, true)
+        val source =
+            if (width == bitmap.width &&
+                height == bitmap.height
+            ) {
+                bitmap
+            } else {
+                Bitmap.createScaledBitmap(bitmap, width, height, true)
+            }
         val texture = genTexture()
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
         GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, source, 0)
@@ -331,7 +414,12 @@ private class LivingArtworkRenderer(
     }
 
     /** Downsampled render targets: a multisampled stage and two ping-pong textures. */
-    private class Stage(val width: Int, val height: Int, val multisample: Target, val textures: Array<Target>)
+    private class Stage(
+        val width: Int,
+        val height: Int,
+        val multisample: Target,
+        val textures: Array<Target>,
+    )
 
     private fun renderBlurred(delta: Double): Boolean {
         val programs = checkNotNull(programs)
@@ -340,7 +428,8 @@ private class LivingArtworkRenderer(
         val before = blurred.drawOrder
         // Elapsed milliseconds (capped at 100) as 60-fps frames.
         val stop = blurred.tick(min(delta, 100.0) * 0.06, screenWidth.toDouble(), screenHeight.toDouble(), !motion)
-        before.filter { container -> blurred.drawOrder.none { it === container } }
+        before
+            .filter { container -> blurred.drawOrder.none { it === container } }
             .forEach { GLES30.glDeleteTextures(1, intArrayOf(it.content.id), 0) }
         val containers = blurred.drawOrder
         if (containers.isEmpty()) {
@@ -378,7 +467,10 @@ private class LivingArtworkRenderer(
         var destination = stage.textures[1]
         resolve(stage.multisample, source)
 
-        fun filterPass(program: Program, uniforms: () -> Unit) {
+        fun filterPass(
+            program: Program,
+            uniforms: () -> Unit,
+        ) {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, destination.framebuffer)
             GLES30.glUseProgram(program.id)
             uniforms()
@@ -388,13 +480,17 @@ private class LivingArtworkRenderer(
             source = destination
             destination = swap
         }
+
         fun gaussian(sigma: Double) {
             val texelSigma = sigma / filters.downsample
             val radius = if (texelSigma < 0.25) 0 else min(96, ceil(texelSigma * 3).toInt())
             for (horizontal in listOf(true, false)) {
                 filterPass(programs.gaussian) {
-                    GLES30.glUniform2f(programs.gaussian["uDirection"],
-                        if (horizontal) 1f / stage.width else 0f, if (horizontal) 0f else 1f / stage.height)
+                    GLES30.glUniform2f(
+                        programs.gaussian["uDirection"],
+                        if (horizontal) 1f / stage.width else 0f,
+                        if (horizontal) 0f else 1f / stage.height,
+                    )
                     GLES30.glUniform1f(programs.gaussian["uSigma"], texelSigma.toFloat())
                     GLES30.glUniform1i(programs.gaussian["uRadius"], radius)
                 }
@@ -427,46 +523,73 @@ private class LivingArtworkRenderer(
         return stop || blurred.current == null
     }
 
-    private fun ensureStage(width: Int, height: Int): Stage {
+    private fun ensureStage(
+        width: Int,
+        height: Int,
+    ): Stage {
         stage?.takeIf { it.width == width && it.height == height }?.let { return it }
-        stage?.let { old -> old.multisample.delete(); old.textures.forEach { it.delete() } }
+        stage?.let { old ->
+            old.multisample.delete()
+            old.textures.forEach { it.delete() }
+        }
         // Half-float intermediates keep gradients from banding before the final dither; RGBA8 is the fallback.
-        val created = runCatching { createStage(width, height, GLES30.GL_RGBA16F, GLES30.GL_HALF_FLOAT) }.getOrNull()
-            ?: createStage(width, height, GLES30.GL_RGBA8, GLES30.GL_UNSIGNED_BYTE)
+        val created =
+            runCatching { createStage(width, height, GLES30.GL_RGBA16F, GLES30.GL_HALF_FLOAT) }.getOrNull()
+                ?: createStage(width, height, GLES30.GL_RGBA8, GLES30.GL_UNSIGNED_BYTE)
         stage = created
         return created
     }
 
-    private fun createStage(width: Int, height: Int, format: Int, type: Int): Stage {
-        val textures = arrayOf(
-            Target.texture(width, height, format, GLES30.GL_RGBA, type),
-            Target.texture(width, height, format, GLES30.GL_RGBA, type),
-        )
-        val multisample = try {
-            Target.renderbuffer(width, height, format, maxSamples(format))
-        } catch (error: Exception) {
-            textures.forEach { it.delete() }
-            throw error
-        }
+    private fun createStage(
+        width: Int,
+        height: Int,
+        format: Int,
+        type: Int,
+    ): Stage {
+        val textures =
+            arrayOf(
+                Target.texture(width, height, format, GLES30.GL_RGBA, type),
+                Target.texture(width, height, format, GLES30.GL_RGBA, type),
+            )
+        val multisample =
+            try {
+                Target.renderbuffer(width, height, format, maxSamples(format))
+            } catch (error: Exception) {
+                textures.forEach { it.delete() }
+                throw error
+            }
         return Stage(width, height, multisample, textures)
     }
 
     // Shared GL plumbing
 
-    private class Program(val id: Int) {
+    private class Program(
+        val id: Int,
+    ) {
         private val locations = HashMap<String, Int>()
+
         operator fun get(name: String): Int = locations.getOrPut(name) { GLES30.glGetUniformLocation(id, name) }
     }
 
     private class Programs(
-        val mesh: Program, val meshComposite: Program,
-        val sprite: Program, val gaussian: Program, val color: Program, val output: Program,
+        val mesh: Program,
+        val meshComposite: Program,
+        val sprite: Program,
+        val gaussian: Program,
+        val color: Program,
+        val output: Program,
     ) {
         fun delete() = listOf(mesh, meshComposite, sprite, gaussian, color, output).forEach { GLES30.glDeleteProgram(it.id) }
     }
 
     /** A framebuffer backed by a texture, or by a (multisampled) renderbuffer. */
-    private class Target(val width: Int, val height: Int, val framebuffer: Int, val texture: Int, val renderbuffer: Int) {
+    private class Target(
+        val width: Int,
+        val height: Int,
+        val framebuffer: Int,
+        val texture: Int,
+        val renderbuffer: Int,
+    ) {
         fun delete() {
             GLES30.glDeleteFramebuffers(1, intArrayOf(framebuffer), 0)
             if (texture != 0) GLES30.glDeleteTextures(1, intArrayOf(texture), 0)
@@ -474,7 +597,13 @@ private class LivingArtworkRenderer(
         }
 
         companion object {
-            fun texture(width: Int, height: Int, internalFormat: Int, format: Int, type: Int): Target {
+            fun texture(
+                width: Int,
+                height: Int,
+                internalFormat: Int,
+                format: Int,
+                type: Int,
+            ): Target {
                 val ids = IntArray(1)
                 GLES30.glGenTextures(1, ids, 0)
                 GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0])
@@ -488,7 +617,12 @@ private class LivingArtworkRenderer(
                 }
             }
 
-            fun renderbuffer(width: Int, height: Int, internalFormat: Int, samples: Int): Target {
+            fun renderbuffer(
+                width: Int,
+                height: Int,
+                internalFormat: Int,
+                samples: Int,
+            ): Target {
                 val ids = IntArray(1)
                 GLES30.glGenRenderbuffers(1, ids, 0)
                 GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, ids[0])
@@ -498,7 +632,13 @@ private class LivingArtworkRenderer(
                 }
             }
 
-            private fun attach(width: Int, height: Int, texture: Int, renderbuffer: Int, attachment: () -> Unit): Target {
+            private fun attach(
+                width: Int,
+                height: Int,
+                texture: Int,
+                renderbuffer: Int,
+                attachment: () -> Unit,
+            ): Target {
                 val ids = IntArray(1)
                 GLES30.glGenFramebuffers(1, ids, 0)
                 GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, ids[0])
@@ -522,15 +662,31 @@ private class LivingArtworkRenderer(
         return samples[0].coerceIn(0, SAMPLE_COUNT)
     }
 
-    private fun resolve(from: Target, to: Target) {
+    private fun resolve(
+        from: Target,
+        to: Target,
+    ) {
         GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, from.framebuffer)
         GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, to.framebuffer)
-        GLES30.glBlitFramebuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height,
-            GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_NEAREST)
+        GLES30.glBlitFramebuffer(
+            0,
+            0,
+            from.width,
+            from.height,
+            0,
+            0,
+            to.width,
+            to.height,
+            GLES30.GL_COLOR_BUFFER_BIT,
+            GLES30.GL_NEAREST,
+        )
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
     }
 
-    private fun ensureOutput(width: Int, height: Int): Target {
+    private fun ensureOutput(
+        width: Int,
+        height: Int,
+    ): Target {
         output?.takeIf { it.width == width && it.height == height }?.let { return it }
         output?.delete()
         pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
@@ -545,14 +701,22 @@ private class LivingArtworkRenderer(
         return ids[0]
     }
 
-    private fun setSampling(minFilter: Int, magFilter: Int, wrap: Int) {
+    private fun setSampling(
+        minFilter: Int,
+        magFilter: Int,
+        wrap: Int,
+    ) {
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, minFilter)
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, magFilter)
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, wrap)
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, wrap)
     }
 
-    private fun bindTexture(unit: Int, texture: Int, location: Int) {
+    private fun bindTexture(
+        unit: Int,
+        texture: Int,
+        location: Int,
+    ) {
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + unit)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
         GLES30.glUniform1i(location, unit)
@@ -594,29 +758,59 @@ private class LivingArtworkRenderer(
         check(EGL14.eglInitialize(display, IntArray(2), 0, IntArray(2), 0))
         val configs = arrayOfNulls<EGLConfig>(1)
         val count = IntArray(1)
-        check(EGL14.eglChooseConfig(display, intArrayOf(
-            EGL14.EGL_RENDERABLE_TYPE, EGLExt.EGL_OPENGL_ES3_BIT_KHR,
-            EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT,
-            EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
-            EGL14.EGL_NONE,
-        ), 0, configs, 0, 1, count, 0) && count[0] > 0)
-        context = EGL14.eglCreateContext(display, configs[0], EGL14.EGL_NO_CONTEXT,
-            intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0)
+        check(
+            EGL14.eglChooseConfig(
+                display,
+                intArrayOf(
+                    EGL14.EGL_RENDERABLE_TYPE,
+                    EGLExt.EGL_OPENGL_ES3_BIT_KHR,
+                    EGL14.EGL_SURFACE_TYPE,
+                    EGL14.EGL_PBUFFER_BIT,
+                    EGL14.EGL_RED_SIZE,
+                    8,
+                    EGL14.EGL_GREEN_SIZE,
+                    8,
+                    EGL14.EGL_BLUE_SIZE,
+                    8,
+                    EGL14.EGL_ALPHA_SIZE,
+                    8,
+                    EGL14.EGL_NONE,
+                ),
+                0,
+                configs,
+                0,
+                1,
+                count,
+                0,
+            ) && count[0] > 0,
+        )
+        context =
+            EGL14.eglCreateContext(
+                display,
+                configs[0],
+                EGL14.EGL_NO_CONTEXT,
+                intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE),
+                0,
+            )
         check(context != EGL14.EGL_NO_CONTEXT)
         // Frames render into framebuffer objects; the pbuffer only makes the context current.
         surface = EGL14.eglCreatePbufferSurface(display, configs[0], intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0)
         check(surface != EGL14.EGL_NO_SURFACE && EGL14.eglMakeCurrent(display, surface, surface, context))
-        programs = Programs(
-            mesh = Program(link(MeshVertexShader, MeshFragmentShader)),
-            meshComposite = Program(link(FullscreenTriangleVertexShader, MeshCompositeFragmentShader)),
-            sprite = Program(link(BlurredSpriteVertexShader, BlurredSpriteFragmentShader)),
-            gaussian = Program(link(FullscreenTriangleVertexShader, BlurredGaussianFragmentShader)),
-            color = Program(link(FullscreenTriangleVertexShader, BlurredColorFragmentShader)),
-            output = Program(link(FullscreenTriangleVertexShader, BlurredOutputFragmentShader)),
-        )
+        programs =
+            Programs(
+                mesh = Program(link(MeshVertexShader, MeshFragmentShader)),
+                meshComposite = Program(link(FullscreenTriangleVertexShader, MeshCompositeFragmentShader)),
+                sprite = Program(link(BlurredSpriteVertexShader, BlurredSpriteFragmentShader)),
+                gaussian = Program(link(FullscreenTriangleVertexShader, BlurredGaussianFragmentShader)),
+                color = Program(link(FullscreenTriangleVertexShader, BlurredColorFragmentShader)),
+                output = Program(link(FullscreenTriangleVertexShader, BlurredOutputFragmentShader)),
+            )
     }
 
-    private fun link(vertexSource: String, fragmentSource: String): Int {
+    private fun link(
+        vertexSource: String,
+        fragmentSource: String,
+    ): Int {
         val vertex = compileShader(GLES30.GL_VERTEX_SHADER, vertexSource)
         try {
             val fragment = compileShader(GLES30.GL_FRAGMENT_SHADER, fragmentSource)
@@ -633,11 +827,18 @@ private class LivingArtworkRenderer(
                     error(message)
                 }
                 return program
-            } finally { GLES30.glDeleteShader(fragment) }
-        } finally { GLES30.glDeleteShader(vertex) }
+            } finally {
+                GLES30.glDeleteShader(fragment)
+            }
+        } finally {
+            GLES30.glDeleteShader(vertex)
+        }
     }
 
-    private fun compileShader(type: Int, source: String): Int {
+    private fun compileShader(
+        type: Int,
+        source: String,
+    ): Int {
         val shader = GLES30.glCreateShader(type)
         GLES30.glShaderSource(shader, source)
         GLES30.glCompileShader(shader)
@@ -664,7 +865,8 @@ private class LivingArtworkRenderer(
     }
 
     private fun fail(error: Exception) {
-        com.amwolfstein.sistrum.logging.SistrumLog.w("LivingArtwork", "Falling back to solid background", error)
+        com.amwolfstein.sistrum.logging.SistrumLog
+            .w("LivingArtwork", "Falling back to solid background", error)
         failed = true
         release()
         mainHandler.post { if (!closed) onFailure() }
@@ -676,8 +878,14 @@ private class LivingArtworkRenderer(
             if (programs != null && context != EGL14.EGL_NO_CONTEXT) {
                 clearScenes()
                 output?.delete()
-                meshTargets?.let { it.multisample.delete(); it.resolved.delete() }
-                stage?.let { old -> old.multisample.delete(); old.textures.forEach { it.delete() } }
+                meshTargets?.let {
+                    it.multisample.delete()
+                    it.resolved.delete()
+                }
+                stage?.let { old ->
+                    old.multisample.delete()
+                    old.textures.forEach { it.delete() }
+                }
                 programs?.delete()
             }
             EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
@@ -703,12 +911,16 @@ private class LivingArtworkRenderer(
     fun close() {
         if (closed) return
         closed = true
-        handler.post { release(); thread.quitSafely() }
+        handler.post {
+            release()
+            thread.quitSafely()
+        }
     }
 
     private companion object {
         /** About 30 fps. */
         const val FRAME_INTERVAL_MS = 33L
+
         /** Readback resolution relative to the view's pixels; both renderers are soft enough to upscale. */
         const val OUTPUT_SCALE = 0.2f
         const val SAMPLE_COUNT = 4

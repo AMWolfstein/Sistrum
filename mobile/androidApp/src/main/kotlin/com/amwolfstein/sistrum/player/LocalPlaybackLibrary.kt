@@ -3,14 +3,14 @@ package com.amwolfstein.sistrum.player
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
-import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.amwolfstein.sistrum.domain.LibraryPolicy
 import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
 import com.amwolfstein.sistrum.library.storage.FolderGrant
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Android playback adapter over the authoritative local library. Audio paths
@@ -37,11 +37,12 @@ internal class LocalPlaybackLibrary(
     }
 
     /** Swift restore trusts the library table; a revoked file fails at load time. */
-    override suspend fun availableTrackIds(trackIds: Collection<String>): Set<String> =
-        repository.availablePlaybackTrackIDs(trackIds)
+    override suspend fun availableTrackIds(trackIds: Collection<String>): Set<String> = repository.availablePlaybackTrackIDs(trackIds)
 
-    override suspend fun libraryItems(offset: Int, limit: Int): List<PlaybackItem> =
-        withGrants { grants -> repository.libraryTracks(offset, limit).map { it.toItem(grants) } }
+    override suspend fun libraryItems(
+        offset: Int,
+        limit: Int,
+    ): List<PlaybackItem> = withGrants { grants -> repository.libraryTracks(offset, limit).map { it.toItem(grants) } }
 
     override suspend fun albumItems(albumId: String): List<PlaybackItem> =
         withGrants { grants -> repository.albumPlaybackTracks(albumId).map { it.toItem(grants) } }
@@ -63,24 +64,29 @@ internal class LocalPlaybackLibrary(
         return block(grants)
     }
 
-    private suspend fun Track.toItem(grants: List<FolderGrant>): PlaybackItem = withContext(Dispatchers.IO) {
-        toPlaybackItem(
-            artworkPath = artworkFileFor(artwork, artworkKey)?.absolutePath,
-            audioUri = contentUriForPath(path, grants),
-            analysis = analysis(id),
-        )
-    }
+    private suspend fun Track.toItem(grants: List<FolderGrant>): PlaybackItem =
+        withContext(Dispatchers.IO) {
+            toPlaybackItem(
+                artworkPath = artworkFileFor(artwork, artworkKey)?.absolutePath,
+                audioUri = contentUriForPath(path, grants),
+                analysis = analysis(id),
+            )
+        }
 
     /**
      * The stock external-storage provider maps a tree document ID plus relative
      * segments to the canonical file path. Reads are still performed through the
      * persisted grant; direct `/storage/...` paths are not opened.
      */
-    fun contentUriForPath(path: String, grants: List<FolderGrant>): String? {
-        val grant = grants
-            .filter { LibraryPolicy.contains(it.path, path) }
-            .maxByOrNull { it.path.length }
-            ?: return null
+    fun contentUriForPath(
+        path: String,
+        grants: List<FolderGrant>,
+    ): String? {
+        val grant =
+            grants
+                .filter { LibraryPolicy.contains(it.path, path) }
+                .maxByOrNull { it.path.length }
+                ?: return null
         val treeUri = runCatching { Uri.parse(grant.bookmark.toString(Charsets.UTF_8)) }.getOrNull() ?: return null
         val treeDocument = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull() ?: return null
         val relative = path.removePrefix(grant.path).trimStart('/')

@@ -1,12 +1,11 @@
 package com.amwolfstein.sistrum.parity.storage
 
-import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.library.storage.SistrumDatabaseIdentity
 import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.StoragePaths
 import com.amwolfstein.sistrum.library.storage.StorageStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
  * The minimum supported API ships SQLite 3.32, which exposes the catalog as
@@ -52,7 +52,12 @@ class StorageApi31Test {
         runBlocking { storage.start() }
         assertEquals(StorageStatus.Ready, storage.status.value)
         val file = StoragePaths.databaseFile(root, development = false)
-        assertEquals(SistrumDatabaseIdentity.ApplicationId, android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { it.intPragma("application_id") })
+        assertEquals(
+            SistrumDatabaseIdentity.ApplicationId,
+            android.database.sqlite.SQLiteDatabase
+                .openDatabase(file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY)
+                .use { it.intPragma("application_id") },
+        )
         // API 31 framework SQLite keeps the single connection and all four
         // desktop settings; a WAL reader pool would have a size above one.
         val support = supportDatabaseOf(storage)
@@ -71,7 +76,8 @@ class StorageApi31Test {
         runBlocking { storage.start() }
         assertEquals(StorageStatus.Ready, storage.status.value)
         val file = StoragePaths.databaseFile(root, development = false)
-        android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { database ->
+        android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use {
+            database ->
             assertTrue(database.count("tracks") >= 4)
             assertTrue(database.count("app_settings") == 1)
             assertTrue(database.count("sqlite_master WHERE name = 'schema_migrations'") == 1)
@@ -99,29 +105,37 @@ class StorageApi31Test {
 
     @Test
     fun D_DB_02_production_sources_use_the_sqlite_3_32_catalog_name() {
-        val offenders = mainSourceFiles().filter { file ->
-            val text = file.readText()
-                .replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
-                .replace(Regex("//[^\\n]*"), "")
-            listOf(
-                "sqlite_schema",
-                "RETURNING ",
-                "STRICT",
-                "NULLS FIRST",
-                "NULLS LAST",
-                "MATERIALIZED",
-                "->>",
-            ).any(text::contains)
-        }
+        val offenders =
+            mainSourceFiles().filter { file ->
+                val text =
+                    file
+                        .readText()
+                        .replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
+                        .replace(Regex("//[^\\n]*"), "")
+                listOf(
+                    "sqlite_schema",
+                    "RETURNING ",
+                    "STRICT",
+                    "NULLS FIRST",
+                    "NULLS LAST",
+                    "MATERIALIZED",
+                    "->>",
+                ).any(text::contains)
+            }
         assertEquals(emptyList<File>(), offenders)
     }
 
     private fun mainSourceFiles(): List<File> {
-        val candidates = listOf(
-            File("src/main/kotlin/com/amwolfstein/sistrum"),
-            File("androidApp/src/main/kotlin/com/amwolfstein/sistrum"),
-        )
-        return candidates.firstOrNull { it.isDirectory }?.walkTopDown()?.filter { it.isFile && it.extension == "kt" }?.toList()
+        val candidates =
+            listOf(
+                File("src/main/kotlin/com/amwolfstein/sistrum"),
+                File("androidApp/src/main/kotlin/com/amwolfstein/sistrum"),
+            )
+        return candidates
+            .firstOrNull { it.isDirectory }
+            ?.walkTopDown()
+            ?.filter { it.isFile && it.extension == "kt" }
+            ?.toList()
             ?: emptyList()
     }
 }

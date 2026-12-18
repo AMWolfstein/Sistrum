@@ -1,11 +1,11 @@
 package com.amwolfstein.sistrum.ui.screens
 
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,20 +17,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
-import com.amwolfstein.sistrum.ui.components.MaterialSymbols
-import com.amwolfstein.sistrum.ui.components.SelectableTrackList
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.ui.components.HeroCard
-import com.amwolfstein.sistrum.ui.components.LibraryVirtualList
 import com.amwolfstein.sistrum.ui.components.LibraryPlaybackActions
 import com.amwolfstein.sistrum.ui.components.LibraryTextFilter
-import com.amwolfstein.sistrum.ui.components.TrackRow
+import com.amwolfstein.sistrum.ui.components.LibraryVirtualList
+import com.amwolfstein.sistrum.ui.components.MaterialSymbols
+import com.amwolfstein.sistrum.ui.components.SelectableTrackList
 import com.amwolfstein.sistrum.ui.components.TrackContextArtist
-import com.amwolfstein.sistrum.ui.components.TrackContextMenu
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
+import com.amwolfstein.sistrum.ui.components.TrackContextMenu
+import com.amwolfstein.sistrum.ui.components.TrackRow
+import dev.chrisbanes.haze.HazeState
 
 @Composable
 internal fun LibraryTracksContent(
@@ -54,14 +54,15 @@ internal fun LibraryTracksContent(
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
 ) {
     var contextTrack by remember { mutableStateOf<LibraryTrack?>(null) }
-    val listPadding = remember(contentPadding) {
-        PaddingValues(
-            top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding(),
-            start = 0.dp,
-            end = 0.dp,
-        )
-    }
+    val listPadding =
+        remember(contentPadding) {
+            PaddingValues(
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding(),
+                start = 0.dp,
+                end = 0.dp,
+            )
+        }
     SelectableTrackList("tracks", uiState.tracks) {
         LibraryVirtualList(
             items = uiState.tracks,
@@ -90,32 +91,49 @@ internal fun LibraryTracksContent(
                     hazeState = hazeState,
                 )
             },
-            alphabeticalIndexKey = when (uiState.sortOption) {
-                TrackSortOption.Name -> { track -> track.sortTitle.ifBlank { track.title } }
-                TrackSortOption.Artist -> { track -> track.sortArtists.ifBlank { track.artists } }
-                else -> null
-            },
+            alphabeticalIndexKey =
+                when (uiState.sortOption) {
+                    TrackSortOption.Name -> { track -> track.sortTitle.ifBlank { track.title } }
+                    TrackSortOption.Artist -> { track -> track.sortArtists.ifBlank { track.artists } }
+                    else -> null
+                },
             emptyContent = {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 24.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     HeroCard(
-                        title = stringResource(if (uiState.filterQuery.isBlank()) R.string.tracks_empty_title else R.string.tracks_no_match_title),
-                        description = stringResource(if (uiState.filterQuery.isBlank()) R.string.tracks_empty_description else R.string.filter_no_match_description),
+                        title =
+                            stringResource(
+                                if (uiState.filterQuery.isBlank()) R.string.tracks_empty_title else R.string.tracks_no_match_title,
+                            ),
+                        description =
+                            stringResource(
+                                if (uiState.filterQuery.isBlank()) R.string.tracks_empty_description else R.string.filter_no_match_description,
+                            ),
                         symbol = MaterialSymbols.MusicNote,
                     )
                 }
             },
         ) { track ->
-            val onItemClick = remember(onTrackClick, track) {
-                if (onTrackClick != null) { { onTrackClick(track) } } else null
-            }
-            val onItemMoreClick = remember(onTrackMoreClick, track) {
-                { onTrackMoreClick?.invoke(track); contextTrack = track }
-            }
+            val onItemClick =
+                remember(onTrackClick, track) {
+                    if (onTrackClick != null) {
+                        { onTrackClick(track) }
+                    } else {
+                        null
+                    }
+                }
+            val onItemMoreClick =
+                remember(onTrackMoreClick, track) {
+                    {
+                        onTrackMoreClick?.invoke(track)
+                        contextTrack = track
+                    }
+                }
             TrackContextMenu(
                 track = track,
                 expanded = contextTrack?.id == track.id,
@@ -132,9 +150,10 @@ internal fun LibraryTracksContent(
                     title = track.title,
                     artist = track.artists,
                     artworkPath = track.artworkPath,
-                    modifier = Modifier
-                        .testTag("track-row")
-                        .semantics { selected = playbackQueue.currentTrackId == track.id },
+                    modifier =
+                        Modifier
+                            .testTag("track-row")
+                            .semantics { selected = playbackQueue.currentTrackId == track.id },
                     onClick = onItemClick,
                     onMoreClick = onItemMoreClick,
                     onLongClick = { contextTrack = track },

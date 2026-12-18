@@ -15,7 +15,16 @@ data class ListeningSession(
 )
 
 @Serializable
-enum class PlaybackEndReason { @SerialName("completed") COMPLETED, @SerialName("skipped") SKIPPED, @SerialName("stopped") STOPPED }
+enum class PlaybackEndReason {
+    @SerialName("completed")
+    COMPLETED,
+
+    @SerialName("skipped")
+    SKIPPED,
+
+    @SerialName("stopped")
+    STOPPED,
+}
 
 @Serializable
 data class PlaybackAttempt(
@@ -50,14 +59,29 @@ data class DailyPlaybackAttemptStat(
 )
 
 sealed interface ListeningWrite {
-    data class Session(val value: ListeningSession) : ListeningWrite
-    data class AttemptStarted(val value: PlaybackAttempt) : ListeningWrite
-    data class AttemptFinished(val value: PlaybackAttempt) : ListeningWrite
-    data class QualifiedPlay(val sourceDeviceId: String, val trackId: String, val occurredAt: Long) : ListeningWrite
+    data class Session(
+        val value: ListeningSession,
+    ) : ListeningWrite
+
+    data class AttemptStarted(
+        val value: PlaybackAttempt,
+    ) : ListeningWrite
+
+    data class AttemptFinished(
+        val value: PlaybackAttempt,
+    ) : ListeningWrite
+
+    data class QualifiedPlay(
+        val sourceDeviceId: String,
+        val trackId: String,
+        val occurredAt: Long,
+    ) : ListeningWrite
 }
 
-fun qualifiesPlayback(positionMs: Long, durationMs: Long): Boolean =
-    durationMs >= 30_000 && (positionMs >= durationMs / 2 || positionMs >= 240_000)
+fun qualifiesPlayback(
+    positionMs: Long,
+    durationMs: Long,
+): Boolean = durationMs >= 30_000 && (positionMs >= durationMs / 2 || positionMs >= 240_000)
 
 /** Pure playback accounting; callers supply wall and monotonic time. */
 class ListeningTracker(
@@ -78,7 +102,12 @@ class ListeningTracker(
 
     val activeTrackId: String? get() = trackId
 
-    fun start(trackId: String, positionMs: Long, wallMs: Long, elapsedMs: Long): List<ListeningWrite> {
+    fun start(
+        trackId: String,
+        positionMs: Long,
+        wallMs: Long,
+        elapsedMs: Long,
+    ): List<ListeningWrite> {
         this.trackId = trackId
         sessionId = nextId()
         sessionStartedAt = wallMs
@@ -94,7 +123,12 @@ class ListeningTracker(
         return listOf(ListeningWrite.AttemptStarted(value))
     }
 
-    fun tick(positionMs: Long, durationMs: Long, wallMs: Long, elapsedMs: Long): List<ListeningWrite> {
+    fun tick(
+        positionMs: Long,
+        durationMs: Long,
+        wallMs: Long,
+        elapsedMs: Long,
+    ): List<ListeningWrite> {
         val id = trackId ?: return emptyList()
         val writes = mutableListOf<ListeningWrite>()
         if (!playQualified && qualifiesPlayback(positionMs, durationMs)) {
@@ -114,7 +148,10 @@ class ListeningTracker(
         return writes
     }
 
-    fun pause(wallMs: Long, elapsedMs: Long): List<ListeningWrite> {
+    fun pause(
+        wallMs: Long,
+        elapsedMs: Long,
+    ): List<ListeningWrite> {
         if (trackId == null) return emptyList()
         flushActive(elapsedMs)
         val write = session(wallMs)
@@ -127,7 +164,10 @@ class ListeningTracker(
         return listOfNotNull(write)
     }
 
-    fun resume(wallMs: Long, elapsedMs: Long) {
+    fun resume(
+        wallMs: Long,
+        elapsedMs: Long,
+    ) {
         if (trackId == null || activeAt != 0L) return
         sessionId = nextId()
         sessionStartedAt = wallMs
@@ -153,23 +193,35 @@ class ListeningTracker(
         attemptActiveAt = elapsedMs
     }
 
-    fun finish(reason: PlaybackEndReason, wallMs: Long, elapsedMs: Long): List<ListeningWrite> {
+    fun finish(
+        reason: PlaybackEndReason,
+        wallMs: Long,
+        elapsedMs: Long,
+    ): List<ListeningWrite> {
         val writes = pause(wallMs, elapsedMs).toMutableList()
         attempt?.let {
-            writes += ListeningWrite.AttemptFinished(
-                it.copy(endedAt = wallMs, listenedSeconds = (attemptListenedMs / 1_000).toInt(), endReason = reason),
-            )
+            writes +=
+                ListeningWrite.AttemptFinished(
+                    it.copy(endedAt = wallMs, listenedSeconds = (attemptListenedMs / 1_000).toInt(), endReason = reason),
+                )
         }
         clear()
         return writes
     }
 
-    fun splitCrossfadeOverlap(outgoingTrackId: String, startedAtMs: Long, overlapMs: Long): List<ListeningWrite> {
+    fun splitCrossfadeOverlap(
+        outgoingTrackId: String,
+        startedAtMs: Long,
+        overlapMs: Long,
+    ): List<ListeningWrite> {
         val halfMs = overlapMs.coerceAtLeast(0) / 2
         pendingListeningDeductionMs += halfMs
         val seconds = (halfMs / 1_000).toInt()
         if (seconds <= 0) return emptyList()
-        return listOf(ListeningWrite.Session(ListeningSession(nextId(), sourceDeviceId, outgoingTrackId, startedAtMs, startedAtMs + overlapMs, seconds, false)))
+        return listOf(
+            ListeningWrite
+                .Session(ListeningSession(nextId(), sourceDeviceId, outgoingTrackId, startedAtMs, startedAtMs + overlapMs, seconds, false)),
+        )
     }
 
     private fun flushActive(elapsedMs: Long) {

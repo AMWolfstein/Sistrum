@@ -11,9 +11,11 @@ import org.junit.Test
 class AndroidLyricsIntegrationTest {
     @Test
     fun usesSyncedMetadataAndOnlyKeepsIsrcForTheOriginalTerms() {
-        val metadata = Json.parseToJsonElement(
-            """{"isrc":" GBAYE9200070 ","duration":238.64,"artists":[{"name":"Radiohead"}]}""",
-        ).jsonObject
+        val metadata =
+            Json
+                .parseToJsonElement(
+                    """{"isrc":" GBAYE9200070 ","duration":238.64,"artists":[{"name":"Radiohead"}]}""",
+                ).jsonObject
         val query = trackLyricsQuery("Creep", "Fallback artist, Guest", "Pablo Honey", metadata)
 
         assertEquals(LyricsPluginQuery("Creep", "Radiohead", "Pablo Honey", "GBAYE9200070", 238), query)
@@ -45,7 +47,12 @@ class AndroidLyricsIntegrationTest {
 
         assertEquals(Lyric(content, "lrc-red-ttml", LyricsFormat.TTML, credit), lyric)
         val playback = PrepareLyrics(lyric) as LyricsPlaybackContent.Timed
-        assertEquals(listOf("First", "Second"), playback.timeline.groups.flatMap { it.lines }.map { it.text })
+        assertEquals(
+            listOf("First", "Second"),
+            playback.timeline.groups
+                .flatMap { it.lines }
+                .map { it.text },
+        )
         assertThrows(InvalidLyricsException::class.java) {
             PrepareLyrics(lyric.copy(content = "<tt/>"))
         }

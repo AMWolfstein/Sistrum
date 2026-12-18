@@ -11,23 +11,23 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.matcher.ViewMatchers.withText
-import io.noties.markwon.core.spans.EmphasisSpan
-import io.noties.markwon.core.spans.StrongEmphasisSpan
-import io.noties.markwon.core.spans.HeadingSpan
-import io.noties.markwon.core.spans.LinkSpan
-import io.noties.markwon.image.AsyncDrawableSpan
-import java.io.ByteArrayOutputStream
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.util.concurrent.Executors
 import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import com.amwolfstein.sistrum.ui.theme.SistrumColors
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
-import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import io.noties.markwon.core.spans.EmphasisSpan
+import io.noties.markwon.core.spans.HeadingSpan
+import io.noties.markwon.core.spans.LinkSpan
+import io.noties.markwon.core.spans.StrongEmphasisSpan
+import io.noties.markwon.image.AsyncDrawableSpan
 import org.hamcrest.Matchers.containsString
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.util.concurrent.Executors
 
 class ReleaseNotesMarkdownTest {
     @get:Rule val compose = createComposeRule()
@@ -41,8 +41,11 @@ class ReleaseNotesMarkdownTest {
             compose.setContent {
                 SistrumTheme(mode) {
                     colors = LocalSistrumColors.current
-                    if (visible) AppUpdateDialog(
-                        AppUpdate("2.0.0", """
+                    if (visible) {
+                        AppUpdateDialog(
+                            AppUpdate(
+                                "2.0.0",
+                                """
                             ## New features
 
                             **Bold** and *italic*, ~~removed~~ and `code`.
@@ -59,9 +62,13 @@ class ReleaseNotesMarkdownTest {
                             ![Vector](${server.url}/image.svg)
 
                             ![Unavailable](${server.url}/missing.png)
-                        """.trimIndent(), "https://github.com/AMWolfstein/Sistrum/releases/tag/android-v2.0.0"),
-                        { visible = false }, { opened = it },
-                    )
+                        """.trimIndent(),
+                                "https://github.com/AMWolfstein/Sistrum/releases/tag/android-v2.0.0",
+                            ),
+                            { visible = false },
+                            { opened = it },
+                        )
+                    }
                 }
             }
             lateinit var notesView: TextView
@@ -85,15 +92,19 @@ class ReleaseNotesMarkdownTest {
                 var loaded = false
                 compose.runOnIdle {
                     val text = notesView.text as Spanned
-                    loaded = text.getSpans(0, text.length, AsyncDrawableSpan::class.java)
+                    loaded = text
+                        .getSpans(0, text.length, AsyncDrawableSpan::class.java)
                         .count { it.drawable.hasResult() } == 3
                 }
                 loaded
             }
             compose.runOnIdle {
                 val text = notesView.text as Spanned
-                text.getSpans(0, text.length, AsyncDrawableSpan::class.java)
-                    .map { it.drawable }.filter { it.hasResult() }.forEach { drawable ->
+                text
+                    .getSpans(0, text.length, AsyncDrawableSpan::class.java)
+                    .map { it.drawable }
+                    .filter { it.hasResult() }
+                    .forEach { drawable ->
                         drawable.initWithKnownDimensions(notesView.width, notesView.textSize)
                         assertTrue(drawable.bounds.width() <= notesView.width)
                     }
@@ -117,14 +128,20 @@ private class ImageServer : AutoCloseable {
 
     init {
         val bitmap = Bitmap.createBitmap(1200, 600, Bitmap.Config.ARGB_8888)
-        val image = ByteArrayOutputStream().use { output ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
-            bitmap.recycle()
-            output.toByteArray()
-        }
+        val image =
+            ByteArrayOutputStream().use { output ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                bitmap.recycle()
+                output.toByteArray()
+            }
         executor.submit {
             while (!socket.isClosed) {
-                val client = try { socket.accept() } catch (_: java.io.IOException) { break }
+                val client =
+                    try {
+                        socket.accept()
+                    } catch (_: java.io.IOException) {
+                        break
+                    }
                 client.use {
                     it.soTimeout = 2_000
                     val reader = it.getInputStream().bufferedReader()
@@ -132,15 +149,28 @@ private class ImageServer : AutoCloseable {
                     while (!reader.readLine().isNullOrEmpty()) { }
                     val svg = request.startsWith("GET /image.svg ")
                     val success = svg || request.startsWith("GET /image.png ")
-                    val body = when {
-                        svg -> """<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100"/></svg>""".toByteArray()
-                        success -> image
-                        else -> byteArrayOf()
-                    }
+                    val body =
+                        when {
+                            svg -> {
+                                """<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100"/></svg>"""
+                                    .toByteArray()
+                            }
+
+                            success -> {
+                                image
+                            }
+
+                            else -> {
+                                byteArrayOf()
+                            }
+                        }
                     val status = if (success) "200 OK" else "404 Not Found"
                     val type = if (svg) "image/svg+xml" else "image/png"
                     it.getOutputStream().apply {
-                        write("HTTP/1.1 $status\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())
+                        write(
+                            "HTTP/1.1 $status\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n"
+                                .toByteArray(),
+                        )
                         write(body)
                         flush()
                     }

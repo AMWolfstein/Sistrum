@@ -1,8 +1,10 @@
 package com.amwolfstein.sistrum.ui.screens
 
-import com.amwolfstein.sistrum.ui.components.SelectableTrackList
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,9 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.MutatePriority
-import androidx.compose.foundation.gestures.ScrollScope
-import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -28,38 +27,39 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.library.model.LibraryPlaylist
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.ui.components.ArtworkHeroBackdrop
 import com.amwolfstein.sistrum.ui.components.DetailHero
 import com.amwolfstein.sistrum.ui.components.HeroCard
-import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
+import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.PlaylistArtwork
-import com.amwolfstein.sistrum.ui.components.TrackRow
-import com.amwolfstein.sistrum.ui.components.TrackContextMenu
-import com.amwolfstein.sistrum.ui.components.TrackContextMenuActions
-import com.amwolfstein.sistrum.ui.components.TrackContextArtist
-import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.PlaylistContextMenu
+import com.amwolfstein.sistrum.ui.components.SelectableTrackList
 import com.amwolfstein.sistrum.ui.components.SistrumDialog
 import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
-import com.amwolfstein.sistrum.ui.components.trackInfoArtworkSize
+import com.amwolfstein.sistrum.ui.components.TrackContextArtist
+import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
+import com.amwolfstein.sistrum.ui.components.TrackContextMenu
+import com.amwolfstein.sistrum.ui.components.TrackContextMenuActions
+import com.amwolfstein.sistrum.ui.components.TrackRow
 import com.amwolfstein.sistrum.ui.components.liquidGlassBackground
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
-import com.amwolfstein.sistrum.library.model.LibraryPlaylist
+import com.amwolfstein.sistrum.ui.components.trackInfoArtworkSize
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
-import sh.calvin.reorderable.ReorderableItem
+import dev.chrisbanes.haze.HazeState
 import sh.calvin.reorderable.ReorderableCollectionItemScope
+import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import sh.calvin.reorderable.rememberScroller
 
@@ -117,10 +117,11 @@ internal fun PlaylistDetailsContent(
     // edges of the area the finger can actually reach. The padding is held for the length of a drag:
     // a new value would replace the reorder state and drop the row being dragged.
     val isDraggingTrack = draggedTrackId != null
-    val reachablePadding = PaddingValues(
-        top = contentPadding.calculateTopPadding(),
-        bottom = contentPadding.calculateBottomPadding(),
-    )
+    val reachablePadding =
+        PaddingValues(
+            top = contentPadding.calculateTopPadding(),
+            bottom = contentPadding.calculateBottomPadding(),
+        )
     val paddingAtDragStart = remember(isDraggingTrack) { reachablePadding }
     var listTopInWindow by remember { mutableFloatStateOf(0f) }
     // Window top of the held row as the reorder library places it, before the clamp below.
@@ -136,35 +137,42 @@ internal fun PlaylistDetailsContent(
         }
     }
     // Auto-scroll toward the hero stops once the hero reaches the held row: the row is then first.
-    val reorderScrollState = remember(listState) {
-        PlaylistReorderScrollState(listState) {
-            if (!latestIsDraggingTrack.value || draggedRowTop.isNaN()) Float.POSITIVE_INFINITY
-            else playlistHeroBottom(listState, listTopInWindow)?.let { draggedRowTop - it } ?: Float.POSITIVE_INFINITY
+    val reorderScrollState =
+        remember(listState) {
+            PlaylistReorderScrollState(listState) {
+                if (!latestIsDraggingTrack.value || draggedRowTop.isNaN()) {
+                    Float.POSITIVE_INFINITY
+                } else {
+                    playlistHeroBottom(listState, listTopInWindow)?.let { draggedRowTop - it } ?: Float.POSITIVE_INFINITY
+                }
+            }
         }
-    }
-    val reorderableState = rememberReorderableLazyListState(
-        listState,
-        scrollThresholdPadding = if (isDraggingTrack) paddingAtDragStart else reachablePadding,
-        scroller = rememberScroller(
-            scrollableState = reorderScrollState,
-            pixelAmountProvider = { listState.layoutInfo.viewportSize.height * 0.05f },
-        ),
-    ) { from, to ->
-        if (from.index != to.index) {
-            orderedTrackIds = movePlaylistTrack(orderedTrackIds, playlistTrackIndex(from.index), playlistTrackIndex(to.index))
-            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+    val reorderableState =
+        rememberReorderableLazyListState(
+            listState,
+            scrollThresholdPadding = if (isDraggingTrack) paddingAtDragStart else reachablePadding,
+            scroller =
+                rememberScroller(
+                    scrollableState = reorderScrollState,
+                    pixelAmountProvider = { listState.layoutInfo.viewportSize.height * 0.05f },
+                ),
+        ) { from, to ->
+            if (from.index != to.index) {
+                orderedTrackIds = movePlaylistTrack(orderedTrackIds, playlistTrackIndex(from.index), playlistTrackIndex(to.index))
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            }
         }
-    }
     val context = LocalContext.current
     val count = pluralStringResource(R.plurals.playlist_details_track_count, uiState.tracks.size, uiState.tracks.size)
     val totalDurationSeconds = remember(uiState.tracks) { playlistTotalDurationSeconds(uiState.tracks) }
-    val duration = formatPlaylistTotalDuration(
-        totalDurationSeconds,
-        day = { context.getString(R.string.playlist_duration_day, it) },
-        hour = { context.getString(R.string.playlist_duration_hour, it) },
-        minute = { context.getString(R.string.playlist_duration_minute, it) },
-        second = { context.getString(R.string.playlist_duration_second, it) },
-    )
+    val duration =
+        formatPlaylistTotalDuration(
+            totalDurationSeconds,
+            day = { context.getString(R.string.playlist_duration_day, it) },
+            hour = { context.getString(R.string.playlist_duration_hour, it) },
+            minute = { context.getString(R.string.playlist_duration_minute, it) },
+            second = { context.getString(R.string.playlist_duration_second, it) },
+        )
     val name = if (playlist.id == FavoritesPlaylistId) stringResource(R.string.library_favorites) else playlist.name
     val trackIds = remember(uiState.tracks) { uiState.tracks.map { it.id } }
     val tracksById = remember(uiState.tracks) { uiState.tracks.associateBy { it.id } }
@@ -188,12 +196,13 @@ internal fun PlaylistDetailsContent(
                         shuffleLabel = stringResource(R.string.player_shuffle),
                         moreLabel = stringResource(if (isReordering) R.string.playlist_reorder_done else R.string.player_more),
                         moreSymbol = if (isReordering) MaterialSymbols.Check else MaterialSymbols.MoreVert,
-                        modifier = Modifier.fillMaxWidth().padding(
-                            start = 24.dp,
-                            top = contentPadding.calculateTopPadding(),
-                            end = 24.dp,
-                            bottom = 20.dp,
-                        ),
+                        modifier =
+                            Modifier.fillMaxWidth().padding(
+                                start = 24.dp,
+                                top = contentPadding.calculateTopPadding(),
+                                end = 24.dp,
+                                bottom = 20.dp,
+                            ),
                         artworkSize = trackInfoArtworkSize,
                         fallbackSymbol = if (playlist.id == FavoritesPlaylistId) MaterialSymbols.Star else MaterialSymbols.QueueMusic,
                         artworkContent = {
@@ -203,23 +212,32 @@ internal fun PlaylistDetailsContent(
                         onShuffleClick = onShuffle,
                         onMoreClick = { if (isReordering) isReordering = false else playlistMenuExpanded = true },
                         moreAction = { action ->
-                            if (isReordering) action()
-                            else PlaylistContextMenu(
-                                playlistId = playlist.id,
-                                trackIds = trackIds,
-                                expanded = playlistMenuExpanded,
-                                onDismiss = { playlistMenuExpanded = false },
-                                hazeState = hazeState,
-                                onPlayNext = onPlaylistPlayNext,
-                                onAddToQueue = onPlaylistAddToQueue,
-                                onReorder = if (canReorder) { { isReordering = true } } else null,
-                                onEdit = { showPlaylistEditor = true },
-                                onEditSmart = onPlaylistEditSmart.takeIf {
-                                    playlist.isSmart && playlist.id in uiState.localPlaylistIds
-                                },
-                                onDelete = { showDeleteConfirmation = true },
-                                anchor = action,
-                            )
+                            if (isReordering) {
+                                action()
+                            } else {
+                                PlaylistContextMenu(
+                                    playlistId = playlist.id,
+                                    trackIds = trackIds,
+                                    expanded = playlistMenuExpanded,
+                                    onDismiss = { playlistMenuExpanded = false },
+                                    hazeState = hazeState,
+                                    onPlayNext = onPlaylistPlayNext,
+                                    onAddToQueue = onPlaylistAddToQueue,
+                                    onReorder =
+                                        if (canReorder) {
+                                            { isReordering = true }
+                                        } else {
+                                            null
+                                        },
+                                    onEdit = { showPlaylistEditor = true },
+                                    onEditSmart =
+                                        onPlaylistEditSmart.takeIf {
+                                            playlist.isSmart && playlist.id in uiState.localPlaylistIds
+                                        },
+                                    onDelete = { showDeleteConfirmation = true },
+                                    anchor = action,
+                                )
+                            }
                         },
                     )
                 }
@@ -240,11 +258,19 @@ internal fun PlaylistDetailsContent(
                                 .onGloballyPositioned {
                                     if (clamped) rowTop = it.positionInWindow().y
                                     if (isDragging) draggedRowTop = rowTop
-                                }
-                                .graphicsLayer {
-                                    translationY = if (clamped && !rowTop.isNaN()) {
-                                        playlistDragCorrection(listState, listTopInWindow, rowTop, size.height, orderedTrackIds.lastOrNull())
-                                    } else 0f
+                                }.graphicsLayer {
+                                    translationY =
+                                        if (clamped && !rowTop.isNaN()) {
+                                            playlistDragCorrection(
+                                                listState,
+                                                listTopInWindow,
+                                                rowTop,
+                                                size.height,
+                                                orderedTrackIds.lastOrNull(),
+                                            )
+                                        } else {
+                                            0f
+                                        }
                                 },
                         ) {
                             // The held row draws its own full-width border, so its inset dividers stay hidden
@@ -254,38 +280,55 @@ internal fun PlaylistDetailsContent(
                                 title = track.title,
                                 artist = track.artists,
                                 artworkPath = track.artworkPath,
-                                modifier = Modifier.fillMaxWidth().then(
-                                    if (isDragging) Modifier.liquidGlassBackground(
-                                        hazeState, colors, hazeBlurRadius = 30.dp, glassTint = colors.glassElevated,
-                                    ).border(1.dp, colors.borderGlass) else Modifier,
-                                ),
-                                trailingContent = if (canReorder) {
-                                    {
-                                        PlaylistDragHandle(
-                                            isDragged = isDragging,
-                                            modifier = playlistDragHandleModifier(
-                                                onStart = {
-                                                    settlingTrackId = trackId
-                                                    draggedTrackId = trackId
-                                                    draggedTrackInitialIndex = orderedTrackIds.indexOf(trackId)
-                                                },
-                                                onStop = {
-                                                    draggedTrackId?.let { movedTrackId ->
-                                                        if (latestOrderedTrackIds.value.indexOf(movedTrackId) != draggedTrackInitialIndex) {
-                                                            val (previous, next) = playlistMoveAnchors(latestOrderedTrackIds.value, movedTrackId)
-                                                            latestOnTrackMove.value(movedTrackId, previous, next)
-                                                        }
-                                                    }
-                                                    draggedTrackId = null
-                                                    draggedTrackInitialIndex = -1
-                                                    draggedRowTop = Float.NaN
-                                                },
-                                            ),
-                                        )
-                                    }
-                                } else {
-                                    {}
-                                },
+                                modifier =
+                                    Modifier.fillMaxWidth().then(
+                                        if (isDragging) {
+                                            Modifier
+                                                .liquidGlassBackground(
+                                                    hazeState,
+                                                    colors,
+                                                    hazeBlurRadius = 30.dp,
+                                                    glassTint = colors.glassElevated,
+                                                ).border(1.dp, colors.borderGlass)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
+                                trailingContent =
+                                    if (canReorder) {
+                                        {
+                                            PlaylistDragHandle(
+                                                isDragged = isDragging,
+                                                modifier =
+                                                    playlistDragHandleModifier(
+                                                        onStart = {
+                                                            settlingTrackId = trackId
+                                                            draggedTrackId = trackId
+                                                            draggedTrackInitialIndex = orderedTrackIds.indexOf(trackId)
+                                                        },
+                                                        onStop = {
+                                                            draggedTrackId?.let { movedTrackId ->
+                                                                if (latestOrderedTrackIds.value.indexOf(movedTrackId) !=
+                                                                    draggedTrackInitialIndex
+                                                                ) {
+                                                                    val (previous, next) =
+                                                                        playlistMoveAnchors(
+                                                                            latestOrderedTrackIds.value,
+                                                                            movedTrackId,
+                                                                        )
+                                                                    latestOnTrackMove.value(movedTrackId, previous, next)
+                                                                }
+                                                            }
+                                                            draggedTrackId = null
+                                                            draggedTrackInitialIndex = -1
+                                                            draggedRowTop = Float.NaN
+                                                        },
+                                                    ),
+                                            )
+                                        }
+                                    } else {
+                                        {}
+                                    },
                             )
                             if (isLast) PlaylistTrackDivider(visible = !isDragging)
                         }
@@ -308,9 +351,13 @@ internal fun PlaylistDetailsContent(
                             onBottomSheetRequested = onTrackContextBottomSheet,
                         ) {
                             TrackRow(
-                                title = track.title, artist = track.artists, artworkPath = track.artworkPath,
-                                modifier = Modifier.fillMaxWidth(), onClick = { onTrackClick(track.id) },
-                                onMoreClick = { contextTrack = track.id }, onLongClick = { contextTrack = track.id },
+                                title = track.title,
+                                artist = track.artists,
+                                artworkPath = track.artworkPath,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { onTrackClick(track.id) },
+                                onMoreClick = { contextTrack = track.id },
+                                onLongClick = { contextTrack = track.id },
                             )
                         }
                         if (isLast) PlaylistTrackDivider()
@@ -325,7 +372,10 @@ internal fun PlaylistDetailsContent(
             artworkPath = uiState.customArtworkPath,
             showNameInput = playlist.id != FavoritesPlaylistId,
             onDismiss = { showPlaylistEditor = false },
-            onSave = { name, artwork, clearArtwork -> onPlaylistUpdate(playlist.id, name, artwork, clearArtwork); showPlaylistEditor = false },
+            onSave = { name, artwork, clearArtwork ->
+                onPlaylistUpdate(playlist.id, name, artwork, clearArtwork)
+                showPlaylistEditor = false
+            },
         )
     }
     if (showDeleteConfirmation) {
@@ -335,7 +385,10 @@ internal fun PlaylistDetailsContent(
             dismissLabel = stringResource(R.string.cancel),
             onDismiss = { showDeleteConfirmation = false },
             confirmLabel = stringResource(R.string.playlist_delete),
-            onConfirm = { onPlaylistDelete(playlist.id); showDeleteConfirmation = false },
+            onConfirm = {
+                onPlaylistDelete(playlist.id)
+                showDeleteConfirmation = false
+            },
             confirmVariant = SistrumPillButtonVariant.Destructive,
         )
     }
@@ -344,25 +397,38 @@ internal fun PlaylistDetailsContent(
 @Composable
 private fun PlaylistTrackDivider(visible: Boolean = true) {
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = 22.dp).height(1.dp)
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 22.dp)
+            .height(1.dp)
             .background(if (visible) LocalSistrumColors.current.borderGlass else Color.Transparent)
             .testTag(PlaylistTrackDividerTag),
     )
 }
 
 @Composable
-private fun PlaylistDragHandle(isDragged: Boolean, modifier: Modifier) {
+private fun PlaylistDragHandle(
+    isDragged: Boolean,
+    modifier: Modifier,
+) {
     val colors = LocalSistrumColors.current
     androidx.compose.foundation.layout.Box(
         Modifier.size(48.dp).then(modifier),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
-        MaterialSymbol(MaterialSymbols.Menu, stringResource(R.string.playlist_reorder_drag_handle), size = 24.dp, tint = if (isDragged) colors.textMain else colors.textMuted)
+        MaterialSymbol(
+            MaterialSymbols.Menu,
+            stringResource(R.string.playlist_reorder_drag_handle),
+            size = 24.dp,
+            tint = if (isDragged) colors.textMain else colors.textMuted,
+        )
     }
 }
 
-private fun ReorderableCollectionItemScope.playlistDragHandleModifier(onStart: () -> Unit, onStop: () -> Unit) =
-    Modifier.longPressDraggableHandle(onDragStarted = { onStart() }, onDragStopped = onStop)
+private fun ReorderableCollectionItemScope.playlistDragHandleModifier(
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+) = Modifier.longPressDraggableHandle(onDragStarted = { onStart() }, onDragStopped = onStop)
 
 /**
  * How far to shift a held row, whose top is at [rowTop] in the window, so it stays below the hero
@@ -381,8 +447,13 @@ private fun playlistDragCorrection(
     return playlistDragClamp(rowTop, rowHeight, upper, lower)
 }
 
-private fun playlistHeroBottom(listState: LazyListState, listTop: Float): Float? =
-    listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "hero" }?.let { listTop + it.offset + it.size }
+private fun playlistHeroBottom(
+    listState: LazyListState,
+    listTop: Float,
+): Float? =
+    listState.layoutInfo.visibleItemsInfo
+        .firstOrNull { it.key == "hero" }
+        ?.let { listTop + it.offset + it.size }
 
 /**
  * The list as reorder auto-scroll sees it: scrolling back stops after [backwardRoom] pixels, and
@@ -395,7 +466,10 @@ private class PlaylistReorderScrollState(
     override val canScrollBackward: Boolean
         get() = list.canScrollBackward && backwardRoom() > 0.5f
 
-    override suspend fun scroll(scrollPriority: MutatePriority, block: suspend ScrollScope.() -> Unit) {
+    override suspend fun scroll(
+        scrollPriority: MutatePriority,
+        block: suspend ScrollScope.() -> Unit,
+    ) {
         list.scroll(scrollPriority) {
             val listScope = this
             object : ScrollScope {
@@ -407,19 +481,34 @@ private class PlaylistReorderScrollState(
 }
 
 /** Limits a backward (negative) scroll of [pixels] to the [room] left before the row reaches the hero. */
-internal fun playlistBackwardScroll(pixels: Float, room: Float): Float = maxOf(pixels, -room.coerceAtLeast(0f))
+internal fun playlistBackwardScroll(
+    pixels: Float,
+    room: Float,
+): Float = maxOf(pixels, -room.coerceAtLeast(0f))
 
-internal fun playlistDragClamp(rowTop: Float, rowHeight: Float, upper: Float?, lower: Float?): Float = when {
-    upper != null && rowTop < upper -> upper - rowTop
-    lower != null && rowTop + rowHeight > lower -> lower - (rowTop + rowHeight)
-    else -> 0f
-}
+internal fun playlistDragClamp(
+    rowTop: Float,
+    rowHeight: Float,
+    upper: Float?,
+    lower: Float?,
+): Float =
+    when {
+        upper != null && rowTop < upper -> upper - rowTop
+        lower != null && rowTop + rowHeight > lower -> lower - (rowTop + rowHeight)
+        else -> 0f
+    }
 
 /** Long enough for the reorder library's drop animation to bring the row back to its slot. */
 private const val PlaylistDropSettleMillis = 600L
 
-internal fun movePlaylistTrack(trackIds: List<String>, fromIndex: Int, toIndex: Int): List<String> =
-    trackIds.toMutableList().apply { if (fromIndex in indices && toIndex in indices && fromIndex != toIndex) add(toIndex, removeAt(fromIndex)) }
+internal fun movePlaylistTrack(
+    trackIds: List<String>,
+    fromIndex: Int,
+    toIndex: Int,
+): List<String> =
+    trackIds.toMutableList().apply {
+        if (fromIndex in indices && toIndex in indices && fromIndex != toIndex) add(toIndex, removeAt(fromIndex))
+    }
 
 // The playlist hero occupies LazyColumn index 0; track rows begin immediately after it.
 internal fun playlistTrackIndex(lazyListIndex: Int): Int = lazyListIndex - 1

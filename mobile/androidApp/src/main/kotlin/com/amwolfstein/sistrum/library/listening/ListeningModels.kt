@@ -3,7 +3,9 @@ package com.amwolfstein.sistrum.library.listening
 import com.amwolfstein.sistrum.domain.Track
 
 /** Why a playback attempt ended; names match the desktop sync wire values. */
-internal enum class PlaybackEndReason(val wireValue: String) {
+internal enum class PlaybackEndReason(
+    val wireValue: String,
+) {
     COMPLETED("completed"),
     SKIPPED("skipped"),
     STOPPED("stopped"),
@@ -32,31 +34,52 @@ internal data class PlaybackAttempt(
 
 /** Side effects produced by [PlaybackListeningTracker]. */
 internal sealed interface ListeningEffect {
-    data class Session(val value: ListeningSession) : ListeningEffect
-    data class AttemptStarted(val value: PlaybackAttempt) : ListeningEffect
-    data class AttemptFinished(val value: PlaybackAttempt) : ListeningEffect
+    data class Session(
+        val value: ListeningSession,
+    ) : ListeningEffect
+
+    data class AttemptStarted(
+        val value: PlaybackAttempt,
+    ) : ListeningEffect
+
+    data class AttemptFinished(
+        val value: PlaybackAttempt,
+    ) : ListeningEffect
 
     /** The track crossed the play threshold: increment its library play count. */
-    data class PlayCounted(val trackId: String) : ListeningEffect
+    data class PlayCounted(
+        val trackId: String,
+    ) : ListeningEffect
 }
 
 /** Durable listening-history write side (desktop `ListeningRepository`). */
 internal interface ListeningRepository {
     suspend fun recordSession(session: ListeningSession)
+
     suspend fun recordAttemptStart(attempt: PlaybackAttempt)
+
     suspend fun finalizeAttempt(attempt: PlaybackAttempt)
+
     suspend fun incrementPlayCount(trackId: String)
+
     suspend fun recoverOpenAttempts()
+
     suspend fun cleanupListening(before: Long)
 }
 
-internal enum class ListeningRange(val wireValue: String, val dayCount: Int?) {
+internal enum class ListeningRange(
+    val wireValue: String,
+    val dayCount: Int?,
+) {
     SEVEN_DAYS("7d", 7),
     THIRTY_DAYS("30d", 30),
     ALL("all", null),
 }
 
-internal data class AnalyticsPoint(val date: String, val value: Int)
+internal data class AnalyticsPoint(
+    val date: String,
+    val value: Int,
+)
 
 internal enum class AnalyticsQuality { Lossy, Lossless, HiRes, Dsd, Unknown }
 
@@ -105,17 +128,26 @@ internal data class ListeningInsights(
 }
 
 internal interface AnalyticsRepository {
-    suspend fun libraryInsights(range: ListeningRange, now: Long): LibraryInsights
-    suspend fun listeningInsights(range: ListeningRange, sourceIds: Set<String>?, now: Long): ListeningInsights
+    suspend fun libraryInsights(
+        range: ListeningRange,
+        now: Long,
+    ): LibraryInsights
+
+    suspend fun listeningInsights(
+        range: ListeningRange,
+        sourceIds: Set<String>?,
+        now: Long,
+    ): ListeningInsights
 }
 
 internal class AnalyticsService(
     private val repository: AnalyticsRepository,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    suspend fun libraryInsights(range: ListeningRange): LibraryInsights =
-        repository.libraryInsights(range, now())
+    suspend fun libraryInsights(range: ListeningRange): LibraryInsights = repository.libraryInsights(range, now())
 
-    suspend fun listeningInsights(range: ListeningRange, thisDeviceId: String): ListeningInsights =
-        repository.listeningInsights(range, setOf(thisDeviceId), now())
+    suspend fun listeningInsights(
+        range: ListeningRange,
+        thisDeviceId: String,
+    ): ListeningInsights = repository.listeningInsights(range, setOf(thisDeviceId), now())
 }

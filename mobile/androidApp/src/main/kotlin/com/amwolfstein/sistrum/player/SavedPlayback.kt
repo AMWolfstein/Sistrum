@@ -3,27 +3,32 @@ package com.amwolfstein.sistrum.player
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import com.amwolfstein.sistrum.SistrumApplication
 import com.amwolfstein.sistrum.library.storage.StorageStatus
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.cancellation.CancellationException
 import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
 /** The saved last track, read without starting the player or opening audio. */
-internal data class SavedPlayback(val session: PlaybackSession, val trackId: String?, val item: PlaybackItem?)
+internal data class SavedPlayback(
+    val session: PlaybackSession,
+    val trackId: String?,
+    val item: PlaybackItem?,
+)
 
 private const val StorageWaitMs = 5_000L
 
 /** Null means it could not be verified. A null [SavedPlayback.item] means the track did not resolve. */
-internal suspend fun loadSavedPlayback(context: Context): SavedPlayback? = try {
-    readSavedPlayback(context)
-} catch (cancelled: CancellationException) {
-    throw cancelled
-} catch (error: Exception) {
-    Log.w(PlaybackLogTag, "Unable to read the saved playback", error)
-    null
-}
+internal suspend fun loadSavedPlayback(context: Context): SavedPlayback? =
+    try {
+        readSavedPlayback(context)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Log.w(PlaybackLogTag, "Unable to read the saved playback", error)
+        null
+    }
 
 private suspend fun readSavedPlayback(context: Context): SavedPlayback? {
     val application = context.applicationContext
@@ -38,7 +43,10 @@ private suspend fun readSavedPlayback(context: Context): SavedPlayback? {
 }
 
 /** A cover decoded near [sizePx], for surfaces that send bitmaps across processes. */
-internal fun decodeSampledArtwork(path: String?, sizePx: Int): Bitmap? {
+internal fun decodeSampledArtwork(
+    path: String?,
+    sizePx: Int,
+): Bitmap? {
     if (path.isNullOrBlank()) return null
     return runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

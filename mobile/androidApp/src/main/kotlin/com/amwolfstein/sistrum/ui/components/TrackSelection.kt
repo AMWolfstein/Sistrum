@@ -31,10 +31,16 @@ import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Which rows of one track list are picked. An empty pick means selection mode is off. */
-internal data class TrackSelection(val listKey: String = "", val ids: Set<String> = emptySet()) {
+internal data class TrackSelection(
+    val listKey: String = "",
+    val ids: Set<String> = emptySet(),
+) {
     fun selecting(key: String): Boolean = listKey == key && ids.isNotEmpty()
 
-    fun toggle(key: String, id: String): TrackSelection {
+    fun toggle(
+        key: String,
+        id: String,
+    ): TrackSelection {
         val current = if (listKey == key) ids else emptySet()
         val next = if (id in current) current - id else current + id
         return if (next.isEmpty()) TrackSelection() else TrackSelection(key, next)
@@ -43,10 +49,11 @@ internal data class TrackSelection(val listKey: String = "", val ids: Set<String
     fun leave(key: String): TrackSelection = if (listKey == key) TrackSelection() else this
 }
 
-internal val TrackSelectionSaver: Saver<TrackSelection, Any> = listSaver(
-    save = { listOf(it.listKey) + it.ids },
-    restore = { TrackSelection(it.firstOrNull().orEmpty(), it.drop(1).toSet()) },
-)
+internal val TrackSelectionSaver: Saver<TrackSelection, Any> =
+    listSaver(
+        save = { listOf(it.listKey) + it.ids },
+        restore = { TrackSelection(it.firstOrNull().orEmpty(), it.drop(1).toSet()) },
+    )
 
 /**
  * Keeps selection inside the rows that still offer Select. A filter or a
@@ -78,7 +85,9 @@ internal data class TrackSelectionList(
         if (selection.listKey != key) emptyList() else tracks.filter { it.id in selection.ids }
 }
 
-internal class TrackSelectionHost(state: MutableState<TrackSelection>) {
+internal class TrackSelectionHost(
+    state: MutableState<TrackSelection>,
+) {
     var selection by state
     val lists = mutableStateMapOf<String, TrackSelectionList>()
     val activeList: TrackSelectionList? get() = lists[selection.listKey]
@@ -120,7 +129,10 @@ internal fun SelectableTrackList(
 
 /** Covers a row while its list is selecting, so a tap picks it instead of playing it. */
 @Composable
-internal fun SelectableTrackRow(track: LibraryTrack, row: @Composable () -> Unit) {
+internal fun SelectableTrackRow(
+    track: LibraryTrack,
+    row: @Composable () -> Unit,
+) {
     val host = LocalTrackSelectionHost.current
     val list = LocalTrackSelectionList.current
     if (host == null || list == null) {
@@ -138,8 +150,7 @@ internal fun SelectableTrackRow(track: LibraryTrack, row: @Composable () -> Unit
                     .background(if (selected) colors.primary.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent)
                     .toggleable(value = selected, role = Role.Checkbox) {
                         host.selection = host.selection.toggle(list.key, track.id)
-                    }
-                    .semantics { contentDescription = track.title }
+                    }.semantics { contentDescription = track.title }
                     .testTag("track.selection.row.${track.id}"),
                 contentAlignment = Alignment.CenterEnd,
             ) {

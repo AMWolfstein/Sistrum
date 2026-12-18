@@ -15,13 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.components.SistrumDialog
-import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
 import com.amwolfstein.sistrum.ui.components.HeroCard
 import com.amwolfstein.sistrum.ui.components.LibraryVirtualList
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.PlaylistContextMenu
 import com.amwolfstein.sistrum.ui.components.PlaylistRow
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
+import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
 
 @Composable
 internal fun LibraryPlaylistsContent(
@@ -41,9 +41,10 @@ internal fun LibraryPlaylistsContent(
     onPlaylistPin: (String) -> Unit = {},
     onErrorDismiss: () -> Unit = {},
 ) {
-    val listPadding = remember(contentPadding) {
-        PaddingValues(top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding())
-    }
+    val listPadding =
+        remember(contentPadding) {
+            PaddingValues(top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding())
+        }
     var contextPlaylistId by remember { mutableStateOf<String?>(null) }
     var editingPlaylist by remember { mutableStateOf<PlaylistListItem?>(null) }
     var deletingPlaylist by remember { mutableStateOf<PlaylistListItem?>(null) }
@@ -75,15 +76,19 @@ internal fun LibraryPlaylistsContent(
             onPlayNext = onPlaylistPlayNext,
             onAddToQueue = onPlaylistAddToQueue,
             onTogglePin = { onPlaylistPin(playlist.id) },
-            onExport = if (playlist.isFavorite) null else {
-                { onPlaylistExport(playlist.id, exportName(playlist)) }
-            },
+            onExport =
+                if (playlist.isFavorite) {
+                    null
+                } else {
+                    { onPlaylistExport(playlist.id, exportName(playlist)) }
+                },
             onEdit = { editingPlaylist = playlist },
-            onEditSmart = if (playlist.isSmart) {
-                { onPlaylistEditSmart(playlist.id) }
-            } else {
-                null
-            },
+            onEditSmart =
+                if (playlist.isSmart) {
+                    { onPlaylistEditSmart(playlist.id) }
+                } else {
+                    null
+                },
             onDelete = { deletingPlaylist = playlist },
         ) {
             PlaylistRow(
@@ -119,7 +124,10 @@ internal fun LibraryPlaylistsContent(
             artworkPath = playlist.customArtworkPath,
             showNameInput = !playlist.isFavorite,
             onDismiss = { editingPlaylist = null },
-            onSave = { name, artwork, clearArtwork -> onPlaylistUpdate(playlist.id, name, artwork, clearArtwork); editingPlaylist = null },
+            onSave = { name, artwork, clearArtwork ->
+                onPlaylistUpdate(playlist.id, name, artwork, clearArtwork)
+                editingPlaylist = null
+            },
         )
     }
     deletingPlaylist?.let { playlist ->
@@ -129,7 +137,10 @@ internal fun LibraryPlaylistsContent(
             dismissLabel = stringResource(R.string.cancel),
             onDismiss = { deletingPlaylist = null },
             confirmLabel = stringResource(R.string.playlist_delete),
-            onConfirm = { onPlaylistDelete(playlist.id); deletingPlaylist = null },
+            onConfirm = {
+                onPlaylistDelete(playlist.id)
+                deletingPlaylist = null
+            },
             confirmVariant = SistrumPillButtonVariant.Destructive,
         )
     }

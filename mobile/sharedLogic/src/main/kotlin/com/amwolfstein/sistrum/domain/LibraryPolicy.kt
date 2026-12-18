@@ -1,8 +1,12 @@
 package com.amwolfstein.sistrum.domain
 
-class LibraryException(val error: LibraryError) : Exception(error.raw)
+class LibraryException(
+    val error: LibraryError,
+) : Exception(error.raw)
 
-enum class LibraryError(val raw: String) {
+enum class LibraryError(
+    val raw: String,
+) {
     Busy("busy"),
     DuplicateFolder("duplicateFolder"),
     CoveredFolder("coveredFolder"),
@@ -21,13 +25,14 @@ data class LibrarySettings(
     var composers: List<String> = defaultDelimiters,
 ) {
     val periodSeconds: Int?
-        get() = when (interval) {
-            "15s" -> 15
-            "15m" -> 900
-            "30m" -> 1_800
-            "1h" -> 3_600
-            else -> null
-        }
+        get() =
+            when (interval) {
+                "15s" -> 15
+                "15m" -> 900
+                "30m" -> 1_800
+                "1h" -> 3_600
+                else -> null
+            }
 
     fun validate() {
         if (ValidIntervals.none { canonicalEquals(it, interval) }) {
@@ -50,20 +55,21 @@ data class LibrarySettings(
      * JSON of the ordered four delimiter lists, matching Swift `JSONEncoder`
      * compact output. The interval is deliberately excluded.
      */
-    fun signature(): String = buildString {
-        append('[')
-        val lists = listOf(artists, albumArtists, genres, composers)
-        lists.forEachIndexed { listIndex, list ->
-            if (listIndex > 0) append(',')
+    fun signature(): String =
+        buildString {
             append('[')
-            list.forEachIndexed { index, value ->
-                if (index > 0) append(',')
-                append(swiftJsonString(value))
+            val lists = listOf(artists, albumArtists, genres, composers)
+            lists.forEachIndexed { listIndex, list ->
+                if (listIndex > 0) append(',')
+                append('[')
+                list.forEachIndexed { index, value ->
+                    if (index > 0) append(',')
+                    append(swiftJsonString(value))
+                }
+                append(']')
             }
             append(']')
         }
-        append(']')
-    }
 
     companion object {
         val defaultDelimiters = listOf(";", "\\\\", ",")
@@ -72,27 +78,54 @@ data class LibrarySettings(
 }
 
 /** Swift JSONEncoder default bytes: escapes slash plus the JSON control set. */
-private fun swiftJsonString(value: String): String = buildString {
-    append('"')
-    for (character in value) {
-        when (character) {
-            '"' -> append("\\\"")
-            '\\' -> append("\\\\")
-            '/' -> append("\\/")
-            '\b' -> append("\\b")
-            '\u000C' -> append("\\f")
-            '\n' -> append("\\n")
-            '\r' -> append("\\r")
-            '\t' -> append("\\t")
-            else -> if (character < ' ') {
-                append("\\u").append(character.code.toString(16).padStart(4, '0'))
-            } else {
-                append(character)
+private fun swiftJsonString(value: String): String =
+    buildString {
+        append('"')
+        for (character in value) {
+            when (character) {
+                '"' -> {
+                    append("\\\"")
+                }
+
+                '\\' -> {
+                    append("\\\\")
+                }
+
+                '/' -> {
+                    append("\\/")
+                }
+
+                '\b' -> {
+                    append("\\b")
+                }
+
+                '\u000C' -> {
+                    append("\\f")
+                }
+
+                '\n' -> {
+                    append("\\n")
+                }
+
+                '\r' -> {
+                    append("\\r")
+                }
+
+                '\t' -> {
+                    append("\\t")
+                }
+
+                else -> {
+                    if (character < ' ') {
+                        append("\\u").append(character.code.toString(16).padStart(4, '0'))
+                    } else {
+                        append(character)
+                    }
+                }
             }
         }
+        append('"')
     }
-    append('"')
-}
 
 private fun unicodeScalarCount(value: String): Int {
     var count = 0
@@ -110,10 +143,12 @@ object LibraryPolicy {
     fun fold(value: String): String = foldUnicode(value)
 
     /** Delimiter equality exactly as [LibrarySettings.validate] compares tokens. */
-    fun delimiterEquals(left: String, right: String): Boolean = canonicalEquals(left, right)
+    fun delimiterEquals(
+        left: String,
+        right: String,
+    ): Boolean = canonicalEquals(left, right)
 
-    fun normalizationKey(value: String): String =
-        fold(value.lowercase().collapseUnicodeWhitespace())
+    fun normalizationKey(value: String): String = fold(value.lowercase().collapseUnicodeWhitespace())
 
     private val LeadingArticle = Regex("^(the|an|a)", RegexOption.IGNORE_CASE)
 
@@ -131,16 +166,20 @@ object LibraryPolicy {
         val matches = Regex("[0-9]+").findAll(result).toList().asReversed()
         for (match in matches) {
             val number = match.value
-            result = result.replaceRange(
-                match.range.first,
-                match.range.last + 1,
-                "0".repeat(maxOf(0, 4 - number.length)) + number,
-            )
+            result =
+                result.replaceRange(
+                    match.range.first,
+                    match.range.last + 1,
+                    "0".repeat(maxOf(0, 4 - number.length)) + number,
+                )
         }
         return result.trimUnicodeWhitespace()
     }
 
-    fun split(value: String, delimiters: List<String>): List<String> {
+    fun split(
+        value: String,
+        delimiters: List<String>,
+    ): List<String> {
         var parts = listOf(value)
         for (delimiter in delimiters) {
             val trimmed = delimiter.trimUnicodeWhitespace()
@@ -156,7 +195,10 @@ object LibraryPolicy {
         }
     }
 
-    fun contains(root: String, path: String): Boolean {
+    fun contains(
+        root: String,
+        path: String,
+    ): Boolean {
         val canonicalRoot = canonicalKey(root)
         val canonicalPath = canonicalKey(path)
         return canonicalPath == canonicalRoot ||
@@ -171,7 +213,11 @@ object LibraryPolicy {
         if (!metadata.track.path.startsWith("/") || metadata.track.path.contains('\u0000')) {
             throw LibraryException(LibraryError.InvalidMetadata)
         }
-        fun entities(raw: String, delimiters: List<String>): List<Artist> {
+
+        fun entities(
+            raw: String,
+            delimiters: List<String>,
+        ): List<Artist> {
             val seen = mutableSetOf<String>()
             return split(raw, listOf("; ") + delimiters).mapNotNull { name ->
                 val key = normalizationKey(name)
@@ -197,12 +243,14 @@ object LibraryPolicy {
             album = album,
             artists = artists,
             albumArtists = albumArtists,
-            genres = entities(track.rawGenreNames, settings.genres).map {
-                Genre(it.id, it.name, it.normalizationKey)
-            },
-            composers = entities(track.rawComposerNames, settings.composers).map {
-                Composer(it.id, it.name, it.normalizationKey)
-            },
+            genres =
+                entities(track.rawGenreNames, settings.genres).map {
+                    Genre(it.id, it.name, it.normalizationKey)
+                },
+            composers =
+                entities(track.rawComposerNames, settings.composers).map {
+                    Composer(it.id, it.name, it.normalizationKey)
+                },
             lyrics = metadata.lyrics,
         )
     }

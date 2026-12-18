@@ -32,13 +32,18 @@ fun AnimatedSkipSymbol(
 ) {
     val glyphScale by animateFloatAsState(
         targetValue = if (isPressed) PressedGlyphScale else 1f,
-        animationSpec = tween(
-            durationMillis = if (isPressed) 170 else 220,
-            easing = FastOutSlowInEasing,
-        ),
+        animationSpec =
+            tween(
+                durationMillis = if (isPressed) 170 else 220,
+                easing = FastOutSlowInEasing,
+            ),
         label = "skip-symbol-press-scale",
     )
-    val releaseProgress = remember { androidx.compose.animation.core.Animatable(1f) }
+    val releaseProgress =
+        remember {
+            androidx.compose.animation.core
+                .Animatable(1f)
+        }
     var hasPressed by remember { mutableStateOf(false) }
     LaunchedEffect(isPressed) {
         if (isPressed) {
@@ -114,16 +119,23 @@ private fun DrawScope.skipGlyphPath(
 ): Path {
     val iconLeft = center.x - iconSize / 2f
     val iconTop = center.y - iconSize / 2f
+
     fun x(value: Float): Float {
         val unscaled = iconLeft + if (forward) iconSize * value / 24f else iconSize * (24f - value) / 24f
         return center.x + (unscaled - center.x) * scale + translationX
     }
+
     fun y(value: Float): Float {
         val unscaled = iconTop + iconSize * value / 24f
         return center.y + (unscaled - center.y) * scale
     }
-    fun triangle(left: Float, scale: Float): Path {
+
+    fun triangle(
+        left: Float,
+        scale: Float,
+    ): Path {
         val centreX = left + SkipTriangleWidth / 2f
+
         fun scaledX(value: Float) = centreX + (value - centreX) * scale
         return roundedPath(
             listOf(
@@ -159,19 +171,24 @@ private fun roundedPath(
     radius: Float,
     sharpCorners: Set<Int> = emptySet(),
 ): Path {
-    fun toward(from: Offset, to: Offset): Offset {
+    fun toward(
+        from: Offset,
+        to: Offset,
+    ): Offset {
         val dx = to.x - from.x
         val dy = to.y - from.y
         val distance = sqrt(dx * dx + dy * dy)
         val amount = radius.coerceAtMost(distance / 2f)
         return if (distance == 0f) from else Offset(from.x + dx * amount / distance, from.y + dy * amount / distance)
     }
-    val starts = points.indices.map { index ->
-        if (index in sharpCorners) points[index] else toward(points[index], points[(index - 1 + points.size) % points.size])
-    }
-    val ends = points.indices.map { index ->
-        if (index in sharpCorners) points[index] else toward(points[index], points[(index + 1) % points.size])
-    }
+    val starts =
+        points.indices.map { index ->
+            if (index in sharpCorners) points[index] else toward(points[index], points[(index - 1 + points.size) % points.size])
+        }
+    val ends =
+        points.indices.map { index ->
+            if (index in sharpCorners) points[index] else toward(points[index], points[(index + 1) % points.size])
+        }
     return Path().apply {
         moveTo(starts.first().x, starts.first().y)
         points.indices.forEach { index ->

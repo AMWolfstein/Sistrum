@@ -21,11 +21,12 @@ internal object AdditionalLyricsParser {
             if (line == "[type:LyricifyLines]") return LyricsFormat.LYL
             if (candidate != null && candidate != LyricsFormat.LYL) continue
             if (lineStamp.containsMatchIn(line)) {
-                candidate = when {
-                    yrcStamp.containsMatchIn(line) -> LyricsFormat.YRC
-                    qrcStamp.containsMatchIn(line) -> LyricsFormat.QRC
-                    else -> LyricsFormat.LYL
-                }
+                candidate =
+                    when {
+                        yrcStamp.containsMatchIn(line) -> LyricsFormat.YRC
+                        qrcStamp.containsMatchIn(line) -> LyricsFormat.QRC
+                        else -> LyricsFormat.LYL
+                    }
             } else if (syllableStamp.containsMatchIn(line) && qrcStamp.containsMatchIn(line)) {
                 candidate = LyricsFormat.LYS
             }
@@ -33,22 +34,28 @@ internal object AdditionalLyricsParser {
         return candidate
     }
 
-    fun parse(content: String, format: LyricsFormat): LyricParseResult {
+    fun parse(
+        content: String,
+        format: LyricsFormat,
+    ): LyricParseResult {
         val lines = trimmedLines(content)
-        val parsed = when (format) {
-            LyricsFormat.YRC, LyricsFormat.QRC -> lines.mapNotNull { durationLine(it, format == LyricsFormat.YRC) }.toList()
-            LyricsFormat.LYL -> lines.mapNotNull(::lyricifyLine).toList()
-            LyricsFormat.LYS -> lines.mapNotNull(::syllableLine).toList()
-            LyricsFormat.LQE -> quickExport(lines)
-            else -> error("Unsupported format: $format")
-        }
+        val parsed =
+            when (format) {
+                LyricsFormat.YRC, LyricsFormat.QRC -> lines.mapNotNull { durationLine(it, format == LyricsFormat.YRC) }.toList()
+                LyricsFormat.LYL -> lines.mapNotNull(::lyricifyLine).toList()
+                LyricsFormat.LYS -> lines.mapNotNull(::syllableLine).toList()
+                LyricsFormat.LQE -> quickExport(lines)
+                else -> error("Unsupported format: $format")
+            }
         return LyricParseResult(parsed, emptyList())
     }
 
-    private fun trimmedLines(content: String): Sequence<String> =
-        content.splitToSequence('\n').map(LyricsParsingText::trim)
+    private fun trimmedLines(content: String): Sequence<String> = content.splitToSequence('\n').map(LyricsParsingText::trim)
 
-    private fun durationLine(line: String, prefixTiming: Boolean): LyricLine? {
+    private fun durationLine(
+        line: String,
+        prefixTiming: Boolean,
+    ): LyricLine? {
         val stamp = lineStamp.find(line) ?: return null
         val (start, end) = durationTiming(stamp) ?: return null
         val body = LyricsParsingText.trimStart(line.substring(stamp.range.last + 1))
@@ -76,11 +83,20 @@ internal object AdditionalLyricsParser {
         val words = parseWords(line.substring(stamp.range.last + 1), prefixTiming = false, keepEmpty = true) ?: return null
         if (words.isEmpty()) return null
         val isBackground = stripBackgroundMarkers(words, if (property < 3) null else property >= 6)
-        return LyricLine(words = words, isBG = isBackground, isDuet = property % 3 == 2,
-            startTime = words.first().startTime, endTime = words.last().endTime)
+        return LyricLine(
+            words = words,
+            isBG = isBackground,
+            isDuet = property % 3 == 2,
+            startTime = words.first().startTime,
+            endTime = words.last().endTime,
+        )
     }
 
-    private fun parseWords(body: String, prefixTiming: Boolean, keepEmpty: Boolean = false): MutableList<LyricWord>? {
+    private fun parseWords(
+        body: String,
+        prefixTiming: Boolean,
+        keepEmpty: Boolean = false,
+    ): MutableList<LyricWord>? {
         val stamps = (if (prefixTiming) yrcStamp else qrcStamp).findAll(body).toList()
         val words = mutableListOf<LyricWord>()
         for ((index, stamp) in stamps.withIndex()) {
@@ -100,7 +116,10 @@ internal object AdditionalLyricsParser {
         return start to start + duration
     }
 
-    private fun stripBackgroundMarkers(words: MutableList<LyricWord>, explicit: Boolean? = null): Boolean {
+    private fun stripBackgroundMarkers(
+        words: MutableList<LyricWord>,
+        explicit: Boolean? = null,
+    ): Boolean {
         val first = words.first().word.firstOrNull()
         val opens = first == '(' || first == '（'
         val last = words.last().word.lastOrNull()
@@ -120,9 +139,12 @@ internal object AdditionalLyricsParser {
                 section?.add(line)
             } else {
                 val name = header.groupValues[1]
-                section = if (name in listOf("lyrics", "translation", "pronunciation") && name !in sections) {
-                    mutableListOf<String>().also { sections[name] = it }
-                } else null
+                section =
+                    if (name in listOf("lyrics", "translation", "pronunciation") && name !in sections) {
+                        mutableListOf<String>().also { sections[name] = it }
+                    } else {
+                        null
+                    }
             }
         }
         val translations = auxiliaryText(sections["translation"].orEmpty())

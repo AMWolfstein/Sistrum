@@ -1,20 +1,28 @@
 package com.amwolfstein.sistrum.ui.navigation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -22,14 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,15 +41,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -58,34 +61,31 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalHapticFeedback
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.components.SistrumMarqueeText
+import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.player.PlaybackItem
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.ui.components.AnimatedPlayPauseSymbol
 import com.amwolfstein.sistrum.ui.components.AnimatedSkipSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
+import com.amwolfstein.sistrum.ui.components.SistrumMarqueeText
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.TrackContextMenu
 import com.amwolfstein.sistrum.ui.components.TrackContextMenuActions
-import com.amwolfstein.sistrum.player.PlaybackItem
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
-import com.amwolfstein.sistrum.player.PlaybackState
-import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.liquidGlassBackground
 import com.amwolfstein.sistrum.ui.components.rememberArtworkThumbnail
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
-import kotlin.math.absoluteValue
-import kotlin.math.abs
-import kotlin.math.roundToInt
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
 
 internal val MiniPlayerHeight = 56.dp
 internal val MiniPlayerNavigationGap = 8.dp
@@ -160,309 +160,339 @@ internal fun MiniPlayer(
     val miniPlayerAlpha = 1f - upwardPullProgress
     var fullScreenPullPx by remember { mutableStateOf(0f) }
     var miniPlayerTopPx by remember { mutableStateOf(0f) }
+
     @Composable
     fun MiniPlayerSurface() {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(MiniPlayerHeight)
-            .onGloballyPositioned { miniPlayerTopPx = it.positionInRoot().y }
-            .pointerInput(
-                dismissThresholdPx,
-                fullScreenTransitionDistancePx,
-                fullScreenCatchUpTravelPx,
-                maximumOpenPullPx,
-                dismissTargetPx,
-                miniPlayerTopPx,
-                contextTrack?.id,
-            ) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    // A cancelled gesture may skip its terminal branch. A new pointer
-                    // must always start from the mini-player resting state.
-                    fullScreenPullPx = 0f
-                    var currentDragOffset = 0f
-                    coroutineScope.launch { dragOffset.snapTo(0f) }
-                    var totalDragX = 0f
-                    var totalDragY = 0f
-                    var isVerticalDrag = false
-                    var isHorizontalDrag = false
-                    var isOpeningFullscreen = false
-                    var fullScreenCatchUpPx = 0f
-                    var wasCancelled = false
-                    var change = down
-                    var pointerDown = true
-                    var longPressHandled = false
-                    val longPressJob = if (contextTrack == null) null else coroutineScope.launch {
-                        delay(viewConfiguration.longPressTimeoutMillis)
-                        if (pointerDown && !isVerticalDrag && !isHorizontalDrag) {
-                            longPressHandled = true
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                            latestOnTrackContextMenuOpen()
-                        }
-                    }
-
-                    while (change.pressed) {
-                        val event = awaitPointerEvent()
-                        change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (change.isConsumed) {
-                            longPressJob?.cancel()
-                            wasCancelled = true
-                            break
-                        }
-
-                        val delta = change.positionChange()
-                        totalDragX += delta.x
-                        totalDragY += delta.y
-                        if (!isVerticalDrag && !isHorizontalDrag) {
-                            when {
-                                abs(totalDragY) > viewConfiguration.touchSlop &&
-                                    abs(totalDragY) > abs(totalDragX) -> {
-                                    isVerticalDrag = true
-                                    longPressJob?.cancel()
-                                    isOpeningFullscreen = totalDragY < 0f
-                                    if (isOpeningFullscreen) {
-                                        val fingerStartY = miniPlayerTopPx + down.position.y
-                                        fullScreenCatchUpPx = (fullScreenTransitionDistancePx - fingerStartY)
-                                            .coerceAtLeast(0f)
-                                    }
-                                    currentDragOffset = 0f
-                                    coroutineScope.launch { dragOffset.snapTo(0f) }
-                                }
-                                abs(totalDragX) > viewConfiguration.touchSlop -> {
-                                    isHorizontalDrag = true
-                                    longPressJob?.cancel()
-                                }
-                            }
-                        }
-
-                        if (isVerticalDrag) {
-                            change.consume()
-                            if (isOpeningFullscreen) {
-                                fullScreenPullPx = (fullScreenPullPx - delta.y)
-                                    .coerceIn(0f, fullScreenTransitionDistancePx)
-                                currentDragOffset = -fullScreenPullPx.coerceAtMost(maximumOpenPullPx)
-                                val targetDragOffset = currentDragOffset
-                                coroutineScope.launch { dragOffset.snapTo(targetDragOffset) }
-                                val catchUpProgress = (
-                                    fullScreenPullPx / fullScreenCatchUpTravelPx
-                                ).coerceIn(0f, 1f)
-                                val easedCatchUpProgress = 1f -
-                                    (1f - catchUpProgress) * (1f - catchUpProgress)
-                                val panelDistancePx = fullScreenPullPx +
-                                    fullScreenCatchUpPx * easedCatchUpProgress
-                                onFullScreenPlayerDrag(
-                                    (panelDistancePx / fullScreenTransitionDistancePx)
-                                        .coerceIn(0f, 1f),
-                                )
-                            } else {
-                                // A downward dismissal pull must remain reversible.  Keeping
-                                // the gesture's initial direction locked avoids turning a
-                                // reversal into a fullscreen open, while allowing the user to
-                                // pull the pill back to its resting position before release.
-                                currentDragOffset = (currentDragOffset + delta.y)
-                                    .coerceIn(0f, dismissTargetPx)
-                                val targetDragOffset = currentDragOffset
-                                coroutineScope.launch { dragOffset.snapTo(targetDragOffset) }
-                            }
-                        }
-                    }
-                    pointerDown = false
-                    longPressJob?.cancel()
-
-                    when {
-                        isVerticalDrag && wasCancelled -> {
-                            onFullScreenPlayerDragEnd(false)
+        Box(
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .height(MiniPlayerHeight)
+                    .onGloballyPositioned { miniPlayerTopPx = it.positionInRoot().y }
+                    .pointerInput(
+                        dismissThresholdPx,
+                        fullScreenTransitionDistancePx,
+                        fullScreenCatchUpTravelPx,
+                        maximumOpenPullPx,
+                        dismissTargetPx,
+                        miniPlayerTopPx,
+                        contextTrack?.id,
+                    ) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            // A cancelled gesture may skip its terminal branch. A new pointer
+                            // must always start from the mini-player resting state.
                             fullScreenPullPx = 0f
-                            coroutineScope.launch {
-                                dragOffset.animateTo(0f, tween(180, easing = FastOutSlowInEasing))
-                            }
-                        }
-                        isVerticalDrag -> {
-                            when {
-                                // An upward gesture can be reversed before release. Do not
-                                // complete the fullscreen transition when only a sub-slop
-                                // upward remainder is left after the reversal.
-                                fullScreenPullPx > viewConfiguration.touchSlop -> {
-                                    onFullScreenPlayerDragEnd(true)
-                                    fullScreenPullPx = 0f
-                                    coroutineScope.launch { dragOffset.snapTo(0f) }
-                                }
-                                currentDragOffset >= dismissThresholdPx -> {
+                            var currentDragOffset = 0f
+                            coroutineScope.launch { dragOffset.snapTo(0f) }
+                            var totalDragX = 0f
+                            var totalDragY = 0f
+                            var isVerticalDrag = false
+                            var isHorizontalDrag = false
+                            var isOpeningFullscreen = false
+                            var fullScreenCatchUpPx = 0f
+                            var wasCancelled = false
+                            var change = down
+                            var pointerDown = true
+                            var longPressHandled = false
+                            val longPressJob =
+                                if (contextTrack == null) {
+                                    null
+                                } else {
                                     coroutineScope.launch {
-                                        dragOffset.animateTo(
-                                            dismissTargetPx,
-                                            tween(180, easing = FastOutSlowInEasing),
-                                        )
-                                        onDismiss()
+                                        delay(viewConfiguration.longPressTimeoutMillis)
+                                        if (pointerDown && !isVerticalDrag && !isHorizontalDrag) {
+                                            longPressHandled = true
+                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            latestOnTrackContextMenuOpen()
+                                        }
                                     }
                                 }
-                                else -> {
+
+                            while (change.pressed) {
+                                val event = awaitPointerEvent()
+                                change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (change.isConsumed) {
+                                    longPressJob?.cancel()
+                                    wasCancelled = true
+                                    break
+                                }
+
+                                val delta = change.positionChange()
+                                totalDragX += delta.x
+                                totalDragY += delta.y
+                                if (!isVerticalDrag && !isHorizontalDrag) {
+                                    when {
+                                        abs(totalDragY) > viewConfiguration.touchSlop &&
+                                            abs(totalDragY) > abs(totalDragX) -> {
+                                            isVerticalDrag = true
+                                            longPressJob?.cancel()
+                                            isOpeningFullscreen = totalDragY < 0f
+                                            if (isOpeningFullscreen) {
+                                                val fingerStartY = miniPlayerTopPx + down.position.y
+                                                fullScreenCatchUpPx =
+                                                    (fullScreenTransitionDistancePx - fingerStartY)
+                                                        .coerceAtLeast(0f)
+                                            }
+                                            currentDragOffset = 0f
+                                            coroutineScope.launch { dragOffset.snapTo(0f) }
+                                        }
+
+                                        abs(totalDragX) > viewConfiguration.touchSlop -> {
+                                            isHorizontalDrag = true
+                                            longPressJob?.cancel()
+                                        }
+                                    }
+                                }
+
+                                if (isVerticalDrag) {
+                                    change.consume()
+                                    if (isOpeningFullscreen) {
+                                        fullScreenPullPx =
+                                            (fullScreenPullPx - delta.y)
+                                                .coerceIn(0f, fullScreenTransitionDistancePx)
+                                        currentDragOffset = -fullScreenPullPx.coerceAtMost(maximumOpenPullPx)
+                                        val targetDragOffset = currentDragOffset
+                                        coroutineScope.launch { dragOffset.snapTo(targetDragOffset) }
+                                        val catchUpProgress =
+                                            (
+                                                fullScreenPullPx / fullScreenCatchUpTravelPx
+                                            ).coerceIn(0f, 1f)
+                                        val easedCatchUpProgress =
+                                            1f -
+                                                (1f - catchUpProgress) * (1f - catchUpProgress)
+                                        val panelDistancePx =
+                                            fullScreenPullPx +
+                                                fullScreenCatchUpPx * easedCatchUpProgress
+                                        onFullScreenPlayerDrag(
+                                            (panelDistancePx / fullScreenTransitionDistancePx)
+                                                .coerceIn(0f, 1f),
+                                        )
+                                    } else {
+                                        // A downward dismissal pull must remain reversible.  Keeping
+                                        // the gesture's initial direction locked avoids turning a
+                                        // reversal into a fullscreen open, while allowing the user to
+                                        // pull the pill back to its resting position before release.
+                                        currentDragOffset =
+                                            (currentDragOffset + delta.y)
+                                                .coerceIn(0f, dismissTargetPx)
+                                        val targetDragOffset = currentDragOffset
+                                        coroutineScope.launch { dragOffset.snapTo(targetDragOffset) }
+                                    }
+                                }
+                            }
+                            pointerDown = false
+                            longPressJob?.cancel()
+
+                            when {
+                                isVerticalDrag && wasCancelled -> {
                                     onFullScreenPlayerDragEnd(false)
                                     fullScreenPullPx = 0f
                                     coroutineScope.launch {
                                         dragOffset.animateTo(0f, tween(180, easing = FastOutSlowInEasing))
                                     }
                                 }
+
+                                isVerticalDrag -> {
+                                    when {
+                                        // An upward gesture can be reversed before release. Do not
+                                        // complete the fullscreen transition when only a sub-slop
+                                        // upward remainder is left after the reversal.
+                                        fullScreenPullPx > viewConfiguration.touchSlop -> {
+                                            onFullScreenPlayerDragEnd(true)
+                                            fullScreenPullPx = 0f
+                                            coroutineScope.launch { dragOffset.snapTo(0f) }
+                                        }
+
+                                        currentDragOffset >= dismissThresholdPx -> {
+                                            coroutineScope.launch {
+                                                dragOffset.animateTo(
+                                                    dismissTargetPx,
+                                                    tween(180, easing = FastOutSlowInEasing),
+                                                )
+                                                onDismiss()
+                                            }
+                                        }
+
+                                        else -> {
+                                            onFullScreenPlayerDragEnd(false)
+                                            fullScreenPullPx = 0f
+                                            coroutineScope.launch {
+                                                dragOffset.animateTo(0f, tween(180, easing = FastOutSlowInEasing))
+                                            }
+                                        }
+                                    }
+                                }
+
+                                !longPressHandled && !wasCancelled && !isHorizontalDrag && !change.pressed &&
+                                    abs(totalDragX) <= viewConfiguration.touchSlop &&
+                                    abs(totalDragY) <= viewConfiguration.touchSlop -> {
+                                    onOpenFullScreenPlayer()
+                                }
                             }
                         }
-                        !longPressHandled && !wasCancelled && !isHorizontalDrag && !change.pressed &&
-                            abs(totalDragX) <= viewConfiguration.touchSlop &&
-                            abs(totalDragY) <= viewConfiguration.touchSlop -> onOpenFullScreenPlayer()
-                    }
-                }
-            }
-            .semantics(mergeDescendants = true) {
-                onClick { onOpenFullScreenPlayer(); true }
-            },
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .offset { IntOffset(0, displayedDragOffset.roundToInt()) }
-                .alpha(miniPlayerAlpha)
-                .clip(shape)
-                .border(1.dp, colors.borderGlass, shape),
+                    }.semantics(mergeDescendants = true) {
+                        onClick {
+                            onOpenFullScreenPlayer()
+                            true
+                        }
+                    },
         ) {
             Box(
-            modifier = if (stableGlassWidth == null) {
-                Modifier.fillMaxSize()
-            } else {
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .requiredWidth(stableGlassWidth)
-                    .fillMaxHeight()
-            }
-                .liquidGlassBackground(hazeState, colors),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 16.dp, top = 4.dp, end = 11.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.glassElevated)
-                .border(1.dp, colors.borderGlass, RoundedCornerShape(8.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (artwork != null) {
-                Image(
-                    bitmap = artwork,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                MaterialSymbol(
-                    symbol = MaterialSymbols.MusicNote,
-                    contentDescription = null,
-                    tint = colors.textMuted,
-                    size = 22.dp,
-                )
-            }
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 10.dp, end = 4.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clipToBounds()
-                    .pointerInput(metadataSwipeMaximumPx, metadataSwipeThresholdPx) {
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            // Never carry an in-flight spring animation into the next
-                            // gesture. A cancelled/rapidly repeated swipe must start at
-                            // the resting position, otherwise its direction and distance
-                            // can be calculated from stale offset.
-                            metadataDragOffset = 0f
-                            metadataDragStartedAtMs = android.os.SystemClock.uptimeMillis()
-                            isMetadataDragging = true
-                        },
-                        onHorizontalDrag = { change, dragAmount ->
-                            change.consume()
-                            metadataDragOffset = (metadataDragOffset + dragAmount)
-                                .coerceIn(-metadataSwipeMaximumPx, metadataSwipeMaximumPx)
-                        },
-                        onDragCancel = {
-                            isMetadataDragging = false
-                            metadataDragOffset = 0f
-                        },
-                        onDragEnd = {
-                            val durationMs = (android.os.SystemClock.uptimeMillis() - metadataDragStartedAtMs)
-                                .coerceAtLeast(1L)
-                            val completedDragOffset = metadataDragOffset
-                            val velocityPxPerMs = completedDragOffset / durationMs
-                            val shouldChangeTrack = completedDragOffset.absoluteValue >= metadataSwipeThresholdPx ||
-                                velocityPxPerMs.absoluteValue >= MetadataSwipeVelocityPxPerMs
-                            val swipeDirection = completedDragOffset.compareTo(0f)
-                            isMetadataDragging = false
-                            metadataDragOffset = 0f
-
-                            if (
-                                shouldChangeTrack &&
-                                canDispatchQueueSwipe(
-                                    swipeDirection,
-                                    latestCanNavigatePrevious,
-                                    latestCanNavigateNext,
-                                )
-                            ) {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                if (swipeDirection < 0) latestOnNextClick() else latestOnPreviousClick()
-                            }
-                        },
-                    )
-                },
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .offset { IntOffset(0, displayedDragOffset.roundToInt()) }
+                        .alpha(miniPlayerAlpha)
+                        .clip(shape)
+                        .border(1.dp, colors.borderGlass, shape),
             ) {
-                Column(
-                    modifier = Modifier.offset { IntOffset(displayedMetadataDragOffset.roundToInt(), 0) },
+                Box(
+                    modifier =
+                        if (stableGlassWidth == null) {
+                            Modifier.fillMaxSize()
+                        } else {
+                            Modifier
+                                .align(Alignment.CenterStart)
+                                .requiredWidth(stableGlassWidth)
+                                .fillMaxHeight()
+                        }.liquidGlassBackground(hazeState, colors),
+                )
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(start = 16.dp, top = 4.dp, end = 11.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SistrumMarqueeText(
-                        item.title,
-                        colors.textMain,
-                        MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        fade = true,
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.glassElevated)
+                                .border(1.dp, colors.borderGlass, RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (artwork != null) {
+                            Image(
+                                bitmap = artwork,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            MaterialSymbol(
+                                symbol = MaterialSymbols.MusicNote,
+                                contentDescription = null,
+                                tint = colors.textMuted,
+                                size = 22.dp,
+                            )
+                        }
+                    }
+                    Column(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .padding(start = 10.dp, end = 4.dp),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clipToBounds()
+                                    .pointerInput(metadataSwipeMaximumPx, metadataSwipeThresholdPx) {
+                                        detectHorizontalDragGestures(
+                                            onDragStart = {
+                                                // Never carry an in-flight spring animation into the next
+                                                // gesture. A cancelled/rapidly repeated swipe must start at
+                                                // the resting position, otherwise its direction and distance
+                                                // can be calculated from stale offset.
+                                                metadataDragOffset = 0f
+                                                metadataDragStartedAtMs = android.os.SystemClock.uptimeMillis()
+                                                isMetadataDragging = true
+                                            },
+                                            onHorizontalDrag = { change, dragAmount ->
+                                                change.consume()
+                                                metadataDragOffset =
+                                                    (metadataDragOffset + dragAmount)
+                                                        .coerceIn(-metadataSwipeMaximumPx, metadataSwipeMaximumPx)
+                                            },
+                                            onDragCancel = {
+                                                isMetadataDragging = false
+                                                metadataDragOffset = 0f
+                                            },
+                                            onDragEnd = {
+                                                val durationMs =
+                                                    (android.os.SystemClock.uptimeMillis() - metadataDragStartedAtMs)
+                                                        .coerceAtLeast(1L)
+                                                val completedDragOffset = metadataDragOffset
+                                                val velocityPxPerMs = completedDragOffset / durationMs
+                                                val shouldChangeTrack =
+                                                    completedDragOffset.absoluteValue >= metadataSwipeThresholdPx ||
+                                                        velocityPxPerMs.absoluteValue >= MetadataSwipeVelocityPxPerMs
+                                                val swipeDirection = completedDragOffset.compareTo(0f)
+                                                isMetadataDragging = false
+                                                metadataDragOffset = 0f
+
+                                                if (
+                                                    shouldChangeTrack &&
+                                                    canDispatchQueueSwipe(
+                                                        swipeDirection,
+                                                        latestCanNavigatePrevious,
+                                                        latestCanNavigateNext,
+                                                    )
+                                                ) {
+                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                                    if (swipeDirection < 0) latestOnNextClick() else latestOnPreviousClick()
+                                                }
+                                            },
+                                        )
+                                    },
+                        ) {
+                            Column(
+                                modifier = Modifier.offset { IntOffset(displayedMetadataDragOffset.roundToInt(), 0) },
+                            ) {
+                                SistrumMarqueeText(
+                                    item.title,
+                                    colors.textMain,
+                                    MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    fade = true,
+                                )
+                                SistrumMarqueeText(item.artist, colors.textMuted, MaterialTheme.typography.bodySmall, fade = true)
+                            }
+                        }
+                    }
+                    AnimatedVisibility(
+                        visible = !compact,
+                        enter = fadeIn(animationSpec = tween(160)),
+                        exit = fadeOut(animationSpec = tween(160)),
+                    ) {
+                        MiniPlayerControl(
+                            symbol = MaterialSymbols.SkipPrevious,
+                            label = stringResource(R.string.player_previous),
+                            onClick = onPreviousClick,
+                            skipForward = false,
+                            enabled = canNavigatePrevious,
+                        )
+                    }
+                    MiniPlayerControl(
+                        label = stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
+                        onClick = onPlayPauseClick,
+                        enabled = !isPreparing,
+                        isPlaying = isPlaying,
                     )
-                    SistrumMarqueeText(item.artist, colors.textMuted, MaterialTheme.typography.bodySmall, fade = true)
+                    MiniPlayerControl(
+                        symbol = MaterialSymbols.SkipNext,
+                        label = stringResource(R.string.player_next),
+                        onClick = onNextClick,
+                        skipForward = true,
+                        enabled = canNavigateNext,
+                    )
                 }
             }
         }
-        AnimatedVisibility(
-            visible = !compact,
-            enter = fadeIn(animationSpec = tween(160)),
-            exit = fadeOut(animationSpec = tween(160)),
-        ) {
-            MiniPlayerControl(
-                symbol = MaterialSymbols.SkipPrevious,
-                label = stringResource(R.string.player_previous),
-                onClick = onPreviousClick,
-                skipForward = false,
-                enabled = canNavigatePrevious,
-            )
-        }
-        MiniPlayerControl(
-            label = stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
-            onClick = onPlayPauseClick,
-            enabled = !isPreparing,
-            isPlaying = isPlaying,
-        )
-        MiniPlayerControl(
-            symbol = MaterialSymbols.SkipNext,
-            label = stringResource(R.string.player_next),
-            onClick = onNextClick,
-            skipForward = true,
-            enabled = canNavigateNext,
-        )
-        }
-        }
-    }
     }
     if (contextTrack == null) {
         MiniPlayerSurface()
@@ -473,10 +503,11 @@ internal fun MiniPlayer(
             onDismiss = { isTrackContextMenuExpanded = false },
             hazeState = hazeState,
             playbackQueue = playbackQueue,
-            actions = TrackContextMenuActions(
-                moodRadio = contextTrack.id in moodRadioEligibleTrackIds,
-                refreshLyrics = true,
-            ),
+            actions =
+                TrackContextMenuActions(
+                    moodRadio = contextTrack.id in moodRadioEligibleTrackIds,
+                    refreshLyrics = true,
+                ),
             onPlayNext = { onTrackPlayNext(it.id) },
             onAddToQueue = { onTrackAddToQueue(it.id) },
             onStartMoodRadio = { onStartMoodRadio(it.id) },
@@ -504,16 +535,16 @@ private fun MiniPlayerControl(
     val isPressed by interactionSource.collectIsPressedAsState()
     val controlWidth = if (isPlaying != null) 40.dp else 38.dp
     Box(
-        modifier = Modifier
-            .size(width = controlWidth, height = 48.dp)
-            .clickable(
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-                interactionSource = interactionSource,
-                indication = null,
-            )
-            .semantics { contentDescription = label },
+        modifier =
+            Modifier
+                .size(width = controlWidth, height = 48.dp)
+                .clickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                    interactionSource = interactionSource,
+                    indication = null,
+                ).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         // Preparing disables interaction but must not dim the retained Pause
@@ -548,9 +579,10 @@ private fun MiniPlayerControl(
     }
 }
 
-private fun PlaybackState.itemOrNull(): PlaybackItem? = when (this) {
-    PlaybackState.Idle, is PlaybackState.Failed -> null
-    is PlaybackState.Preparing -> item
-    is PlaybackState.Playing -> item
-    is PlaybackState.Paused -> item
-}
+private fun PlaybackState.itemOrNull(): PlaybackItem? =
+    when (this) {
+        PlaybackState.Idle, is PlaybackState.Failed -> null
+        is PlaybackState.Preparing -> item
+        is PlaybackState.Playing -> item
+        is PlaybackState.Paused -> item
+    }

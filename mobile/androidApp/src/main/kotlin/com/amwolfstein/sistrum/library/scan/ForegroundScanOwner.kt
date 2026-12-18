@@ -17,11 +17,17 @@ internal sealed interface ForegroundScanRequest {
     /** [background] marks a timer pass; it is reserved by the caller like every other scan. */
     val admissionId: Long
 
-    data class FullSync(val admission: Long, val background: Boolean = false) : ForegroundScanRequest {
+    data class FullSync(
+        val admission: Long,
+        val background: Boolean = false,
+    ) : ForegroundScanRequest {
         override val admissionId: Long get() = admission
     }
 
-    data class AddFolder(val locator: String, val admission: Long) : ForegroundScanRequest {
+    data class AddFolder(
+        val locator: String,
+        val admission: Long,
+    ) : ForegroundScanRequest {
         override val admissionId: Long get() = admission
     }
 
@@ -62,7 +68,9 @@ internal interface ForegroundScanOwner {
  * scan then falls back to a one-time WorkManager scan: the worker still shows
  * progress and Cancel, and WorkManager owns the background-start exemption.
  */
-internal class ServiceForegroundScanOwner(context: Context) : ForegroundScanOwner {
+internal class ServiceForegroundScanOwner(
+    context: Context,
+) : ForegroundScanOwner {
     private val appContext = context.applicationContext
 
     override val ownsScans: Boolean = true
@@ -99,50 +107,69 @@ internal object ForegroundScanIntent {
     const val ExtraAdmission = "com.amwolfstein.sistrum.extra.LIBRARY_SCAN_ADMISSION"
     const val ExtraBackground = "com.amwolfstein.sistrum.extra.LIBRARY_SCAN_BACKGROUND"
 
-    fun encode(intent: Intent, request: ForegroundScanRequest): Intent = when (request) {
-        is ForegroundScanRequest.FullSync -> intent
-            .setAction(ActionSync)
-            .putExtra(ExtraAdmission, request.admission)
-            .putExtra(ExtraBackground, request.background)
-        is ForegroundScanRequest.AddFolder -> intent
-            .setAction(ActionAddFolder)
-            .putExtra(ExtraLocator, request.locator)
-            .putExtra(ExtraAdmission, request.admission)
-        is ForegroundScanRequest.RestoreAccess -> intent
-            .setAction(ActionRestoreAccess)
-            .putExtra(ExtraFolderId, request.folder.id)
-            .putExtra(ExtraFolderPath, request.folder.path)
-            .putExtra(ExtraLocator, request.locator)
-            .putExtra(ExtraAdmission, request.admission)
-    }
+    fun encode(
+        intent: Intent,
+        request: ForegroundScanRequest,
+    ): Intent =
+        when (request) {
+            is ForegroundScanRequest.FullSync -> {
+                intent
+                    .setAction(ActionSync)
+                    .putExtra(ExtraAdmission, request.admission)
+                    .putExtra(ExtraBackground, request.background)
+            }
 
-    fun decode(intent: Intent?): ForegroundScanRequest? = when (intent?.action) {
-        ActionSync -> admission(intent)?.let {
-            ForegroundScanRequest.FullSync(it, intent.getBooleanExtra(ExtraBackground, false))
+            is ForegroundScanRequest.AddFolder -> {
+                intent
+                    .setAction(ActionAddFolder)
+                    .putExtra(ExtraLocator, request.locator)
+                    .putExtra(ExtraAdmission, request.admission)
+            }
+
+            is ForegroundScanRequest.RestoreAccess -> {
+                intent
+                    .setAction(ActionRestoreAccess)
+                    .putExtra(ExtraFolderId, request.folder.id)
+                    .putExtra(ExtraFolderPath, request.folder.path)
+                    .putExtra(ExtraLocator, request.locator)
+                    .putExtra(ExtraAdmission, request.admission)
+            }
         }
-        ActionAddFolder -> {
-            val locator = intent.getStringExtra(ExtraLocator)
-            val admission = admission(intent)
-            if (locator != null && admission != null) {
-                ForegroundScanRequest.AddFolder(locator, admission)
-            } else {
+
+    fun decode(intent: Intent?): ForegroundScanRequest? =
+        when (intent?.action) {
+            ActionSync -> {
+                admission(intent)?.let {
+                    ForegroundScanRequest.FullSync(it, intent.getBooleanExtra(ExtraBackground, false))
+                }
+            }
+
+            ActionAddFolder -> {
+                val locator = intent.getStringExtra(ExtraLocator)
+                val admission = admission(intent)
+                if (locator != null && admission != null) {
+                    ForegroundScanRequest.AddFolder(locator, admission)
+                } else {
+                    null
+                }
+            }
+
+            ActionRestoreAccess -> {
+                val id = intent.getStringExtra(ExtraFolderId)
+                val path = intent.getStringExtra(ExtraFolderPath)
+                val locator = intent.getStringExtra(ExtraLocator)
+                val admission = admission(intent)
+                if (id != null && path != null && locator != null && admission != null) {
+                    ForegroundScanRequest.RestoreAccess(WatchedFolder(id, path), locator, admission)
+                } else {
+                    null
+                }
+            }
+
+            else -> {
                 null
             }
         }
-        ActionRestoreAccess -> {
-            val id = intent.getStringExtra(ExtraFolderId)
-            val path = intent.getStringExtra(ExtraFolderPath)
-            val locator = intent.getStringExtra(ExtraLocator)
-            val admission = admission(intent)
-            if (id != null && path != null && locator != null && admission != null) {
-                ForegroundScanRequest.RestoreAccess(WatchedFolder(id, path), locator, admission)
-            } else {
-                null
-            }
-        }
-        else -> null
-    }
 
-    private fun admission(intent: Intent): Long? =
-        intent.getLongExtra(ExtraAdmission, -1L).takeIf { it >= 0 }
+    private fun admission(intent: Intent): Long? = intent.getLongExtra(ExtraAdmission, -1L).takeIf { it >= 0 }
 }

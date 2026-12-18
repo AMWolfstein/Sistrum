@@ -7,16 +7,13 @@ import android.content.ComponentName
 import android.os.Looper
 import android.view.View
 import android.widget.TextView
-import java.io.File
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.parity.audio.wav
 import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
+import com.amwolfstein.sistrum.parity.support.awaitCondition
+import com.amwolfstein.sistrum.parity.support.awaitJob
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
 import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
 import com.amwolfstein.sistrum.player.FfmpegDecoder
 import com.amwolfstein.sistrum.player.PlaybackItem
@@ -30,6 +27,11 @@ import com.amwolfstein.sistrum.widget.PlayerWidgetProvider
 import com.amwolfstein.sistrum.widget.PlayerWidgetReconcileReceiver
 import com.amwolfstein.sistrum.widget.PlayerWidgetStore
 import com.amwolfstein.sistrum.widget.PlayerWidgetTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -37,7 +39,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -47,9 +48,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
-import com.amwolfstein.sistrum.parity.support.idleMainLooper
-import com.amwolfstein.sistrum.parity.support.awaitCondition
-import com.amwolfstein.sistrum.parity.support.awaitJob
+import java.io.File
+import java.util.concurrent.TimeUnit
 
 /** A widget survives abrupt process death without onDestroy by reconciling against the real player. */
 @RunWith(RobolectricTestRunner::class)
@@ -68,8 +68,9 @@ class ShellWidgetProcessDeathParityTest {
         PlaybackService.queueState.value = PlaybackQueueSnapshot()
         runBlocking { PlaybackSessionStore(app).clear() }
         app.releaseStartup()
-        widgetId = shadowOf(AppWidgetManager.getInstance(app))
-            .createWidget(PlayerWidgetProvider::class.java, R.layout.widget_player)
+        widgetId =
+            shadowOf(AppWidgetManager.getInstance(app))
+                .createWidget(PlayerWidgetProvider::class.java, R.layout.widget_player)
         await(PlayerWidget.setEnabled(app, true))
         await(PlayerWidget.setTheme(app, PlayerWidgetTheme.System))
         listOf("a", "b").forEach { id ->
@@ -103,8 +104,7 @@ class ShellWidgetProcessDeathParityTest {
 
     private fun widgetView(): View = shadowOf(AppWidgetManager.getInstance(app)).getViewFor(widgetId)
 
-    private fun playPauseLabel(): String =
-        widgetView().findViewById<View>(R.id.widget_play_pause).contentDescription.toString()
+    private fun playPauseLabel(): String = widgetView().findViewById<View>(R.id.widget_play_pause).contentDescription.toString()
 
     private fun assertNeutralControl() {
         val label = playPauseLabel()
@@ -113,22 +113,25 @@ class ShellWidgetProcessDeathParityTest {
         assertNotEquals("widget must not claim Play while it cannot verify state", app.getString(R.string.player_play), label)
     }
 
-    private fun elapsedText(): String =
-        (widgetView().findViewById<TextView>(R.id.widget_elapsed)).text.toString()
+    private fun elapsedText(): String = (widgetView().findViewById<TextView>(R.id.widget_elapsed)).text.toString()
 
-    private fun reconcileAlarms() = shadowOf(app.getSystemService(AlarmManager::class.java))
-        .scheduledAlarms
-        .filter {
-            val intent = shadowOf(it.operation).savedIntent
-            intent?.action == PlayerWidget.ReconcileAction &&
-                intent.component == ComponentName(app, PlayerWidgetReconcileReceiver::class.java)
-        }
+    private fun reconcileAlarms() =
+        shadowOf(app.getSystemService(AlarmManager::class.java))
+            .scheduledAlarms
+            .filter {
+                val intent = shadowOf(it.operation).savedIntent
+                intent?.action == PlayerWidget.ReconcileAction &&
+                    intent.component == ComponentName(app, PlayerWidgetReconcileReceiver::class.java)
+            }
 
     private fun abruptDeath(first: ServiceController<PlaybackService>) {
         // Abrupt death: the service never gets onDestroy and never publishes a stopped widget.
         val old = first.get()
-        val scope = PlaybackService::class.java.getDeclaredField("scope")
-            .apply { isAccessible = true }.get(old) as CoroutineScope
+        val scope =
+            PlaybackService::class.java
+                .getDeclaredField("scope")
+                .apply { isAccessible = true }
+                .get(old) as CoroutineScope
         scope.cancel()
         val decoderField = PlaybackService::class.java.getDeclaredField("decoder").apply { isAccessible = true }
         (decoderField.get(old) as? FfmpegDecoder)?.close()
@@ -155,7 +158,8 @@ class ShellWidgetProcessDeathParityTest {
         val first = Robolectric.buildService(PlaybackService::class.java).create()
         controllers += first
         first.get().onStartCommand(
-            PlaybackService.intent(app, PlaybackService.ActionPlay)
+            PlaybackService
+                .intent(app, PlaybackService.ActionPlay)
                 .putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b")),
             0,
             ++startId,
@@ -200,7 +204,8 @@ class ShellWidgetProcessDeathParityTest {
         val first = Robolectric.buildService(PlaybackService::class.java).create()
         controllers += first
         first.get().onStartCommand(
-            PlaybackService.intent(app, PlaybackService.ActionPlay)
+            PlaybackService
+                .intent(app, PlaybackService.ActionPlay)
                 .putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b")),
             0,
             ++startId,
@@ -229,15 +234,28 @@ class ShellWidgetProcessDeathParityTest {
         assertNeutralControl()
     }
 
-    private class Library(private val tracks: Map<String, PlaybackItem>) : PlaybackLibrary {
+    private class Library(
+        private val tracks: Map<String, PlaybackItem>,
+    ) : PlaybackLibrary {
         override suspend fun item(trackId: String) = tracks[trackId]
+
         override suspend fun items(trackIds: List<String>) = trackIds.mapNotNull(tracks::get)
+
         override suspend fun availableTrackIds(trackIds: Collection<String>) = trackIds.filter(tracks::containsKey).toSet()
-        override suspend fun libraryItems(offset: Int, limit: Int) = tracks.values.drop(offset).take(limit)
+
+        override suspend fun libraryItems(
+            offset: Int,
+            limit: Int,
+        ) = tracks.values.drop(offset).take(limit)
+
         override suspend fun albumItems(albumId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun artistItems(artistId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun genreItems(genreId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun composerItems(composerId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun sampleItems(limit: Int) = tracks.values.take(limit)
     }
 }

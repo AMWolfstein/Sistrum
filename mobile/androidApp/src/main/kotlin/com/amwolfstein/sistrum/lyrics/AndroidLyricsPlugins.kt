@@ -4,6 +4,15 @@ import android.content.Context
 import android.net.Uri
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -15,18 +24,13 @@ import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
 import java.util.zip.CRC32
 import java.util.zip.Inflater
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonPrimitive
 
 internal fun createLyricsPluginService(context: Context): LyricsPluginService {
-    val root = context.filesDir.toPath().resolve("plugins").resolve("lyrics")
+    val root =
+        context.filesDir
+            .toPath()
+            .resolve("plugins")
+            .resolve("lyrics")
     val application = context.applicationContext as com.amwolfstein.sistrum.SistrumApplication
     val repository = application.libraryRepository
     return LyricsPluginService(
@@ -38,13 +42,18 @@ internal fun createLyricsPluginService(context: Context): LyricsPluginService {
 
 /** Shared with the parity test: provider error text is deliberately dropped. */
 internal fun logLyricsPluginFailure(message: String) {
-    com.amwolfstein.sistrum.logging.SistrumLog.w("SistrumLyricsPlugin", message)
+    com.amwolfstein.sistrum.logging.SistrumLog
+        .w("SistrumLyricsPlugin", message)
 }
 
-internal suspend fun readLyricsPluginArchive(context: Context, uri: Uri): ByteArray = withContext(Dispatchers.IO) {
-    requireNotNull(context.contentResolver.openInputStream(uri)) { "Cannot open plugin ZIP" }
-        .use { it.readBounded(MaxArchiveBytes) }
-}
+internal suspend fun readLyricsPluginArchive(
+    context: Context,
+    uri: Uri,
+): ByteArray =
+    withContext(Dispatchers.IO) {
+        requireNotNull(context.contentResolver.openInputStream(uri)) { "Cannot open plugin ZIP" }
+            .use { it.readBounded(MaxArchiveBytes) }
+    }
 
 private val PluginJson = Json { ignoreUnknownKeys = true }
 private val PluginSettingsKey = stringPreferencesKey("lyrics_plugin_preferences")
@@ -62,11 +71,12 @@ internal class AndroidLyricsPluginSettings(
             if (current.migrated) return@withLock current.preferences
             val saved = context.lyricsDataStore.data.first()
             val hasLegacy = saved[PluginSettingsKey] != null || saved[LegacyLrclibKey] != null
-            val imported = if (hasLegacy) {
-                readPluginPreferences(saved[PluginSettingsKey], saved[LegacyLrclibKey])
-            } else {
-                current.preferences
-            }
+            val imported =
+                if (hasLegacy) {
+                    readPluginPreferences(saved[PluginSettingsKey], saved[LegacyLrclibKey])
+                } else {
+                    current.preferences
+                }
             repository.saveLyricsPluginPreferencesAndComplete(imported)
             context.lyricsDataStore.edit {
                 it.remove(PluginSettingsKey)
@@ -88,8 +98,10 @@ internal class AndroidLyricsPluginSettings(
     }
 }
 
-internal fun readPluginPreferences(json: String?, legacyLrclib: Boolean?): LyricsPluginPreferences =
-    LyricsPluginPreferences.decode(json, legacyLrclib)
+internal fun readPluginPreferences(
+    json: String?,
+    legacyLrclib: Boolean?,
+): LyricsPluginPreferences = LyricsPluginPreferences.decode(json, legacyLrclib)
 
 private val InstallationIdLock = Any()
 
@@ -115,20 +127,26 @@ internal data class LyricsPluginManifest(
     val supportedFormats: List<LyricsFormat> get() = formats.mapNotNull { raw -> LyricsFormat.entries.firstOrNull { it.name == raw } }
 
     companion object {
-        fun read(bytes: ByteArray, directoryId: String? = null): LyricsPluginManifest {
+        fun read(
+            bytes: ByteArray,
+            directoryId: String? = null,
+        ): LyricsPluginManifest {
             require(bytes.size <= FileLimits.getValue(ManifestName)) { "Plugin manifest too large" }
             val manifest = PluginJson.decodeFromString<LyricsPluginManifest>(bytes.decodeToString(throwOnInvalidSequence = true))
-            require(manifest.apiVersion == 1 && manifest.type == "lyrics_provider" && manifest.entry == ScriptName &&
-                validLyricsPluginId(manifest.id) && (directoryId == null || manifest.id == directoryId) &&
-                manifest.name.isNotEmpty() && manifest.allowedHosts.isNotEmpty() && manifest.formats.isNotEmpty() &&
-                manifest.formats.distinct().size == manifest.formats.size
+            require(
+                manifest.apiVersion == 1 && manifest.type == "lyrics_provider" && manifest.entry == ScriptName &&
+                    validLyricsPluginId(manifest.id) && (directoryId == null || manifest.id == directoryId) &&
+                    manifest.name.isNotEmpty() && manifest.allowedHosts.isNotEmpty() && manifest.formats.isNotEmpty() &&
+                    manifest.formats.distinct().size == manifest.formats.size,
             ) { "Unsupported or invalid lyrics plugin manifest" }
             require(manifest.versionValue == null || (manifest.versionValue.isString && !manifest.version.isNullOrBlank())) {
                 "Invalid plugin version"
             }
-            require(manifest.allowedHosts.all { host ->
-                host.isNotEmpty() && host.lowercase() == host && host.none { it in "/:@" || it.isWhitespace() }
-            }) { "Invalid allowed host" }
+            require(
+                manifest.allowedHosts.all { host ->
+                    host.isNotEmpty() && host.lowercase() == host && host.none { it in "/:@" || it.isWhitespace() }
+                },
+            ) { "Invalid allowed host" }
             // The pinned desktop manifest decoder rejects any format it cannot parse
             // (`LuaLyricsProvider.swift`, `LyricsPluginTests.testManifestRejectsUnknownFormats`),
             // even though the D-LPL-10 prose describes dropping unknown formats.
@@ -139,7 +157,11 @@ internal data class LyricsPluginManifest(
 }
 
 internal interface LyricsPluginRuntime {
-    suspend fun validate(manifest: LyricsPluginManifest, script: ByteArray)
+    suspend fun validate(
+        manifest: LyricsPluginManifest,
+        script: ByteArray,
+    )
+
     suspend fun lookup(
         manifest: LyricsPluginManifest,
         script: ByteArray,
@@ -154,95 +176,105 @@ internal class AndroidLyricsPluginStore(
     private val openAsset: (String) -> InputStream,
     private val runtime: LyricsPluginRuntime,
 ) : LyricsPluginStore {
-    override suspend fun inspect(id: String): LyricsPluginInspection = withContext(Dispatchers.IO) {
-        val bundled = id in LyricsPluginPreferences.bundledIds
-        val info = LyricsPluginInfo(id, id, bundled, LyricsPluginStatus.Invalid)
-        try {
-            require(validLyricsPluginId(id)) { "Invalid plugin ID" }
-            val files = if (bundled) {
-                FileLimits.mapValues { (name, limit) -> openAsset("$id/$name").use { it.readBounded(limit) } }
-            } else {
-                val directory = root.resolve(id)
-                val paths = listOf(root, directory, directory.resolve(ManifestName), directory.resolve(ScriptName))
-                paths.forEachIndexed { index, path ->
-                    val metadata = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-                    require(if (index < 2) metadata.isDirectory else metadata.isRegularFile) {
-                        "Expected regular plugin files and directories"
+    override suspend fun inspect(id: String): LyricsPluginInspection =
+        withContext(Dispatchers.IO) {
+            val bundled = id in LyricsPluginPreferences.bundledIds
+            val info = LyricsPluginInfo(id, id, bundled, LyricsPluginStatus.Invalid)
+            try {
+                require(validLyricsPluginId(id)) { "Invalid plugin ID" }
+                val files =
+                    if (bundled) {
+                        FileLimits.mapValues { (name, limit) -> openAsset("$id/$name").use { it.readBounded(limit) } }
+                    } else {
+                        val directory = root.resolve(id)
+                        val paths = listOf(root, directory, directory.resolve(ManifestName), directory.resolve(ScriptName))
+                        paths.forEachIndexed { index, path ->
+                            val metadata = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                            require(if (index < 2) metadata.isDirectory else metadata.isRegularFile) {
+                                "Expected regular plugin files and directories"
+                            }
+                        }
+                        FileLimits.mapValues { (name, limit) ->
+                            Files.newInputStream(directory.resolve(name), NOFOLLOW_LINKS).use { it.readBounded(limit) }
+                        }
                     }
-                }
-                FileLimits.mapValues { (name, limit) ->
-                    Files.newInputStream(directory.resolve(name), NOFOLLOW_LINKS).use { it.readBounded(limit) }
-                }
+
+                val manifest = LyricsPluginManifest.read(files.getValue(ManifestName), id)
+                val script = files.getValue(ScriptName)
+                runtime.validate(manifest, script)
+                val installation = installationId()
+                LyricsPluginInspection(
+                    info.copy(
+                        name = manifest.name,
+                        status = LyricsPluginStatus.Ready,
+                        formats = manifest.supportedFormats,
+                        version = manifest.version,
+                        homepage = validPluginHomepage(manifest.homepage),
+                    ),
+                ) { query, fetch -> runtime.lookup(manifest, script, installation, query, fetch) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: java.nio.file.NoSuchFileException) {
+                LyricsPluginInspection(info.copy(status = LyricsPluginStatus.Missing, error = "Plugin files are missing"))
+            } catch (failure: Exception) {
+                LyricsPluginInspection(info.copy(error = failure.message ?: "Invalid plugin"))
             }
-
-            val manifest = LyricsPluginManifest.read(files.getValue(ManifestName), id)
-            val script = files.getValue(ScriptName)
-            runtime.validate(manifest, script)
-            val installation = installationId()
-            LyricsPluginInspection(
-                info.copy(name = manifest.name, status = LyricsPluginStatus.Ready,
-                    formats = manifest.supportedFormats, version = manifest.version, homepage = validPluginHomepage(manifest.homepage)),
-            ) { query, fetch -> runtime.lookup(manifest, script, installation, query, fetch) }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: java.nio.file.NoSuchFileException) {
-            LyricsPluginInspection(info.copy(status = LyricsPluginStatus.Missing, error = "Plugin files are missing"))
-        } catch (failure: Exception) {
-            LyricsPluginInspection(info.copy(error = failure.message ?: "Invalid plugin"))
         }
-    }
 
-    override suspend fun install(archive: ByteArray): String = withContext(Dispatchers.IO) {
-        val files = readPluginArchive(archive)
-        val manifest = LyricsPluginManifest.read(files.getValue(ManifestName))
-        val id = manifest.id
-        requireCustomId(id)
-        val destination = root.resolve(id)
-        ensureRoot()
-        require(Files.notExists(destination, NOFOLLOW_LINKS)) { "Plugin already installed" }
-        val staging = Files.createTempDirectory(root, ".install-")
-        try {
-            files.forEach { (name, bytes) ->
-                val path = staging.resolve(name)
-                check(path.normalize().startsWith(staging)) { "Plugin file escapes its folder" }
-                Files.createDirectories(path.parent)
-                Files.write(path, bytes, java.nio.file.StandardOpenOption.CREATE_NEW)
+    override suspend fun install(archive: ByteArray): String =
+        withContext(Dispatchers.IO) {
+            val files = readPluginArchive(archive)
+            val manifest = LyricsPluginManifest.read(files.getValue(ManifestName))
+            val id = manifest.id
+            requireCustomId(id)
+            val destination = root.resolve(id)
+            ensureRoot()
+            require(Files.notExists(destination, NOFOLLOW_LINKS)) { "Plugin already installed" }
+            val staging = Files.createTempDirectory(root, ".install-")
+            try {
+                files.forEach { (name, bytes) ->
+                    val path = staging.resolve(name)
+                    check(path.normalize().startsWith(staging)) { "Plugin file escapes its folder" }
+                    Files.createDirectories(path.parent)
+                    Files.write(path, bytes, java.nio.file.StandardOpenOption.CREATE_NEW)
+                }
+                runtime.validate(manifest, files.getValue(ScriptName))
+                Files.move(staging, destination, ATOMIC_MOVE)
+            } finally {
+                deleteTree(staging)
             }
-            runtime.validate(manifest, files.getValue(ScriptName))
-            Files.move(staging, destination, ATOMIC_MOVE)
-        } finally {
-            deleteTree(staging)
+            id
         }
-        id
-    }
 
-    override suspend fun remove(id: String) = withContext(Dispatchers.IO) {
-        requireCustomId(id)
-        require(!Files.isSymbolicLink(root)) { "Plugin root cannot be a symlink" }
-        deleteTree(root.resolve(id))
-    }
+    override suspend fun remove(id: String) =
+        withContext(Dispatchers.IO) {
+            requireCustomId(id)
+            require(!Files.isSymbolicLink(root)) { "Plugin root cannot be a symlink" }
+            deleteTree(root.resolve(id))
+        }
 
     private fun ensureRoot() {
         Files.createDirectories(root)
         require(Files.isDirectory(root, NOFOLLOW_LINKS)) { "Invalid plugin root" }
     }
 
-    private fun installationId(): String = synchronized(InstallationIdLock) {
-        ensureRoot()
-        val path = root.resolve(".installation-id")
-        if (Files.notExists(path, NOFOLLOW_LINKS)) {
-            val temporary = Files.createTempFile(root, ".installation-id-", null)
-            try {
-                Files.write(temporary, UUID.randomUUID().toString().encodeToByteArray())
-                Files.move(temporary, path, ATOMIC_MOVE)
-            } finally {
-                Files.deleteIfExists(temporary)
+    private fun installationId(): String =
+        synchronized(InstallationIdLock) {
+            ensureRoot()
+            val path = root.resolve(".installation-id")
+            if (Files.notExists(path, NOFOLLOW_LINKS)) {
+                val temporary = Files.createTempFile(root, ".installation-id-", null)
+                try {
+                    Files.write(temporary, UUID.randomUUID().toString().encodeToByteArray())
+                    Files.move(temporary, path, ATOMIC_MOVE)
+                } finally {
+                    Files.deleteIfExists(temporary)
+                }
             }
+            val id = Files.newInputStream(path, NOFOLLOW_LINKS).use { it.readBounded(36).decodeToString() }
+            require(UUID.fromString(id).toString().equals(id, ignoreCase = true)) { "Invalid installation ID" }
+            id
         }
-        val id = Files.newInputStream(path, NOFOLLOW_LINKS).use { it.readBounded(36).decodeToString() }
-        require(UUID.fromString(id).toString().equals(id, ignoreCase = true)) { "Invalid installation ID" }
-        id
-    }
 
     private fun requireCustomId(id: String) {
         require(validLyricsPluginId(id) && id !in LyricsPluginPreferences.bundledIds) { "Invalid or reserved plugin ID" }
@@ -279,10 +311,12 @@ internal fun readPluginArchive(archive: ByteArray): Map<String, ByteArray> {
     require(archive.size in 22..MaxArchiveBytes) { "Invalid plugin ZIP size" }
     // Like macOS, use the central directory to locate and bound each file's data.
     val directory = ByteBuffer.wrap(archive).order(ByteOrder.LITTLE_ENDIAN)
+
     fun short(offset: Int) = directory.getShort(offset).toInt() and 0xffff
-    val end = (archive.size - 22 downTo maxOf(0, archive.size - 22 - 0xffff)).firstOrNull {
-        directory.getInt(it) == 0x06054b50 && it + 22 + short(it + 20) == archive.size
-    } ?: throw LyricsPluginException("Invalid plugin ZIP directory")
+    val end =
+        (archive.size - 22 downTo maxOf(0, archive.size - 22 - 0xffff)).firstOrNull {
+            directory.getInt(it) == 0x06054b50 && it + 22 + short(it + 20) == archive.size
+        } ?: throw LyricsPluginException("Invalid plugin ZIP directory")
     val count = short(end + 10)
     require(short(end + 4) == 0 && short(end + 6) == 0 && short(end + 8) == count && count in 1..MaxArchiveEntries) {
         "Unsupported plugin ZIP directory"
@@ -308,8 +342,9 @@ internal fun readPluginArchive(archive: ByteArray): Map<String, ByteArray> {
         val size = directory.getInt(offset + 24)
         val compressedSize = directory.getInt(offset + 20)
         val local = directory.getInt(offset + 42)
-        require(short(offset + 8) and 1 == 0 && short(offset + 34) == 0 &&
-            compressedSize in 0..archive.size && local >= 0
+        require(
+            short(offset + 8) and 1 == 0 && short(offset + 34) == 0 &&
+                compressedSize in 0..archive.size && local >= 0,
         ) { "Unsupported ZIP entry" }
         if (folder) {
             require(size == 0 && (mode == 0 || mode == 0x4000)) { "Invalid ZIP folder entry" }
@@ -317,26 +352,36 @@ internal fun readPluginArchive(archive: ByteArray): Map<String, ByteArray> {
             val method = short(offset + 10)
             val crc = directory.getInt(offset + 16).toLong() and 0xffffffffL
             total += size
-            require((mode == 0 || mode == 0x8000) && attributes and 0x10 == 0 &&
-                size in 0..MaxLyricBytes && total <= MaxArchiveTotalBytes
+            require(
+                (mode == 0 || mode == 0x8000) && attributes and 0x10 == 0 &&
+                    size in 0..MaxLyricBytes && total <= MaxArchiveTotalBytes,
             ) { "Invalid or oversized ZIP entry" }
-            require(local <= centralStart - 30 && directory.getInt(local) == 0x04034b50 &&
-                short(local + 6) and 1 == 0 && short(local + 8) == method
+            require(
+                local <= centralStart - 30 && directory.getInt(local) == 0x04034b50 &&
+                    short(local + 6) and 1 == 0 && short(local + 8) == method,
             ) { "Invalid ZIP local header" }
             val nameStart = local + 30
             val nameEnd = nameStart + short(local + 26)
             val start = nameEnd + short(local + 28)
-            require(start <= centralStart - compressedSize &&
-                archive.decodeToString(nameStart, nameEnd, throwOnInvalidSequence = true) == name
+            require(
+                start <= centralStart - compressedSize &&
+                    archive.decodeToString(nameStart, nameEnd, throwOnInvalidSequence = true) == name,
             ) { "ZIP entry disagrees with its directory" }
-            val data = when (method) {
-                0 -> {
-                    require(compressedSize == size) { "Invalid stored ZIP entry size" }
-                    archive.copyOfRange(start, start + size)
+            val data =
+                when (method) {
+                    0 -> {
+                        require(compressedSize == size) { "Invalid stored ZIP entry size" }
+                        archive.copyOfRange(start, start + size)
+                    }
+
+                    8 -> {
+                        inflateZipEntry(archive, start, compressedSize, size)
+                    }
+
+                    else -> {
+                        throw LyricsPluginException("Unsupported ZIP compression")
+                    }
                 }
-                8 -> inflateZipEntry(archive, start, compressedSize, size)
-                else -> throw LyricsPluginException("Unsupported ZIP compression")
-            }
             require(CRC32().apply { update(data) }.value == crc) { "ZIP checksum mismatch" }
             if (!name.startsWith("__MACOSX/") && name != ".DS_Store" && !name.endsWith("/.DS_Store")) {
                 require(folded.add(name.lowercase())) { "Duplicate ZIP entry" }
@@ -346,14 +391,20 @@ internal fun readPluginArchive(archive: ByteArray): Map<String, ByteArray> {
         offset = next
     }
     require(offset == end) { "Invalid ZIP directory" }
-    val prefix = if (files.keys.containsAll(FileLimits.keys)) "" else {
-        val folders = files.keys.mapNotNull { name -> name.split('/').takeIf { it.size == 2 }?.first() }.toSet()
-            .filter { folder -> FileLimits.keys.all { "$folder/$it" in files } }
-        if (folders.size != 1) {
-            throw LyricsPluginException("ZIP must contain plugin.json and main.lua at its root or in one top-level folder")
+    val prefix =
+        if (files.keys.containsAll(FileLimits.keys)) {
+            ""
+        } else {
+            val folders =
+                files.keys
+                    .mapNotNull { name -> name.split('/').takeIf { it.size == 2 }?.first() }
+                    .toSet()
+                    .filter { folder -> FileLimits.keys.all { "$folder/$it" in files } }
+            if (folders.size != 1) {
+                throw LyricsPluginException("ZIP must contain plugin.json and main.lua at its root or in one top-level folder")
+            }
+            folders.single() + "/"
         }
-        folders.single() + "/"
-    }
     val plugin = files.filterKeys { it.startsWith(prefix) }.mapKeys { it.key.removePrefix(prefix) }
     FileLimits.forEach { (name, limit) -> require(plugin.getValue(name).size <= limit) { "Oversized plugin file $name" } }
     // A path used as both a file and a folder cannot be published.
@@ -365,7 +416,12 @@ internal fun readPluginArchive(archive: ByteArray): Map<String, ByteArray> {
     return plugin
 }
 
-private fun inflateZipEntry(archive: ByteArray, start: Int, compressedSize: Int, size: Int): ByteArray {
+private fun inflateZipEntry(
+    archive: ByteArray,
+    start: Int,
+    compressedSize: Int,
+    size: Int,
+): ByteArray {
     val inflater = Inflater(true)
     try {
         inflater.setInput(archive, start, compressedSize)

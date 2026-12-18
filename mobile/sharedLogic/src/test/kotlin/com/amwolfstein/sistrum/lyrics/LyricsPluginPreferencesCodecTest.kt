@@ -10,20 +10,34 @@ class LyricsPluginPreferencesCodecTest {
     @Test
     fun defaultsHonorTheLegacyLrclibSwitchOnlyWithoutSavedJson() {
         assertEquals(LyricsPluginPreferences(), LyricsPluginPreferences.decode(null))
-        assertFalse(LyricsPluginPreferences.decode(null, false).providers.first { it.id == "lrclib" }.enabled)
-        assertTrue(LyricsPluginPreferences.decode("{}", false).providers.first { it.id == "lrclib" }.enabled)
+        assertFalse(
+            LyricsPluginPreferences
+                .decode(null, false)
+                .providers
+                .first { it.id == "lrclib" }
+                .enabled,
+        )
+        assertTrue(
+            LyricsPluginPreferences
+                .decode("{}", false)
+                .providers
+                .first { it.id == "lrclib" }
+                .enabled,
+        )
     }
 
     @Test
     fun roundTripsAndAppendsFormatsAddedSinceTheSave() {
-        val saved = LyricsPluginPreferences(
-            providers = listOf(
-                LyricsProviderPreference("custom", false),
-                LyricsProviderPreference("lrclib", true),
-                LyricsProviderPreference("lrc-red", true),
-            ),
-            formats = LyricsFormat.entries.reversed(),
-        )
+        val saved =
+            LyricsPluginPreferences(
+                providers =
+                    listOf(
+                        LyricsProviderPreference("custom", false),
+                        LyricsProviderPreference("lrclib", true),
+                        LyricsProviderPreference("lrc-red", true),
+                    ),
+                formats = LyricsFormat.entries.reversed(),
+            )
         assertEquals(saved, LyricsPluginPreferences.decode(saved.encode()))
 
         val older = LyricsPluginPreferences.decode("""{"formats":["LRC","TTML","PLAIN_TEXT"],"unknown":1}""")

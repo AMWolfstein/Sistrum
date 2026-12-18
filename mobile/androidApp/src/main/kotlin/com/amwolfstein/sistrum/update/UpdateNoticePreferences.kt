@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.first
 private val Context.updateNoticeDataStore by preferencesDataStore(name = "update_notices")
 private val ShownVersions = stringSetPreferencesKey("shown_versions")
 
-internal class UpdateNoticePreferences(private val store: DataStore<Preferences>) : UpdateNoticeStore {
+internal class UpdateNoticePreferences(
+    private val store: DataStore<Preferences>,
+) : UpdateNoticeStore {
     constructor(context: Context) : this(context.applicationContext.updateNoticeDataStore)
 
     override suspend fun wasShown(version: String): Boolean = version in store.data.first()[ShownVersions].orEmpty()

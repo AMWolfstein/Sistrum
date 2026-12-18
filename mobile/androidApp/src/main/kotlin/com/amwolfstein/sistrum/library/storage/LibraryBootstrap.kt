@@ -1,5 +1,6 @@
 package com.amwolfstein.sistrum.library.storage
 
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,12 +13,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 
 internal sealed interface BootstrapStatus {
     data object Loading : BootstrapStatus
+
     data object Ready : BootstrapStatus
-    data class Failed(val message: String) : BootstrapStatus
+
+    data class Failed(
+        val message: String,
+    ) : BootstrapStatus
 }
 
 /**
@@ -54,44 +58,48 @@ internal class LibraryBootstrap(
 
     fun retry(): Job = launchStart(force = true)
 
-    private fun launchStart(force: Boolean): Job = scope.launch {
-        startMutex.withLock {
-            if (!force && _status.value is BootstrapStatus.Ready) return@withLock
-            if (force) graph = null
-            _status.value = BootstrapStatus.Loading
-            try {
-                storage.start()
-                when (val storageStatus = storage.status.value) {
-                    is StorageStatus.Failed -> {
-                        graph = null
-                        _status.value = BootstrapStatus.Failed(storageStatus.message)
+    private fun launchStart(force: Boolean): Job =
+        scope.launch {
+            startMutex.withLock {
+                if (!force && _status.value is BootstrapStatus.Ready) return@withLock
+                if (force) graph = null
+                _status.value = BootstrapStatus.Loading
+                try {
+                    storage.start()
+                    when (val storageStatus = storage.status.value) {
+                        is StorageStatus.Failed -> {
+                            graph = null
+                            _status.value = BootstrapStatus.Failed(storageStatus.message)
+                        }
+
+                        StorageStatus.Loading, StorageStatus.Ready -> {
+                            val database = storage.database
+                            graph =
+                                LibraryGraph(
+                                    storage = storage,
+                                    database = database,
+                                    library = repository ?: LocalLibraryRepository(database),
+                                )
+                            // Runtimes that need the database are constructed before
+                            // Ready is published, so no UI or service can observe a
+                            // half-built graph.
+                            onReady(graph!!)
+                            _status.value = BootstrapStatus.Ready
+                        }
                     }
-                    StorageStatus.Loading, StorageStatus.Ready -> {
-                        val database = storage.database
-                        graph = LibraryGraph(
-                            storage = storage,
-                            database = database,
-                            library = repository ?: LocalLibraryRepository(database),
+                } catch (cancelled: CancellationException) {
+                    graph = null
+                    _status.value = BootstrapStatus.Failed("Storage startup was cancelled")
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    graph = null
+                    _status.value =
+                        BootstrapStatus.Failed(
+                            failure.message?.takeIf { it.isNotBlank() } ?: "Storage could not start",
                         )
-                        // Runtimes that need the database are constructed before
-                        // Ready is published, so no UI or service can observe a
-                        // half-built graph.
-                        onReady(graph!!)
-                        _status.value = BootstrapStatus.Ready
-                    }
                 }
-            } catch (cancelled: CancellationException) {
-                graph = null
-                _status.value = BootstrapStatus.Failed("Storage startup was cancelled")
-                throw cancelled
-            } catch (failure: Throwable) {
-                graph = null
-                _status.value = BootstrapStatus.Failed(
-                    failure.message?.takeIf { it.isNotBlank() } ?: "Storage could not start",
-                )
             }
         }
-    }
 
     fun close() {
         scope.cancel()

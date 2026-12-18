@@ -1,10 +1,19 @@
 package com.amwolfstein.sistrum.library.scan
+import com.amwolfstein.sistrum.domain.ArtworkCache
+import com.amwolfstein.sistrum.domain.LibraryError
+import com.amwolfstein.sistrum.domain.LibraryException
+import com.amwolfstein.sistrum.domain.LibraryPolicy
+import com.amwolfstein.sistrum.domain.LibrarySettings
+import com.amwolfstein.sistrum.domain.MetadataRead
+import com.amwolfstein.sistrum.domain.WatchedFolder
+import com.amwolfstein.sistrum.library.Md5LibraryIdentity
+import com.amwolfstein.sistrum.library.metadata.MetadataExtractor
+import com.amwolfstein.sistrum.library.metadata.MetadataImporter
+import com.amwolfstein.sistrum.library.metadata.ScanFile
 import com.amwolfstein.sistrum.library.scan.LibraryService.Companion.MetadataVersion
 import com.amwolfstein.sistrum.library.scan.LibraryService.Parsed
-
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.time.Duration.Companion.seconds
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.library.storage.LocalLibraryState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -23,29 +32,22 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.domain.ArtworkCache
-import com.amwolfstein.sistrum.domain.LibraryError
-import com.amwolfstein.sistrum.domain.LibraryException
-import com.amwolfstein.sistrum.domain.LibraryPolicy
-import com.amwolfstein.sistrum.domain.LibrarySettings
-import com.amwolfstein.sistrum.domain.MetadataRead
-import com.amwolfstein.sistrum.domain.WatchedFolder
-import com.amwolfstein.sistrum.library.Md5LibraryIdentity
-import com.amwolfstein.sistrum.library.metadata.MetadataExtractor
-import com.amwolfstein.sistrum.library.metadata.MetadataImporter
-import com.amwolfstein.sistrum.library.metadata.ScanFile
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.storage.LocalLibraryState
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Duration.Companion.seconds
 
-internal suspend fun LibraryService.run(folders: List<AccessibleFolder>, fullSync: Boolean) {
+internal suspend fun LibraryService.run(
+    folders: List<AccessibleFolder>,
+    fullSync: Boolean,
+) {
     val settings = _snapshot.value.settings
     val priorCount = _snapshot.value.count
     val force = (state?.metadataVersion ?: 0) < MetadataVersion

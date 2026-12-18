@@ -27,7 +27,11 @@ internal data class ArtistArtworkRecord(
 
 internal object ArtistArtworkKeys {
     /** Desktop COALESCE order: a manual choice wins over local folder art and online lookup. */
-    fun resolve(manual: String?, local: String?, online: String?): String? =
+    fun resolve(
+        manual: String?,
+        local: String?,
+        online: String?,
+    ): String? =
         manual?.takeIf { it.isNotBlank() }
             ?: local?.takeIf { it.isNotBlank() }
             ?: online?.takeIf { it.isNotBlank() }

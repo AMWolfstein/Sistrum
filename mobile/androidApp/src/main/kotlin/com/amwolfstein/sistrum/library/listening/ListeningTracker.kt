@@ -78,12 +78,21 @@ internal class PlaybackListeningTracker(
     }
 
     /** A track was loaded without playing (restored session, navigation while paused). */
-    fun selected(trackId: String, durationMs: Int, positionMs: Long, now: Long) {
+    fun selected(
+        trackId: String,
+        durationMs: Int,
+        positionMs: Long,
+        now: Long,
+    ) {
         threshold = Threshold(trackId, durationMs, now - positionMs)
     }
 
     /** Persists the current session and finishes the attempt. */
-    fun finish(reason: PlaybackEndReason, now: Long, activeNow: Long): List<ListeningEffect> {
+    fun finish(
+        reason: PlaybackEndReason,
+        now: Long,
+        activeNow: Long,
+    ): List<ListeningEffect> {
         val effects = flush(now, activeNow).toMutableList()
         pauseAttempt(activeNow)
         attempt?.value?.let { value ->
@@ -94,7 +103,10 @@ internal class PlaybackListeningTracker(
     }
 
     /** Pause stops both clocks and persists the session so analytics stays current. */
-    fun pause(now: Long, activeNow: Long): List<ListeningEffect> {
+    fun pause(
+        now: Long,
+        activeNow: Long,
+    ): List<ListeningEffect> {
         pauseAttempt(activeNow)
         return flush(now, activeNow)
     }
@@ -126,7 +138,10 @@ internal class PlaybackListeningTracker(
     }
 
     /** A seek moves the threshold start so the stale-position guard accepts the new position. */
-    fun seeked(positionMs: Long, now: Long) {
+    fun seeked(
+        positionMs: Long,
+        now: Long,
+    ) {
         threshold?.start = now - positionMs
         threshold?.confirmed = true
     }
@@ -147,7 +162,10 @@ internal class PlaybackListeningTracker(
     }
 
     /** Splits the actual overlap equally between outgoing and incoming. */
-    fun crossfadeFinished(now: Long, activeNow: Long): List<ListeningEffect> {
+    fun crossfadeFinished(
+        now: Long,
+        activeNow: Long,
+    ): List<ListeningEffect> {
         val current = fade ?: return emptyList()
         fade = null
         val overlapSeconds = (minOf(now - current.start, current.maxMs) / 1_000).toInt()
@@ -174,10 +192,14 @@ internal class PlaybackListeningTracker(
         playing: Boolean,
         now: Long,
         activeNow: Long,
-    ): List<ListeningEffect> =
-        threshold(trackId, positionMs, playing, now) + checkpoint(now, activeNow)
+    ): List<ListeningEffect> = threshold(trackId, positionMs, playing, now) + checkpoint(now, activeNow)
 
-    private fun threshold(trackId: String, positionMs: Long, playing: Boolean, now: Long): List<ListeningEffect> {
+    private fun threshold(
+        trackId: String,
+        positionMs: Long,
+        playing: Boolean,
+        now: Long,
+    ): List<ListeningEffect> {
         val value = threshold?.takeIf { it.trackId == trackId } ?: return emptyList()
         // A position far beyond wall time since start is a stale engine report.
         if (!value.counted && positionMs > now - value.start + 5_000) return emptyList()
@@ -201,7 +223,10 @@ internal class PlaybackListeningTracker(
     }
 
     /** Persists long uninterrupted sessions every minute so a crash loses little. */
-    private fun checkpoint(now: Long, activeNow: Long): List<ListeningEffect> {
+    private fun checkpoint(
+        now: Long,
+        activeNow: Long,
+    ): List<ListeningEffect> {
         val current = session ?: return emptyList()
         val activeAt = current.activeAt ?: return emptyList()
         if (now - current.start < CheckpointIntervalMs) return emptyList()
@@ -210,7 +235,10 @@ internal class PlaybackListeningTracker(
         return record(current.trackId, current.start, now, seconds, current.qualified)
     }
 
-    private fun flush(now: Long, activeNow: Long): List<ListeningEffect> {
+    private fun flush(
+        now: Long,
+        activeNow: Long,
+    ): List<ListeningEffect> {
         val current = session ?: return emptyList()
         session = null
         var seconds = current.seconds
@@ -221,9 +249,10 @@ internal class PlaybackListeningTracker(
     private fun pauseAttempt(activeNow: Long) {
         val current = attempt ?: return
         val activeAt = current.activeAt ?: return
-        current.value = current.value.copy(
-            listenedSeconds = current.value.listenedSeconds + ((activeNow - activeAt).coerceAtLeast(0) / 1_000).toInt(),
-        )
+        current.value =
+            current.value.copy(
+                listenedSeconds = current.value.listenedSeconds + ((activeNow - activeAt).coerceAtLeast(0) / 1_000).toInt(),
+            )
         current.activeAt = null
     }
 
@@ -241,10 +270,12 @@ internal class PlaybackListeningTracker(
         }
         attempt?.let { current ->
             current.activeAt?.let { activeAt ->
-                current.value = current.value.copy(
-                    listenedSeconds = current.value.listenedSeconds +
-                        ((activeNow - activeAt).coerceAtLeast(0) / 1_000).toInt(),
-                )
+                current.value =
+                    current.value.copy(
+                        listenedSeconds =
+                            current.value.listenedSeconds +
+                                ((activeNow - activeAt).coerceAtLeast(0) / 1_000).toInt(),
+                    )
                 current.activeAt = null
             }
         }
@@ -255,7 +286,13 @@ internal class PlaybackListeningTracker(
         attempt?.activeAt = activeNow
     }
 
-    private fun record(trackId: String, start: Long, end: Long, seconds: Int, qualified: Boolean): List<ListeningEffect> {
+    private fun record(
+        trackId: String,
+        start: Long,
+        end: Long,
+        seconds: Int,
+        qualified: Boolean,
+    ): List<ListeningEffect> {
         if (seconds < MinimumSessionSeconds) return emptyList()
         return listOf(ListeningEffect.Session(ListeningSession(makeId(), trackId, start, end, seconds, qualified)))
     }

@@ -1,17 +1,16 @@
 package com.amwolfstein.sistrum
 
-
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.Flow
 import android.net.Uri
 import androidx.compose.ui.graphics.Color
-import com.amwolfstein.sistrum.widget.PlayerWidgetSettings
-import com.amwolfstein.sistrum.widget.PlayerWidgetTheme
+import com.amwolfstein.sistrum.domain.LibrarySettings
+import com.amwolfstein.sistrum.domain.WatchedFolder
+import com.amwolfstein.sistrum.library.model.LibraryPlaylist
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsAction
 import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsState
+import com.amwolfstein.sistrum.lyrics.LyricsSearchResult
 import com.amwolfstein.sistrum.lyrics.LyricsSettings
 import com.amwolfstein.sistrum.lyrics.LyricsSource
-import com.amwolfstein.sistrum.lyrics.LyricsSearchResult
 import com.amwolfstein.sistrum.player.ArtworkCrossfadeTransition
 import com.amwolfstein.sistrum.player.EqualizerSettings
 import com.amwolfstein.sistrum.player.LivingArtworkStyle
@@ -22,15 +21,11 @@ import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.RepeatMode
 import com.amwolfstein.sistrum.settings.AppLanguage
 import com.amwolfstein.sistrum.settings.SettingsDefaults
-import com.amwolfstein.sistrum.library.model.LibraryPlaylist
-import com.amwolfstein.sistrum.library.model.LibraryTrack
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import com.amwolfstein.sistrum.ui.screens.AlbumDetailsUiState
-import com.amwolfstein.sistrum.ui.screens.ArtistArtworkUiState
 import com.amwolfstein.sistrum.ui.screens.AlbumLayoutMode
 import com.amwolfstein.sistrum.ui.screens.AlbumSortOption
+import com.amwolfstein.sistrum.ui.screens.AnalysisSettingsUiState
+import com.amwolfstein.sistrum.ui.screens.ArtistArtworkUiState
 import com.amwolfstein.sistrum.ui.screens.ArtistDetailsUiState
 import com.amwolfstein.sistrum.ui.screens.ArtistSortOption
 import com.amwolfstein.sistrum.ui.screens.ComposerDetailsUiState
@@ -41,20 +36,25 @@ import com.amwolfstein.sistrum.ui.screens.HomeUiState
 import com.amwolfstein.sistrum.ui.screens.InsightPeriod
 import com.amwolfstein.sistrum.ui.screens.InsightUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryAlbumsUiState
+import com.amwolfstein.sistrum.ui.screens.LibraryAnalysisActions
 import com.amwolfstein.sistrum.ui.screens.LibraryArtistsUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryComposersUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryGenresUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsUiState
 import com.amwolfstein.sistrum.ui.screens.LibrarySearchUiState
-import com.amwolfstein.sistrum.ui.screens.LyricsSettingsUiState
-import com.amwolfstein.sistrum.ui.screens.AnalysisSettingsUiState
-import com.amwolfstein.sistrum.ui.screens.LibraryAnalysisActions
 import com.amwolfstein.sistrum.ui.screens.LibrarySettingsUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryTracksUiState
+import com.amwolfstein.sistrum.ui.screens.LyricsSettingsUiState
 import com.amwolfstein.sistrum.ui.screens.PlaylistDetailsUiState
 import com.amwolfstein.sistrum.ui.screens.TrackSortOption
-import com.amwolfstein.sistrum.domain.LibrarySettings
-import com.amwolfstein.sistrum.domain.WatchedFolder
+import com.amwolfstein.sistrum.widget.PlayerWidgetSettings
+import com.amwolfstein.sistrum.widget.PlayerWidgetTheme
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
+
 internal data class HomeDestinationModel(
     val state: HomeUiState = HomeUiState(),
     val onTrackClick: (List<LibraryTrack>, String) -> Unit = { _, _ -> },

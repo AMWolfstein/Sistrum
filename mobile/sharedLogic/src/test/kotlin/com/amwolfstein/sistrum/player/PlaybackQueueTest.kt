@@ -51,6 +51,7 @@ class PlaybackQueueTest {
         queue.setRepeatMode(RepeatMode.All)
         assertEquals("one", queue.peekNext())
     }
+
     @Test
     fun `play uses source order and clicked start index`() {
         val queue = PlaybackQueue()

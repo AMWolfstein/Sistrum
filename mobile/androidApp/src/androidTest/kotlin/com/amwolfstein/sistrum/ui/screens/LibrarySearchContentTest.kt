@@ -23,9 +23,11 @@ class LibrarySearchContentTest {
         }
 
         val inset = with(composeTestRule.density) { 24.dp.toPx() }
-        val emptyStateBounds = composeTestRule.onNodeWithTag(SearchEmptyStateTag)
-            .fetchSemanticsNode()
-            .boundsInRoot
+        val emptyStateBounds =
+            composeTestRule
+                .onNodeWithTag(SearchEmptyStateTag)
+                .fetchSemanticsNode()
+                .boundsInRoot
         val rootBounds = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
 
         assertEquals(inset, emptyStateBounds.left, 0.5f)

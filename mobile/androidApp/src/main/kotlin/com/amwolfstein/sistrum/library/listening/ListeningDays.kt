@@ -6,8 +6,15 @@ import java.time.ZoneId
 
 /** Local calendar day keys and the desktop midnight split. */
 internal object ListeningDays {
-    fun key(epochMs: Long, zone: ZoneId = ZoneId.systemDefault()): String =
-        Instant.ofEpochMilli(epochMs).atZone(zone).toLocalDate().toString()
+    fun key(
+        epochMs: Long,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): String =
+        Instant
+            .ofEpochMilli(epochMs)
+            .atZone(zone)
+            .toLocalDate()
+            .toString()
 
     fun key(date: LocalDate): String = date.toString()
 
@@ -29,7 +36,13 @@ internal object ListeningDays {
         var cursor = start
         while (cursor < end) {
             val cursorDate = Instant.ofEpochMilli(cursor).atZone(zone)
-            val midnight = cursorDate.toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val midnight =
+                cursorDate
+                    .toLocalDate()
+                    .plusDays(1)
+                    .atStartOfDay(zone)
+                    .toInstant()
+                    .toEpochMilli()
             val next = minOf(midnight, end)
             var part = (((next - cursor).toDouble() / wall) * seconds).toInt()
             if (next == end) part = remaining

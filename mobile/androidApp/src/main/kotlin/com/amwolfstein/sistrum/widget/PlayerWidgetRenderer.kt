@@ -14,12 +14,29 @@ import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.player.PlaybackService
 import com.amwolfstein.sistrum.player.RepeatMode
 
-internal val PlayerWidgetSeekSegments = intArrayOf(
-    R.id.widget_seek_0, R.id.widget_seek_1, R.id.widget_seek_2, R.id.widget_seek_3, R.id.widget_seek_4,
-    R.id.widget_seek_5, R.id.widget_seek_6, R.id.widget_seek_7, R.id.widget_seek_8, R.id.widget_seek_9,
-    R.id.widget_seek_10, R.id.widget_seek_11, R.id.widget_seek_12, R.id.widget_seek_13, R.id.widget_seek_14,
-    R.id.widget_seek_15, R.id.widget_seek_16, R.id.widget_seek_17, R.id.widget_seek_18, R.id.widget_seek_19,
-)
+internal val PlayerWidgetSeekSegments =
+    intArrayOf(
+        R.id.widget_seek_0,
+        R.id.widget_seek_1,
+        R.id.widget_seek_2,
+        R.id.widget_seek_3,
+        R.id.widget_seek_4,
+        R.id.widget_seek_5,
+        R.id.widget_seek_6,
+        R.id.widget_seek_7,
+        R.id.widget_seek_8,
+        R.id.widget_seek_9,
+        R.id.widget_seek_10,
+        R.id.widget_seek_11,
+        R.id.widget_seek_12,
+        R.id.widget_seek_13,
+        R.id.widget_seek_14,
+        R.id.widget_seek_15,
+        R.id.widget_seek_16,
+        R.id.widget_seek_17,
+        R.id.widget_seek_18,
+        R.id.widget_seek_19,
+    )
 
 /** [localized] carries the in-app language; [context] owns the pending intents. */
 @Suppress("UNUSED_PARAMETER")
@@ -32,9 +49,14 @@ internal fun playerWidgetViews(
     nowElapsedMs: Long = SystemClock.elapsedRealtime(),
 ): RemoteViews {
     val (day, night) = playerWidgetPalettes(settings.theme)
-    fun RemoteViews.tintBackground(id: Int) = setColorStateList(
-        id, "setBackgroundTintList", ColorStateList.valueOf(day.background), ColorStateList.valueOf(night.background),
-    )
+
+    fun RemoteViews.tintBackground(id: Int) =
+        setColorStateList(
+            id,
+            "setBackgroundTintList",
+            ColorStateList.valueOf(day.background),
+            ColorStateList.valueOf(night.background),
+        )
     if (!settings.enabled) {
         return RemoteViews(context.packageName, R.layout.widget_player_off).apply {
             tintBackground(R.id.widget_root)
@@ -85,7 +107,8 @@ internal fun playerWidgetViews(
         views.setImageViewResource(id, icon)
         views.setContentDescription(id, localized.getString(label))
         views.setColorInt(
-            id, "setColorFilter",
+            id,
+            "setColorFilter",
             if (selected) day.active else day.inactive,
             if (selected) night.active else night.inactive,
         )
@@ -96,12 +119,18 @@ internal fun playerWidgetViews(
         R.id.widget_favorite,
         if (snapshot.favorite) R.drawable.ic_widget_favorite else R.drawable.ic_widget_favorite_outline,
         if (snapshot.favorite) R.string.track_context_remove_from_favorites else R.string.track_context_add_to_favorites,
-        snapshot.favorite, PlaybackService.ActionToggleFavorite, hasTrack, trackId = snapshot.trackId,
+        snapshot.favorite,
+        PlaybackService.ActionToggleFavorite,
+        hasTrack,
+        trackId = snapshot.trackId,
     )
     button(
-        R.id.widget_shuffle, R.drawable.ic_widget_shuffle,
+        R.id.widget_shuffle,
+        R.drawable.ic_widget_shuffle,
         if (snapshot.shuffle) R.string.player_shuffle_on else R.string.player_shuffle,
-        snapshot.shuffle, PlaybackService.ActionToggleShuffle, true,
+        snapshot.shuffle,
+        PlaybackService.ActionToggleShuffle,
+        true,
     )
     button(R.id.widget_previous, R.drawable.ic_widget_previous, R.string.player_previous, true, PlaybackService.ActionPrevious, hasTrack)
     // A launcher RemoteViews surface cannot verify later that the app process
@@ -111,7 +140,9 @@ internal fun playerWidgetViews(
         R.id.widget_play_pause,
         R.drawable.ic_widget_play_pause,
         R.string.widget_play_pause,
-        true, PlaybackService.ActionTogglePlayPause, true,
+        true,
+        PlaybackService.ActionTogglePlayPause,
+        true,
     )
     button(R.id.widget_next, R.drawable.ic_widget_next, R.string.player_next, true, PlaybackService.ActionNext, hasTrack)
     button(
@@ -122,7 +153,9 @@ internal fun playerWidgetViews(
             RepeatMode.All -> R.string.player_repeat_all
             RepeatMode.One -> R.string.player_repeat_one
         },
-        snapshot.repeat != RepeatMode.Off, PlaybackService.ActionCycleRepeat, true,
+        snapshot.repeat != RepeatMode.Off,
+        PlaybackService.ActionCycleRepeat,
+        true,
     )
 
     val duration = snapshot.durationMs.coerceAtLeast(0L)
@@ -135,9 +168,22 @@ internal fun playerWidgetViews(
     views.setTextViewText(R.id.widget_duration, playerWidgetTime(duration))
     views.setColorInt(R.id.widget_elapsed, "setTextColor", day.artist, night.artist)
     views.setColorInt(R.id.widget_duration, "setTextColor", day.artist, night.artist)
-    views.setProgressBar(R.id.widget_progress, ProgressScale, if (duration > 0L) (position * ProgressScale / duration).toInt() else 0, false)
-    views.setColorStateList(R.id.widget_progress, "setProgressTintList", ColorStateList.valueOf(day.progress), ColorStateList.valueOf(night.progress))
-    views.setColorStateList(R.id.widget_progress, "setProgressBackgroundTintList", ColorStateList.valueOf(day.unplayed), ColorStateList.valueOf(night.unplayed))
+    views
+        .setProgressBar(R.id.widget_progress, ProgressScale, if (duration > 0L) (position * ProgressScale / duration).toInt() else 0, false)
+    views
+        .setColorStateList(
+            R.id.widget_progress,
+            "setProgressTintList",
+            ColorStateList.valueOf(day.progress),
+            ColorStateList.valueOf(night.progress),
+        )
+    views
+        .setColorStateList(
+            R.id.widget_progress,
+            "setProgressBackgroundTintList",
+            ColorStateList.valueOf(day.unplayed),
+            ColorStateList.valueOf(night.unplayed),
+        )
     PlayerWidgetSeekSegments.forEachIndexed { index, id ->
         val percent = index * 100 / PlayerWidgetSeekSegments.size
         views.setContentDescription(id, localized.getString(R.string.widget_seek_to, percent))
@@ -156,45 +202,67 @@ internal fun playerWidgetTime(milliseconds: Long): String {
 
 private const val ProgressScale = 1_000
 
-private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
-    context,
-    0,
-    Intent(context, MainActivity::class.java).apply {
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-    },
-    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-)
+private fun openApp(context: Context): PendingIntent =
+    PendingIntent.getActivity(
+        context,
+        0,
+        Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        },
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
-private fun serviceIntent(context: Context, action: String): Intent =
-    Intent(context, PlaybackService::class.java).setAction(action).putExtra(PlaybackService.RemoteExtra, true)
+private fun serviceIntent(
+    context: Context,
+    action: String,
+): Intent = Intent(context, PlaybackService::class.java).setAction(action).putExtra(PlaybackService.RemoteExtra, true)
 
-private fun pending(context: Context, intent: Intent): PendingIntent = PendingIntent.getForegroundService(
-    context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-)
+private fun pending(
+    context: Context,
+    intent: Intent,
+): PendingIntent =
+    PendingIntent.getForegroundService(
+        context,
+        0,
+        intent,
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
-private fun command(context: Context, action: String, trackId: String?): PendingIntent {
-    val data = Uri.Builder()
-        .scheme("sistrum-widget")
-        .authority("command")
-        .appendPath(action)
-        .apply { trackId?.let(::appendPath) }
-        .build()
+private fun command(
+    context: Context,
+    action: String,
+    trackId: String?,
+): PendingIntent {
+    val data =
+        Uri
+            .Builder()
+            .scheme("sistrum-widget")
+            .authority("command")
+            .appendPath(action)
+            .apply { trackId?.let(::appendPath) }
+            .build()
     val intent = serviceIntent(context, action).setData(data)
     if (trackId != null) intent.putExtra(PlaybackService.TrackIdExtra, trackId)
     return pending(context, intent)
 }
 
-private fun seek(context: Context, segment: Int, trackId: String, positionMs: Long): PendingIntent = pending(
-    context,
-    serviceIntent(context, PlaybackService.ActionSeek)
-        .setData(
-            Uri.Builder()
-                .scheme("sistrum-widget")
-                .authority("seek")
-                .appendPath(trackId)
-                .appendPath(segment.toString())
-                .build(),
-        )
-        .putExtra(PlaybackService.PositionMsExtra, positionMs)
-        .putExtra(PlaybackService.TrackIdExtra, trackId),
-)
+private fun seek(
+    context: Context,
+    segment: Int,
+    trackId: String,
+    positionMs: Long,
+): PendingIntent =
+    pending(
+        context,
+        serviceIntent(context, PlaybackService.ActionSeek)
+            .setData(
+                Uri
+                    .Builder()
+                    .scheme("sistrum-widget")
+                    .authority("seek")
+                    .appendPath(trackId)
+                    .appendPath(segment.toString())
+                    .build(),
+            ).putExtra(PlaybackService.PositionMsExtra, positionMs)
+            .putExtra(PlaybackService.TrackIdExtra, trackId),
+    )

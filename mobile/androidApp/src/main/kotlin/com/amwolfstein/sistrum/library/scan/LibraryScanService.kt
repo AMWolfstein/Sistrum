@@ -33,6 +33,7 @@ internal class LibraryScanService : Service() {
      * observer can never remove the notification a newer start installed.
      */
     private val lifecycle = Any()
+
     @Volatile private var pendingAdmission: Long? = null
 
     override fun onCreate() {
@@ -40,7 +41,11 @@ internal class LibraryScanService : Service() {
         LibraryScanNotifications.ensureChannel(this)
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
         if (intent?.action == ActionCancel) {
             // cancel() releases a reservation that the destroyed service will
             // never consume, so Busy cannot be stranded.
@@ -53,59 +58,73 @@ internal class LibraryScanService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        val initial = (application as? LibraryRuntimeHost)?.libraryRuntime?.service?.currentSnapshot()
-            ?: LibrarySnapshot(busy = true, phase = LibraryPhase.Scanning)
-        val mine = synchronized(lifecycle) {
-            val next = ++generation
-            pendingAdmission = request.admissionId
-            startForeground(
-                LibraryScanNotifications.NotificationId,
-                LibraryScanNotifications.notification(this, initial),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-            )
-            next
-        }
+        val initial =
+            (application as? LibraryRuntimeHost)?.libraryRuntime?.service?.currentSnapshot()
+                ?: LibrarySnapshot(busy = true, phase = LibraryPhase.Scanning)
+        val mine =
+            synchronized(lifecycle) {
+                val next = ++generation
+                pendingAdmission = request.admissionId
+                startForeground(
+                    LibraryScanNotifications.NotificationId,
+                    LibraryScanNotifications.notification(this, initial),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                )
+                next
+            }
         observation?.cancel()
-        observation = scope.launch {
-            val runtime = (application as? LibraryRuntimeHost)?.libraryRuntime ?: run {
-                stopSelf(startId)
-                return@launch
-            }
-            val scanner = runtime.awaitService() ?: run {
-                stopSelf(startId)
-                return@launch
-            }
-            // Observe before starting the work so the first progress update is
-            // never missed, then run the admitted operation under this owner.
-            launch {
-                scanner.snapshot.collect { snapshot ->
-                    deliver(snapshot, startId, mine)
+        observation =
+            scope.launch {
+                val runtime =
+                    (application as? LibraryRuntimeHost)?.libraryRuntime ?: run {
+                        stopSelf(startId)
+                        return@launch
+                    }
+                val scanner =
+                    runtime.awaitService() ?: run {
+                        stopSelf(startId)
+                        return@launch
+                    }
+                // Observe before starting the work so the first progress update is
+                // never missed, then run the admitted operation under this owner.
+                launch {
+                    scanner.snapshot.collect { snapshot ->
+                        deliver(snapshot, startId, mine)
+                    }
+                }
+                try {
+                    when (request) {
+                        is ForegroundScanRequest.FullSync -> {
+                            scanner.syncAdmitted(background = request.background, admission = request.admission)
+                        }
+
+                        is ForegroundScanRequest.AddFolder -> {
+                            scanner.addFolderAdmitted(request.locator, request.admission)
+                        }
+
+                        is ForegroundScanRequest.RestoreAccess -> {
+                            scanner.restoreAccessAdmitted(request.folder, request.locator, request.admission)
+                        }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    // The scanner reports the failure in its snapshot.
+                } finally {
+                    // A failed admission may have set a terminal snapshot before
+                    // the observer was scheduled. Deliver that state and stop
+                    // here instead of cancelling the observer first.
+                    deliver(scanner.currentSnapshot(), startId, mine)
                 }
             }
-            try {
-                when (request) {
-                    is ForegroundScanRequest.FullSync ->
-                        scanner.syncAdmitted(background = request.background, admission = request.admission)
-                    is ForegroundScanRequest.AddFolder ->
-                        scanner.addFolderAdmitted(request.locator, request.admission)
-                    is ForegroundScanRequest.RestoreAccess ->
-                        scanner.restoreAccessAdmitted(request.folder, request.locator, request.admission)
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                // The scanner reports the failure in its snapshot.
-            } finally {
-                // A failed admission may have set a terminal snapshot before
-                // the observer was scheduled. Deliver that state and stop
-                // here instead of cancelling the observer first.
-                deliver(scanner.currentSnapshot(), startId, mine)
-            }
-        }
         return START_NOT_STICKY
     }
 
-    private fun deliver(snapshot: LibrarySnapshot, startId: Int, mine: Int) {
+    private fun deliver(
+        snapshot: LibrarySnapshot,
+        startId: Int,
+        mine: Int,
+    ) {
         synchronized(lifecycle) {
             if (generation != mine) return
             publish(snapshot)
@@ -125,7 +144,11 @@ internal class LibraryScanService : Service() {
         }
     }
 
-    private fun stopIfTerminal(snapshot: LibrarySnapshot, startId: Int, mine: Int) {
+    private fun stopIfTerminal(
+        snapshot: LibrarySnapshot,
+        startId: Int,
+        mine: Int,
+    ) {
         if (snapshot.busy || snapshot.phase !in TerminalPhases) return
         // stopSelf(startId) is a no-op when Android already delivered a newer
         // start, and the generation check keeps a paused old observer from
@@ -135,7 +158,10 @@ internal class LibraryScanService : Service() {
         stopSelf(startId)
     }
 
-    override fun onTimeout(startId: Int, fgsType: Int) {
+    override fun onTimeout(
+        startId: Int,
+        fgsType: Int,
+    ) {
         (application as? LibraryRuntimeHost)?.libraryRuntime?.service?.cancel()
         stopSelf()
     }
@@ -156,14 +182,18 @@ internal class LibraryScanService : Service() {
     companion object {
         const val ActionCancel = "com.amwolfstein.sistrum.action.CANCEL_LIBRARY_SCAN"
 
-        private val TerminalPhases = setOf(
-            LibraryPhase.Complete,
-            LibraryPhase.Failed,
-            LibraryPhase.Cancelled,
-            LibraryPhase.Idle,
-        )
+        private val TerminalPhases =
+            setOf(
+                LibraryPhase.Complete,
+                LibraryPhase.Failed,
+                LibraryPhase.Cancelled,
+                LibraryPhase.Idle,
+            )
 
-        internal fun intent(context: Context, request: ForegroundScanRequest): Intent =
+        internal fun intent(
+            context: Context,
+            request: ForegroundScanRequest,
+        ): Intent =
             ForegroundScanIntent.encode(
                 Intent(context, LibraryScanService::class.java),
                 request,

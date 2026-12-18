@@ -13,30 +13,30 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /**
  * A capsule input with a neutral inset surface, styled independently of Material text fields.
@@ -44,7 +44,11 @@ import com.amwolfstein.sistrum.R
  * A non-empty value shows a clear action by default. Set [showClearButton] to `false` to hide
  * it, or provide [trailingContent] to replace it.
  */
-enum class SistrumTextFieldSize(val height: Int, val horizontalPadding: Int, val textSize: Int) {
+enum class SistrumTextFieldSize(
+    val height: Int,
+    val horizontalPadding: Int,
+    val textSize: Int,
+) {
     Small(height = 40, horizontalPadding = 16, textSize = 14),
     Medium(height = 48, horizontalPadding = 18, textSize = 15),
     Large(height = 56, horizontalPadding = 20, textSize = 16),
@@ -74,24 +78,26 @@ fun SistrumTextField(
         onValueChange = onValueChange,
         readOnly = readOnly,
         enabled = enabled,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(size.height.dp)
-            .clip(shape)
-            .background(colors.buttonSecondary)
-            .semantics { contentDescription = placeholder }
-            .padding(
-                start = size.horizontalPadding.dp,
-                end = if (showsDefaultClearAction) 0.dp else size.horizontalPadding.dp,
-            ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(size.height.dp)
+                .clip(shape)
+                .background(colors.buttonSecondary)
+                .semantics { contentDescription = placeholder }
+                .padding(
+                    start = size.horizontalPadding.dp,
+                    end = if (showsDefaultClearAction) 0.dp else size.horizontalPadding.dp,
+                ),
         singleLine = true,
         textStyle = TextStyle(fontSize = size.textSize.sp, fontWeight = FontWeight.Medium, color = colors.textMain),
         cursorBrush = SolidColor(colors.primary),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = {
-            focusManager.clearFocus()
-            onDone()
-        }),
+        keyboardActions =
+            KeyboardActions(onDone = {
+                focusManager.clearFocus()
+                onDone()
+            }),
         decorationBox = { innerTextField ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 leadingSymbol?.takeIf { showPlaceholderAndLeadingSymbol }?.let { symbol ->
@@ -108,12 +114,17 @@ fun SistrumTextField(
                     innerTextField()
                 }
                 when {
-                    trailingContent != null -> trailingContent()
-                    showsDefaultClearAction -> SistrumTextFieldClearButton(
-                        label = stringResource(R.string.text_field_clear),
-                        onClick = { onValueChange("") },
-                        endPadding = size.horizontalPadding.dp,
-                    )
+                    trailingContent != null -> {
+                        trailingContent()
+                    }
+
+                    showsDefaultClearAction -> {
+                        SistrumTextFieldClearButton(
+                            label = stringResource(R.string.text_field_clear),
+                            onClick = { onValueChange("") },
+                            endPadding = size.horizontalPadding.dp,
+                        )
+                    }
                 }
             }
         },
@@ -128,25 +139,30 @@ private fun SistrumTextFieldClearButton(
 ) {
     val colors = LocalSistrumColors.current
     Box(
-        modifier = Modifier
-            .size(48.dp)
-            .padding(end = endPadding)
-            .semantics {
-                contentDescription = label
-            }
-            .clickable(
-                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            ),
+        modifier =
+            Modifier
+                .size(48.dp)
+                .padding(end = endPadding)
+                .semantics {
+                    contentDescription = label
+                }.clickable(
+                    interactionSource =
+                        remember {
+                            androidx.compose.foundation.interaction
+                                .MutableInteractionSource()
+                        },
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
         contentAlignment = Alignment.CenterEnd,
     ) {
         Box(
-            modifier = Modifier
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(colors.textFieldClear),
+            modifier =
+                Modifier
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(colors.textFieldClear),
             contentAlignment = Alignment.Center,
         ) {
             MaterialSymbol(

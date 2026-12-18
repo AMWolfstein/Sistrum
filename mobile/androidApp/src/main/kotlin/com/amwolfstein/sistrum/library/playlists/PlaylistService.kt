@@ -1,11 +1,5 @@
 package com.amwolfstein.sistrum.library.playlists
 
-import java.util.UUID
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
 import com.amwolfstein.sistrum.library.search.PlaylistPreviewProvider
@@ -13,6 +7,12 @@ import com.amwolfstein.sistrum.library.storage.LocalLibraryTimestamp
 import com.amwolfstein.sistrum.smart.SmartPlaylistConfig
 import com.amwolfstein.sistrum.smart.SmartPlaylistError
 import com.amwolfstein.sistrum.smart.SmartPlaylistException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import java.util.UUID
 
 /** Desktop `PlaylistCoverFiles` boundary for a user-selected cover. */
 internal fun interface PlaylistArtworkStore {
@@ -46,19 +46,23 @@ internal class PlaylistService(
 
     suspend fun playlists(): List<Playlist> = repository.playlists()
 
-    suspend fun playlist(id: String): Playlist =
-        repository.playlist(id) ?: throw PlaylistException(PlaylistError.NotFound)
+    suspend fun playlist(id: String): Playlist = repository.playlist(id) ?: throw PlaylistException(PlaylistError.NotFound)
 
-    suspend fun create(name: String, description: String = "", trackIDs: List<String> = emptyList()): Playlist {
+    suspend fun create(
+        name: String,
+        description: String = "",
+        trackIDs: List<String> = emptyList(),
+    ): Playlist {
         if (name.isEmpty()) throw PlaylistException(PlaylistError.EmptyName)
         val stamp = now()
-        val playlist = Playlist(
-            id = makeID(),
-            name = name,
-            description = description,
-            createdAt = stamp,
-            updatedAt = stamp,
-        )
+        val playlist =
+            Playlist(
+                id = makeID(),
+                name = name,
+                description = description,
+                createdAt = stamp,
+                updatedAt = stamp,
+            )
         repository.create(playlist, trackIDs)
         changes.emit(PlaylistChange.Playlists)
         return playlist
@@ -67,26 +71,35 @@ internal class PlaylistService(
     suspend fun previewImport(location: String): M3U8Playlist = files.read(location)
 
     /** Desktop `createSmart`: validate before writing, then publish the new row. */
-    suspend fun createSmart(name: String, description: String = "", config: SmartPlaylistConfig): Playlist {
+    suspend fun createSmart(
+        name: String,
+        description: String = "",
+        config: SmartPlaylistConfig,
+    ): Playlist {
         if (name.isEmpty()) throw PlaylistException(PlaylistError.EmptyName)
         validated(config)
         val stamp = now()
-        val playlist = Playlist(
-            id = makeID(),
-            name = name,
-            description = description,
-            isSmart = true,
-            smartConfig = config,
-            createdAt = stamp,
-            updatedAt = stamp,
-        )
+        val playlist =
+            Playlist(
+                id = makeID(),
+                name = name,
+                description = description,
+                isSmart = true,
+                smartConfig = config,
+                createdAt = stamp,
+                updatedAt = stamp,
+            )
         repository.create(playlist, emptyList())
         changes.emit(PlaylistChange.Playlists)
         return playlist
     }
 
     /** Saving again, even unchanged, is the only way to refresh a frozen snapshot. */
-    suspend fun updateSmartRules(id: String, config: SmartPlaylistConfig, name: String? = null) {
+    suspend fun updateSmartRules(
+        id: String,
+        config: SmartPlaylistConfig,
+        name: String? = null,
+    ) {
         editable(id)
         if (name != null && name.isEmpty()) throw PlaylistException(PlaylistError.EmptyName)
         if (!playlist(id).isSmart) throw PlaylistException(PlaylistError.NotSmart)
@@ -95,7 +108,10 @@ internal class PlaylistService(
         changes.emit(PlaylistChange.Rules(id))
     }
 
-    suspend fun exportM3U8(id: String, location: String) {
+    suspend fun exportM3U8(
+        id: String,
+        location: String,
+    ) {
         editable(id)
         currentCoroutineContext().ensureActive()
         val playlist = playlist(id)
@@ -103,7 +119,11 @@ internal class PlaylistService(
         files.write(playlist.name, tracks, location)
     }
 
-    suspend fun importM3U8(preview: M3U8Playlist, name: String, resolver: PlaylistEntryResolver): Playlist {
+    suspend fun importM3U8(
+        preview: M3U8Playlist,
+        name: String,
+        resolver: PlaylistEntryResolver,
+    ): Playlist {
         if (name.isEmpty()) throw PlaylistException(PlaylistError.EmptyName)
         currentCoroutineContext().ensureActive()
         val ids = resolver.resolve(preview.entries)
@@ -111,7 +131,11 @@ internal class PlaylistService(
         return create(name, trackIDs = ids)
     }
 
-    suspend fun update(id: String, name: String, description: String) {
+    suspend fun update(
+        id: String,
+        name: String,
+        description: String,
+    ) {
         if (name.isEmpty()) throw PlaylistException(PlaylistError.EmptyName)
         editable(id)
         repository.updateDetails(id, name, description)
@@ -140,12 +164,18 @@ internal class PlaylistService(
     }
 
     /** At most [limit] tracks (a 4-track artwork mosaic) without extra evaluation. */
-    override suspend fun previewTracks(id: String, limit: Int): List<Track> {
+    override suspend fun previewTracks(
+        id: String,
+        limit: Int,
+    ): List<Track> {
         if (limit <= 0) throw PlaylistException(PlaylistError.InvalidLimit)
         return tracksOf(playlist(id), cap = limit)
     }
 
-    private suspend fun tracksOf(playlist: Playlist, cap: Int?): List<Track> {
+    private suspend fun tracksOf(
+        playlist: Playlist,
+        cap: Int?,
+    ): List<Track> {
         // Favorites is virtual: never read from stored membership.
         if (playlist.isFavorites) return repository.playlistTracks(FavoritesPlaylistID, cap)
         if (!playlist.isSmart) return repository.playlistTracks(playlist.id, cap)
@@ -154,14 +184,20 @@ internal class PlaylistService(
         return repository.playlistTracks(playlist.id, cap)
     }
 
-    suspend fun addTracks(id: String, trackIDs: List<String>) {
+    suspend fun addTracks(
+        id: String,
+        trackIDs: List<String>,
+    ) {
         if (trackIDs.isEmpty()) return
         manual(id)
         repository.appendTracks(id, trackIDs)
         changes.emit(PlaylistChange.Tracks(id))
     }
 
-    suspend fun removeTracks(id: String, trackIDs: List<String>) {
+    suspend fun removeTracks(
+        id: String,
+        trackIDs: List<String>,
+    ) {
         if (trackIDs.isEmpty()) return
         manual(id)
         currentCoroutineContext().ensureActive()
@@ -170,7 +206,12 @@ internal class PlaylistService(
     }
 
     /** Places [trackID] between its new neighbours; null means a playlist edge. */
-    suspend fun moveTrack(id: String, trackID: String, after: String?, before: String?) {
+    suspend fun moveTrack(
+        id: String,
+        trackID: String,
+        after: String?,
+        before: String?,
+    ) {
         manual(id)
         repository.moveTrack(id, trackID, after, before)
         changes.emit(PlaylistChange.Tracks(id))
@@ -178,7 +219,10 @@ internal class PlaylistService(
 
     suspend fun playlistIDs(containing: String): List<String> = repository.playlistIDsContaining(containing)
 
-    suspend fun setArtwork(id: String, data: ByteArray) {
+    suspend fun setArtwork(
+        id: String,
+        data: ByteArray,
+    ) {
         playlist(id)
         val publication = artwork.importCover(data)
         try {

@@ -1,11 +1,21 @@
 package com.amwolfstein.sistrum.ui.screens
 
+import com.amwolfstein.sistrum.domain.ArtworkSize
+import com.amwolfstein.sistrum.domain.Track
+import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
+import com.amwolfstein.sistrum.library.model.LibraryAlbum
+import com.amwolfstein.sistrum.library.model.LibraryArtist
+import com.amwolfstein.sistrum.library.model.LibraryComposer
+import com.amwolfstein.sistrum.library.model.LibraryGenre
+import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.logging.SistrumLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,17 +26,7 @@ import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
-import com.amwolfstein.sistrum.domain.ArtworkSize
-import com.amwolfstein.sistrum.domain.Track
-import com.amwolfstein.sistrum.logging.SistrumLog
-import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
-import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.model.LibraryAlbum
-import com.amwolfstein.sistrum.library.model.LibraryArtist
-import com.amwolfstein.sistrum.library.model.LibraryComposer
-import com.amwolfstein.sistrum.library.model.LibraryGenre
-import com.amwolfstein.sistrum.library.model.LibraryTrack
+import kotlinx.coroutines.withContext
 
 internal data class LocalDetailSnapshot(
     val tracks: List<LibraryTrack> = emptyList(),
@@ -57,7 +57,10 @@ internal class LocalDetailSnapshots(
     private val favoriteChanges: Flow<Unit> = emptyFlow(),
 ) {
     private sealed interface Change {
-        data class Snapshot(val value: LibrarySnapshot) : Change
+        data class Snapshot(
+            val value: LibrarySnapshot,
+        ) : Change
+
         data object Favorites : Change
     }
 
@@ -78,25 +81,27 @@ internal class LocalDetailSnapshots(
             merge(
                 updates.map { Change.Snapshot(it) },
                 favoriteChanges.map { Change.Favorites },
-                com.amwolfstein.sistrum.library.artwork.LocalArtworkEvents.changes.map { Change.Favorites },
-                com.amwolfstein.sistrum.library.listening.LocalPlayCountEvents.changes.map { Change.Favorites },
+                com.amwolfstein.sistrum.library.artwork.LocalArtworkEvents.changes
+                    .map { Change.Favorites },
+                com.amwolfstein.sistrum.library.listening.LocalPlayCountEvents.changes
+                    .map { Change.Favorites },
                 retries.drop(1).map { Change.Favorites },
             )
                 // A busy scan or index rebuild must not blank an open page, but
                 // the first read happens even while one is running.
                 .filterNot { it is Change.Snapshot && it.value.busy && current != null }
                 .map {
-                    val next = try {
-                        load()
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        SistrumLog.w("LocalLibrary", "Reading the library failed: ${error.javaClass.simpleName}")
-                        (current ?: LocalDetailSnapshot()).copy(failed = true)
-                    }
+                    val next =
+                        try {
+                            load()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            SistrumLog.w("LocalLibrary", "Reading the library failed: ${error.javaClass.simpleName}")
+                            (current ?: LocalDetailSnapshot()).copy(failed = true)
+                        }
                     next.also { current = it }
-                }
-                .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
+                }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
         }
 
     fun retry() {
@@ -124,23 +129,30 @@ internal class LocalDetailSnapshots(
         val artistNewestCover = mutableMapOf<String, ArtistTrackCover>()
         val genreAdded = mutableMapOf<String, Long>()
         val composerAdded = mutableMapOf<String, Long>()
-        fun MutableMap<String, Long>.earliest(id: String, value: Long?) {
+
+        fun MutableMap<String, Long>.earliest(
+            id: String,
+            value: Long?,
+        ) {
             if (value != null) merge(id, value, ::minOf)
         }
         for (track in tracks) {
-            val credited = track.artists.map { it.id } + track.albumArtists.map { it.id } +
-                albumCredits[track.albumID].orEmpty()
-            val cover = trackArtwork[track.id]?.let { path ->
-                ArtistTrackCover(
-                    path = path,
-                    releaseDate = track.releaseDate.takeIf(String::isNotBlank)
-                        ?: track.originalDate.takeIf(String::isNotBlank)
-                        ?: track.albumReleaseDate.takeIf(String::isNotBlank)
-                        ?: track.albumOriginalDate.takeIf(String::isNotBlank),
-                    dateAdded = track.dateAdded,
-                    trackId = track.id,
-                )
-            }
+            val credited =
+                track.artists.map { it.id } + track.albumArtists.map { it.id } +
+                    albumCredits[track.albumID].orEmpty()
+            val cover =
+                trackArtwork[track.id]?.let { path ->
+                    ArtistTrackCover(
+                        path = path,
+                        releaseDate =
+                            track.releaseDate.takeIf(String::isNotBlank)
+                                ?: track.originalDate.takeIf(String::isNotBlank)
+                                ?: track.albumReleaseDate.takeIf(String::isNotBlank)
+                                ?: track.albumOriginalDate.takeIf(String::isNotBlank),
+                        dateAdded = track.dateAdded,
+                        trackId = track.id,
+                    )
+                }
             for (artistId in credited) {
                 artistTrackIds.getOrPut(artistId) { mutableSetOf() }.add(track.id)
                 artistAdded.earliest(artistId, track.dateAdded)
@@ -157,25 +169,30 @@ internal class LocalDetailSnapshots(
         val artistKeys = library.allArtistArtworks().associate { it.id to it.key }
         val mapped = tracks.map { it.toLibraryTrack(trackArtwork[it.id]) }
         val byId = mapped.associateBy { it.id }
+
         fun ranked(rows: List<Track>) = rows.map { byId[it.id] ?: it.toLibraryTrack(artworkPath(it.artworkKey)) }
         val overview = library.homeOverview()
         return LocalDetailSnapshot(
             tracks = mapped,
             albums = albums.map { it.toLibraryAlbum(artworkPath(it.artworkKey)) },
-            artists = library.allArtists().map { artist ->
-                // A saved, local or fetched artist image wins; after that the artist
-                // borrows the cover of the newest song they have in the library.
-                val saved = artworkPath(artistKeys[artist.id])
-                artist.toLibraryArtist(saved ?: artistNewestCover[artist.id]?.path)
-                    .copy(createdAt = addedAt(artistAdded[artist.id]))
-            },
-            composers = library.allComposers().map {
-                it.toLibraryComposer().copy(createdAt = addedAt(composerAdded[it.id]))
-            },
+            artists =
+                library.allArtists().map { artist ->
+                    // A saved, local or fetched artist image wins; after that the artist
+                    // borrows the cover of the newest song they have in the library.
+                    val saved = artworkPath(artistKeys[artist.id])
+                    artist
+                        .toLibraryArtist(saved ?: artistNewestCover[artist.id]?.path)
+                        .copy(createdAt = addedAt(artistAdded[artist.id]))
+                },
+            composers =
+                library.allComposers().map {
+                    it.toLibraryComposer().copy(createdAt = addedAt(composerAdded[it.id]))
+                },
             artistTrackIds = artistTrackIds,
-            genres = library.allGenres().map {
-                LibraryGenre(id = it.id, name = it.name, createdAt = addedAt(genreAdded[it.id]), sortName = it.name)
-            },
+            genres =
+                library.allGenres().map {
+                    LibraryGenre(id = it.id, name = it.name, createdAt = addedAt(genreAdded[it.id]), sortName = it.name)
+                },
             recentlyPlayed = ranked(overview.recentlyPlayed),
             mostListened = ranked(overview.mostListened),
             leastListened = ranked(overview.leastListened),
@@ -196,8 +213,9 @@ private data class ArtistTrackCover(
 )
 
 /** Newest release first; tracks without a release date fall back to when they were added. */
-private val NewestTrackCoverOrder = compareBy<ArtistTrackCover>(
-    { it.releaseDate },
-    { it.dateAdded },
-    { it.trackId },
-)
+private val NewestTrackCoverOrder =
+    compareBy<ArtistTrackCover>(
+        { it.releaseDate },
+        { it.dateAdded },
+        { it.trackId },
+    )

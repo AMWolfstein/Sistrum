@@ -2,6 +2,20 @@ package com.amwolfstein.sistrum.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.amwolfstein.sistrum.domain.ArtworkSize
+import com.amwolfstein.sistrum.domain.Track
+import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
+import com.amwolfstein.sistrum.library.model.LibraryAlbum
+import com.amwolfstein.sistrum.library.model.LibraryArtist
+import com.amwolfstein.sistrum.library.model.LibraryComposer
+import com.amwolfstein.sistrum.library.model.LibraryPlaylist
+import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.library.scan.LibraryPhase
+import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
+import com.amwolfstein.sistrum.library.search.LocalSearchResults
+import com.amwolfstein.sistrum.library.search.PlaylistPreviewProvider
+import com.amwolfstein.sistrum.library.search.SearchProvider
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,20 +33,6 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.domain.ArtworkSize
-import com.amwolfstein.sistrum.domain.Track
-import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
-import com.amwolfstein.sistrum.library.scan.LibraryPhase
-import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
-import com.amwolfstein.sistrum.library.search.LocalSearchResults
-import com.amwolfstein.sistrum.library.search.PlaylistPreviewProvider
-import com.amwolfstein.sistrum.library.search.SearchProvider
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.model.LibraryAlbum
-import com.amwolfstein.sistrum.library.model.LibraryArtist
-import com.amwolfstein.sistrum.library.model.LibraryComposer
-import com.amwolfstein.sistrum.library.model.LibraryPlaylist
-import com.amwolfstein.sistrum.library.model.LibraryTrack
 
 data class LibrarySearchUiState(
     val query: String = "",
@@ -72,9 +72,16 @@ internal class LibrarySearchViewModel(
         private val playlistChanges: Flow<Unit> = MutableStateFlow(Unit),
         private val favoriteChanges: Flow<Unit> = MutableStateFlow(Unit),
     ) : androidx.lifecycle.ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST") override fun <T : ViewModel> create(modelClass: Class<T>): T =
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
             LibrarySearchViewModel(
-                searchService, library, playlistPreviews, artwork, libraryUpdates, playlistChanges, favoriteChanges,
+                searchService,
+                library,
+                playlistPreviews,
+                artwork,
+                libraryUpdates,
+                playlistChanges,
+                favoriteChanges,
             ) as T
     }
 
@@ -130,10 +137,11 @@ internal class LibrarySearchViewModel(
                 composers = emptyList(),
             )
         }
-        requestJob = viewModelScope.launch {
-            delay(LibrarySearchDebounceMs)
-            runSearch(trimmed, current)
-        }
+        requestJob =
+            viewModelScope.launch {
+                delay(LibrarySearchDebounceMs)
+                runSearch(trimmed, current)
+            }
     }
 
     fun retry() {
@@ -151,11 +159,15 @@ internal class LibrarySearchViewModel(
      * Loads an album's tracks only when a search menu action needs them.
      * Album order is the desktop disc/track order, never the match order.
      */
-    fun loadAlbumTracks(albumId: String, onLoaded: (List<Track>) -> Unit) {
+    fun loadAlbumTracks(
+        albumId: String,
+        onLoaded: (List<Track>) -> Unit,
+    ) {
         viewModelScope.launch {
-            val tracks = withContext(Dispatchers.IO) {
-                runCatching { library.albumPlaybackTracks(albumId) }.getOrDefault(emptyList())
-            }
+            val tracks =
+                withContext(Dispatchers.IO) {
+                    runCatching { library.albumPlaybackTracks(albumId) }.getOrDefault(emptyList())
+                }
             if (tracks.isNotEmpty()) onLoaded(tracks)
         }
     }
@@ -168,7 +180,10 @@ internal class LibrarySearchViewModel(
         requestJob = viewModelScope.launch { runSearch(text, current) }
     }
 
-    private suspend fun runSearch(text: String, request: Long) {
+    private suspend fun runSearch(
+        text: String,
+        request: Long,
+    ) {
         try {
             val results = searchService.search(text)
             if (request != version || _uiState.value.query.trim() != text) return
@@ -193,27 +208,33 @@ internal class LibrarySearchViewModel(
         }
     }
 
-    private suspend fun publish(text: String, results: LocalSearchResults) {
+    private suspend fun publish(
+        text: String,
+        results: LocalSearchResults,
+    ) {
         // Artwork file checks and playlist preview evaluation touch the disk, so
         // they stay off the UI thread. Albums are not expanded here: their
         // tracks are loaded by [loadAlbumTracks] when a menu action asks for them.
-        val payload = withContext(Dispatchers.IO) {
-            val tracks = results.tracks.map { it.toLibraryTrack(artworkPath(it.artworkKey)) }
-            val albums = results.albums.map { album -> album.toLibraryAlbum(artworkPath(album.artworkKey)) }
-            val artists = results.artists.map { artist -> artist.toLibraryArtist() }
-            val composers = results.composers.map { composer -> composer.toLibraryComposer() }
-            val playlists = results.playlists.map { playlist ->
-                val preview = runCatching {
-                    playlistPreviews.previewTracks(playlist.id, PlaylistPreviewLimit)
-                }.getOrDefault(emptyList())
-                playlist.toLibraryPlaylist(
-                    trackIds = preview.map { it.id },
-                    artworkPath = artworkPath(playlist.artworkKey),
-                    artworkPaths = preview.mapNotNull { artworkPath(it.artworkKey) },
-                )
+        val payload =
+            withContext(Dispatchers.IO) {
+                val tracks = results.tracks.map { it.toLibraryTrack(artworkPath(it.artworkKey)) }
+                val albums = results.albums.map { album -> album.toLibraryAlbum(artworkPath(album.artworkKey)) }
+                val artists = results.artists.map { artist -> artist.toLibraryArtist() }
+                val composers = results.composers.map { composer -> composer.toLibraryComposer() }
+                val playlists =
+                    results.playlists.map { playlist ->
+                        val preview =
+                            runCatching {
+                                playlistPreviews.previewTracks(playlist.id, PlaylistPreviewLimit)
+                            }.getOrDefault(emptyList())
+                        playlist.toLibraryPlaylist(
+                            trackIds = preview.map { it.id },
+                            artworkPath = artworkPath(playlist.artworkKey),
+                            artworkPaths = preview.mapNotNull { artworkPath(it.artworkKey) },
+                        )
+                    }
+                SearchPayload(tracks, albums, artists, playlists, composers)
             }
-            SearchPayload(tracks, albums, artists, playlists, composers)
-        }
         _uiState.update {
             it.copy(
                 isLoaded = true,
@@ -251,6 +272,7 @@ internal class LibrarySearchViewModel(
 internal const val LibrarySearchDebounceMs = 200L
 
 @OptIn(FlowPreview::class)
-internal fun Flow<String>.debouncedLibrarySearchQuery(): Flow<String> = debounce { query ->
-    if (query.isBlank()) 0L else LibrarySearchDebounceMs
-}
+internal fun Flow<String>.debouncedLibrarySearchQuery(): Flow<String> =
+    debounce { query ->
+        if (query.isBlank()) 0L else LibrarySearchDebounceMs
+    }

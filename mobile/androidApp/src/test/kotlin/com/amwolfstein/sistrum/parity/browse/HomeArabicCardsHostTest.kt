@@ -16,9 +16,9 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.HomeContent
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
@@ -36,10 +36,17 @@ import org.robolectric.annotation.GraphicsMode
 class HomeArabicCardsHostTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun track(id: String, title: String, artist: String) =
-        LibraryTrack(id = id, title = title, artists = artist, sortTitle = title)
+    private fun track(
+        id: String,
+        title: String,
+        artist: String,
+    ) = LibraryTrack(id = id, title = title, artists = artist, sortTitle = title)
 
-    private fun showHome(title: String, artist: String, fontScale: Float = 1f) {
+    private fun showHome(
+        title: String,
+        artist: String,
+        fontScale: Float = 1f,
+    ) {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
@@ -68,7 +75,8 @@ class HomeArabicCardsHostTest {
 
     private fun lineHeight(text: String): Int {
         val results = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(text, useUnmergedTree = true)
+        compose
+            .onNodeWithText(text, useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
         return results.single().size.height
     }
@@ -100,7 +108,11 @@ class HomeArabicCardsHostTest {
             lineHeight(title),
             lineHeight(artist),
         )
-        val density = compose.onRoot().fetchSemanticsNode().layoutInfo.density.density
+        val density =
+            compose
+                .onRoot()
+                .fetchSemanticsNode()
+                .layoutInfo.density.density
         assertTrue(
             "The Arabic artist line must keep its full measured height inside the section height",
             (artistBounds.bottom - artistBounds.top).value >= lineHeight(artist) / density,

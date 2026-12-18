@@ -35,12 +35,12 @@ import com.amwolfstein.sistrum.ui.components.ActionList
 import com.amwolfstein.sistrum.ui.components.ActionListContainerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListDividerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListItem
+import com.amwolfstein.sistrum.ui.components.LabeledCard
 import com.amwolfstein.sistrum.ui.components.SistrumDialog
 import com.amwolfstein.sistrum.ui.components.SistrumPillButton
 import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
 import com.amwolfstein.sistrum.ui.components.SistrumTextField
 import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
-import com.amwolfstein.sistrum.ui.components.LabeledCard
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
@@ -61,8 +61,16 @@ internal fun ArtistArtworkContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(stringResource(R.string.artist_artwork_automatic_fetch), style = MaterialTheme.typography.bodyMedium, color = colors.textMain)
-                    Text(stringResource(R.string.artist_artwork_automatic_fetch_desc), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                    Text(
+                        stringResource(R.string.artist_artwork_automatic_fetch),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textMain,
+                    )
+                    Text(
+                        stringResource(R.string.artist_artwork_automatic_fetch_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textMuted,
+                    )
                 }
                 Switch(
                     checked = state.automaticFetch == true,
@@ -175,11 +183,12 @@ private fun ArtistArtworkPluginRow(
     }
 }
 
-private fun ArtistArtworkPluginStatus.label(): String = when (this) {
-    ArtistArtworkPluginStatus.Ready -> ""
-    ArtistArtworkPluginStatus.Missing -> "missing"
-    ArtistArtworkPluginStatus.Invalid -> "invalid"
-}
+private fun ArtistArtworkPluginStatus.label(): String =
+    when (this) {
+        ArtistArtworkPluginStatus.Ready -> ""
+        ArtistArtworkPluginStatus.Missing -> "missing"
+        ArtistArtworkPluginStatus.Invalid -> "invalid"
+    }
 
 @Composable
 internal fun ArtistArtworkEditor(
@@ -205,11 +214,12 @@ internal fun ArtistArtworkEditor(
         content = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val currentArtwork by androidx.compose.runtime.produceState<ByteArray?>(null, currentArtworkPath) {
-                    value = currentArtworkPath?.let { path ->
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            runCatching { java.io.File(path).readBytes() }.getOrNull()
+                    value =
+                        currentArtworkPath?.let { path ->
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                runCatching { java.io.File(path).readBytes() }.getOrNull()
+                            }
                         }
-                    }
                 }
                 ArtistArtworkPreview(
                     label = stringResource(R.string.artist_artwork_current),
@@ -240,9 +250,10 @@ internal fun ArtistArtworkEditor(
                                 stringResource(R.string.artist_artwork_source),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textMain,
-                                modifier = Modifier
-                                    .clickable { uriHandler.openUri(source) }
-                                    .testTag("artistArtwork.source"),
+                                modifier =
+                                    Modifier
+                                        .clickable { uriHandler.openUri(source) }
+                                        .testTag("artistArtwork.source"),
                             )
                         }
                     }
@@ -284,9 +295,14 @@ internal fun ArtistArtworkEditor(
                 )
             }
             when {
-                state.noProviders -> Text(stringResource(R.string.artist_artwork_no_providers), color = colors.textMuted)
-                state.hasSearched && !state.searching && state.results.isEmpty() ->
+                state.noProviders -> {
+                    Text(stringResource(R.string.artist_artwork_no_providers), color = colors.textMuted)
+                }
+
+                state.hasSearched && !state.searching && state.results.isEmpty() -> {
                     Text(stringResource(R.string.artist_artwork_no_results), color = colors.textMuted)
+                }
+
                 else -> {
                     if (state.partialFailure) {
                         Text(
@@ -301,7 +317,8 @@ internal fun ArtistArtworkEditor(
                             onLoadThumbnail(result)
                         }
                         Row(
-                            Modifier.fillMaxWidth()
+                            Modifier
+                                .fillMaxWidth()
                                 .clickable(enabled = !state.loadingDraft && !state.saving) { onSelect(result) }
                                 .padding(vertical = 8.dp)
                                 .testTag("artistArtwork.result"),
@@ -310,7 +327,8 @@ internal fun ArtistArtworkEditor(
                             ArtistArtworkThumbnail(state.thumbnails[result.candidate.imageURL])
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    result.candidate.artistName + if (result.candidate.disambiguation.isNullOrEmpty()) "" else " (${result.candidate.disambiguation})",
+                                    result.candidate.artistName +
+                                        if (result.candidate.disambiguation.isNullOrEmpty()) "" else " (${result.candidate.disambiguation})",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (selected) colors.textMain else colors.textMuted,
                                 )
@@ -347,30 +365,41 @@ private fun ArtistArtworkThumbnail(image: android.graphics.Bitmap?) {
         Image(
             bitmap = image.asImageBitmap(),
             contentDescription = null,
-            modifier = Modifier.size(44.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)),
+            modifier =
+                Modifier.size(44.dp).clip(
+                    androidx.compose.foundation.shape
+                        .RoundedCornerShape(6.dp),
+                ),
             contentScale = ContentScale.Crop,
         )
     } else {
         Box(
-            Modifier.size(44.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                .background(LocalSistrumColors.current.card),
+            Modifier
+                .size(44.dp)
+                .clip(
+                    androidx.compose.foundation.shape
+                        .RoundedCornerShape(6.dp),
+                ).background(LocalSistrumColors.current.card),
         )
     }
 }
 
 @Composable
-private fun ArtistArtworkPreview(label: String, data: ByteArray?) {
+private fun ArtistArtworkPreview(
+    label: String,
+    data: ByteArray?,
+) {
     val colors = LocalSistrumColors.current
     val targetPx = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.roundToPx() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
         val bitmap by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, data, targetPx) {
-            value = data?.let { bytes ->
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    decodeSampledArtwork(bytes, targetPx)
+            value =
+                data?.let { bytes ->
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        decodeSampledArtwork(bytes, targetPx)
+                    }
                 }
-            }
         }
         val image = bitmap
         if (image != null) {

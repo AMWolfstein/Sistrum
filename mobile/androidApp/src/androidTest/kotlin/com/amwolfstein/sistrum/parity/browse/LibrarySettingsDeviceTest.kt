@@ -1,27 +1,27 @@
 package com.amwolfstein.sistrum.parity.browse
 
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.Modifier
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
@@ -78,7 +78,11 @@ class LibrarySettingsDeviceTest {
         compose.onNodeWithTag("library.addFolder").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(1, added) }
         compose.onNodeWithTag("library.sync").performScrollTo().performClick()
-        compose.onNodeWithTag("library.optimize").performScrollTo().assertIsEnabled().performClick()
+        compose
+            .onNodeWithTag("library.optimize")
+            .performScrollTo()
+            .assertIsEnabled()
+            .performClick()
         compose.onNodeWithText(context.getString(R.string.library_optimize_search_followup)).assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(1, synced)
@@ -90,18 +94,21 @@ class LibrarySettingsDeviceTest {
 
         compose.onNodeWithTag("library.removeFolder.root").performScrollTo().performClick()
         // The dialog title and its confirm button carry the same label.
-        compose.onAllNodes(hasText(context.getString(R.string.library_remove_folder_title)) and hasAnyAncestor(isDialog()))
-            .onFirst().assertIsDisplayed()
+        compose
+            .onAllNodes(hasText(context.getString(R.string.library_remove_folder_title)) and hasAnyAncestor(isDialog()))
+            .onFirst()
+            .assertIsDisplayed()
         compose.onAllNodesWithText(context.getString(R.string.library_remove_folder)).onLast().performClick()
         compose.runOnIdle { assertEquals("root", removed?.id) }
 
-        state = state.copy(
-            snapshotBusy = true,
-            phase = LibraryPhase.Scanning,
-            current = 4,
-            total = 10,
-            path = "/Music/song.flac",
-        )
+        state =
+            state.copy(
+                snapshotBusy = true,
+                phase = LibraryPhase.Scanning,
+                current = 4,
+                total = 10,
+                path = "/Music/song.flac",
+            )
         compose.onNodeWithText(context.getString(R.string.library_phase_scanning)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.library_progress_count, 4, 10)).assertIsDisplayed()
         compose.onNodeWithTag("library.progress.path").assertTextContains("/Music/song.flac")
@@ -119,12 +126,13 @@ class LibrarySettingsDeviceTest {
         state = state.copy(phase = LibraryPhase.Removing)
         compose.onNodeWithText(context.getString(R.string.cancel)).assertDoesNotExist()
 
-        state = state.copy(
-            snapshotBusy = false,
-            phase = LibraryPhase.Failed,
-            failed = 1,
-            issues = listOf(LibraryIssue("/Music/bad.flac", "Unreadable", null)),
-        )
+        state =
+            state.copy(
+                snapshotBusy = false,
+                phase = LibraryPhase.Failed,
+                failed = 1,
+                issues = listOf(LibraryIssue("/Music/bad.flac", "Unreadable", null)),
+            )
         compose.onNodeWithTag("library.failures").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.library_failed_count, 1)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("/Music/bad.flac").performScrollTo().assertIsDisplayed()

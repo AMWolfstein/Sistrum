@@ -30,12 +30,14 @@ internal class SistrumOpenHelperFactory(
     private val onRejected: (Throwable) -> Unit = {},
 ) : SupportSQLiteOpenHelper.Factory {
     override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
-        val wrapped = SupportSQLiteOpenHelper.Configuration.builder(configuration.context)
-            .name(configuration.name)
-            .callback(ConfigureCallback(NoDeleteCallback(configuration.callback), beforeCommit))
-            .noBackupDirectory(configuration.useNoBackupDirectory)
-            .allowDataLossOnRecovery(configuration.allowDataLossOnRecovery)
-            .build()
+        val wrapped =
+            SupportSQLiteOpenHelper.Configuration
+                .builder(configuration.context)
+                .name(configuration.name)
+                .callback(ConfigureCallback(NoDeleteCallback(configuration.callback), beforeCommit))
+                .noBackupDirectory(configuration.useNoBackupDirectory)
+                .allowDataLossOnRecovery(configuration.allowDataLossOnRecovery)
+                .build()
         return PreparedOpenHelper(
             FrameworkSQLiteOpenHelperFactory().create(wrapped),
             beforeOpen,
@@ -65,33 +67,35 @@ private class PreparedOpenHelper(
     override val readableDatabase: SupportSQLiteDatabase
         get() = open { delegate.readableDatabase }
 
-    override fun close() = synchronized(opening) {
-        admitted = null
-        prepared = false
-        delegate.close()
-    }
-
-    private fun open(handle: () -> SupportSQLiteDatabase): SupportSQLiteDatabase = synchronized(opening) {
-        try {
-            if (!prepared) {
-                beforeOpen()
-                prepared = true
-            }
-            val database = handle()
-            if (database !== admitted) {
-                admit(database)
-                admitted = database
-            }
-            database
-        } catch (failure: Throwable) {
+    override fun close() =
+        synchronized(opening) {
             admitted = null
-            // The file can be replaced before the retry, so check it again.
             prepared = false
-            runCatching { delegate.close() }
-            onRejected(failure)
-            throw failure
+            delegate.close()
         }
-    }
+
+    private fun open(handle: () -> SupportSQLiteDatabase): SupportSQLiteDatabase =
+        synchronized(opening) {
+            try {
+                if (!prepared) {
+                    beforeOpen()
+                    prepared = true
+                }
+                val database = handle()
+                if (database !== admitted) {
+                    admit(database)
+                    admitted = database
+                }
+                database
+            } catch (failure: Throwable) {
+                admitted = null
+                // The file can be replaced before the retry, so check it again.
+                prepared = false
+                runCatching { delegate.close() }
+                onRejected(failure)
+                throw failure
+            }
+        }
 }
 
 internal class NoDeleteCallback(
@@ -101,17 +105,21 @@ internal class NoDeleteCallback(
 
     override fun onCreate(db: SupportSQLiteDatabase) = delegate.onCreate(db)
 
-    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) =
-        delegate.onUpgrade(db, oldVersion, newVersion)
+    override fun onUpgrade(
+        db: SupportSQLiteDatabase,
+        oldVersion: Int,
+        newVersion: Int,
+    ) = delegate.onUpgrade(db, oldVersion, newVersion)
 
-    override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) =
-        delegate.onDowngrade(db, oldVersion, newVersion)
+    override fun onDowngrade(
+        db: SupportSQLiteDatabase,
+        oldVersion: Int,
+        newVersion: Int,
+    ) = delegate.onDowngrade(db, oldVersion, newVersion)
 
     override fun onOpen(db: SupportSQLiteDatabase) = delegate.onOpen(db)
 
-    override fun onCorruption(db: SupportSQLiteDatabase) {
-        throw SQLiteDatabaseCorruptException("The database file is corrupt")
-    }
+    override fun onCorruption(db: SupportSQLiteDatabase): Unit = throw SQLiteDatabaseCorruptException("The database file is corrupt")
 }
 
 private class ConfigureCallback(
@@ -128,17 +136,22 @@ private class ConfigureCallback(
         beforeCommit(db)
     }
 
-    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+    override fun onUpgrade(
+        db: SupportSQLiteDatabase,
+        oldVersion: Int,
+        newVersion: Int,
+    ) {
         delegate.onUpgrade(db, oldVersion, newVersion)
         beforeCommit(db)
     }
 
-    override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) =
-        delegate.onDowngrade(db, oldVersion, newVersion)
+    override fun onDowngrade(
+        db: SupportSQLiteDatabase,
+        oldVersion: Int,
+        newVersion: Int,
+    ) = delegate.onDowngrade(db, oldVersion, newVersion)
 
     override fun onOpen(db: SupportSQLiteDatabase) = delegate.onOpen(db)
 
-    override fun onCorruption(db: SupportSQLiteDatabase) {
-        throw SQLiteDatabaseCorruptException("The database file is corrupt")
-    }
+    override fun onCorruption(db: SupportSQLiteDatabase): Unit = throw SQLiteDatabaseCorruptException("The database file is corrupt")
 }

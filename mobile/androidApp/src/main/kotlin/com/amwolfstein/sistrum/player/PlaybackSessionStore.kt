@@ -9,11 +9,11 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
@@ -81,15 +81,16 @@ private fun PlaybackQueueSnapshot.toStored(): StoredPlaybackQueueSnapshot =
         repeatMode = repeatMode.raw,
     )
 
-internal fun encodePlaybackSession(session: PlaybackSession): String = buildJsonObject {
-    put("queue", PlaybackSessionJson.encodeToJsonElement(session.queue.toStored()))
-    if (session.positionMs != 0L) put("positionMs", session.positionMs)
-    session.trackId?.let { put("trackId", it) }
-    if (session.maxQueueSize != MaxPlaybackQueueSize) put("maxQueueSize", session.maxQueueSize)
-    if (session.volume != 1f) put("volume", session.volume)
-    if (session.muted) put("muted", true)
-    if (session.preventSleep) put("preventSleep", true)
-}.toString()
+internal fun encodePlaybackSession(session: PlaybackSession): String =
+    buildJsonObject {
+        put("queue", PlaybackSessionJson.encodeToJsonElement(session.queue.toStored()))
+        if (session.positionMs != 0L) put("positionMs", session.positionMs)
+        session.trackId?.let { put("trackId", it) }
+        if (session.maxQueueSize != MaxPlaybackQueueSize) put("maxQueueSize", session.maxQueueSize)
+        if (session.volume != 1f) put("volume", session.volume)
+        if (session.muted) put("muted", true)
+        if (session.preventSleep) put("preventSleep", true)
+    }.toString()
 
 /** Android-private persistence adapter; queue semantics remain in sharedLogic. */
 internal class PlaybackSessionStore(
@@ -119,7 +120,8 @@ internal class PlaybackSessionStore(
      * before the first local-only save dropped their IDs. T023 converts it.
      */
     suspend fun preservedSession(): PlaybackSession? =
-        context.playbackDataStore.data.first()[PreservedSnapshotKey]
+        context.playbackDataStore.data
+            .first()[PreservedSnapshotKey]
             ?.let { runCatching { decodePlaybackSession(it) }.getOrNull() }
 
     /**
@@ -129,8 +131,9 @@ internal class PlaybackSessionStore(
     private suspend fun preserveSessionFromBeforeLocalOnly(preferences: MutablePreferences) {
         if (preferences[PreservationCheckedKey] == true) return
         preferences[QueueSnapshotKey]?.let { previous ->
-            val ids = runCatching { decodePlaybackSession(previous).queue.originalTrackIds }.getOrNull()
-                ?: return@let
+            val ids =
+                runCatching { decodePlaybackSession(previous).queue.originalTrackIds }.getOrNull()
+                    ?: return@let
             // A failed lookup keeps the copy: losing it cannot be undone.
             val local = runCatching { localTrackIds(ids) }.getOrDefault(emptySet())
             if (ids.any { it !in local }) preferences[PreservedSnapshotKey] = previous

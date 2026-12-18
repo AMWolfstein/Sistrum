@@ -9,8 +9,7 @@ import com.amwolfstein.sistrum.domain.Track
  * `LibraryService`.
  */
 internal object MetadataFallbacks {
-    fun displayTitle(track: Track): String =
-        track.title.ifEmpty { fileName(track.path) }
+    fun displayTitle(track: Track): String = track.title.ifEmpty { fileName(track.path) }
 
     fun fileName(path: String): String = path.trimEnd('/').substringAfterLast('/')
 }

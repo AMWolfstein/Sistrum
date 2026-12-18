@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.SettingsDefaults
 import com.amwolfstein.sistrum.ui.components.ActionList
@@ -21,6 +20,7 @@ import com.amwolfstein.sistrum.ui.components.Selection
 import com.amwolfstein.sistrum.ui.components.SelectionOption
 import com.amwolfstein.sistrum.ui.components.TextHelper
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import dev.chrisbanes.haze.HazeState
 
 /** Desktop General → behavior, limited to the settings Android can honour. */
 @Composable
@@ -42,9 +42,10 @@ internal fun GeneralContent(
             Card {
                 Selection(
                     labelRes = R.string.playback_max_queue_size,
-                    options = SettingsDefaults.QueueSizes.map { size ->
-                        SelectionOption(size, label = size.toString())
-                    },
+                    options =
+                        SettingsDefaults.QueueSizes.map { size ->
+                            SelectionOption(size, label = size.toString())
+                        },
                     selectedValue = queueSize,
                     onValueSelected = onQueueSizeChanged,
                     hazeState = hazeState,
@@ -56,23 +57,24 @@ internal fun GeneralContent(
         LabeledCard(label = stringResource(R.string.general_updates_title)) {
             Card {
                 ActionList(
-                    items = listOf(
-                        ActionListItem(
-                            labelRes = R.string.general_auto_updates,
-                            trailingContent = {
-                                Switch(
-                                    checked = automaticUpdates,
-                                    onCheckedChange = onAutomaticUpdatesChanged,
-                                    modifier = Modifier.testTag("general.autoUpdates"),
-                                )
-                            },
-                            onClick = { onAutomaticUpdatesChanged(!automaticUpdates) },
+                    items =
+                        listOf(
+                            ActionListItem(
+                                labelRes = R.string.general_auto_updates,
+                                trailingContent = {
+                                    Switch(
+                                        checked = automaticUpdates,
+                                        onCheckedChange = onAutomaticUpdatesChanged,
+                                        modifier = Modifier.testTag("general.autoUpdates"),
+                                    )
+                                },
+                                onClick = { onAutomaticUpdatesChanged(!automaticUpdates) },
+                            ),
+                            ActionListItem(
+                                labelRes = R.string.general_check_updates,
+                                onClick = onCheckForUpdates,
+                            ),
                         ),
-                        ActionListItem(
-                            labelRes = R.string.general_check_updates,
-                            onClick = onCheckForUpdates,
-                        ),
-                    ),
                     containerStyle = ActionListContainerStyle.Plain,
                 )
             }

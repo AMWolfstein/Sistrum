@@ -1,77 +1,64 @@
 package com.amwolfstein.sistrum
 
-import androidx.compose.runtime.mutableIntStateOf
-import com.amwolfstein.sistrum.widget.PlayerWidgetStore
-import com.amwolfstein.sistrum.widget.PlayerWidgetSettings
-import com.amwolfstein.sistrum.widget.PlayerWidget
-import com.amwolfstein.sistrum.ui.shell.handlePlayerShortcutKey
-import com.amwolfstein.sistrum.ui.shell.PlaybackShortcutTarget
-import com.amwolfstein.sistrum.update.AppUpdateViewModel
-import com.amwolfstein.sistrum.update.CheckForAppUpdate
-import com.amwolfstein.sistrum.update.GitHubAppReleaseSource
-import com.amwolfstein.sistrum.update.ReleaseChannel
-import com.amwolfstein.sistrum.update.UpdateNoticePreferences
-
-import androidx.window.layout.WindowInfoTracker
-import androidx.window.layout.WindowLayoutInfo
-import androidx.window.layout.FoldingFeature
-import com.amwolfstein.sistrum.ui.navigation.PlayerFoldingFeature
-import com.amwolfstein.sistrum.ui.navigation.PlayerFoldOrientation
-import android.os.Bundle
-import com.amwolfstein.sistrum.logging.SistrumLog as Log
-import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
-import android.os.Build
 import android.Manifest
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.content.Intent
-import android.net.Uri
+import android.database.ContentObserver
 import android.media.AudioManager
 import android.media.MediaRouter2
 import android.media.session.MediaSession
-import android.database.ContentObserver
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.edit
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.tooling.preview.Preview
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.lyrics.readBounded
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.view.WindowInsetsController
 import android.view.KeyEvent
 import android.view.View
-import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.SistrumTheme
-import com.amwolfstein.sistrum.settings.ThemePreferences
-import com.amwolfstein.sistrum.library.model.LibraryArtist
+import android.view.WindowInsetsController
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.content.edit
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowLayoutInfo
 import com.amwolfstein.sistrum.domain.WatchedFolder
+import com.amwolfstein.sistrum.library.model.LibraryArtist
+import com.amwolfstein.sistrum.library.playlists.AndroidPlaylistRuntime
+import com.amwolfstein.sistrum.library.playlists.FavoriteUpdates
+import com.amwolfstein.sistrum.library.playlists.PlaylistExportPicker
+import com.amwolfstein.sistrum.library.playlists.localFavoritesFlow
+import com.amwolfstein.sistrum.library.playlists.overlayLocalFavorites
+import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
+import com.amwolfstein.sistrum.library.storage.BootstrapStatus
+import com.amwolfstein.sistrum.library.storage.LibraryBootstrap
+import com.amwolfstein.sistrum.lyrics.AndroidLyricsService
+import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsAction
+import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsViewModel
+import com.amwolfstein.sistrum.lyrics.LyricsPreferences
+import com.amwolfstein.sistrum.lyrics.readBounded
+import com.amwolfstein.sistrum.lyrics.readLyricsPluginArchive
 import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
 import com.amwolfstein.sistrum.player.AndroidPlaybackSession
 import com.amwolfstein.sistrum.player.PlaybackLibraryEvents
@@ -80,74 +67,91 @@ import com.amwolfstein.sistrum.player.PlaybackService
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.itemOrNull
 import com.amwolfstein.sistrum.player.selectPlaybackLyricsAndExport
-import com.amwolfstein.sistrum.lyrics.AndroidLyricsService
-import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsAction
-import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsViewModel
-import com.amwolfstein.sistrum.lyrics.readLyricsPluginArchive
-import com.amwolfstein.sistrum.lyrics.LyricsPreferences
-import kotlin.math.roundToInt
-import com.amwolfstein.sistrum.ui.screens.LibrarySettingsViewModel
-import com.amwolfstein.sistrum.ui.screens.LyricsLibraryViewModel
-import com.amwolfstein.sistrum.ui.screens.ArtistArtworkSettingsViewModel
-import com.amwolfstein.sistrum.ui.screens.ArtistArtworkEditorViewModel
+import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.settings.ThemePreferences
+import com.amwolfstein.sistrum.ui.navigation.PlayerFoldOrientation
+import com.amwolfstein.sistrum.ui.navigation.PlayerFoldingFeature
+import com.amwolfstein.sistrum.ui.screens.AlbumDetailsViewModel
 import com.amwolfstein.sistrum.ui.screens.ArtistArtworkEditor
-import com.amwolfstein.sistrum.ui.screens.LibraryTracksViewModel
-import com.amwolfstein.sistrum.ui.screens.LibraryArtistsViewModel
+import com.amwolfstein.sistrum.ui.screens.ArtistArtworkEditorViewModel
+import com.amwolfstein.sistrum.ui.screens.ArtistArtworkSettingsViewModel
+import com.amwolfstein.sistrum.ui.screens.ArtistDetailsViewModel
+import com.amwolfstein.sistrum.ui.screens.ComposerDetailsViewModel
+import com.amwolfstein.sistrum.ui.screens.GenreDetailsViewModel
+import com.amwolfstein.sistrum.ui.screens.InsightViewModel
 import com.amwolfstein.sistrum.ui.screens.LibraryAlbumsViewModel
+import com.amwolfstein.sistrum.ui.screens.LibraryArtistsViewModel
+import com.amwolfstein.sistrum.ui.screens.LibraryComposersViewModel
 import com.amwolfstein.sistrum.ui.screens.LibraryDisplayPreferences
 import com.amwolfstein.sistrum.ui.screens.LibraryGenresViewModel
-import com.amwolfstein.sistrum.ui.screens.LibraryComposersViewModel
 import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsViewModel
-import com.amwolfstein.sistrum.ui.screens.toLibraryPlaylist
 import com.amwolfstein.sistrum.ui.screens.LibrarySearchViewModel
+import com.amwolfstein.sistrum.ui.screens.LibrarySettingsViewModel
+import com.amwolfstein.sistrum.ui.screens.LibraryTracksViewModel
 import com.amwolfstein.sistrum.ui.screens.LocalDetailSnapshots
-import com.amwolfstein.sistrum.ui.screens.playbackRequestFor
+import com.amwolfstein.sistrum.ui.screens.LyricsLibraryViewModel
 import com.amwolfstein.sistrum.ui.screens.PlaylistDetailsViewModel
 import com.amwolfstein.sistrum.ui.screens.StorageStartupScreen
-import com.amwolfstein.sistrum.library.storage.BootstrapStatus
-import com.amwolfstein.sistrum.library.storage.LibraryBootstrap
-import com.amwolfstein.sistrum.library.playlists.AndroidPlaylistRuntime
+import com.amwolfstein.sistrum.ui.screens.playbackRequestFor
+import com.amwolfstein.sistrum.ui.screens.toLibraryPlaylist
+import com.amwolfstein.sistrum.ui.shell.PlaybackShortcutTarget
+import com.amwolfstein.sistrum.ui.shell.handlePlayerShortcutKey
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import com.amwolfstein.sistrum.update.AppUpdateViewModel
+import com.amwolfstein.sistrum.update.CheckForAppUpdate
+import com.amwolfstein.sistrum.update.GitHubAppReleaseSource
+import com.amwolfstein.sistrum.update.ReleaseChannel
+import com.amwolfstein.sistrum.update.UpdateNoticePreferences
+import com.amwolfstein.sistrum.widget.PlayerWidget
+import com.amwolfstein.sistrum.widget.PlayerWidgetSettings
+import com.amwolfstein.sistrum.widget.PlayerWidgetStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import com.amwolfstein.sistrum.library.playlists.FavoriteUpdates
-import com.amwolfstein.sistrum.library.playlists.PlaylistExportPicker
-import com.amwolfstein.sistrum.library.playlists.localFavoritesFlow
-import com.amwolfstein.sistrum.library.playlists.overlayLocalFavorites
-import com.amwolfstein.sistrum.ui.screens.AlbumDetailsViewModel
-import com.amwolfstein.sistrum.ui.screens.ArtistDetailsViewModel
-import com.amwolfstein.sistrum.ui.screens.GenreDetailsViewModel
-import com.amwolfstein.sistrum.ui.screens.ComposerDetailsViewModel
-import com.amwolfstein.sistrum.ui.screens.InsightViewModel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
 class MainActivity : ComponentActivity() {
     private val favoriteUpdates by lazy {
         FavoriteUpdates(
             localTrackIds = { ids -> AndroidPlaylistRuntime.library().availablePlaybackTrackIDs(ids) },
             updateLocal = { trackId, favorite ->
-                val service = (application as LibraryRuntimeHost).libraryRuntime.service
-                    ?: error("The local library is still starting")
+                val service =
+                    (application as LibraryRuntimeHost).libraryRuntime.service
+                        ?: error("The local library is still starting")
                 service.updateFavorite(trackId, favorite)
             },
         )
     }
-    private val playlistExportPicker = PlaylistExportPicker(
-        this,
-        awaitReady = { bootstrap().status.first { it is BootstrapStatus.Ready } },
-        export = { playlistId, uri -> playlistsViewModel.exportPlaylist(playlistId, uri) },
-    )
-    private val lyricsPluginPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val context = applicationContext
-            lyricsPluginSettingsViewModel.install { readLyricsPluginArchive(context, uri) }
+    private val playlistExportPicker =
+        PlaylistExportPicker(
+            this,
+            awaitReady = { bootstrap().status.first { it is BootstrapStatus.Ready } },
+            export = { playlistId, uri -> playlistsViewModel.exportPlaylist(playlistId, uri) },
+        )
+    private val lyricsPluginPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                val context = applicationContext
+                lyricsPluginSettingsViewModel.install { readLyricsPluginArchive(context, uri) }
+            }
         }
-    }
 
     internal var libraryRelinkFolder: WatchedFolder? = null
-    private val libraryFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) handleLibraryFolderPicked(uri)
-    }
+    private val libraryFolderPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) handleLibraryFolderPicked(uri)
+        }
     private val appUpdatePreferences by lazy {
-        com.amwolfstein.sistrum.update.AppUpdatePreferences(applicationContext)
+        com.amwolfstein.sistrum.update
+            .AppUpdatePreferences(applicationContext)
     }
     private val appUpdateViewModel: AppUpdateViewModel by viewModels {
         AppUpdateViewModel.Factory(
@@ -157,7 +161,10 @@ class MainActivity : ComponentActivity() {
                 ReleaseChannel.Android,
             ),
             BuildConfig.VERSION_NAME,
-            { error -> com.amwolfstein.sistrum.logging.SistrumLog.w("SistrumUpdate", "Update check failed", error) },
+            { error ->
+                com.amwolfstein.sistrum.logging.SistrumLog
+                    .w("SistrumUpdate", "Update check failed", error)
+            },
         )
     }
     private val lyricsPluginSettingsViewModel: LyricsPluginSettingsViewModel by viewModels {
@@ -169,83 +176,96 @@ class MainActivity : ComponentActivity() {
         ArtistArtworkEditorViewModel.Factory(application as SistrumApplication)
     }
     internal val metadataEditViewModel: com.amwolfstein.sistrum.ui.screens.MetadataEditViewModel by viewModels {
-        com.amwolfstein.sistrum.ui.screens.MetadataEditViewModel.Factory(application as SistrumApplication)
+        com.amwolfstein.sistrum.ui.screens.MetadataEditViewModel
+            .Factory(application as SistrumApplication)
     }
     private var artistArtworkEditing: LibraryArtist? = null
     private var artistArtworkLocalPickToken: Int? = null
-    private val lyricsFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) lyricsLibraryViewModel.saveFolder(uri.toString())
-    }
-    private val artistArtworkPluginPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@registerForActivityResult
-        lifecycleScope.launch {
-            val bytes = try {
-                readLyricsPluginArchive(applicationContext, uri)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                artistArtworkSettingsViewModel.installFailed(error)
-                return@launch
-            }
-            artistArtworkSettingsViewModel.install(bytes)
+    private val lyricsFolderPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) lyricsLibraryViewModel.saveFolder(uri.toString())
         }
-    }
-    private val metadataArtworkPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) {
-            metadataEditViewModel.cancelArtworkPick()
-            return@registerForActivityResult
-        }
-        val resolver = applicationContext.contentResolver
-        metadataEditViewModel.completeArtworkPick {
-            resolver.openInputStream(uri)?.use { input -> input.readBounded(32 shl 20) }
-        }
-    }
-    internal val metadataArtworkExporter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val uri = result.data?.data
-        if (uri == null) {
-            metadataEditViewModel.cancelArtworkExport()
-        } else {
-            metadataEditViewModel.completeArtworkExport(exportDocument(uri))
-        }
-    }
-    internal val metadataOriginalExporter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val uri = result.data?.data
-        if (uri == null) {
-            metadataEditViewModel.cancelOriginalExport()
-        } else {
-            metadataEditViewModel.completeOriginalExport(exportDocument(uri))
-        }
-    }
-    internal val metadataRecoveredExporter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val uri = result.data?.data
-        if (uri == null) {
-            metadataEditViewModel.cancelRecoveryExport()
-        } else {
-            metadataEditViewModel.completeRecoveryExport(exportDocument(uri))
-        }
-    }
-    private val artistArtworkImagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val artist = artistArtworkEditing
-        val token = artistArtworkLocalPickToken
-        if (uri != null && artist != null && token != null) lifecycleScope.launch {
-            try {
-                val bytes = withContext(Dispatchers.IO) {
-                    contentResolver.openInputStream(uri)?.use { input -> input.readBounded(32 shl 20) }
-                }
-                if (bytes == null) {
-                    artistArtworkEditorViewModel.reportFileError(token = token)
-                } else {
-                    artistArtworkEditorViewModel.setLocalDraft(bytes, token)
-                }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                val tooLarge = error.message?.contains("exceeds", ignoreCase = true) == true
-                artistArtworkEditorViewModel.reportFileError(tooLarge = tooLarge, token = token)
+    private val artistArtworkPluginPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            lifecycleScope.launch {
+                val bytes =
+                    try {
+                        readLyricsPluginArchive(applicationContext, uri)
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        artistArtworkSettingsViewModel.installFailed(error)
+                        return@launch
+                    }
+                artistArtworkSettingsViewModel.install(bytes)
             }
         }
-    }
+    private val metadataArtworkPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) {
+                metadataEditViewModel.cancelArtworkPick()
+                return@registerForActivityResult
+            }
+            val resolver = applicationContext.contentResolver
+            metadataEditViewModel.completeArtworkPick {
+                resolver.openInputStream(uri)?.use { input -> input.readBounded(32 shl 20) }
+            }
+        }
+    internal val metadataArtworkExporter =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val uri = result.data?.data
+            if (uri == null) {
+                metadataEditViewModel.cancelArtworkExport()
+            } else {
+                metadataEditViewModel.completeArtworkExport(exportDocument(uri))
+            }
+        }
+    internal val metadataOriginalExporter =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val uri = result.data?.data
+            if (uri == null) {
+                metadataEditViewModel.cancelOriginalExport()
+            } else {
+                metadataEditViewModel.completeOriginalExport(exportDocument(uri))
+            }
+        }
+    internal val metadataRecoveredExporter =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val uri = result.data?.data
+            if (uri == null) {
+                metadataEditViewModel.cancelRecoveryExport()
+            } else {
+                metadataEditViewModel.completeRecoveryExport(exportDocument(uri))
+            }
+        }
+    private val artistArtworkImagePicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val artist = artistArtworkEditing
+            val token = artistArtworkLocalPickToken
+            if (uri != null && artist != null && token != null) {
+                lifecycleScope.launch {
+                    try {
+                        val bytes =
+                            withContext(Dispatchers.IO) {
+                                contentResolver.openInputStream(uri)?.use { input -> input.readBounded(32 shl 20) }
+                            }
+                        if (bytes == null) {
+                            artistArtworkEditorViewModel.reportFileError(token = token)
+                        } else {
+                            artistArtworkEditorViewModel.setLocalDraft(bytes, token)
+                        }
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        val tooLarge = error.message?.contains("exceeds", ignoreCase = true) == true
+                        artistArtworkEditorViewModel.reportFileError(tooLarge = tooLarge, token = token)
+                    }
+                }
+            }
+        }
     internal var activityStarted = false
+
     /** A playback command may have stopped the service while storage was failed. */
     internal var playbackRestartPending = false
     internal var systemMusicVolumeState by mutableFloatStateOf(0f)
@@ -324,10 +344,11 @@ class MainActivity : ComponentActivity() {
         val runtime = (application as SistrumApplication).libraryRuntime
         val library = AndroidPlaylistRuntime.library()
         LibrarySearchViewModel.Factory(
-            searchService = com.amwolfstein.sistrum.library.search.LocalSearchService(
-                library,
-                AndroidPlaylistRuntime.repository(),
-            ),
+            searchService =
+                com.amwolfstein.sistrum.library.search.LocalSearchService(
+                    library,
+                    AndroidPlaylistRuntime.repository(),
+                ),
             library = library,
             playlistPreviews = AndroidPlaylistRuntime.service(),
             artwork = runtime.artworkCache,
@@ -387,7 +408,10 @@ class MainActivity : ComponentActivity() {
     internal fun bootstrapReady(): Boolean = bootstrap().status.value is BootstrapStatus.Ready
 
     override fun attachBaseContext(newBase: android.content.Context) {
-        super.attachBaseContext(com.amwolfstein.sistrum.settings.AppLocale.wrap(newBase))
+        super.attachBaseContext(
+            com.amwolfstein.sistrum.settings.AppLocale
+                .wrap(newBase),
+        )
     }
 
     /** Keyboard shortcuts reach here only from this window: dialogs and sheets keep their own keys. */
@@ -425,7 +449,9 @@ class MainActivity : ComponentActivity() {
         // Redraws the widget after a language change, off the main thread.
         PlayerWidget.refresh(applicationContext)
         systemMusicVolumeState = currentSystemMusicVolume()
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NotificationPermissionRequest)
         }
         // Intent and service work is driven by bootstrap state, not by Compose,
@@ -462,7 +488,9 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = null)
             LaunchedEffect(Unit) {
                 com.amwolfstein.sistrum.settings.PreferenceStorage.failedSaves.collect {
-                    android.widget.Toast.makeText(this@MainActivity, R.string.settings_save_failed, android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast
+                        .makeText(this@MainActivity, R.string.settings_save_failed, android.widget.Toast.LENGTH_SHORT)
+                        .show()
                 }
             }
             LaunchedEffect(Unit) {
@@ -472,19 +500,30 @@ class MainActivity : ComponentActivity() {
                     check = appUpdateViewModel::checkOnce,
                 )
             }
-            val windowInfo = remember(this@MainActivity) {
-                WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity)
-            }.collectAsStateWithLifecycle(initialValue = WindowLayoutInfo(emptyList()))
-            val playerFolds = remember(windowInfo.value) {
-                windowInfo.value.displayFeatures.filterIsInstance<FoldingFeature>().map { fold ->
-                    PlayerFoldingFeature(
-                        fold.bounds.left, fold.bounds.top, fold.bounds.right, fold.bounds.bottom,
-                        if (fold.orientation == FoldingFeature.Orientation.HORIZONTAL) PlayerFoldOrientation.Horizontal else PlayerFoldOrientation.Vertical,
-                        fold.state == FoldingFeature.State.HALF_OPENED,
-                        fold.isSeparating,
-                    )
+            val windowInfo =
+                remember(this@MainActivity) {
+                    WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity)
+                }.collectAsStateWithLifecycle(initialValue = WindowLayoutInfo(emptyList()))
+            val playerFolds =
+                remember(windowInfo.value) {
+                    windowInfo.value.displayFeatures.filterIsInstance<FoldingFeature>().map { fold ->
+                        PlayerFoldingFeature(
+                            fold.bounds.left,
+                            fold.bounds.top,
+                            fold.bounds.right,
+                            fold.bounds.bottom,
+                            if (fold.orientation ==
+                                FoldingFeature.Orientation.HORIZONTAL
+                            ) {
+                                PlayerFoldOrientation.Horizontal
+                            } else {
+                                PlayerFoldOrientation.Vertical
+                            },
+                            fold.state == FoldingFeature.State.HALF_OPENED,
+                            fold.isSeparating,
+                        )
+                    }
                 }
-            }
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val activePage = uiState.currentPage
             val activeDestination = uiState.selectedDestination
@@ -499,9 +538,10 @@ class MainActivity : ComponentActivity() {
                 val runtime = (application as SistrumApplication).libraryRuntime
                 localFavoritesFlow(AndroidPlaylistRuntime.library(), checkNotNull(runtime.service))
             }.collectAsStateWithLifecycle(initialValue = emptyMap())
-            val allTracks = remember(librarySnapshot, localFavorites) {
-                overlayLocalFavorites(librarySnapshot?.tracks.orEmpty(), localFavorites)
-            }
+            val allTracks =
+                remember(librarySnapshot, localFavorites) {
+                    overlayLocalFavorites(librarySnapshot?.tracks.orEmpty(), localFavorites)
+                }
             // Null until the analysis service has loaded; only a true switch
             // offers the action.
             val libraryAnalysisEnabled by remember {
@@ -511,12 +551,13 @@ class MainActivity : ComponentActivity() {
             // Desktop decides the action from the global analysis switch, not
             // from each track's analysis result. A track added in this session
             // therefore exposes Mood Radio immediately.
-            val moodRadioEligibleTrackIds = androidx.compose.runtime.remember(localFavorites, libraryAnalysisEnabled) {
-                com.amwolfstein.sistrum.ui.components.moodRadioActionTrackIds(
-                    localFavorites,
-                    libraryAnalysisEnabled == true,
-                )
-            }
+            val moodRadioEligibleTrackIds =
+                androidx.compose.runtime.remember(localFavorites, libraryAnalysisEnabled) {
+                    com.amwolfstein.sistrum.ui.components.moodRadioActionTrackIds(
+                        localFavorites,
+                        libraryAnalysisEnabled == true,
+                    )
+                }
             val homeUiState by if (activeDestination == AppDestination.Home && activePage == AppStackPage.Root) {
                 tracksViewModel.homeUiState.collectAsStateWithLifecycle()
             } else {
@@ -533,22 +574,82 @@ class MainActivity : ComponentActivity() {
                 remember { mutableStateOf(tracksViewModel.uiState.value) }
             }
             val analyticsShown = activeDestination == AppDestination.Insight
-            val insightUiState by if (analyticsShown && activePage == AppStackPage.Root) insightViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(insightViewModel.uiState.value) }
-            val artistsUiState by if (activePage == AppStackPage.LibraryArtists) artistsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(artistsViewModel.uiState.value) }
-            val albumsUiState by if (activePage == AppStackPage.LibraryAlbums) albumsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(albumsViewModel.uiState.value) }
-            val genresUiState by if (activePage == AppStackPage.LibraryGenres) genresViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(genresViewModel.uiState.value) }
-            val composersUiState by if (activePage == AppStackPage.LibraryComposers) composersViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(composersViewModel.uiState.value) }
+            val insightUiState by if (analyticsShown &&
+                activePage == AppStackPage.Root
+            ) {
+                insightViewModel.uiState.collectAsStateWithLifecycle()
+            } else {
+                remember { mutableStateOf(insightViewModel.uiState.value) }
+            }
+            val artistsUiState by if (activePage ==
+                AppStackPage.LibraryArtists
+            ) {
+                artistsViewModel.uiState.collectAsStateWithLifecycle()
+            } else {
+                remember { mutableStateOf(artistsViewModel.uiState.value) }
+            }
+            val albumsUiState by if (activePage ==
+                AppStackPage.LibraryAlbums
+            ) {
+                albumsViewModel.uiState.collectAsStateWithLifecycle()
+            } else {
+                remember { mutableStateOf(albumsViewModel.uiState.value) }
+            }
+            val genresUiState by if (activePage ==
+                AppStackPage.LibraryGenres
+            ) {
+                genresViewModel.uiState.collectAsStateWithLifecycle()
+            } else {
+                remember { mutableStateOf(genresViewModel.uiState.value) }
+            }
+            val composersUiState by if (activePage ==
+                AppStackPage.LibraryComposers
+            ) {
+                composersViewModel.uiState.collectAsStateWithLifecycle()
+            } else {
+                remember { mutableStateOf(composersViewModel.uiState.value) }
+            }
             val playlistsUiState by playlistsViewModel.uiState.collectAsStateWithLifecycle()
             val allPlaylists = playlistsUiState.allPlaylists.map { it.toLibraryPlaylist() }
-            val searchUiState by if (activePage == AppStackPage.LibrarySearch) searchViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(searchViewModel.uiState.value) }
-            val albumDetailsUiState by if (activePage == AppStackPage.AlbumDetails) albumDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(albumDetailsViewModel.uiState.value) }
+            val searchUiState by if (activePage ==
+                AppStackPage.LibrarySearch
+            ) {
+                searchViewModel.uiState.collectAsStateWithLifecycle()
+            } else {
+                remember { mutableStateOf(searchViewModel.uiState.value) }
+            }
+            val albumDetailsUiState by if (activePage ==
+                AppStackPage.AlbumDetails
+            ) {
+                albumDetailsViewModel.uiState.collectAsStateWithLifecycle()
+            } else {
+                remember { mutableStateOf(albumDetailsViewModel.uiState.value) }
+            }
             // The smart editor and Play/Shuffle shortcuts read this state from
             // other pages too, so it stays observed instead of keeping a stale
             // first snapshot.
             val playlistDetailsUiState by playlistDetailsViewModel.uiState.collectAsStateWithLifecycle()
-            val artistDetailsUiState by if (activePage == AppStackPage.ArtistDetails) artistDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(artistDetailsViewModel.uiState.value) }
-            val genreDetailsUiState by if (activePage == AppStackPage.GenreDetails) genreDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(genreDetailsViewModel.uiState.value) }
-            val composerDetailsUiState by if (activePage == AppStackPage.ComposerDetails) composerDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(composerDetailsViewModel.uiState.value) }
+            val artistDetailsUiState by if (activePage ==
+                AppStackPage.ArtistDetails
+            ) {
+                artistDetailsViewModel.uiState.collectAsStateWithLifecycle()
+            } else {
+                remember { mutableStateOf(artistDetailsViewModel.uiState.value) }
+            }
+            val genreDetailsUiState by if (activePage ==
+                AppStackPage.GenreDetails
+            ) {
+                genreDetailsViewModel.uiState.collectAsStateWithLifecycle()
+            } else {
+                remember { mutableStateOf(genreDetailsViewModel.uiState.value) }
+            }
+            val composerDetailsUiState by if (activePage ==
+                AppStackPage.ComposerDetails
+            ) {
+                composerDetailsViewModel.uiState.collectAsStateWithLifecycle()
+            } else {
+                remember { mutableStateOf(composerDetailsViewModel.uiState.value) }
+            }
             val librarySettingsUiState by if (activePage == AppStackPage.SettingsLibrary) {
                 librarySettingsViewModel.uiState.collectAsStateWithLifecycle()
             } else {
@@ -560,28 +661,45 @@ class MainActivity : ComponentActivity() {
                 remember { mutableStateOf(analysisSettingsViewModel.uiState.value) }
             }
             val playbackController = AndroidPlaybackRuntime.controller()
-            val playbackPreferences = remember { com.amwolfstein.sistrum.player.PlaybackPreferences(applicationContext) }
-            val normalizationPreferences = remember { com.amwolfstein.sistrum.player.NormalizationPreferences(applicationContext) }
-            val equalizerPreferences = remember { com.amwolfstein.sistrum.player.EqualizerPreferences(applicationContext) }
+            val playbackPreferences =
+                remember {
+                    com.amwolfstein.sistrum.player
+                        .PlaybackPreferences(applicationContext)
+                }
+            val normalizationPreferences =
+                remember {
+                    com.amwolfstein.sistrum.player
+                        .NormalizationPreferences(applicationContext)
+                }
+            val equalizerPreferences =
+                remember {
+                    com.amwolfstein.sistrum.player
+                        .EqualizerPreferences(applicationContext)
+                }
             val lyricsPreferences = remember { LyricsPreferences(applicationContext) }
-            val lyricsLibrary = remember {
-                (application as SistrumApplication).libraryRepository
-            }
-            val lyricsService = remember(lyricsLibrary) {
-                AndroidLyricsService(
-                    lyricsLibrary,
-                    (application as SistrumApplication).lyricsPlugins,
-                )
-            }
+            val lyricsLibrary =
+                remember {
+                    (application as SistrumApplication).libraryRepository
+                }
+            val lyricsService =
+                remember(lyricsLibrary) {
+                    AndroidLyricsService(
+                        lyricsLibrary,
+                        (application as SistrumApplication).lyricsPlugins,
+                    )
+                }
             val preferenceScope = rememberCoroutineScope()
             val crossfadeSettings by playbackPreferences.settings.collectAsStateWithLifecycle(
-                initialValue = com.amwolfstein.sistrum.player.CrossfadeSettings(0, 4, true),
+                initialValue =
+                    com.amwolfstein.sistrum.player
+                        .CrossfadeSettings(0, 4, true),
             )
             val livingArtworkBackground by playbackPreferences.livingArtworkBackground.collectAsStateWithLifecycle(initialValue = true)
             val livingArtworkStyle by playbackPreferences.livingArtworkStyle.collectAsStateWithLifecycle(
                 initialValue = com.amwolfstein.sistrum.player.LivingArtworkStyle.Mesh,
             )
-            val showFullscreenQualityBadge by playbackPreferences.showFullscreenQualityBadge.collectAsStateWithLifecycle(initialValue = true)
+            val showFullscreenQualityBadge by playbackPreferences.showFullscreenQualityBadge
+                .collectAsStateWithLifecycle(initialValue = true)
             val keepScreenOnForLyrics by playbackPreferences.keepScreenOnForLyrics.collectAsStateWithLifecycle(initialValue = false)
             val preventSleep by playbackPreferences.preventSleep.collectAsStateWithLifecycle(initialValue = null)
             val vinylArtwork by playbackPreferences.vinylArtwork.collectAsStateWithLifecycle(initialValue = false)
@@ -590,13 +708,19 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = PlayerWidgetSettings())
             val muted by playbackController.muted.collectAsStateWithLifecycle()
             val normalizationSettings by normalizationPreferences.settings.collectAsStateWithLifecycle(
-                initialValue = com.amwolfstein.sistrum.player.NormalizationSettings(),
+                initialValue =
+                    com.amwolfstein.sistrum.player
+                        .NormalizationSettings(),
             )
             val equalizerSettings by equalizerPreferences.settings.collectAsStateWithLifecycle(
-                initialValue = com.amwolfstein.sistrum.player.EqualizerSettings(),
+                initialValue =
+                    com.amwolfstein.sistrum.player
+                        .EqualizerSettings(),
             )
             val savedLyricsSettings by lyricsPreferences.settings.collectAsStateWithLifecycle(initialValue = null)
-            val lyricsSettings = savedLyricsSettings ?: com.amwolfstein.sistrum.lyrics.LyricsSettings()
+            val lyricsSettings =
+                savedLyricsSettings ?: com.amwolfstein.sistrum.lyrics
+                    .LyricsSettings()
             val localLyricsSettings by lyricsLibraryViewModel.uiState.collectAsStateWithLifecycle()
             val artistArtworkSettings by artistArtworkSettingsViewModel.uiState.collectAsStateWithLifecycle()
             val artistArtworkEditorState by artistArtworkEditorViewModel.uiState.collectAsStateWithLifecycle()
@@ -629,9 +753,11 @@ class MainActivity : ComponentActivity() {
                 }
                 // Compare before caching: on API 31/32 attach had no cache, so
                 // a persisted language needs one recreate to apply its resources.
-                val matches = com.amwolfstein.sistrum.settings.AppLocale
-                    .currentLocaleMatches(this@MainActivity, uiState.language)
-                com.amwolfstein.sistrum.settings.AppLocale.remember(uiState.language)
+                val matches =
+                    com.amwolfstein.sistrum.settings.AppLocale
+                        .currentLocaleMatches(this@MainActivity, uiState.language)
+                com.amwolfstein.sistrum.settings.AppLocale
+                    .remember(uiState.language)
                 if (!matches) recreate()
             }
             val playbackState by playbackController.state.collectAsStateWithLifecycle()
@@ -640,19 +766,23 @@ class MainActivity : ComponentActivity() {
             val moodRadioActive by playbackController.moodRadioActive.collectAsStateWithLifecycle()
             val artworkCrossfade by playbackController.artworkCrossfade.collectAsStateWithLifecycle()
             val playbackLyrics by playbackController.lyrics.collectAsStateWithLifecycle(
-                initialValue = com.amwolfstein.sistrum.player.PlaybackLyricsState(),
+                initialValue =
+                    com.amwolfstein.sistrum.player
+                        .PlaybackLyricsState(),
             )
             val currentPlaybackTrackId = playbackState.itemOrNull()?.trackId
             val lyrics = playbackLyrics.lyric.takeIf { playbackLyrics.trackId == currentPlaybackTrackId }
-            val lyricsLoading = playbackLyrics.loading ||
-                (currentPlaybackTrackId != null && playbackLyrics.trackId != currentPlaybackTrackId)
+            val lyricsLoading =
+                playbackLyrics.loading ||
+                    (currentPlaybackTrackId != null && playbackLyrics.trackId != currentPlaybackTrackId)
             val lyricsFailed = playbackLyrics.failed && playbackLyrics.trackId == currentPlaybackTrackId
             DisposableEffect(Unit) {
-                val volumeObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
-                    override fun onChange(selfChange: Boolean) {
-                        systemMusicVolumeState = currentSystemMusicVolume()
+                val volumeObserver =
+                    object : ContentObserver(Handler(Looper.getMainLooper())) {
+                        override fun onChange(selfChange: Boolean) {
+                            systemMusicVolumeState = currentSystemMusicVolume()
+                        }
                     }
-                }
                 contentResolver.registerContentObserver(
                     Settings.System.CONTENT_URI,
                     true,
@@ -667,15 +797,21 @@ class MainActivity : ComponentActivity() {
                         is AppEffect.OpenExternalUrl -> {
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(effect.url)))
                         }
-                        AppEffect.RecreateForLanguage -> recreate()
-                        is AppEffect.ResetPoppedPage -> when (effect.page) {
-                            AppStackPage.LibrarySearch -> searchViewModel.clear()
-                            AppStackPage.LibraryTracks -> tracksViewModel.setFilterQuery("")
-                            AppStackPage.LibraryArtists -> artistsViewModel.setFilterQuery("")
-                            AppStackPage.LibraryAlbums -> albumsViewModel.setFilterQuery("")
-                            AppStackPage.LibraryGenres -> genresViewModel.setFilterQuery("")
-                            AppStackPage.LibraryComposers -> composersViewModel.setFilterQuery("")
-                            else -> Unit
+
+                        AppEffect.RecreateForLanguage -> {
+                            recreate()
+                        }
+
+                        is AppEffect.ResetPoppedPage -> {
+                            when (effect.page) {
+                                AppStackPage.LibrarySearch -> searchViewModel.clear()
+                                AppStackPage.LibraryTracks -> tracksViewModel.setFilterQuery("")
+                                AppStackPage.LibraryArtists -> artistsViewModel.setFilterQuery("")
+                                AppStackPage.LibraryAlbums -> albumsViewModel.setFilterQuery("")
+                                AppStackPage.LibraryGenres -> genresViewModel.setFilterQuery("")
+                                AppStackPage.LibraryComposers -> composersViewModel.setFilterQuery("")
+                                else -> Unit
+                            }
                         }
                     }
                 }
@@ -689,340 +825,373 @@ class MainActivity : ComponentActivity() {
             SideEffect {
                 updateSystemBarAppearance(darkTheme, isFullScreenPlayerVisible)
             }
-            val destinations = AppDestinationModels(
-                home = HomeDestinationModel(
-                    state = homeUiState,
-                    onTrackClick = tracksViewModel::playHomeTrack,
-                    onRetry = tracksViewModel::retry,
-                ),
-                insight = InsightDestinationModel(
-                    state = insightUiState,
-                    onLibraryPeriodSelected = insightViewModel::setLibraryPeriod,
-                    onListeningPeriodSelected = insightViewModel::setListeningPeriod,
-                    onTrackClick = insightViewModel::playTopTrack,
-                    onRetry = insightViewModel::retry,
-                ),
-                library = LibraryDestinationModel(
-                    tracks = LibraryTracksModel(
-                        state = tracksUiState,
-                        onSortOptionSelected = tracksViewModel::setSortOption,
-                        onToggleSortOrder = tracksViewModel::toggleSortOrder,
-                        onTrackClick = tracksViewModel::playTrack,
-                        onPlayAll = tracksViewModel::playAll,
-                        onFilterQueryChange = tracksViewModel::setFilterQuery,
-                    ),
-                    artists = LibraryArtistsModel(
-                        state = artistsUiState,
-                        onSortOptionSelected = artistsViewModel::setSortOption,
-                        onToggleSortOrder = artistsViewModel::toggleSortOrder,
-                        onFilterQueryChange = artistsViewModel::setFilterQuery,
-                        onPlay = artistDetailsViewModel::play,
-                        onTrackPlay = artistDetailsViewModel::playTrack,
-                        onPlayNext = playbackController::playNext,
-                        onAddToQueue = playbackController::append,
-                        orderedTrackIds = artistDetailsViewModel::orderedTrackIds,
-                    ),
-                    albums = LibraryAlbumsModel(
-                        state = albumsUiState,
-                        onSortOptionSelected = albumsViewModel::setSortOption,
-                        onToggleSortOrder = albumsViewModel::toggleSortOrder,
-                        onLayoutModeSelected = albumsViewModel::setLayoutMode,
-                        onPlay = albumDetailsViewModel::play,
-                        onPlayAll = albumsViewModel::playAll,
-                        onFilterQueryChange = albumsViewModel::setFilterQuery,
-                        onTrackPlay = albumDetailsViewModel::playTrack,
-                        onPlayDisplayed = albumDetailsViewModel::playDisplayed,
-                        onPlayNext = playbackController::playNext,
-                        onAddToQueue = playbackController::append,
-                        onAddToFavorites = { trackIds ->
-                            preferenceScope.launch {
-                                favoriteUpdates.setAll(trackIds, true)
-                            }
-                        },
-                    ),
-                    genres = LibraryGenresModel(
-                        state = genresUiState,
-                        onSortOptionSelected = genresViewModel::setSortOption,
-                        onToggleSortOrder = genresViewModel::toggleSortOrder,
-                        onFilterQueryChange = genresViewModel::setFilterQuery,
-                        onPlay = genreDetailsViewModel::play,
-                        onTrackPlay = genreDetailsViewModel::playTrack,
-                        onPlayNext = playbackController::playNext,
-                        onAddToQueue = playbackController::append,
-                        orderedTrackIds = genreDetailsViewModel::orderedTrackIds,
-                    ),
-                    composers = LibraryComposersModel(
-                        state = composersUiState,
-                        onSortOptionSelected = composersViewModel::setSortOption,
-                        onToggleSortOrder = composersViewModel::toggleSortOrder,
-                        onFilterQueryChange = composersViewModel::setFilterQuery,
-                        onPlay = composerDetailsViewModel::play,
-                        onTrackPlay = composerDetailsViewModel::playTrack,
-                        onPlayNext = playbackController::playNext,
-                        onAddToQueue = playbackController::append,
-                        orderedTrackIds = composerDetailsViewModel::orderedTrackIds,
-                    ),
-                    playlists = LibraryPlaylistsModel(
-                        state = playlistsUiState,
-                        availablePlaylists = allPlaylists,
-                        onPlay = playlistDetailsViewModel::play,
-                        onTrackPlay = playlistDetailsViewModel::playTrack,
-                        onTrackRemove = playlistDetailsViewModel::removeTrack,
-                        onTrackMove = playlistDetailsViewModel::moveTrack,
-                        onPlayNext = playbackController::playNext,
-                        onAddToQueue = playbackController::append,
-                        onUpdate = playlistsViewModel::updatePlaylist,
-                        onDelete = playlistsViewModel::deletePlaylist,
-                        onCreate = playlistsViewModel::createPlaylist,
-                        onCreateWithTracks = { name, artwork, trackIds -> playlistsViewModel.createPlaylist(name, artwork, trackIds) },
-                        onCreateSmart = playlistsViewModel::createSmartPlaylist,
-                        onUpdateSmart = playlistsViewModel::updateSmartRules,
-                        onMembershipChange = playlistsViewModel::changePlaylistMembership,
-                        onImport = playlistsViewModel::previewImport,
-                        onImportConfirm = playlistsViewModel::confirmImport,
-                        onImportCancel = playlistsViewModel::cancelImport,
-                        onExport = playlistExportPicker::pick,
-                        onPin = playlistsViewModel::togglePinned,
-                        onMovePinned = playlistsViewModel::movePinned,
-                        onFilterQueryChange = playlistsViewModel::setFilterQuery,
-                        compatibleTargets = playlistsViewModel::compatiblePlaylistUpdates,
-                        actionErrors = playlistsViewModel.actionErrors,
-                        exportError = playlistsViewModel.exportError,
-                        onDismissExportError = playlistsViewModel::clearExportError,
-                        onClearError = playlistsViewModel::clearError,
-                    ),
-                    search = LibrarySearchModel(
-                        state = searchUiState,
-                        onQueryChange = searchViewModel::setQuery,
-                        onRetry = searchViewModel::retry,
-                        onTrackClick = { trackId ->
-                            playbackRequestFor(searchUiState.tracks, trackId)?.let(playbackController::play)
-                        },
-                        onAlbumPlay = { albumId, shuffle ->
-                            searchViewModel.loadAlbumTracks(albumId) { tracks ->
-                                val request = PlaybackRequest(tracks.map { it.id }, 0)
-                                if (shuffle) playbackController.shuffle(request) else playbackController.play(request)
-                            }
-                        },
-                        onAlbumPlayNext = { albumId ->
-                            searchViewModel.loadAlbumTracks(albumId) { tracks ->
-                                playbackController.playNext(tracks.map { it.id })
-                            }
-                        },
-                        onAlbumAddToQueue = { albumId ->
-                            searchViewModel.loadAlbumTracks(albumId) { tracks ->
-                                playbackController.append(tracks.map { it.id })
-                            }
-                        },
-                        onAlbumAddToFavorites = { albumId ->
-                            searchViewModel.loadAlbumTracks(albumId) { tracks ->
+            val destinations =
+                AppDestinationModels(
+                    home =
+                        HomeDestinationModel(
+                            state = homeUiState,
+                            onTrackClick = tracksViewModel::playHomeTrack,
+                            onRetry = tracksViewModel::retry,
+                        ),
+                    insight =
+                        InsightDestinationModel(
+                            state = insightUiState,
+                            onLibraryPeriodSelected = insightViewModel::setLibraryPeriod,
+                            onListeningPeriodSelected = insightViewModel::setListeningPeriod,
+                            onTrackClick = insightViewModel::playTopTrack,
+                            onRetry = insightViewModel::retry,
+                        ),
+                    library =
+                        LibraryDestinationModel(
+                            tracks =
+                                LibraryTracksModel(
+                                    state = tracksUiState,
+                                    onSortOptionSelected = tracksViewModel::setSortOption,
+                                    onToggleSortOrder = tracksViewModel::toggleSortOrder,
+                                    onTrackClick = tracksViewModel::playTrack,
+                                    onPlayAll = tracksViewModel::playAll,
+                                    onFilterQueryChange = tracksViewModel::setFilterQuery,
+                                ),
+                            artists =
+                                LibraryArtistsModel(
+                                    state = artistsUiState,
+                                    onSortOptionSelected = artistsViewModel::setSortOption,
+                                    onToggleSortOrder = artistsViewModel::toggleSortOrder,
+                                    onFilterQueryChange = artistsViewModel::setFilterQuery,
+                                    onPlay = artistDetailsViewModel::play,
+                                    onTrackPlay = artistDetailsViewModel::playTrack,
+                                    onPlayNext = playbackController::playNext,
+                                    onAddToQueue = playbackController::append,
+                                    orderedTrackIds = artistDetailsViewModel::orderedTrackIds,
+                                ),
+                            albums =
+                                LibraryAlbumsModel(
+                                    state = albumsUiState,
+                                    onSortOptionSelected = albumsViewModel::setSortOption,
+                                    onToggleSortOrder = albumsViewModel::toggleSortOrder,
+                                    onLayoutModeSelected = albumsViewModel::setLayoutMode,
+                                    onPlay = albumDetailsViewModel::play,
+                                    onPlayAll = albumsViewModel::playAll,
+                                    onFilterQueryChange = albumsViewModel::setFilterQuery,
+                                    onTrackPlay = albumDetailsViewModel::playTrack,
+                                    onPlayDisplayed = albumDetailsViewModel::playDisplayed,
+                                    onPlayNext = playbackController::playNext,
+                                    onAddToQueue = playbackController::append,
+                                    onAddToFavorites = { trackIds ->
+                                        preferenceScope.launch {
+                                            favoriteUpdates.setAll(trackIds, true)
+                                        }
+                                    },
+                                ),
+                            genres =
+                                LibraryGenresModel(
+                                    state = genresUiState,
+                                    onSortOptionSelected = genresViewModel::setSortOption,
+                                    onToggleSortOrder = genresViewModel::toggleSortOrder,
+                                    onFilterQueryChange = genresViewModel::setFilterQuery,
+                                    onPlay = genreDetailsViewModel::play,
+                                    onTrackPlay = genreDetailsViewModel::playTrack,
+                                    onPlayNext = playbackController::playNext,
+                                    onAddToQueue = playbackController::append,
+                                    orderedTrackIds = genreDetailsViewModel::orderedTrackIds,
+                                ),
+                            composers =
+                                LibraryComposersModel(
+                                    state = composersUiState,
+                                    onSortOptionSelected = composersViewModel::setSortOption,
+                                    onToggleSortOrder = composersViewModel::toggleSortOrder,
+                                    onFilterQueryChange = composersViewModel::setFilterQuery,
+                                    onPlay = composerDetailsViewModel::play,
+                                    onTrackPlay = composerDetailsViewModel::playTrack,
+                                    onPlayNext = playbackController::playNext,
+                                    onAddToQueue = playbackController::append,
+                                    orderedTrackIds = composerDetailsViewModel::orderedTrackIds,
+                                ),
+                            playlists =
+                                LibraryPlaylistsModel(
+                                    state = playlistsUiState,
+                                    availablePlaylists = allPlaylists,
+                                    onPlay = playlistDetailsViewModel::play,
+                                    onTrackPlay = playlistDetailsViewModel::playTrack,
+                                    onTrackRemove = playlistDetailsViewModel::removeTrack,
+                                    onTrackMove = playlistDetailsViewModel::moveTrack,
+                                    onPlayNext = playbackController::playNext,
+                                    onAddToQueue = playbackController::append,
+                                    onUpdate = playlistsViewModel::updatePlaylist,
+                                    onDelete = playlistsViewModel::deletePlaylist,
+                                    onCreate = playlistsViewModel::createPlaylist,
+                                    onCreateWithTracks = { name, artwork, trackIds ->
+                                        playlistsViewModel.createPlaylist(name, artwork, trackIds)
+                                    },
+                                    onCreateSmart = playlistsViewModel::createSmartPlaylist,
+                                    onUpdateSmart = playlistsViewModel::updateSmartRules,
+                                    onMembershipChange = playlistsViewModel::changePlaylistMembership,
+                                    onImport = playlistsViewModel::previewImport,
+                                    onImportConfirm = playlistsViewModel::confirmImport,
+                                    onImportCancel = playlistsViewModel::cancelImport,
+                                    onExport = playlistExportPicker::pick,
+                                    onPin = playlistsViewModel::togglePinned,
+                                    onMovePinned = playlistsViewModel::movePinned,
+                                    onFilterQueryChange = playlistsViewModel::setFilterQuery,
+                                    compatibleTargets = playlistsViewModel::compatiblePlaylistUpdates,
+                                    actionErrors = playlistsViewModel.actionErrors,
+                                    exportError = playlistsViewModel.exportError,
+                                    onDismissExportError = playlistsViewModel::clearExportError,
+                                    onClearError = playlistsViewModel::clearError,
+                                ),
+                            search =
+                                LibrarySearchModel(
+                                    state = searchUiState,
+                                    onQueryChange = searchViewModel::setQuery,
+                                    onRetry = searchViewModel::retry,
+                                    onTrackClick = { trackId ->
+                                        playbackRequestFor(searchUiState.tracks, trackId)?.let(playbackController::play)
+                                    },
+                                    onAlbumPlay = { albumId, shuffle ->
+                                        searchViewModel.loadAlbumTracks(albumId) { tracks ->
+                                            val request = PlaybackRequest(tracks.map { it.id }, 0)
+                                            if (shuffle) playbackController.shuffle(request) else playbackController.play(request)
+                                        }
+                                    },
+                                    onAlbumPlayNext = { albumId ->
+                                        searchViewModel.loadAlbumTracks(albumId) { tracks ->
+                                            playbackController.playNext(tracks.map { it.id })
+                                        }
+                                    },
+                                    onAlbumAddToQueue = { albumId ->
+                                        searchViewModel.loadAlbumTracks(albumId) { tracks ->
+                                            playbackController.append(tracks.map { it.id })
+                                        }
+                                    },
+                                    onAlbumAddToFavorites = { albumId ->
+                                        searchViewModel.loadAlbumTracks(albumId) { tracks ->
+                                            preferenceScope.launch {
+                                                favoriteUpdates.setAll(tracks.map { it.id }, true)
+                                            }
+                                        }
+                                    },
+                                ),
+                            details =
+                                LibraryDetailActions(
+                                    albums = albumDetailsUiState,
+                                    playlists = playlistDetailsUiState,
+                                    artists = artistDetailsUiState,
+                                    genres = genreDetailsUiState,
+                                    composers = composerDetailsUiState,
+                                ),
+                            onEditArtistArtwork = { artist ->
+                                artistArtworkEditing = artist
+                                artistArtworkEditorViewModel.open(artist.name)
+                                artistArtworkEditorVisible = true
+                            },
+                            onArtistOpened = { artist ->
+                                artistArtworkSettingsViewModel.ensureAutomaticArtwork(artist.id, artist.name)
+                            },
+                        ),
+                    settings =
+                        SettingsDestinationModel(
+                            accentColor = uiState.accentColor,
+                            language = uiState.language,
+                            onAccentColorChanged = { hex -> viewModel.dispatch(AppIntent.SetAccentColor(hex)) },
+                            onLanguageChanged = { language -> viewModel.dispatch(AppIntent.SetLanguage(language)) },
+                            queueSize = playbackMaxQueueSize,
+                            onQueueSizeChanged = playbackController::setMaxQueueSize,
+                            automaticUpdates =
+                                automaticUpdateChecks ?: com.amwolfstein.sistrum.update.AppUpdatePreferences.DefaultAutomaticChecks,
+                            onAutomaticUpdatesChanged = { enabled ->
+                                preferenceScope.launch { appUpdatePreferences.setAutomaticChecks(enabled) }
+                            },
+                            onCheckForUpdates = appUpdateViewModel::checkNow,
+                            librarySettings = librarySettingsUiState,
+                            onAddLibraryFolder = {
+                                clearLibraryRelinkTarget()
+                                libraryFolderPicker.launch(null)
+                            },
+                            onRemoveLibraryFolder = librarySettingsViewModel::removeFolder,
+                            onRelinkLibraryFolder = { folder ->
+                                rememberLibraryRelinkTarget(folder)
+                                libraryFolderPicker.launch(null)
+                            },
+                            onSyncLibrary = librarySettingsViewModel::sync,
+                            onOptimizeLibrarySearch = librarySettingsViewModel::optimizeSearch,
+                            onCancelLibraryWork = librarySettingsViewModel::cancel,
+                            onLibrarySettingsChanged = librarySettingsViewModel::saveSettings,
+                            preventSleep = preventSleep ?: false,
+                            onPreventSleep = { enabled -> preferenceScope.launch { playbackPreferences.setPreventSleep(enabled) } },
+                            vinylArtwork = vinylArtwork,
+                            onVinylArtwork = { enabled -> preferenceScope.launch { playbackPreferences.setVinylArtwork(enabled) } },
+                            livingLyricsBackground = livingLyricsBackground,
+                            onLivingLyricsBackground = { enabled ->
+                                preferenceScope.launch { playbackPreferences.setLivingLyricsBackground(enabled) }
+                            },
+                            widget = widgetSettings,
+                            onWidgetEnabled = { enabled -> PlayerWidget.setEnabled(applicationContext, enabled) },
+                            onWidgetTheme = { theme -> PlayerWidget.setTheme(applicationContext, theme) },
+                            libraryAnalysis = analysisSettingsUiState,
+                            libraryAnalysisActions =
+                                com.amwolfstein.sistrum.ui.screens.LibraryAnalysisActions(
+                                    onEnabledChanged = analysisSettingsViewModel::setEnabled,
+                                    onWorkersChanged = analysisSettingsViewModel::chooseWorkers,
+                                    onWorkersCommitted = analysisSettingsViewModel::saveWorkerChoice,
+                                    onRetry = analysisSettingsViewModel::retry,
+                                    onResume = analysisSettingsViewModel::resume,
+                                    onErrorDismissed = analysisSettingsViewModel::dismissError,
+                                ),
+                            lyricsSettings = lyricsSettings,
+                            localLyrics = localLyricsSettings,
+                            onPreferLocalLyricsChanged = lyricsLibraryViewModel::setPreferLocal,
+                            onLyricsSubfolderEnabledChanged = lyricsLibraryViewModel::setSubfolderEnabled,
+                            onLyricsSubfolderNameSaved = lyricsLibraryViewModel::saveSubfolderName,
+                            onLyricsFolderEnabledChanged = lyricsLibraryViewModel::setFolderEnabled,
+                            onChooseLyricsFolder = { lyricsFolderPicker.launch(null) },
+                            onClearLyricsFolder = lyricsLibraryViewModel::clearFolder,
+                            onDismissLyricsError = lyricsLibraryViewModel::dismissError,
+                            artistArtwork = artistArtworkSettings,
+                            onArtistArtworkAutomaticFetchChanged = artistArtworkSettingsViewModel::setAutomaticFetch,
+                            onArtistArtworkEnabledChanged = artistArtworkSettingsViewModel::setEnabled,
+                            onArtistArtworkMove = artistArtworkSettingsViewModel::move,
+                            onArtistArtworkRemove = artistArtworkSettingsViewModel::remove,
+                            onInstallArtistArtworkPlugin = {
+                                artistArtworkPluginPicker
+                                    .launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                            },
+                            lyricsPluginSettings = pluginSettings,
+                            onLyricsPluginAction = lyricsPluginSettingsViewModel::dispatch,
+                            onInstallLyricsPlugin = {
+                                lyricsPluginPicker
+                                    .launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                            },
+                            onLyricsGlowChanged = { enabled -> preferenceScope.launch { lyricsPreferences.setGlowEnabled(enabled) } },
+                            crossfadeSeconds = crossfadeSettings.seconds,
+                            lastEnabledCrossfadeSeconds = crossfadeSettings.lastEnabledSeconds,
+                            onCrossfadeSecondsChanged = { preferenceScope.launch { playbackPreferences.setCrossfadeSeconds(it) } },
+                            blendArtworkDuringCrossfade = crossfadeSettings.blendArtworkDuringCrossfade,
+                            onBlendArtworkDuringCrossfadeChanged = playbackController::setBlendArtworkDuringCrossfade,
+                            livingArtworkBackground = livingArtworkBackground,
+                            onLivingArtworkBackgroundChanged = { enabled ->
+                                preferenceScope.launch { playbackPreferences.setLivingArtworkBackground(enabled) }
+                            },
+                            livingArtworkStyle = livingArtworkStyle,
+                            onLivingArtworkStyleChanged = { style ->
+                                preferenceScope.launch { playbackPreferences.setLivingArtworkStyle(style) }
+                            },
+                            showFullscreenQualityBadge = showFullscreenQualityBadge,
+                            onShowFullscreenQualityBadgeChanged = { enabled ->
+                                preferenceScope.launch { playbackPreferences.setShowFullscreenQualityBadge(enabled) }
+                            },
+                            keepScreenOnForLyrics = keepScreenOnForLyrics,
+                            onKeepScreenOnForLyricsChanged = { enabled ->
+                                preferenceScope.launch { playbackPreferences.setKeepScreenOnForLyrics(enabled) }
+                            },
+                            normalizationAvailable = normalizationAvailable,
+                            normalization = normalizationSettings,
+                            onNormalizationChanged = { edit ->
                                 preferenceScope.launch {
-                                    favoriteUpdates.setAll(tracks.map { it.id }, true)
+                                    try {
+                                        normalizationPreferences.update { current -> current.edit() }
+                                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                        throw cancelled
+                                    } catch (error: Exception) {
+                                        // Desktop rejects enabling without analysis and invalid targets.
+                                        Log.w("SistrumNormalization", "Normalization change rejected", error)
+                                    }
                                 }
-                            }
-                        },
-                    ),
-                    details = LibraryDetailActions(
-                        albums = albumDetailsUiState,
-                        playlists = playlistDetailsUiState,
-                        artists = artistDetailsUiState,
-                        genres = genreDetailsUiState,
-                        composers = composerDetailsUiState,
-                    ),
-                    onEditArtistArtwork = { artist ->
-                        artistArtworkEditing = artist
-                        artistArtworkEditorViewModel.open(artist.name)
-                        artistArtworkEditorVisible = true
+                            },
+                            equalizer = equalizerSettings,
+                            onEqualizerEnabledChanged = { enabled -> preferenceScope.launch { equalizerPreferences.setEnabled(enabled) } },
+                            onEqualizerPresetSelected = { key -> preferenceScope.launch { equalizerPreferences.selectPreset(key) } },
+                            onEqualizerBandChanged = { index, gain ->
+                                preferenceScope.launch { equalizerPreferences.setBand(equalizerSettings, index, gain) }
+                            },
+                            autoAdvanceNotifications = crossfadeSettings.autoAdvanceNotifications,
+                            onAutoAdvanceNotifications = { preferenceScope.launch { playbackPreferences.setAutoAdvanceNotifications(it) } },
+                            onPreamp = { preferenceScope.launch { equalizerPreferences.setPreamp(it) } },
+                            onWidth = { preferenceScope.launch { equalizerPreferences.setWidth(it) } },
+                            onRename = { key, name -> preferenceScope.launch { equalizerPreferences.renameProfile(key, name) } },
+                            onEqualizerProfileCreate = { name -> preferenceScope.launch { equalizerPreferences.createProfile(name) } },
+                            onEqualizerProfileReset = { key -> preferenceScope.launch { equalizerPreferences.resetDefault(key) } },
+                            onEqualizerProfileDelete = { key -> preferenceScope.launch { equalizerPreferences.deleteProfile(key) } },
+                        ),
+                )
+            val playback =
+                PlaybackModel(
+                    state = playbackState,
+                    queue = playbackQueue,
+                    queueTracks = allTracks,
+                    maxQueueSize = playbackMaxQueueSize,
+                    onMaxQueueSizeChange = playbackController::setMaxQueueSize,
+                    lyrics = lyrics,
+                    lyricsLoading = lyricsLoading,
+                    lyricsFailed = lyricsFailed,
+                    lyricsGlowEnabled = lyricsSettings.glowEnabled,
+                    canFindLyrics = true,
+                    onRefreshLyrics = playbackController::refreshLyrics,
+                    onSearchLyrics = { track, title, artist -> lyricsService.search(track.id, title, artist) },
+                    onLyricsSelected = { trackId, lyric, export ->
+                        selectPlaybackLyricsAndExport(
+                            trackId = trackId,
+                            lyric = lyric.lyric,
+                            save = {
+                                lyricsLibraryViewModel.service.save(lyric.lyric, trackId)
+                                runCatching { lyricsLibrary.saveLyrics(lyric.lyric, trackId, manual = true) }
+                            },
+                            export =
+                                if (export) {
+                                    { lyricsLibraryViewModel.service.export(lyric, trackId) }
+                                } else {
+                                    null
+                                },
+                        )
                     },
-                    onArtistOpened = { artist ->
-                        artistArtworkSettingsViewModel.ensureAutomaticArtwork(artist.id, artist.name)
-                    },
-                ),
-                settings = SettingsDestinationModel(
-                    accentColor = uiState.accentColor,
-                    language = uiState.language,
-                    onAccentColorChanged = { hex -> viewModel.dispatch(AppIntent.SetAccentColor(hex)) },
-                    onLanguageChanged = { language -> viewModel.dispatch(AppIntent.SetLanguage(language)) },
-                    queueSize = playbackMaxQueueSize,
-                    onQueueSizeChanged = playbackController::setMaxQueueSize,
-                    automaticUpdates = automaticUpdateChecks ?: com.amwolfstein.sistrum.update.AppUpdatePreferences.DefaultAutomaticChecks,
-                    onAutomaticUpdatesChanged = { enabled ->
-                        preferenceScope.launch { appUpdatePreferences.setAutomaticChecks(enabled) }
-                    },
-                    onCheckForUpdates = appUpdateViewModel::checkNow,
-                    librarySettings = librarySettingsUiState,
-                    onAddLibraryFolder = {
-                        clearLibraryRelinkTarget()
-                        libraryFolderPicker.launch(null)
-                    },
-                    onRemoveLibraryFolder = librarySettingsViewModel::removeFolder,
-                    onRelinkLibraryFolder = { folder ->
-                        rememberLibraryRelinkTarget(folder)
-                        libraryFolderPicker.launch(null)
-                    },
-                    onSyncLibrary = librarySettingsViewModel::sync,
-                    onOptimizeLibrarySearch = librarySettingsViewModel::optimizeSearch,
-                    onCancelLibraryWork = librarySettingsViewModel::cancel,
-                    onLibrarySettingsChanged = librarySettingsViewModel::saveSettings,
-                    preventSleep = preventSleep ?: false,
-                    onPreventSleep = { enabled -> preferenceScope.launch { playbackPreferences.setPreventSleep(enabled) } },
-                    vinylArtwork = vinylArtwork,
-                    onVinylArtwork = { enabled -> preferenceScope.launch { playbackPreferences.setVinylArtwork(enabled) } },
-                    livingLyricsBackground = livingLyricsBackground,
-                    onLivingLyricsBackground = { enabled -> preferenceScope.launch { playbackPreferences.setLivingLyricsBackground(enabled) } },
-                    widget = widgetSettings,
-                    onWidgetEnabled = { enabled -> PlayerWidget.setEnabled(applicationContext, enabled) },
-                    onWidgetTheme = { theme -> PlayerWidget.setTheme(applicationContext, theme) },
-                    libraryAnalysis = analysisSettingsUiState,
-                    libraryAnalysisActions = com.amwolfstein.sistrum.ui.screens.LibraryAnalysisActions(
-                        onEnabledChanged = analysisSettingsViewModel::setEnabled,
-                        onWorkersChanged = analysisSettingsViewModel::chooseWorkers,
-                        onWorkersCommitted = analysisSettingsViewModel::saveWorkerChoice,
-                        onRetry = analysisSettingsViewModel::retry,
-                        onResume = analysisSettingsViewModel::resume,
-                        onErrorDismissed = analysisSettingsViewModel::dismissError,
-                    ),
-                    lyricsSettings = lyricsSettings,
-                    localLyrics = localLyricsSettings,
-                    onPreferLocalLyricsChanged = lyricsLibraryViewModel::setPreferLocal,
-                    onLyricsSubfolderEnabledChanged = lyricsLibraryViewModel::setSubfolderEnabled,
-                    onLyricsSubfolderNameSaved = lyricsLibraryViewModel::saveSubfolderName,
-                    onLyricsFolderEnabledChanged = lyricsLibraryViewModel::setFolderEnabled,
-                    onChooseLyricsFolder = { lyricsFolderPicker.launch(null) },
-                    onClearLyricsFolder = lyricsLibraryViewModel::clearFolder,
-                    onDismissLyricsError = lyricsLibraryViewModel::dismissError,
-                    artistArtwork = artistArtworkSettings,
-                    onArtistArtworkAutomaticFetchChanged = artistArtworkSettingsViewModel::setAutomaticFetch,
-                    onArtistArtworkEnabledChanged = artistArtworkSettingsViewModel::setEnabled,
-                    onArtistArtworkMove = artistArtworkSettingsViewModel::move,
-                    onArtistArtworkRemove = artistArtworkSettingsViewModel::remove,
-                    onInstallArtistArtworkPlugin = {
-                        artistArtworkPluginPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
-                    },
-                    lyricsPluginSettings = pluginSettings,
-                    onLyricsPluginAction = lyricsPluginSettingsViewModel::dispatch,
-                    onInstallLyricsPlugin = {
-                        lyricsPluginPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
-                    },
-                    onLyricsGlowChanged = { enabled -> preferenceScope.launch { lyricsPreferences.setGlowEnabled(enabled) } },
-                    crossfadeSeconds = crossfadeSettings.seconds,
-                    lastEnabledCrossfadeSeconds = crossfadeSettings.lastEnabledSeconds,
-                    onCrossfadeSecondsChanged = { preferenceScope.launch { playbackPreferences.setCrossfadeSeconds(it) } },
+                    artworkCrossfade = artworkCrossfade,
                     blendArtworkDuringCrossfade = crossfadeSettings.blendArtworkDuringCrossfade,
-                    onBlendArtworkDuringCrossfadeChanged = playbackController::setBlendArtworkDuringCrossfade,
                     livingArtworkBackground = livingArtworkBackground,
-                    onLivingArtworkBackgroundChanged = { enabled -> preferenceScope.launch { playbackPreferences.setLivingArtworkBackground(enabled) } },
                     livingArtworkStyle = livingArtworkStyle,
-                    onLivingArtworkStyleChanged = { style -> preferenceScope.launch { playbackPreferences.setLivingArtworkStyle(style) } },
                     showFullscreenQualityBadge = showFullscreenQualityBadge,
-                    onShowFullscreenQualityBadgeChanged = { enabled -> preferenceScope.launch { playbackPreferences.setShowFullscreenQualityBadge(enabled) } },
                     keepScreenOnForLyrics = keepScreenOnForLyrics,
-                    onKeepScreenOnForLyricsChanged = { enabled -> preferenceScope.launch { playbackPreferences.setKeepScreenOnForLyrics(enabled) } },
-                    normalizationAvailable = normalizationAvailable,
-                    normalization = normalizationSettings,
-                    onNormalizationChanged = { edit ->
-                        preferenceScope.launch {
-                            try {
-                                normalizationPreferences.update { current -> current.edit() }
-                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                                throw cancelled
-                            } catch (error: Exception) {
-                                // Desktop rejects enabling without analysis and invalid targets.
-                                Log.w("SistrumNormalization", "Normalization change rejected", error)
-                            }
+                    systemVolume = systemMusicVolumeState,
+                    onPrevious = playbackController::previous,
+                    onPlayPause = {
+                        when (playbackState) {
+                            is PlaybackState.Playing -> playbackController.pause()
+                            is PlaybackState.Paused -> playbackController.resume()
+                            else -> Unit
                         }
                     },
-                    equalizer = equalizerSettings,
-                    onEqualizerEnabledChanged = { enabled -> preferenceScope.launch { equalizerPreferences.setEnabled(enabled) } },
-                    onEqualizerPresetSelected = { key -> preferenceScope.launch { equalizerPreferences.selectPreset(key) } },
-                    onEqualizerBandChanged = { index, gain -> preferenceScope.launch { equalizerPreferences.setBand(equalizerSettings, index, gain) } },
-                    autoAdvanceNotifications = crossfadeSettings.autoAdvanceNotifications,
-                    onAutoAdvanceNotifications = { preferenceScope.launch { playbackPreferences.setAutoAdvanceNotifications(it) } },
-                    onPreamp = { preferenceScope.launch { equalizerPreferences.setPreamp(it) } },
-                    onWidth = { preferenceScope.launch { equalizerPreferences.setWidth(it) } },
-                    onRename = { key, name -> preferenceScope.launch { equalizerPreferences.renameProfile(key, name) } },
-                    onEqualizerProfileCreate = { name -> preferenceScope.launch { equalizerPreferences.createProfile(name) } },
-                    onEqualizerProfileReset = { key -> preferenceScope.launch { equalizerPreferences.resetDefault(key) } },
-                    onEqualizerProfileDelete = { key -> preferenceScope.launch { equalizerPreferences.deleteProfile(key) } },
-                ),
-            )
-            val playback = PlaybackModel(
-                state = playbackState,
-                queue = playbackQueue,
-                queueTracks = allTracks,
-                maxQueueSize = playbackMaxQueueSize,
-                onMaxQueueSizeChange = playbackController::setMaxQueueSize,
-                lyrics = lyrics,
-                lyricsLoading = lyricsLoading,
-                lyricsFailed = lyricsFailed,
-                lyricsGlowEnabled = lyricsSettings.glowEnabled,
-                canFindLyrics = true,
-                onRefreshLyrics = playbackController::refreshLyrics,
-                onSearchLyrics = { track, title, artist -> lyricsService.search(track.id, title, artist) },
-                onLyricsSelected = { trackId, lyric, export ->
-                    selectPlaybackLyricsAndExport(
-                        trackId = trackId,
-                        lyric = lyric.lyric,
-                        save = {
-                            lyricsLibraryViewModel.service.save(lyric.lyric, trackId)
-                            runCatching { lyricsLibrary.saveLyrics(lyric.lyric, trackId, manual = true) }
-                        },
-                        export = if (export) {
-                            { lyricsLibraryViewModel.service.export(lyric, trackId) }
-                        } else {
-                            null
-                        },
-                    )
-                },
-                artworkCrossfade = artworkCrossfade,
-                blendArtworkDuringCrossfade = crossfadeSettings.blendArtworkDuringCrossfade,
-                livingArtworkBackground = livingArtworkBackground,
-                livingArtworkStyle = livingArtworkStyle,
-                showFullscreenQualityBadge = showFullscreenQualityBadge,
-                keepScreenOnForLyrics = keepScreenOnForLyrics,
-                systemVolume = systemMusicVolumeState,
-                onPrevious = playbackController::previous,
-                onPlayPause = {
-                    when (playbackState) {
-                        is PlaybackState.Playing -> playbackController.pause()
-                        is PlaybackState.Paused -> playbackController.resume()
-                        else -> Unit
-                    }
-                },
-                onNext = playbackController::next,
-                onSeek = playbackController::seekTo,
-                onQueueTrackSelected = playbackController::selectQueueTrack,
-                onQueueReordered = playbackController::reorderQueue,
-                onQueueTrackRemoved = playbackController::removeFromQueue,
-                onShuffleChange = playbackController::setShuffle,
-                onRepeatModeChange = playbackController::setRepeatMode,
-                onFavoriteToggle = { trackId, favorite ->
-                    preferenceScope.launch { favoriteUpdates.set(trackId, favorite) }
-                },
-                onTrackPlayNext = playbackController::playNext,
-                onTrackAddToQueue = { trackId -> playbackController.append(listOf(trackId)) },
-                onTracksPlayNext = { ids -> playbackController.playNext(ids) },
-                onTracksAddToQueue = { ids -> playbackController.append(ids) },
-                moodRadioEligibleTrackIds = moodRadioEligibleTrackIds,
-                onStartMoodRadio = playbackController::startMoodRadio,
-                moodRadioActive = moodRadioActive,
-                onSystemVolumeChange = { volume ->
-                    if (muted) playbackController.setMuted(false)
-                    setSystemMusicVolume(volume.coerceIn(0f, 1f))
-                    systemMusicVolumeState = currentSystemMusicVolume()
-                },
-                onMiniPlayerDismiss = playbackController::clearQueue,
-                onOpenMediaOutputSwitcher = ::openMediaOutputSwitcher,
-                onEditMetadata = { track ->
-                    metadataEditViewModel.load(track.id, track.artworkPath)
-                },
-                onOpenFile = { track -> openLocalTrack(track, share = false) },
-                onShareFile = { track -> openLocalTrack(track, share = true) },
-                muted = muted,
-                onToggleMute = { playbackController.toggleMute() },
-                vinylArtwork = vinylArtwork,
-                livingLyricsBackground = livingLyricsBackground,
-            )
+                    onNext = playbackController::next,
+                    onSeek = playbackController::seekTo,
+                    onQueueTrackSelected = playbackController::selectQueueTrack,
+                    onQueueReordered = playbackController::reorderQueue,
+                    onQueueTrackRemoved = playbackController::removeFromQueue,
+                    onShuffleChange = playbackController::setShuffle,
+                    onRepeatModeChange = playbackController::setRepeatMode,
+                    onFavoriteToggle = { trackId, favorite ->
+                        preferenceScope.launch { favoriteUpdates.set(trackId, favorite) }
+                    },
+                    onTrackPlayNext = playbackController::playNext,
+                    onTrackAddToQueue = { trackId -> playbackController.append(listOf(trackId)) },
+                    onTracksPlayNext = { ids -> playbackController.playNext(ids) },
+                    onTracksAddToQueue = { ids -> playbackController.append(ids) },
+                    moodRadioEligibleTrackIds = moodRadioEligibleTrackIds,
+                    onStartMoodRadio = playbackController::startMoodRadio,
+                    moodRadioActive = moodRadioActive,
+                    onSystemVolumeChange = { volume ->
+                        if (muted) playbackController.setMuted(false)
+                        setSystemMusicVolume(volume.coerceIn(0f, 1f))
+                        systemMusicVolumeState = currentSystemMusicVolume()
+                    },
+                    onMiniPlayerDismiss = playbackController::clearQueue,
+                    onOpenMediaOutputSwitcher = ::openMediaOutputSwitcher,
+                    onEditMetadata = { track ->
+                        metadataEditViewModel.load(track.id, track.artworkPath)
+                    },
+                    onOpenFile = { track -> openLocalTrack(track, share = false) },
+                    onShareFile = { track -> openLocalTrack(track, share = true) },
+                    muted = muted,
+                    onToggleMute = { playbackController.toggleMute() },
+                    vinylArtwork = vinylArtwork,
+                    livingLyricsBackground = livingLyricsBackground,
+                )
             App(
                 uiState = uiState,
                 appUpdate = appUpdate,
@@ -1038,10 +1207,14 @@ class MainActivity : ComponentActivity() {
                 },
                 moodAnalysisEnabled = libraryAnalysisEnabled == true,
                 loadMoodGrid = {
-                    com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository((application as SistrumApplication).storage.database).moodDensityGrid()
+                    com.amwolfstein.sistrum.library.storage
+                        .LocalAnalysisRepository((application as SistrumApplication).storage.database)
+                        .moodDensityGrid()
                 },
                 recheckMoodAnalysis = {
-                    com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository((application as SistrumApplication).storage.database).analysisEnabled()
+                    com.amwolfstein.sistrum.library.storage
+                        .LocalAnalysisRepository((application as SistrumApplication).storage.database)
+                        .analysisEnabled()
                 },
             )
             val editingArtist = artistArtworkEditing
@@ -1091,7 +1264,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openLocalTrack(track: com.amwolfstein.sistrum.library.model.LibraryTrack, share: Boolean) {
+    private fun openLocalTrack(
+        track: com.amwolfstein.sistrum.library.model.LibraryTrack,
+        share: Boolean,
+    ) {
         val path = track.audioPath ?: return
         lifecycleScope.launch {
             val app = application as SistrumApplication
@@ -1099,28 +1275,37 @@ class MainActivity : ComponentActivity() {
             val folder = repository.folderForPath(path)
             val uri = folder?.let { app.libraryFiles.fileUri(it, path) }
             if (uri == null) {
-                android.widget.Toast.makeText(this@MainActivity, R.string.metadata_open_failed, android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast
+                    .makeText(this@MainActivity, R.string.metadata_open_failed, android.widget.Toast.LENGTH_SHORT)
+                    .show()
                 return@launch
             }
             val extension = (track.audioPath ?: path).substringAfterLast('.', "")
-            val mime = android.webkit.MimeTypeMap.getSingleton()
-                .getMimeTypeFromExtension(extension) ?: "audio/*"
+            val mime =
+                android.webkit.MimeTypeMap
+                    .getSingleton()
+                    .getMimeTypeFromExtension(extension) ?: "audio/*"
             try {
                 if (share) {
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = mime
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
+                    val send =
+                        Intent(Intent.ACTION_SEND).apply {
+                            type = mime
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
                     startActivity(Intent.createChooser(send, getString(R.string.track_info_share_file)))
                 } else {
-                    startActivity(Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, mime)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    })
+                    startActivity(
+                        Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, mime)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        },
+                    )
                 }
             } catch (_: Exception) {
-                android.widget.Toast.makeText(this@MainActivity, R.string.metadata_open_failed, android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast
+                    .makeText(this@MainActivity, R.string.metadata_open_failed, android.widget.Toast.LENGTH_SHORT)
+                    .show()
             }
         }
     }
@@ -1183,14 +1368,16 @@ class MainActivity : ComponentActivity() {
         const val RelinkFolderPathKey = "relink_folder_path"
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+    override fun onKeyDown(
+        keyCode: Int,
+        event: KeyEvent,
+    ): Boolean {
         when (keyCode) {
             KeyEvent.KEYCODE_VOLUME_DOWN -> predictSystemMusicVolumeChange(-1)
             KeyEvent.KEYCODE_VOLUME_UP -> predictSystemMusicVolumeChange(1)
         }
         return super.onKeyDown(keyCode, event)
     }
-
 }
 
 @Preview

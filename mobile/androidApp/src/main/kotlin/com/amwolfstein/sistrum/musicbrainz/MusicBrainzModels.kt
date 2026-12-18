@@ -1,21 +1,33 @@
 package com.amwolfstein.sistrum.musicbrainz
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import java.net.URI
 import java.text.Normalizer
 import java.util.Locale
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 
 internal sealed interface MusicBrainzMatch<out T> {
-    data class Matched<T>(val value: T) : MusicBrainzMatch<T>
-    data class Candidates<T>(val values: List<T>) : MusicBrainzMatch<T>
+    data class Matched<T>(
+        val value: T,
+    ) : MusicBrainzMatch<T>
+
+    data class Candidates<T>(
+        val values: List<T>,
+    ) : MusicBrainzMatch<T>
+
     data object NotFound : MusicBrainzMatch<Nothing>
 }
 
-internal sealed class MusicBrainzError(message: String) : Exception(message) {
+internal sealed class MusicBrainzError(
+    message: String,
+) : Exception(message) {
     data object InsufficientMetadata : MusicBrainzError("MusicBrainz lookup needs more metadata")
+
     data object InvalidResponse : MusicBrainzError("MusicBrainz returned an invalid response")
-    data class HttpStatus(val status: Int) : MusicBrainzError("MusicBrainz returned HTTP $status")
+
+    data class HttpStatus(
+        val status: Int,
+    ) : MusicBrainzError("MusicBrainz returned HTTP $status")
 }
 
 internal data class MusicBrainzRecordingQuery(
@@ -45,13 +57,20 @@ internal data class MusicBrainzArtist(
     val relations: List<Relation>? = null,
 ) {
     @Serializable
-    data class Name(val name: String)
+    data class Name(
+        val name: String,
+    )
 
     @Serializable
-    data class Relation(val type: String, val url: Link? = null)
+    data class Relation(
+        val type: String,
+        val url: Link? = null,
+    )
 
     @Serializable
-    data class Link(val resource: String)
+    data class Link(
+        val resource: String,
+    )
 
     val wikidataId: String?
         get() {
@@ -85,7 +104,10 @@ internal data class MusicBrainzRecording(
     )
 
     @Serializable
-    data class Release(val id: String, val title: String)
+    data class Release(
+        val id: String,
+        val title: String,
+    )
 }
 
 internal fun musicBrainzWords(value: String): String {
@@ -110,16 +132,22 @@ internal fun musicBrainzWords(value: String): String {
  * would also equate different names, such as a circled digit and a plain one.
  */
 internal fun musicBrainzNormalized(value: String): String {
-    val narrowed = buildString {
-        for (char in musicBrainzWords(value)) {
-            // Halfwidth and Fullwidth Forms block.
-            if (char in '\uFF00'..'\uFFEF') append(Normalizer.normalize(char.toString(), Normalizer.Form.NFKC))
-            else append(char)
+    val narrowed =
+        buildString {
+            for (char in musicBrainzWords(value)) {
+                // Halfwidth and Fullwidth Forms block.
+                if (char in '\uFF00'..'\uFFEF') {
+                    append(Normalizer.normalize(char.toString(), Normalizer.Form.NFKC))
+                } else {
+                    append(char)
+                }
+            }
         }
-    }
-    val folded = Normalizer.normalize(narrowed, Normalizer.Form.NFC)
-        // Dotless ı has no case fold; uppercasing it would turn it into i.
-        .split('ı')
-        .joinToString("ı") { it.lowercase(Locale.ROOT).uppercase(Locale.ROOT).lowercase(Locale.ROOT) }
+    val folded =
+        Normalizer
+            .normalize(narrowed, Normalizer.Form.NFC)
+            // Dotless ı has no case fold; uppercasing it would turn it into i.
+            .split('ı')
+            .joinToString("ı") { it.lowercase(Locale.ROOT).uppercase(Locale.ROOT).lowercase(Locale.ROOT) }
     return Normalizer.normalize(folded, Normalizer.Form.NFC)
 }

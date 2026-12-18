@@ -19,12 +19,26 @@ class LibraryRelinkLifecycleTest {
     @Test
     fun U_SET_05_relink_target_survives_activity_recreation() {
         val folder = WatchedFolder(id = "root", path = "/Music")
-        val first = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
+        val first =
+            Robolectric
+                .buildActivity(MainActivity::class.java)
+                .create()
+                .start()
+                .resume()
         first.get().rememberLibraryRelinkTarget(folder)
         val state = Bundle()
-        first.saveInstanceState(state).pause().stop().destroy()
+        first
+            .saveInstanceState(state)
+            .pause()
+            .stop()
+            .destroy()
 
-        val recreated = Robolectric.buildActivity(MainActivity::class.java).create(state).start().resume()
+        val recreated =
+            Robolectric
+                .buildActivity(MainActivity::class.java)
+                .create(state)
+                .start()
+                .resume()
         assertEquals(folder, recreated.get().pendingLibraryRelinkTarget())
         // The result callback consumes the target once and restores access
         // instead of falling through to Add, which the duplicate check rejects.

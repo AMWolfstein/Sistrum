@@ -1,15 +1,13 @@
 package com.amwolfstein.sistrum.parity.analysis
 
-import androidx.compose.ui.Modifier
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.Column
-import com.amwolfstein.sistrum.AppHarness
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -31,6 +29,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.amwolfstein.sistrum.App
 import com.amwolfstein.sistrum.AppDestination
 import com.amwolfstein.sistrum.AppDestinationModels
+import com.amwolfstein.sistrum.AppHarness
 import com.amwolfstein.sistrum.AppUiState
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.SettingsDestinationModel
@@ -42,6 +41,7 @@ import com.amwolfstein.sistrum.library.analysis.AnalysisSettings
 import com.amwolfstein.sistrum.player.NormalizationMode
 import com.amwolfstein.sistrum.player.NormalizationSettings
 import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.screens.AnalysisSettingsUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryAnalysisActions
 import com.amwolfstein.sistrum.ui.screens.LibrarySettingsContent
@@ -55,14 +55,24 @@ import org.junit.Test
 /** Settings → Library → Analysis and Settings → Playback → Volume normalization. Never run by the host gate. */
 class AnalysisSettingsDeviceTest {
     @get:Rule val compose = createComposeRule()
+
     private fun label(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
-    private fun analysisState(enabled: Boolean) = AnalysisSettingsUiState(
-        settings = AnalysisSettings(enabled = enabled, workers = 2, moodVersion = 2, formulaVersion = 2, generation = 4, percentileGeneration = 4),
-        maxWorkers = 4,
-        isLoaded = true,
-        workerChoice = 2,
-    )
+    private fun analysisState(enabled: Boolean) =
+        AnalysisSettingsUiState(
+            settings =
+                AnalysisSettings(
+                    enabled = enabled,
+                    workers = 2,
+                    moodVersion = 2,
+                    formulaVersion = 2,
+                    generation = 4,
+                    percentileGeneration = 4,
+                ),
+            maxWorkers = 4,
+            isLoaded = true,
+            workerChoice = 2,
+        )
 
     @Test
     fun U_SET_06_D_16_library_analysis_toggle_progress_failures_workers_and_resume() {
@@ -74,39 +84,58 @@ class AnalysisSettingsDeviceTest {
         var resumed = 0
         var dismissed = 0
         compose.setContent {
-            SistrumTheme(themeMode = ThemeMode.Light) { AnchoredPopupMenuHost(hazeState = null) {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    LibrarySettingsContent(
-                        state = LibrarySettingsUiState(isLoaded = true, folders = listOf(WatchedFolder("root", "/Music"))),
-                        analysis = analysis,
-                        analysisActions = LibraryAnalysisActions(
-                            onEnabledChanged = { toggled = it },
-                            onWorkersChanged = { chosen = it },
-                            onWorkersCommitted = { committed++ },
-                            onRetry = { retried++ },
-                            onResume = { resumed++ },
-                            onErrorDismissed = { dismissed++ },
-                        ),
-                    )
+            SistrumTheme(themeMode = ThemeMode.Light) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        LibrarySettingsContent(
+                            state = LibrarySettingsUiState(isLoaded = true, folders = listOf(WatchedFolder("root", "/Music"))),
+                            analysis = analysis,
+                            analysisActions =
+                                LibraryAnalysisActions(
+                                    onEnabledChanged = { toggled = it },
+                                    onWorkersChanged = { chosen = it },
+                                    onWorkersCommitted = { committed++ },
+                                    onRetry = { retried++ },
+                                    onResume = { resumed++ },
+                                    onErrorDismissed = { dismissed++ },
+                                ),
+                        )
+                    }
                 }
-} }
+            }
         }
-        compose.onNodeWithTag("analysis.enabled").performScrollTo().assertIsOff().performClick()
+        compose
+            .onNodeWithTag("analysis.enabled")
+            .performScrollTo()
+            .assertIsOff()
+            .performClick()
         compose.runOnIdle { assertEquals(true, toggled) }
         // Workers are off until analysis is on (desktop `.disabled(!enabled)`).
         compose.onNodeWithTag("analysis.workers").assertIsNotEnabled()
-        analysis = analysisState(enabled = true).copy(
-            progress = AnalysisProgress(done = 1, total = 3, libraryDone = 1, libraryTotal = 4, failed = 1, state = AnalysisProgress.State.Analyzing),
-            failures = listOf(AnalysisFailure("t1", "Broken", "/Music/broken.wav", AnalysisComponents.All)),
-            paused = true,
-        )
+        analysis =
+            analysisState(enabled = true).copy(
+                progress =
+                    AnalysisProgress(
+                        done = 1,
+                        total = 3,
+                        libraryDone = 1,
+                        libraryTotal = 4,
+                        failed = 1,
+                        state = AnalysisProgress.State.Analyzing,
+                    ),
+                failures = listOf(AnalysisFailure("t1", "Broken", "/Music/broken.wav", AnalysisComponents.All)),
+                paused = true,
+            )
         compose.onNodeWithTag("analysis.enabled").assertIsOn()
         compose.onNodeWithTag("analysis.analyzing").assertIsDisplayed()
         compose.onNodeWithTag("analysis.progress").assertTextContains("1", substring = true)
         compose.onNodeWithText("Broken").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("analysis.retry").performScrollTo().performClick()
         compose.onNodeWithTag("analysis.resume").performScrollTo().performClick()
-        compose.onNodeWithTag("analysis.workers").performScrollTo().assertIsEnabled()
+        compose
+            .onNodeWithTag("analysis.workers")
+            .performScrollTo()
+            .assertIsEnabled()
             .performSemanticsAction(SemanticsActions.SetProgress) { it(4f) }
         compose.runOnIdle {
             assertEquals(1, retried)
@@ -134,11 +163,15 @@ class AnalysisSettingsDeviceTest {
         val app = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         compose.setContent {
             app.Render(
-                destinations = AppDestinationModels(settings = SettingsDestinationModel(
-                    normalizationAvailable = available,
-                    normalization = settings,
-                    onNormalizationChanged = { edit -> settings = settings.edit() },
-                )),
+                destinations =
+                    AppDestinationModels(
+                        settings =
+                            SettingsDestinationModel(
+                                normalizationAvailable = available,
+                                normalization = settings,
+                                onNormalizationChanged = { edit -> settings = settings.edit() },
+                            ),
+                    ),
             )
         }
         compose.onNodeWithContentDescription(label(R.string.settings_playback)).performClick()
@@ -152,11 +185,17 @@ class AnalysisSettingsDeviceTest {
         compose.onNodeWithText(label(R.string.normalization_track_mode)).performScrollTo().performClick()
         compose.onNodeWithText(label(R.string.normalization_album_mode)).performClick()
         compose.runOnIdle { assertEquals(NormalizationMode.Album, settings.mode) }
-        compose.onNodeWithTag("normalization.target").performScrollTo()
+        compose
+            .onNodeWithTag("normalization.target")
+            .performScrollTo()
             .performSemanticsAction(SemanticsActions.SetProgress) { it(-10f) }
         compose.runOnIdle { assertEquals(-10f, settings.targetLufs, 0f) }
         compose.onNodeWithTag("normalization.targetValue").assertTextContains("-10", substring = true)
-        compose.onNodeWithTag("normalization.preventClip").performScrollTo().assertIsOn().performClick()
+        compose
+            .onNodeWithTag("normalization.preventClip")
+            .performScrollTo()
+            .assertIsOn()
+            .performClick()
         compose.runOnIdle { assertEquals(false, settings.preventClip) }
     }
 
@@ -164,15 +203,17 @@ class AnalysisSettingsDeviceTest {
     fun U_SET_11_a_second_drag_keeps_album_mode_and_prevent_clip() {
         var settings by mutableStateOf(NormalizationSettings(enabled = true))
         compose.setContent {
-            SistrumTheme(themeMode = ThemeMode.Light) { AnchoredPopupMenuHost(hazeState = null) {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    VolumeNormalizationContent(
-                        normalizationAvailable = true,
-                        normalization = settings,
-                        onNormalizationChanged = { edit -> settings = settings.edit() },
-                    )
+            SistrumTheme(themeMode = ThemeMode.Light) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        VolumeNormalizationContent(
+                            normalizationAvailable = true,
+                            normalization = settings,
+                            onNormalizationChanged = { edit -> settings = settings.edit() },
+                        )
+                    }
                 }
-} }
+            }
         }
         compose.onNodeWithTag("normalization.target").performTouchInput { swipeRight() }
         compose.onNodeWithText(label(R.string.normalization_track_mode)).performScrollTo().performClick()

@@ -3,6 +3,12 @@ package com.amwolfstein.sistrum.ui.screens
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.amwolfstein.sistrum.domain.LibraryException
+import com.amwolfstein.sistrum.library.analysis.AnalysisFailure
+import com.amwolfstein.sistrum.library.analysis.AnalysisProgress
+import com.amwolfstein.sistrum.library.analysis.AnalysisService
+import com.amwolfstein.sistrum.library.analysis.AnalysisSettings
+import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,17 +16,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.amwolfstein.sistrum.domain.LibraryException
-import com.amwolfstein.sistrum.library.analysis.AnalysisFailure
-import com.amwolfstein.sistrum.library.analysis.AnalysisProgress
-import com.amwolfstein.sistrum.library.analysis.AnalysisService
-import com.amwolfstein.sistrum.library.analysis.AnalysisSettings
-import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
 
 /** Desktop `AnalysisSettingsModel` state (pinned e03ae81). */
 internal data class AnalysisSettingsUiState(
     val progress: AnalysisProgress = AnalysisProgress(),
-    val settings: AnalysisSettings = AnalysisSettings(enabled = false, workers = 2, moodVersion = 0, formulaVersion = 0, generation = 0, percentileGeneration = -1),
+    val settings: AnalysisSettings =
+        AnalysisSettings(enabled = false, workers = 2, moodVersion = 0, formulaVersion = 0, generation = 0, percentileGeneration = -1),
     val failures: List<AnalysisFailure> = emptyList(),
     val maxWorkers: Int = 1,
     val isLoaded: Boolean = false,
@@ -123,7 +124,9 @@ internal class AnalysisSettingsModel(
     }
 }
 
-internal class AnalysisSettingsViewModel(application: Application) : AndroidViewModel(application) {
+internal class AnalysisSettingsViewModel(
+    application: Application,
+) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(AnalysisSettingsUiState())
     val uiState: StateFlow<AnalysisSettingsUiState> = _uiState.asStateFlow()
     private var model: AnalysisSettingsModel? = null
@@ -132,10 +135,14 @@ internal class AnalysisSettingsViewModel(application: Application) : AndroidView
         viewModelScope.launch {
             val runtime = (application as? LibraryRuntimeHost)?.libraryRuntime
             val service = runtime?.awaitAnalysis() ?: return@launch
-            val loaded = AnalysisSettingsModel(service, viewModelScope) { error ->
-                if (error is LibraryException) application.getString(error.error.messageRes())
-                else error.message ?: error::class.java.simpleName
-            }
+            val loaded =
+                AnalysisSettingsModel(service, viewModelScope) { error ->
+                    if (error is LibraryException) {
+                        application.getString(error.error.messageRes())
+                    } else {
+                        error.message ?: error::class.java.simpleName
+                    }
+                }
             model = loaded
             launch { loaded.state.collect { _uiState.value = it } }
             loaded.observe()

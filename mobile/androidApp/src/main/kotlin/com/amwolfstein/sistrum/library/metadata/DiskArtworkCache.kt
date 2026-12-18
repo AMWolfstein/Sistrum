@@ -2,11 +2,8 @@ package com.amwolfstein.sistrum.library.metadata
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
-import java.security.MessageDigest
+import com.amwolfstein.sistrum.domain.ArtworkCache
+import com.amwolfstein.sistrum.domain.ArtworkSize
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -14,8 +11,11 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.domain.ArtworkCache
-import com.amwolfstein.sistrum.domain.ArtworkSize
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.security.MessageDigest
 
 /**
  * Port of `Airmedy/Infrastructure/Library/DiskArtworkCache.swift`.
@@ -57,8 +57,9 @@ internal class DiskArtworkCache(
                 val suffix = inspect(data)
                 // The desktop refuses a source whose small variant cannot be created,
                 // so a header-only or truncated image never gets a cache key.
-                val small = resizedJpeg(data, ArtworkSize.Small)
-                    ?: throw IllegalArgumentException("Artwork cannot be decoded")
+                val small =
+                    resizedJpeg(data, ArtworkSize.Small)
+                        ?: throw IllegalArgumentException("Artwork cannot be decoded")
                 val hash = sha256(data)
                 mutex.withLock {
                     pendingRegistrations++
@@ -102,7 +103,9 @@ internal class DiskArtworkCache(
         val key: String,
         private val cache: DiskArtworkCache,
     ) {
-        private val released = java.util.concurrent.atomic.AtomicBoolean()
+        private val released =
+            java.util.concurrent.atomic
+                .AtomicBoolean()
 
         suspend fun release() {
             // The mutex may be held by a slow save. A cancellation while
@@ -113,23 +116,28 @@ internal class DiskArtworkCache(
         }
     }
 
-    override suspend fun original(key: String): ByteArray? = withContext(ioDispatcher) {
-        if (hashOfKey(key) == null) return@withContext null
-        read(File(directory, key))
-    }
-
-    override suspend fun artwork(key: String, size: ArtworkSize): ByteArray? = withContext(ioDispatcher) {
-        val hash = hashOfKey(key) ?: return@withContext null
-        val variant = variantFile(hash, size)
-        read(variant)?.let { cached ->
-            if (ImageCompleteness.isComplete(cached)) return@withContext cached
+    override suspend fun original(key: String): ByteArray? =
+        withContext(ioDispatcher) {
+            if (hashOfKey(key) == null) return@withContext null
+            read(File(directory, key))
         }
-        // An entry saved before variants existed is backfilled from its original.
-        val source = read(File(directory, key)) ?: return@withContext null
-        val jpeg = resizedJpeg(source, size) ?: return@withContext null
-        runCatching { writeAtomically(variant, jpeg) }
-        jpeg
-    }
+
+    override suspend fun artwork(
+        key: String,
+        size: ArtworkSize,
+    ): ByteArray? =
+        withContext(ioDispatcher) {
+            val hash = hashOfKey(key) ?: return@withContext null
+            val variant = variantFile(hash, size)
+            read(variant)?.let { cached ->
+                if (ImageCompleteness.isComplete(cached)) return@withContext cached
+            }
+            // An entry saved before variants existed is backfilled from its original.
+            val source = read(File(directory, key)) ?: return@withContext null
+            val jpeg = resizedJpeg(source, size) ?: return@withContext null
+            runCatching { writeAtomically(variant, jpeg) }
+            jpeg
+        }
 
     /**
      * Imported cover files follow desktop `readCover`: JPEG or PNG only and at
@@ -166,43 +174,48 @@ internal class DiskArtworkCache(
      * plus a real small-variant decode. The original source wins over the
      * stricter wording of the audit row, as recorded in `corrections.md`.
      */
-    suspend fun registerArtistArtwork(data: ByteArray): Boolean = try {
-        save(data)
-        true
-    } catch (_: IllegalArgumentException) {
-        false
-    }
+    suspend fun registerArtistArtwork(data: ByteArray): Boolean =
+        try {
+            save(data)
+            true
+        } catch (_: IllegalArgumentException) {
+            false
+        }
 
     /** Desktop `validateArtistArtwork`: the generic source rules, no cache write. */
-    suspend fun validateArtistArtwork(data: ByteArray): Unit = withContext(ioDispatcher) {
-        inspect(data)
-    }
-
-    override suspend fun cleanup(activeKeys: suspend () -> Set<String>) = withContext(ioDispatcher) {
-        val snapshot = mutex.withLock {
-            if (pendingRegistrations != 0) return@withContext
-            registrationRevision
+    suspend fun validateArtistArtwork(data: ByteArray): Unit =
+        withContext(ioDispatcher) {
+            inspect(data)
         }
-        val keys = activeKeys()
-        mutex.withLock {
-            if (registrationRevision != snapshot) return@withLock
-            val activeHashes = keys.mapNotNull(::hashOfKey).toSet()
-            directory.listFiles().orEmpty().forEach { file ->
-                val name = file.name
-                val keep = hashOfVariant(name)?.let { it in activeHashes } ?: (name in keys)
-                if (!keep) file.delete()
+
+    override suspend fun cleanup(activeKeys: suspend () -> Set<String>) =
+        withContext(ioDispatcher) {
+            val snapshot =
+                mutex.withLock {
+                    if (pendingRegistrations != 0) return@withContext
+                    registrationRevision
+                }
+            val keys = activeKeys()
+            mutex.withLock {
+                if (registrationRevision != snapshot) return@withLock
+                val activeHashes = keys.mapNotNull(::hashOfKey).toSet()
+                directory.listFiles().orEmpty().forEach { file ->
+                    val name = file.name
+                    val keep = hashOfVariant(name)?.let { it in activeHashes } ?: (name in keys)
+                    if (!keep) file.delete()
+                }
             }
         }
-    }
 
     private fun inspect(data: ByteArray): String {
         if (data.isEmpty() || data.size > MaxCacheBytes) throw IllegalArgumentException("Artwork exceeds 32 MiB or is empty")
-        val suffix = when (ImageCompleteness.formatOf(data)) {
-            ArtworkFormat.Png -> ".png"
-            ArtworkFormat.Jpeg -> ".jpg"
-            ArtworkFormat.Webp -> ".webp"
-            null -> throw IllegalArgumentException("Artwork is not JPEG, PNG or WebP")
-        }
+        val suffix =
+            when (ImageCompleteness.formatOf(data)) {
+                ArtworkFormat.Png -> ".png"
+                ArtworkFormat.Jpeg -> ".jpg"
+                ArtworkFormat.Webp -> ".webp"
+                null -> throw IllegalArgumentException("Artwork is not JPEG, PNG or WebP")
+            }
         if (!ImageCompleteness.isComplete(data)) throw IllegalArgumentException("Artwork is incomplete")
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
@@ -213,7 +226,10 @@ internal class DiskArtworkCache(
         return suffix
     }
 
-    private fun resizedJpeg(data: ByteArray, size: ArtworkSize): ByteArray? {
+    private fun resizedJpeg(
+        data: ByteArray,
+        size: ArtworkSize,
+    ): ByteArray? {
         // Backfill reads an existing original; never encode a partial file.
         if (!ImageCompleteness.isComplete(data)) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -222,24 +238,31 @@ internal class DiskArtworkCache(
         val box = maxPixelSize(size)
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= box) sample *= 2
-        var decoded = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply {
-            inSampleSize = sample
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }) ?: return null
+        var decoded =
+            BitmapFactory.decodeByteArray(
+                data,
+                0,
+                data.size,
+                BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                },
+            ) ?: return null
         // ImageIO applies the EXIF transform; BitmapFactory does not, so the
         // cache does it here for both the small and medium variant paths.
         decoded = ExifOrientation.apply(decoded, ExifOrientation.of(data))
         val longest = maxOf(decoded.width, decoded.height)
-        val scaled = if (longest > box && longest > 0) {
-            val ratio = box.toFloat() / longest
-            val width = (decoded.width * ratio).toInt().coerceIn(1, box)
-            val height = (decoded.height * ratio).toInt().coerceIn(1, box)
-            Bitmap.createScaledBitmap(decoded, width, height, true).also {
-                if (it !== decoded) decoded.recycle()
+        val scaled =
+            if (longest > box && longest > 0) {
+                val ratio = box.toFloat() / longest
+                val width = (decoded.width * ratio).toInt().coerceIn(1, box)
+                val height = (decoded.height * ratio).toInt().coerceIn(1, box)
+                Bitmap.createScaledBitmap(decoded, width, height, true).also {
+                    if (it !== decoded) decoded.recycle()
+                }
+            } else {
+                decoded
             }
-        } else {
-            decoded
-        }
         return try {
             ByteArrayOutputStream().use { out ->
                 if (!scaled.compress(Bitmap.CompressFormat.JPEG, 85, out)) return null
@@ -250,7 +273,10 @@ internal class DiskArtworkCache(
         }
     }
 
-    private fun writeAtomically(target: File, data: ByteArray) {
+    private fun writeAtomically(
+        target: File,
+        data: ByteArray,
+    ) {
         val folder = target.parentFile ?: throw IOException("Artwork cache has no parent directory")
         if (!folder.isDirectory && !folder.mkdirs() && !folder.isDirectory) {
             throw IOException("Cannot create artwork cache ${folder.path}")
@@ -275,7 +301,10 @@ internal class DiskArtworkCache(
     }
 
     /** Local file for a content key, preferring the requested resized variant. */
-    fun artworkFile(key: String, size: ArtworkSize? = null): File? {
+    fun artworkFile(
+        key: String,
+        size: ArtworkSize? = null,
+    ): File? {
         val hash = hashOfKey(key) ?: return null
         if (size != null) {
             val variant = variantFile(hash, size)
@@ -284,13 +313,16 @@ internal class DiskArtworkCache(
         return File(directory, key).takeIf(File::isFile)
     }
 
-    private fun variantFile(hash: String, size: ArtworkSize) =
-        File(directory, "${hash}_${size.rawValue}.jpg")
+    private fun variantFile(
+        hash: String,
+        size: ArtworkSize,
+    ) = File(directory, "${hash}_${size.rawValue}.jpg")
 
-    private fun maxPixelSize(size: ArtworkSize): Int = when (size) {
-        ArtworkSize.Small -> 64
-        ArtworkSize.Medium -> 640
-    }
+    private fun maxPixelSize(size: ArtworkSize): Int =
+        when (size) {
+            ArtworkSize.Small -> 64
+            ArtworkSize.Medium -> 640
+        }
 
     private fun hashOfKey(key: String): String? {
         val parts = key.split('.')
@@ -307,8 +339,7 @@ internal class DiskArtworkCache(
         return null
     }
 
-    private fun isHash(value: String): Boolean =
-        value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }
+    private fun isHash(value: String): Boolean = value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }
 
     private fun sha256(data: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(data)

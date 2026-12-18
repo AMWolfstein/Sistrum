@@ -1,8 +1,8 @@
 package com.amwolfstein.sistrum.library.listening
 
 import android.content.Context
-import java.util.UUID
-import com.amwolfstein.sistrum.logging.SistrumLog as Log
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,8 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.storage.SistrumDatabase
+import java.util.UUID
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
 /**
  * App-scoped listening authority: one tracker, one ordered writer and one
@@ -33,33 +33,37 @@ internal class ListeningRuntime(
 
     val tracker = PlaybackListeningTracker()
     val repository = LocalListeningRepository(database, sourceDeviceId = { sourceReady.await() })
-    val recorder = ListeningRecorder(
-        repository = repository,
-        report = { _ -> Log.w(LogTag, "listening_record_failed") },
-        scope = scope,
-    )
-    val analytics = AnalyticsService(
-        LocalAnalyticsRepository(database, libraryRepository),
-    )
+    val recorder =
+        ListeningRecorder(
+            repository = repository,
+            report = { _ -> Log.w(LogTag, "listening_record_failed") },
+            scope = scope,
+        )
+    val analytics =
+        AnalyticsService(
+            LocalAnalyticsRepository(database, libraryRepository),
+        )
     val sourceDeviceId: StateFlow<String?> = _sourceDeviceId.asStateFlow()
 
     fun start() {
         if (startJob != null) return
-        startJob = scope.launch {
-            val id = try {
-                val preferences = appContext.getSharedPreferences(LocalIdentityPreferences, Context.MODE_PRIVATE)
-                preferences.getString(LocalDeviceIdKey, null)?.takeIf { it.isNotBlank() }
-                    ?: UUID.randomUUID().toString().also { newId ->
-                        preferences.edit().putString(LocalDeviceIdKey, newId).apply()
-                    }
-            } catch (error: Exception) {
-                Log.w(LogTag, "listening_identity_failed", error)
-                FallbackSource
-            }.ifBlank { FallbackSource }
-            _sourceDeviceId.value = id
-            sourceReady.complete(id)
-            recorder.start()
-        }
+        startJob =
+            scope.launch {
+                val id =
+                    try {
+                        val preferences = appContext.getSharedPreferences(LocalIdentityPreferences, Context.MODE_PRIVATE)
+                        preferences.getString(LocalDeviceIdKey, null)?.takeIf { it.isNotBlank() }
+                            ?: UUID.randomUUID().toString().also { newId ->
+                                preferences.edit().putString(LocalDeviceIdKey, newId).apply()
+                            }
+                    } catch (error: Exception) {
+                        Log.w(LogTag, "listening_identity_failed", error)
+                        FallbackSource
+                    }.ifBlank { FallbackSource }
+                _sourceDeviceId.value = id
+                sourceReady.complete(id)
+                recorder.start()
+            }
     }
 
     suspend fun awaitSourceDeviceId(): String = sourceReady.await()

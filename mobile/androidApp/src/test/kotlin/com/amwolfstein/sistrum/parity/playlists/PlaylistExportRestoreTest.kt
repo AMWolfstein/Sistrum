@@ -7,8 +7,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
 import androidx.activity.ComponentActivity
-import kotlinx.coroutines.CompletableDeferred
 import com.amwolfstein.sistrum.library.playlists.PlaylistExportPicker
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,7 +18,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
-import com.amwolfstein.sistrum.parity.support.idleMainLooper
 
 /** Stands in for MainActivity: the picker is a property and no playlist page exists. */
 class ExportHostActivity : ComponentActivity() {
@@ -36,7 +36,11 @@ class PlaylistExportRestoreTest {
     /** Android saves the state, kills the process, then creates a new activity from it. */
     private fun processDeath(old: ActivityController<ExportHostActivity>): ActivityController<ExportHostActivity> {
         val state = Bundle()
-        old.pause().stop().saveInstanceState(state).destroy()
+        old
+            .pause()
+            .stop()
+            .saveInstanceState(state)
+            .destroy()
         return Robolectric.buildActivity(ExportHostActivity::class.java).create(state)
     }
 

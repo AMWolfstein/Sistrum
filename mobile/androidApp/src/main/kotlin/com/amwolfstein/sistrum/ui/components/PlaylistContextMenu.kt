@@ -6,9 +6,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.ui.screens.FavoritesPlaylistId
+import dev.chrisbanes.haze.HazeState
 
 /** Playlist-specific actions shared by list-row long presses and the details hero. */
 @Composable
@@ -32,6 +32,7 @@ internal fun PlaylistContextMenu(
 ) {
     val playableIds = remember(trackIds) { trackIds.distinct().filter(String::isNotBlank) }
     val canDelete = playlistId != FavoritesPlaylistId
+
     fun closeAfter(action: () -> Unit) {
         action()
         onDismiss()
@@ -45,36 +46,59 @@ internal fun PlaylistContextMenu(
         hazeState = hazeState,
         anchor = anchor,
     ) {
-        ContextActionMenu(buildList {
-            add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_play_next), MaterialSymbols.QueuePlayNext) {
-                closeAfter { onPlayNext(playableIds) }
-            })
-            add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_queue), MaterialSymbols.AddToQueue) {
-                closeAfter { onAddToQueue(playableIds) }
-            })
-            add(ContextActionMenuEntry.Divider)
-            if (pinned != null) {
-                add(ContextActionMenuEntry.Action(
-                    stringResource(if (pinned) R.string.playlist_unpin else R.string.playlist_pin),
-                    MaterialSymbols.PushPin,
-                ) { closeAfter(onTogglePin) })
-            }
-            if (canDelete && onExport != null) {
-                add(ContextActionMenuEntry.Action(stringResource(R.string.playlist_export), MaterialSymbols.Download) {
-                    closeAfter(onExport)
-                })
-            }
-            if (canDelete && onReorder != null) {
-                add(ContextActionMenuEntry.Action(stringResource(R.string.playlist_reorder), MaterialSymbols.Menu) { closeAfter(onReorder) })
+        ContextActionMenu(
+            buildList {
+                add(
+                    ContextActionMenuEntry.Action(stringResource(R.string.track_context_play_next), MaterialSymbols.QueuePlayNext) {
+                        closeAfter { onPlayNext(playableIds) }
+                    },
+                )
+                add(
+                    ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_queue), MaterialSymbols.AddToQueue) {
+                        closeAfter { onAddToQueue(playableIds) }
+                    },
+                )
                 add(ContextActionMenuEntry.Divider)
-            }
-            add(ContextActionMenuEntry.Action(stringResource(R.string.playlist_edit), MaterialSymbols.Edit) { closeAfter(onEdit) })
-            if (onEditSmart != null) {
-                add(ContextActionMenuEntry.Action(stringResource(R.string.playlist_edit_rules), MaterialSymbols.Tune) { closeAfter(onEditSmart) })
-            }
-            if (canDelete) {
-                add(ContextActionMenuEntry.Action(stringResource(R.string.playlist_delete), MaterialSymbols.Delete, destructive = true) { closeAfter(onDelete) })
-            }
-        })
+                if (pinned != null) {
+                    add(
+                        ContextActionMenuEntry.Action(
+                            stringResource(if (pinned) R.string.playlist_unpin else R.string.playlist_pin),
+                            MaterialSymbols.PushPin,
+                        ) { closeAfter(onTogglePin) },
+                    )
+                }
+                if (canDelete && onExport != null) {
+                    add(
+                        ContextActionMenuEntry.Action(stringResource(R.string.playlist_export), MaterialSymbols.Download) {
+                            closeAfter(onExport)
+                        },
+                    )
+                }
+                if (canDelete && onReorder != null) {
+                    add(
+                        ContextActionMenuEntry.Action(stringResource(R.string.playlist_reorder), MaterialSymbols.Menu) {
+                            closeAfter(onReorder)
+                        },
+                    )
+                    add(ContextActionMenuEntry.Divider)
+                }
+                add(ContextActionMenuEntry.Action(stringResource(R.string.playlist_edit), MaterialSymbols.Edit) { closeAfter(onEdit) })
+                if (onEditSmart != null) {
+                    add(
+                        ContextActionMenuEntry.Action(stringResource(R.string.playlist_edit_rules), MaterialSymbols.Tune) {
+                            closeAfter(onEditSmart)
+                        },
+                    )
+                }
+                if (canDelete) {
+                    add(
+                        ContextActionMenuEntry
+                            .Action(stringResource(R.string.playlist_delete), MaterialSymbols.Delete, destructive = true) {
+                                closeAfter(onDelete)
+                            },
+                    )
+                }
+            },
+        )
     }
 }

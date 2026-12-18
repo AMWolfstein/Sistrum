@@ -1,16 +1,16 @@
 package com.amwolfstein.sistrum.parity.edit
 
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.amwolfstein.sistrum.domain.MetadataUpdate
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.components.TrackInfoContent
 import com.amwolfstein.sistrum.ui.screens.MetadataEditContent
 import com.amwolfstein.sistrum.ui.screens.MetadataEditUiState
@@ -28,15 +28,17 @@ class MetadataDeviceTest {
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 MetadataEditContent(
-                    state = MetadataEditUiState(
-                        trackId = "track",
-                        ready = true,
-                        draft = MetadataUpdate(title = "Track", artist = "Artist", albumTitle = "Album"),
-                        numbers = mapOf(
-                            MetadataEditUiState.NumberField.Bpm to "120",
-                            MetadataEditUiState.NumberField.TrackNumber to "1",
+                    state =
+                        MetadataEditUiState(
+                            trackId = "track",
+                            ready = true,
+                            draft = MetadataUpdate(title = "Track", artist = "Artist", albumTitle = "Album"),
+                            numbers =
+                                mapOf(
+                                    MetadataEditUiState.NumberField.Bpm to "120",
+                                    MetadataEditUiState.NumberField.TrackNumber to "1",
+                                ),
                         ),
-                    ),
                     onUpdate = {},
                     onNumber = { _, _ -> },
                     onChooseArtwork = {},
@@ -64,13 +66,14 @@ class MetadataDeviceTest {
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 TrackInfoContent(
-                    track = LibraryTrack(
-                        id = "track",
-                        title = "Track",
-                        artists = "Artist",
-                        metadataJson = """{"format":"flac"}""",
-                        audioPath = "/Music/Track.flac",
-                    ),
+                    track =
+                        LibraryTrack(
+                            id = "track",
+                            title = "Track",
+                            artists = "Artist",
+                            metadataJson = """{"format":"flac"}""",
+                            audioPath = "/Music/Track.flac",
+                        ),
                     onEditMetadata = {},
                     onOpenFile = {},
                     onShareFile = {},
@@ -88,13 +91,14 @@ class MetadataDeviceTest {
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 TrackInfoContent(
-                    track = LibraryTrack(
-                        id = "track",
-                        title = "Track",
-                        artists = "Artist",
-                        metadataJson = """{"duration":245,"format":"flac","file_path":"/Music/Track.flac"}""",
-                        audioPath = "/Music/Track.flac",
-                    ),
+                    track =
+                        LibraryTrack(
+                            id = "track",
+                            title = "Track",
+                            artists = "Artist",
+                            metadataJson = """{"duration":245,"format":"flac","file_path":"/Music/Track.flac"}""",
+                            audioPath = "/Music/Track.flac",
+                        ),
                     onEditMetadata = { edited = true },
                     onOpenFile = {},
                     onShareFile = {},

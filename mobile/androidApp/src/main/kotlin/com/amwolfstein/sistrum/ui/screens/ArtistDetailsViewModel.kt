@@ -2,6 +2,12 @@ package com.amwolfstein.sistrum.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.amwolfstein.sistrum.library.model.LibraryAlbum
+import com.amwolfstein.sistrum.library.model.LibraryArtist
+import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.library.model.metadataObject
+import com.amwolfstein.sistrum.player.PlaybackController
+import com.amwolfstein.sistrum.player.PlaybackRequest
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -9,12 +15,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import com.amwolfstein.sistrum.player.PlaybackController
-import com.amwolfstein.sistrum.player.PlaybackRequest
-import com.amwolfstein.sistrum.library.model.LibraryAlbum
-import com.amwolfstein.sistrum.library.model.LibraryArtist
-import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.library.model.metadataObject
 
 data class ArtistDetailsUiState(
     val artist: LibraryArtist? = null,
@@ -37,20 +37,24 @@ internal class ArtistDetailsViewModel(
         private val playback: PlaybackController,
     ) : androidx.lifecycle.ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            ArtistDetailsViewModel(local, playback) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = ArtistDetailsViewModel(local, playback) as T
     }
 
-    val uiState: StateFlow<ArtistDetailsUiState> = local.state.map { snapshot ->
-        ArtistDetailsUiState(
-            tracks = snapshot?.tracks.orEmpty(),
-            allArtists = snapshot?.artists.orEmpty(),
-            allAlbums = snapshot?.albums.orEmpty(),
-            artistTrackIds = snapshot?.artistTrackIds.orEmpty(),
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ArtistDetailsUiState())
+    val uiState: StateFlow<ArtistDetailsUiState> =
+        local.state
+            .map { snapshot ->
+                ArtistDetailsUiState(
+                    tracks = snapshot?.tracks.orEmpty(),
+                    allArtists = snapshot?.artists.orEmpty(),
+                    allAlbums = snapshot?.albums.orEmpty(),
+                    artistTrackIds = snapshot?.artistTrackIds.orEmpty(),
+                )
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ArtistDetailsUiState())
 
-    fun play(artistId: String, shuffle: Boolean) {
+    fun play(
+        artistId: String,
+        shuffle: Boolean,
+    ) {
         val tracks = artistDetailsUiStateFor(uiState.value, artistId).tracks
         if (tracks.isNotEmpty()) {
             val request = PlaybackRequest(tracks.map { it.id }, 0)
@@ -58,7 +62,10 @@ internal class ArtistDetailsViewModel(
         }
     }
 
-    fun playTrack(artistId: String, trackId: String) {
+    fun playTrack(
+        artistId: String,
+        trackId: String,
+    ) {
         val page = artistDetailsUiStateFor(uiState.value, artistId)
         albumGroupRequest(page.tracks, page.albumlessTracks, trackId)?.let(playbackController::play)
     }
@@ -68,12 +75,16 @@ internal class ArtistDetailsViewModel(
 }
 
 /** The artist whose details page is open, even when the aggregate `artist` field is empty. */
-internal fun artistArtworkTarget(state: ArtistDetailsUiState, artistId: String): LibraryArtist? =
-    artistDetailsUiStateFor(state, artistId).artist
+internal fun artistArtworkTarget(
+    state: ArtistDetailsUiState,
+    artistId: String,
+): LibraryArtist? = artistDetailsUiStateFor(state, artistId).artist
 
 /** Only an artist the library holds can take a manual artwork key. */
-internal fun canEditArtistArtwork(state: ArtistDetailsUiState, artistId: String): Boolean =
-    artistId.isNotEmpty() && state.allArtists.any { it.id == artistId }
+internal fun canEditArtistArtwork(
+    state: ArtistDetailsUiState,
+    artistId: String,
+): Boolean = artistId.isNotEmpty() && state.allArtists.any { it.id == artistId }
 
 internal fun artistDetailsUiStateFor(
     state: ArtistDetailsUiState,
@@ -81,9 +92,10 @@ internal fun artistDetailsUiStateFor(
 ): ArtistDetailsUiState {
     val artist = state.allArtists.firstOrNull { it.id == artistId }
     val credited = state.artistTrackIds[artistId]
-    val artistTracks = state.tracks.filter { track ->
-        if (credited != null) track.id in credited else artistId in track.artistIds()
-    }
+    val artistTracks =
+        state.tracks.filter { track ->
+            if (credited != null) track.id in credited else artistId in track.artistIds()
+        }
     val albumIds = artistTracks.mapNotNullTo(mutableSetOf()) { it.albumKey() }
     val page = groupedEntityPage(artistTracks, state.allAlbums.filter { it.id in albumIds })
     return ArtistDetailsUiState(
@@ -95,15 +107,15 @@ internal fun artistDetailsUiStateFor(
     )
 }
 
-private fun LibraryTrack.artistIds(): Set<String> = metadataObject()
-    ?.get("artists")
-    ?.let { it as? JsonArray }
-    .orEmpty()
-    .mapNotNull { value ->
-        (value as? JsonObject)
-            ?.get("id")
-            ?.let { it as? JsonPrimitive }
-            ?.content
-            ?.takeIf(String::isNotBlank)
-    }
-    .toSet()
+private fun LibraryTrack.artistIds(): Set<String> =
+    metadataObject()
+        ?.get("artists")
+        ?.let { it as? JsonArray }
+        .orEmpty()
+        .mapNotNull { value ->
+            (value as? JsonObject)
+                ?.get("id")
+                ?.let { it as? JsonPrimitive }
+                ?.content
+                ?.takeIf(String::isNotBlank)
+        }.toSet()

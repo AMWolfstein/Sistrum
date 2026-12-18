@@ -1,13 +1,8 @@
 package com.amwolfstein.sistrum.library.analysis
 
-import java.time.Duration as JavaDuration
-import java.time.Instant
-import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
+import com.amwolfstein.sistrum.domain.LibraryError
+import com.amwolfstein.sistrum.domain.LibraryException
+import com.amwolfstein.sistrum.library.scan.LibraryFiles
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,10 +19,15 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.domain.LibraryError
-import com.amwolfstein.sistrum.domain.LibraryException
+import java.time.Instant
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import com.amwolfstein.sistrum.logging.SistrumLog as Log
-import com.amwolfstein.sistrum.library.scan.LibraryFiles
+import java.time.Duration as JavaDuration
 
 /**
  * Long analysis needs a foreground owner with progress and Cancel
@@ -37,7 +37,9 @@ import com.amwolfstein.sistrum.library.scan.LibraryFiles
 internal interface AnalysisForegroundOwner {
     /** Starts the foreground service and returns true only after `startForeground` succeeded. */
     suspend fun acquire(progress: AnalysisProgress): Boolean
+
     fun update(progress: AnalysisProgress) {}
+
     fun release() {}
 }
 
@@ -76,7 +78,8 @@ internal class AnalysisService(
     private val actor = dispatcher.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + actor)
 
-    private var settings = AnalysisSettings(enabled = false, workers = 2, moodVersion = 0, formulaVersion = 0, generation = 0, percentileGeneration = -1)
+    private var settings =
+        AnalysisSettings(enabled = false, workers = 2, moodVersion = 0, formulaVersion = 0, generation = 0, percentileGeneration = -1)
     private var progress = AnalysisProgress()
     private val subscribers = LinkedHashSet<Channel<AnalysisProgress>>()
     private var workers: List<Job> = emptyList()
@@ -101,127 +104,138 @@ internal class AnalysisService(
     val maxWorkers: Int get() = maxOf(1, processorCount() / 2)
 
     suspend fun currentSettings(): AnalysisSettings = withContext(actor) { settings }
+
     suspend fun currentProgress(): AnalysisProgress = withContext(actor) { progress }
+
     suspend fun isPaused(): Boolean = withContext(actor) { paused }
+
     suspend fun isThrottled(): Boolean = withContext(actor) { throttled }
+
     suspend fun moodAnalysisEnabled(): Boolean = withContext(actor) { settings.enabled }
-    suspend fun moodDensityGrid(): com.amwolfstein.sistrum.smart.MoodDensityGrid =
-        withContext(actor) { repository.moodDensityGrid() }
+
+    suspend fun moodDensityGrid(): com.amwolfstein.sistrum.smart.MoodDensityGrid = withContext(actor) { repository.moodDensityGrid() }
 
     /** Desktop `updates()`: the current value first, then the newest value only. */
-    fun updates(): Flow<AnalysisProgress> = flow {
-        val channel = Channel<AnalysisProgress>(Channel.CONFLATED)
-        withContext(actor) {
-            subscribers += channel
-            channel.trySend(progress)
+    fun updates(): Flow<AnalysisProgress> =
+        flow {
+            val channel = Channel<AnalysisProgress>(Channel.CONFLATED)
+            withContext(actor) {
+                subscribers += channel
+                channel.trySend(progress)
+            }
+            try {
+                for (value in channel) emit(value)
+            } finally {
+                withContext(NonCancellable + actor) { subscribers -= channel }
+            }
         }
-        try {
-            for (value in channel) emit(value)
-        } finally {
-            withContext(NonCancellable + actor) { subscribers -= channel }
-        }
-    }
 
     private fun publish() {
         for (channel in subscribers) channel.trySend(progress)
         foreground.update(progress)
     }
 
-    suspend fun start() = withContext(actor) {
-        stopped = false
-        paused = false
-        settings = repository.analysisSettings()
-        refresh()
-        val (_, computedAt) = repository.percentiles()
-        if (settings.generation != settings.percentileGeneration ||
-            // The formula version is durable on its own. The mood version is
-            // also the calculation counter, so it cannot identify the formula.
-            settings.formulaVersion < AnalysisMood.Version ||
-            computedAt == null ||
-            JavaDuration.between(computedAt, now()).toMillis() > 24.hours.inWholeMilliseconds
-        ) {
-            startupMood = scope.launch { guardedRecompute() }
+    suspend fun start() =
+        withContext(actor) {
+            stopped = false
+            paused = false
+            settings = repository.analysisSettings()
+            refresh()
+            val (_, computedAt) = repository.percentiles()
+            if (settings.generation != settings.percentileGeneration ||
+                // The formula version is durable on its own. The mood version is
+                // also the calculation counter, so it cannot identify the formula.
+                settings.formulaVersion < AnalysisMood.Version ||
+                computedAt == null ||
+                JavaDuration.between(computedAt, now()).toMillis() > 24.hours.inWholeMilliseconds
+            ) {
+                startupMood = scope.launch { guardedRecompute() }
+            }
+            if (settings.enabled) startWorkers()
         }
-        if (settings.enabled) startWorkers()
-    }
 
-    suspend fun setEnabled(enabled: Boolean) = withContext(actor) {
-        if (stopped) throw CancellationException("Analysis service stopped")
-        if (changingSettings) throw LibraryException(LibraryError.Busy)
-        if (settings.enabled == enabled) return@withContext
-        changingSettings = true
-        try {
-            // The SQLite switch is committed even if the settings view model
-            // is cancelled while it is submitting the change. Keep the running
-            // service and playback reconciliation on the same side of that
-            // commit as the stored value.
-            withContext(NonCancellable) {
-                repository.saveAnalysisSettings(enabled = enabled, workers = null)
-                settings = settings.copy(enabled = enabled)
-                try {
-                    onEnabledChanged(enabled)
-                } catch (error: Exception) {
-                    report(error)
+    suspend fun setEnabled(enabled: Boolean) =
+        withContext(actor) {
+            if (stopped) throw CancellationException("Analysis service stopped")
+            if (changingSettings) throw LibraryException(LibraryError.Busy)
+            if (settings.enabled == enabled) return@withContext
+            changingSettings = true
+            try {
+                // The SQLite switch is committed even if the settings view model
+                // is cancelled while it is submitting the change. Keep the running
+                // service and playback reconciliation on the same side of that
+                // commit as the stored value.
+                withContext(NonCancellable) {
+                    repository.saveAnalysisSettings(enabled = enabled, workers = null)
+                    settings = settings.copy(enabled = enabled)
+                    try {
+                        onEnabledChanged(enabled)
+                    } catch (error: Exception) {
+                        report(error)
+                    }
+                    if (enabled) {
+                        paused = false
+                        startWorkers()
+                    } else {
+                        stopWorkers()
+                    }
+                    refresh()
                 }
-                if (enabled) {
-                    paused = false
-                    startWorkers()
-                } else {
+            } finally {
+                changingSettings = false
+            }
+        }
+
+    suspend fun setWorkerCount(count: Int) =
+        withContext(actor) {
+            if (stopped) throw CancellationException("Analysis service stopped")
+            if (changingSettings) throw LibraryException(LibraryError.Busy)
+            changingSettings = true
+            try {
+                val clamped = minOf(maxOf(count, 1), maxWorkers)
+                repository.saveAnalysisSettings(enabled = null, workers = clamped)
+                settings = settings.copy(workers = clamped)
+                if (settings.enabled && !paused && !throttled) {
                     stopWorkers()
+                    startWorkers()
                 }
-                refresh()
+            } finally {
+                changingSettings = false
             }
-        } finally {
-            changingSettings = false
         }
-    }
-
-    suspend fun setWorkerCount(count: Int) = withContext(actor) {
-        if (stopped) throw CancellationException("Analysis service stopped")
-        if (changingSettings) throw LibraryException(LibraryError.Busy)
-        changingSettings = true
-        try {
-            val clamped = minOf(maxOf(count, 1), maxWorkers)
-            repository.saveAnalysisSettings(enabled = null, workers = clamped)
-            settings = settings.copy(workers = clamped)
-            if (settings.enabled && !paused && !throttled) {
-                stopWorkers()
-                startWorkers()
-            }
-        } finally {
-            changingSettings = false
-        }
-    }
 
     suspend fun failures(): List<AnalysisFailure> = repository.failedAnalysis()
 
-    suspend fun retryFailures() = withContext(actor) {
-        repository.retryAnalysis()
-        refresh()
-        if (settings.enabled && workers.isEmpty() && !paused && !throttled) startWorkers()
-    }
+    suspend fun retryFailures() =
+        withContext(actor) {
+            repository.retryAnalysis()
+            refresh()
+            if (settings.enabled && workers.isEmpty() && !paused && !throttled) startWorkers()
+        }
 
-    suspend fun libraryChanged() = withContext(actor) {
-        repository.markAnalysisChanged()
-        changed += 1
-        scheduleMood()
-        refresh()
-        if (settings.enabled && workers.isEmpty() && !paused && !throttled) startWorkers()
-    }
+    suspend fun libraryChanged() =
+        withContext(actor) {
+            repository.markAnalysisChanged()
+            changed += 1
+            scheduleMood()
+            refresh()
+            if (settings.enabled && workers.isEmpty() && !paused && !throttled) startWorkers()
+        }
 
     /** Platform form: Cancel in the foreground notification. Settings and results stay as they are. */
     suspend fun cancelRun() = withContext(actor) { cancelRunOnActor() }
 
     /** Fire-and-forget cancel owned by the service scope, with non-cancellation failures logged. */
-    internal fun requestCancelRun(): Job = scope.launch {
-        try {
-            cancelRunOnActor()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Log.w("SistrumAnalysis", "analysis_cancel_failed", error)
+    internal fun requestCancelRun(): Job =
+        scope.launch {
+            try {
+                cancelRunOnActor()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w("SistrumAnalysis", "analysis_cancel_failed", error)
+            }
         }
-    }
 
     private suspend fun cancelRunOnActor() {
         if (stopped || paused) return
@@ -231,12 +245,13 @@ internal class AnalysisService(
     }
 
     /** Resumes a pass stopped by [cancelRun]. */
-    suspend fun resume() = withContext(actor) {
-        if (stopped || !paused) return@withContext
-        paused = false
-        if (settings.enabled) startWorkers()
-        refresh()
-    }
+    suspend fun resume() =
+        withContext(actor) {
+            if (stopped || !paused) return@withContext
+            paused = false
+            if (settings.enabled) startWorkers()
+            refresh()
+        }
 
     /**
      * Android platform form of D-16 (approved "Auto" difference): battery
@@ -244,23 +259,29 @@ internal class AnalysisService(
      * pending and the pass continues when the device recovers. Settings and
      * results are unchanged.
      */
-    suspend fun setThrottled(value: Boolean) = withContext(actor) {
-        if (stopped || throttled == value) return@withContext
-        throttled = value
-        if (value) stopWorkers() else if (settings.enabled && !paused) startWorkers()
-        refresh()
-    }
+    suspend fun setThrottled(value: Boolean) =
+        withContext(actor) {
+            if (stopped || throttled == value) return@withContext
+            throttled = value
+            if (value) {
+                stopWorkers()
+            } else if (settings.enabled && !paused) {
+                startWorkers()
+            }
+            refresh()
+        }
 
     suspend fun shutdown() {
-        val (timer, startup) = withContext(actor) {
-            stopped = true
-            moodTimer?.cancel()
-            startupMood?.cancel()
-            foregroundRetry?.cancel()
-            foregroundRetry = null
-            stopWorkers()
-            moodTimer to startupMood
-        }
+        val (timer, startup) =
+            withContext(actor) {
+                stopped = true
+                moodTimer?.cancel()
+                startupMood?.cancel()
+                foregroundRetry?.cancel()
+                foregroundRetry = null
+                stopWorkers()
+                moodTimer to startupMood
+            }
         timer?.join()
         startup?.join()
         withContext(actor) {
@@ -295,14 +316,15 @@ internal class AnalysisService(
         foregroundRetry = null
         // A foreground service exists for a pass that has work. An empty or
         // fully analyzed library must not leave an always-Done service behind.
-        val initial = try {
-            repository.analysisProgress(done = 0, active = true)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            report(error)
-            return
-        }
+        val initial =
+            try {
+                repository.analysisProgress(done = 0, active = true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                report(error)
+                return
+            }
         if (initial.state != AnalysisProgress.State.Analyzing) {
             foregroundBlocked = false
             progress = initial
@@ -343,39 +365,42 @@ internal class AnalysisService(
         runId = id
         workers = List(count) { scope.launch { worker(id, claims) } }
         passWatch?.cancel()
-        passWatch = scope.launch {
-            while (!stopped && workers.isNotEmpty()) {
-                delay(idleDelay)
-                val pending = try {
-                    repository.pendingAnalysis(limit = 1).isNotEmpty()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    // A store error is not proof that the pass is done.
-                    true
-                }
-                if (!pending && workers.isNotEmpty()) {
-                    // Finish the pass and its foreground ownership. A later
-                    // scan or retry starts a new pass with its own admission.
-                    passWatch = null
-                    stopWorkers()
-                    refresh()
-                    return@launch
+        passWatch =
+            scope.launch {
+                while (!stopped && workers.isNotEmpty()) {
+                    delay(idleDelay)
+                    val pending =
+                        try {
+                            repository.pendingAnalysis(limit = 1).isNotEmpty()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            // A store error is not proof that the pass is done.
+                            true
+                        }
+                    if (!pending && workers.isNotEmpty()) {
+                        // Finish the pass and its foreground ownership. A later
+                        // scan or retry starts a new pass with its own admission.
+                        passWatch = null
+                        stopWorkers()
+                        refresh()
+                        return@launch
+                    }
                 }
             }
-        }
         refresh()
     }
 
     private fun scheduleForegroundRetry() {
         foregroundRetry?.cancel()
-        foregroundRetry = scope.launch {
-            delay(foregroundRetryDelay)
-            // Clear first: startWorkers cancels a stale retry, and cancelling
-            // this coroutine would abort the admission at its next suspension.
-            foregroundRetry = null
-            if (!stopped && settings.enabled && !paused && !throttled) startWorkers()
-        }
+        foregroundRetry =
+            scope.launch {
+                delay(foregroundRetryDelay)
+                // Clear first: startWorkers cancels a stale retry, and cancelling
+                // this coroutine would abort the admission at its next suspension.
+                foregroundRetry = null
+                if (!stopped && settings.enabled && !paused && !throttled) startWorkers()
+            }
     }
 
     private suspend fun stopWorkers() {
@@ -397,25 +422,27 @@ internal class AnalysisService(
     }
 
     /** Retries a pass that Android refused to admit to the foreground. */
-    suspend fun retryForeground() = withContext(actor) {
-        if (stopped || !settings.enabled || paused || throttled) return@withContext
-        if (workers.isNotEmpty()) return@withContext
-        foregroundRetry?.cancel()
-        foregroundRetry = null
-        startWorkers()
-    }
+    suspend fun retryForeground() =
+        withContext(actor) {
+            if (stopped || !settings.enabled || paused || throttled) return@withContext
+            if (workers.isNotEmpty()) return@withContext
+            foregroundRetry?.cancel()
+            foregroundRetry = null
+            startWorkers()
+        }
 
     private suspend fun nextTrack(claims: MutableSet<String>): AnalysisTrack? {
         for (id in repository.pendingAnalysis(limit = 1_000)) {
             if (id in claims) continue
             // Claim before the store read suspends, so two workers never take the same track.
             claims += id
-            val track = try {
-                repository.analysisTrack(id)
-            } catch (error: Throwable) {
-                claims -= id
-                throw error
-            }
+            val track =
+                try {
+                    repository.analysisTrack(id)
+                } catch (error: Throwable) {
+                    claims -= id
+                    throw error
+                }
             if (track == null || track.pending.isEmpty) {
                 claims -= id
                 continue
@@ -425,7 +452,10 @@ internal class AnalysisService(
         return null
     }
 
-    private suspend fun worker(id: Any, claims: MutableSet<String>) {
+    private suspend fun worker(
+        id: Any,
+        claims: MutableSet<String>,
+    ) {
         while (currentCoroutineContext().isActive && runId === id) {
             try {
                 val track = nextTrack(claims)
@@ -436,9 +466,10 @@ internal class AnalysisService(
                 var succeeded = false
                 try {
                     try {
-                        val result = files.openTrack(track.folder, track.path) { path ->
-                            analyzer.analyze(path, track.pending)
-                        }
+                        val result =
+                            files.openTrack(track.folder, track.path) { path ->
+                                analyzer.analyze(path, track.pending)
+                            }
                         currentCoroutineContext().ensureActive()
                         if (repository.saveFeatures(track.id, track.size to track.mtime, result, track.pending)) {
                             succeeded = true
@@ -483,10 +514,11 @@ internal class AnalysisService(
 
     private suspend fun refresh() {
         try {
-            progress = repository.analysisProgress(
-                done = done,
-                active = settings.enabled && !paused && !throttled && !foregroundBlocked,
-            )
+            progress =
+                repository.analysisProgress(
+                    done = done,
+                    active = settings.enabled && !paused && !throttled && !foregroundBlocked,
+                )
             publish()
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -511,15 +543,16 @@ internal class AnalysisService(
 
     private fun scheduleMood() {
         moodTimer?.cancel()
-        moodTimer = if (changed >= moodThreshold) {
-            changed = 0
-            scope.launch { guardedRecompute() }
-        } else {
-            scope.launch {
-                delay(moodDelay)
-                guardedRecompute()
+        moodTimer =
+            if (changed >= moodThreshold) {
+                changed = 0
+                scope.launch { guardedRecompute() }
+            } else {
+                scope.launch {
+                    delay(moodDelay)
+                    guardedRecompute()
+                }
             }
-        }
     }
 
     private suspend fun recomputeMood() {
@@ -545,17 +578,19 @@ internal class AnalysisService(
                 formulaVersion = AnalysisMood.Version,
                 generation = generation,
             )
-            settings = settings.copy(
-                moodVersion = version,
-                formulaVersion = AnalysisMood.Version,
-                percentileGeneration = -1,
-            )
+            settings =
+                settings.copy(
+                    moodVersion = version,
+                    formulaVersion = AnalysisMood.Version,
+                    percentileGeneration = -1,
+                )
             for (batch in rows.chunked(moodBatch)) {
                 currentCoroutineContext().ensureActive()
-                val values = batch.map { (id, features) ->
-                    val (energy, danceability, brightness) = AnalysisMood.derive(features, percentiles)
-                    MoodValues(id, energy, danceability, brightness)
-                }
+                val values =
+                    batch.map { (id, features) ->
+                        val (energy, danceability, brightness) = AnalysisMood.derive(features, percentiles)
+                        MoodValues(id, energy, danceability, brightness)
+                    }
                 if (!repository.saveMood(values, version = version, generation = generation)) {
                     needsRecompute = true
                     return

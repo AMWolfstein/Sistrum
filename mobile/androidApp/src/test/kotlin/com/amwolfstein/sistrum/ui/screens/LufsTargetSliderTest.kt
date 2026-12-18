@@ -48,10 +48,13 @@ class LufsTargetSliderTest {
             compose.waitForIdle()
             val container = compose.onNodeWithTag("normalization.slider").fetchSemanticsNode().boundsInRoot
             val track = compose.onNodeWithTag("normalization.target").fetchSemanticsNode().boundsInRoot
-            val labels = LufsTargetMarks.map { (value, _) ->
-                compose.onNodeWithTag("normalization.mark.${value.toInt()}", useUnmergedTree = true)
-                    .fetchSemanticsNode().boundsInRoot
-            }
+            val labels =
+                LufsTargetMarks.map { (value, _) ->
+                    compose
+                        .onNodeWithTag("normalization.mark.${value.toInt()}", useUnmergedTree = true)
+                        .fetchSemanticsNode()
+                        .boundsInRoot
+                }
 
             labels.forEach { bounds ->
                 assertTrue("Mark label starts outside the slider at $testWidth: $bounds", bounds.left >= container.left)

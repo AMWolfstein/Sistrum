@@ -1,7 +1,7 @@
 package com.amwolfstein.sistrum.ui.components
 
-import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.library.model.LibraryPlaylist
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -15,10 +15,11 @@ class TrackContextMenuTest {
 
     @Test
     fun mirrorsDesktopQueueActionAvailability() {
-        val queue = PlaybackQueueSnapshot(
-            activeTrackIds = listOf("current", "queued"),
-            currentIndex = 0,
-        )
+        val queue =
+            PlaybackQueueSnapshot(
+                activeTrackIds = listOf("current", "queued"),
+                currentIndex = 0,
+            )
 
         assertEquals(
             TrackContextQueueAvailability(showPlayNext = false, showAddToQueue = false, addToQueueEnabled = false),
@@ -36,12 +37,13 @@ class TrackContextMenuTest {
 
     @Test
     fun readsDistinctNavigableArtistsFromTrackMetadata() {
-        val track = LibraryTrack(
-            id = "track-1",
-            title = "Collaboration",
-            artists = "A, B",
-            metadataJson = """{"artists":[{"id":"artist-a","name":"Artist A"},{"id":"artist-b","name":"Artist B"},{"id":"artist-a","name":"Artist A"},{"name":"No identifier"}]}""",
-        )
+        val track =
+            LibraryTrack(
+                id = "track-1",
+                title = "Collaboration",
+                artists = "A, B",
+                metadataJson = """{"artists":[{"id":"artist-a","name":"Artist A"},{"id":"artist-b","name":"Artist B"},{"id":"artist-a","name":"Artist A"},{"name":"No identifier"}]}""",
+            )
 
         assertEquals(
             listOf(TrackContextArtist("artist-a", "Artist A"), TrackContextArtist("artist-b", "Artist B")),

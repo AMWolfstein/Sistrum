@@ -29,12 +29,13 @@ fun selectMoodRadio(
     random: () -> Double = { kotlin.random.Random.nextDouble() },
 ): List<MoodRadioTrack> {
     val seed = tracks.firstOrNull { it.id == seedId }?.takeIf(::hasMoodFeatures) ?: return emptyList()
-    val nearest = tracks
-        .filter { it.id != seedId && it.id !in excludedIds && hasMoodFeatures(it) }
-        .map { moodDistance(seed, it) to it }
-        .sortedWith(compareBy<Pair<Double, MoodRadioTrack>> { it.first }.thenBy { it.second.id })
-        .take(MoodRadioCandidateLimit)
-        .map { it.second }
+    val nearest =
+        tracks
+            .filter { it.id != seedId && it.id !in excludedIds && hasMoodFeatures(it) }
+            .map { moodDistance(seed, it) to it }
+            .sortedWith(compareBy<Pair<Double, MoodRadioTrack>> { it.first }.thenBy { it.second.id })
+            .take(MoodRadioCandidateLimit)
+            .map { it.second }
     return selectMoodRadioCandidates(nearest, limit, random)
 }
 
@@ -74,20 +75,30 @@ fun selectMoodRadioCandidates(
 fun hasMoodFeatures(track: MoodRadioTrack): Boolean =
     track.energy != null && track.danceability != null && track.brightness != null && track.tempo != null
 
-private fun moodDistance(a: MoodRadioTrack, b: MoodRadioTrack): Double = sqrt(
-    sq(a.energy!! - b.energy!!) + sq(a.danceability!! - b.danceability!!) +
-        sq(a.brightness!! - b.brightness!!) + sq((a.tempo!! - b.tempo!!) / 200.0),
-)
+private fun moodDistance(
+    a: MoodRadioTrack,
+    b: MoodRadioTrack,
+): Double =
+    sqrt(
+        sq(a.energy!! - b.energy!!) + sq(a.danceability!! - b.danceability!!) +
+            sq(a.brightness!! - b.brightness!!) + sq((a.tempo!! - b.tempo!!) / 200.0),
+    )
 
 private fun sq(value: Double) = value * value
 
-private fun pickCandidate(window: List<MoodRadioTrack>, albums: Set<String>, artists: Collection<String>, random: () -> Double): Int {
+private fun pickCandidate(
+    window: List<MoodRadioTrack>,
+    albums: Set<String>,
+    artists: Collection<String>,
+    random: () -> Double,
+): Int {
     for ((avoidAlbum, avoidArtist) in listOf(true to true, false to true, false to false)) {
-        val eligible = window.indices.filter { index ->
-            val track = window[index]
-            (!avoidAlbum || track.albumId.isBlank() || track.albumId !in albums) &&
-                (!avoidArtist || track.primaryArtistId.isBlank() || track.primaryArtistId !in artists)
-        }
+        val eligible =
+            window.indices.filter { index ->
+                val track = window[index]
+                (!avoidAlbum || track.albumId.isBlank() || track.albumId !in albums) &&
+                    (!avoidArtist || track.primaryArtistId.isBlank() || track.primaryArtistId !in artists)
+            }
         if (eligible.isNotEmpty()) {
             var target = random() * eligible.sumOf { 1 / sqrt((it + 1).toDouble()) }
             eligible.forEach { index ->

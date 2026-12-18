@@ -18,10 +18,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.library.model.LibraryAlbum
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.ui.components.AlbumRow
 import com.amwolfstein.sistrum.ui.components.ArtworkHeroBackdrop
 import com.amwolfstein.sistrum.ui.components.ComposerContextMenu
@@ -32,6 +31,7 @@ import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.SelectableTrackList
 import com.amwolfstein.sistrum.ui.components.TrackContextArtist
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
+import dev.chrisbanes.haze.HazeState
 
 private const val ComposerAlbumDividerTag = "composer-detail-album-divider"
 
@@ -85,21 +85,23 @@ internal fun ComposerDetailsContent(
                     ) {
                         DetailHero(
                             title = composer.name,
-                            subtitle = stringResource(
-                                R.string.composer_details_summary,
-                                pluralStringResource(R.plurals.composer_details_album_count, uiState.albums.size, uiState.albums.size),
-                                pluralStringResource(R.plurals.composer_details_track_count, uiState.tracks.size, uiState.tracks.size),
-                            ),
+                            subtitle =
+                                stringResource(
+                                    R.string.composer_details_summary,
+                                    pluralStringResource(R.plurals.composer_details_album_count, uiState.albums.size, uiState.albums.size),
+                                    pluralStringResource(R.plurals.composer_details_track_count, uiState.tracks.size, uiState.tracks.size),
+                                ),
                             metadata = null,
                             playLabel = stringResource(R.string.player_play),
                             shuffleLabel = stringResource(R.string.player_shuffle),
                             moreLabel = stringResource(R.string.composer_row_more_options),
-                            modifier = Modifier.fillMaxWidth().padding(
-                                start = 24.dp,
-                                top = (contentPadding.calculateTopPadding() - 8.dp).coerceAtLeast(0.dp),
-                                end = 24.dp,
-                                bottom = 20.dp,
-                            ),
+                            modifier =
+                                Modifier.fillMaxWidth().padding(
+                                    start = 24.dp,
+                                    top = (contentPadding.calculateTopPadding() - 8.dp).coerceAtLeast(0.dp),
+                                    end = 24.dp,
+                                    bottom = 20.dp,
+                                ),
                             showArtwork = false,
                             onPlayClick = onPlay,
                             onShuffleClick = onShuffle,

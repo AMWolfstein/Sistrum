@@ -1,15 +1,8 @@
 package com.amwolfstein.sistrum.parity.scan
 
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.coroutines.resume
-import kotlin.time.Duration
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeout
+import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.ArtworkCache
 import com.amwolfstein.sistrum.domain.ArtworkSize
-import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.LibraryError
 import com.amwolfstein.sistrum.domain.LibraryException
 import com.amwolfstein.sistrum.domain.MetadataRead
@@ -24,6 +17,13 @@ import com.amwolfstein.sistrum.library.scan.LibraryFiles
 import com.amwolfstein.sistrum.library.scan.LibraryService
 import com.amwolfstein.sistrum.library.scan.ScanScheduling
 import com.amwolfstein.sistrum.parity.support.awaitConditionSuspend
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeout
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.resume
+import kotlin.time.Duration
 
 internal class FakeLibraryFiles : LibraryFiles {
     val scans = ConcurrentHashMap<String, FolderScan>()
@@ -33,11 +33,17 @@ internal class FakeLibraryFiles : LibraryFiles {
     val artistImageFailures = ConcurrentHashMap.newKeySet<String>()
     val artistImages = ConcurrentHashMap<String, ByteArray>()
     val scansPerformed = AtomicInteger()
+
     @Volatile var selecting = false
+
     @Volatile var delaySelection = false
     val opened = ConcurrentHashMap.newKeySet<String>()
 
-    fun set(root: String, files: List<ScanFile>, images: List<String> = emptyList()) {
+    fun set(
+        root: String,
+        files: List<ScanFile>,
+        images: List<String> = emptyList(),
+    ) {
         scans[root] = FolderScan(files, images)
     }
 
@@ -55,7 +61,10 @@ internal class FakeLibraryFiles : LibraryFiles {
             if (delaySelection) delay(30)
             val path = locator.removeSuffix("/")
             return AccessibleFolder(
-                id = java.util.UUID.randomUUID().toString(),
+                id =
+                    java.util.UUID
+                        .randomUUID()
+                        .toString(),
                 path = path,
                 bookmark = "grant:$locator:${java.util.UUID.randomUUID()}".toByteArray(),
             )
@@ -74,20 +83,33 @@ internal class FakeLibraryFiles : LibraryFiles {
             )
         }
         val scan = scans[folder.path] ?: FolderScan(emptyList(), emptyList())
-        val ambiguous = unverifiedEmpty.filter {
-            com.amwolfstein.sistrum.domain.LibraryPolicy.contains(folder.path, it)
-        }.toSet()
-        return if (ambiguous.isEmpty()) scan else scan.copy(
-            unverifiedDirectories = scan.unverifiedDirectories + ambiguous,
-        )
+        val ambiguous =
+            unverifiedEmpty
+                .filter {
+                    com.amwolfstein.sistrum.domain.LibraryPolicy
+                        .contains(folder.path, it)
+                }.toSet()
+        return if (ambiguous.isEmpty()) {
+            scan
+        } else {
+            scan.copy(
+                unverifiedDirectories = scan.unverifiedDirectories + ambiguous,
+            )
+        }
     }
 
-    override suspend fun <T> open(file: ScanFile, operation: suspend (ScanFile) -> T): T {
+    override suspend fun <T> open(
+        file: ScanFile,
+        operation: suspend (ScanFile) -> T,
+    ): T {
         opened.add(file.path)
         return operation(file.copy(accessPath = "opened:${file.path}"))
     }
 
-    override suspend fun artistImage(folder: AccessibleFolder, directory: String): ByteArray? {
+    override suspend fun artistImage(
+        folder: AccessibleFolder,
+        directory: String,
+    ): ByteArray? {
         if (directory in artistImageFailures) throw java.io.IOException("Cannot read $directory")
         return artistImages[directory]
     }
@@ -104,7 +126,9 @@ internal open class FakeExtractor : MetadataExtractor {
     val rawComposers = ConcurrentHashMap<String, String>()
     val albumTitles = ConcurrentHashMap<String, String>()
     val withArtwork = ConcurrentHashMap.newKeySet<String>()
+
     @Volatile var blocked = false
+
     @Volatile var delayMillis = 0L
 
     override suspend fun extract(file: ScanFile): MetadataRead {
@@ -115,17 +139,18 @@ internal open class FakeExtractor : MetadataExtractor {
             while (blocked) delay(1)
             if (delayMillis > 0) delay(delayMillis)
             if (file.path in failing) throw java.io.IOException("Corrupt ${file.path}")
-            val track = Track(
-                path = file.path,
-                title = "Song",
-                rawArtistNames = rawArtists[file.path] ?: "Artist A|Artist B",
-                rawAlbumArtistNames = rawAlbumArtists[file.path] ?: "",
-                rawGenreNames = rawGenres[file.path] ?: "",
-                rawComposerNames = rawComposers[file.path] ?: "",
-                fileSize = file.size,
-                mtime = file.mtime,
-                format = file.path.substringAfterLast('.', ""),
-            )
+            val track =
+                Track(
+                    path = file.path,
+                    title = "Song",
+                    rawArtistNames = rawArtists[file.path] ?: "Artist A|Artist B",
+                    rawAlbumArtistNames = rawAlbumArtists[file.path] ?: "",
+                    rawGenreNames = rawGenres[file.path] ?: "",
+                    rawComposerNames = rawComposers[file.path] ?: "",
+                    fileSize = file.size,
+                    mtime = file.mtime,
+                    format = file.path.substringAfterLast('.', ""),
+                )
             return MetadataRead(
                 track = track,
                 album = Album(title = albumTitles[file.path] ?: ""),
@@ -140,7 +165,9 @@ internal open class FakeExtractor : MetadataExtractor {
 internal class FakeArtwork : ArtworkCache {
     val saved = AtomicInteger()
     val cleanups = AtomicInteger()
+
     @Volatile var activeKeys: Set<String> = emptySet()
+
     @Volatile var failSaves = false
 
     override suspend fun save(data: ByteArray): String {
@@ -151,7 +178,10 @@ internal class FakeArtwork : ArtworkCache {
 
     override suspend fun original(key: String): ByteArray? = null
 
-    override suspend fun artwork(key: String, size: ArtworkSize): ByteArray? = null
+    override suspend fun artwork(
+        key: String,
+        size: ArtworkSize,
+    ): ByteArray? = null
 
     override suspend fun cleanup(activeKeys: suspend () -> Set<String>) {
         this.activeKeys = activeKeys()
@@ -170,7 +200,10 @@ internal class FakeScheduling : ScanScheduling {
 internal class PausedDispatcher : kotlinx.coroutines.CoroutineDispatcher() {
     private val queued = mutableListOf<Runnable>()
 
-    override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+    override fun dispatch(
+        context: kotlin.coroutines.CoroutineContext,
+        block: Runnable,
+    ) {
         synchronized(queued) { queued.add(block) }
     }
 
@@ -200,7 +233,10 @@ internal class TestLibraryClock : LibraryClock {
     private val lock = Any()
     private val waiters = mutableListOf<Waiter>()
 
-    private class Waiter(val duration: Duration, val continuation: kotlinx.coroutines.CancellableContinuation<Unit>)
+    private class Waiter(
+        val duration: Duration,
+        val continuation: kotlinx.coroutines.CancellableContinuation<Unit>,
+    )
 
     override suspend fun sleep(duration: Duration) {
         suspendCancellableCoroutine { continuation ->
@@ -224,17 +260,33 @@ internal class MapFolderTree(
     private val entries: Map<String, List<com.amwolfstein.sistrum.library.scan.TreeEntry>>,
     private val unverifiedEmpty: Set<String> = emptySet(),
 ) : FolderTree {
-    override suspend fun list(directory: com.amwolfstein.sistrum.library.scan.TreeDirectory): com.amwolfstein.sistrum.library.scan.TreeListing {
-        val children = entries[directory.path]
-            ?: throw java.io.IOException("Cannot list ${directory.path}")
+    override suspend fun list(
+        directory: com.amwolfstein.sistrum.library.scan.TreeDirectory,
+    ): com.amwolfstein.sistrum.library.scan.TreeListing {
+        val children =
+            entries[directory.path]
+                ?: throw java.io.IOException("Cannot list ${directory.path}")
         val complete = children.isNotEmpty() || directory.path !in unverifiedEmpty
-        return com.amwolfstein.sistrum.library.scan.TreeListing(children, complete)
+        return com.amwolfstein.sistrum.library.scan
+            .TreeListing(children, complete)
     }
 }
 
-internal suspend fun eventually(timeoutMillis: Long = 10_000, predicate: suspend () -> Boolean) =
-    awaitConditionSuspend(timeoutMs = timeoutMillis, message = "condition did not become true", pumpMain = false, pollMs = 2, condition = predicate)
+internal suspend fun eventually(
+    timeoutMillis: Long = 10_000,
+    predicate: suspend () -> Boolean,
+) = awaitConditionSuspend(
+    timeoutMs = timeoutMillis,
+    message = "condition did not become true",
+    pumpMain = false,
+    pollMs = 2,
+    condition = predicate,
+)
 
-internal fun scanFile(path: String, size: Long = 1, mtime: Long = 1) = ScanFile(path, size, mtime)
+internal fun scanFile(
+    path: String,
+    size: Long = 1,
+    mtime: Long = 1,
+) = ScanFile(path, size, mtime)
 
 internal fun <T> runBlockingOn(block: suspend () -> T): T = kotlinx.coroutines.runBlocking { block() }

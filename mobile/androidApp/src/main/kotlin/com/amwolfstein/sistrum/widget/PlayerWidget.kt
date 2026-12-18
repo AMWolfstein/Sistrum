@@ -9,7 +9,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
-import java.util.WeakHashMap
+import com.amwolfstein.sistrum.player.PlaybackService
+import com.amwolfstein.sistrum.player.PlaybackState
+import com.amwolfstein.sistrum.player.decodeSampledArtwork
+import com.amwolfstein.sistrum.player.loadSavedPlayback
+import com.amwolfstein.sistrum.player.playsNow
+import com.amwolfstein.sistrum.settings.AppLocale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,17 +23,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.WeakHashMap
 import com.amwolfstein.sistrum.logging.SistrumLog as Log
-import com.amwolfstein.sistrum.player.PlaybackService
-import com.amwolfstein.sistrum.player.PlaybackState
-import com.amwolfstein.sistrum.player.decodeSampledArtwork
-import com.amwolfstein.sistrum.player.loadSavedPlayback
-import com.amwolfstein.sistrum.player.playsNow
-import com.amwolfstein.sistrum.settings.AppLocale
 
 /** Every widget write runs here, one at a time and off the main thread, so the newest one is drawn last. */
 internal object PlayerWidget {
     internal const val ReconcileAction = "com.amwolfstein.sistrum.widget.RECONCILE"
+
     /** How long a playing snapshot may stay on the launcher without a service heartbeat. */
     internal const val ReconcileLeaseMs = 12_000L
 
@@ -41,31 +42,37 @@ internal object PlayerWidget {
      * test's widget state.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun scopeFor(application: Context): CoroutineScope = synchronized(scopes) {
-        scopes.getOrPut(application) {
-            CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    private fun scopeFor(application: Context): CoroutineScope =
+        synchronized(scopes) {
+            scopes.getOrPut(application) {
+                CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+            }
         }
-    }
 
-    fun publish(context: Context, snapshot: PlayerWidgetSnapshot): Job =
-        update(context, persistWithoutWidget = false) { save(snapshot) }
+    fun publish(
+        context: Context,
+        snapshot: PlayerWidgetSnapshot,
+    ): Job = update(context, persistWithoutWidget = false) { save(snapshot) }
 
     /** The player is gone, so whatever was playing no longer is. */
     fun publishStopped(context: Context): Job =
         update(context, persistWithoutWidget = false) { save(this.snapshot.first().copy(playing = false)) }
 
-    fun setEnabled(context: Context, enabled: Boolean): Job =
-        update(context, persistWithoutWidget = true) { setEnabled(enabled) }
+    fun setEnabled(
+        context: Context,
+        enabled: Boolean,
+    ): Job = update(context, persistWithoutWidget = true) { setEnabled(enabled) }
 
-    fun setTheme(context: Context, theme: PlayerWidgetTheme): Job =
-        update(context, persistWithoutWidget = true) { setTheme(theme) }
+    fun setTheme(
+        context: Context,
+        theme: PlayerWidgetTheme,
+    ): Job = update(context, persistWithoutWidget = true) { setTheme(theme) }
 
     /**
      * Redraws after the launcher or the watchdog asks. Without a live player the
      * widget may have missed saves (none was placed), so it reads the saved session.
      */
-    fun refresh(context: Context): Job =
-        update(context, persistWithoutWidget = false, fromSession = true) {}
+    fun refresh(context: Context): Job = update(context, persistWithoutWidget = false, fromSession = true) {}
 
     private fun update(
         context: Context,
@@ -77,9 +84,10 @@ internal object PlayerWidget {
         return scopeFor(application).launch {
             try {
                 val manager = AppWidgetManager.getInstance(application)
-                val widgetIds = manager?.let {
-                    it.getAppWidgetIds(ComponentName(application, PlayerWidgetProvider::class.java))
-                } ?: IntArray(0)
+                val widgetIds =
+                    manager?.let {
+                        it.getAppWidgetIds(ComponentName(application, PlayerWidgetProvider::class.java))
+                    } ?: IntArray(0)
                 if (widgetIds.isEmpty() && !persistWithoutWidget) {
                     scheduleReconcile(application, active = false)
                     return@launch
@@ -95,7 +103,11 @@ internal object PlayerWidget {
         }
     }
 
-    private suspend fun render(context: Context, store: PlayerWidgetStore, fromSession: Boolean) {
+    private suspend fun render(
+        context: Context,
+        store: PlayerWidgetStore,
+        fromSession: Boolean,
+    ) {
         val manager = AppWidgetManager.getInstance(context)
         val component = ComponentName(context, PlayerWidgetProvider::class.java)
         val widgetIds = if (manager == null) IntArray(0) else manager.getAppWidgetIds(component)
@@ -117,22 +129,31 @@ internal object PlayerWidget {
                     changed = true
                 }
             }
-            else -> if (fromSession) {
-                val verified = sessionSnapshot(context)
-                // A newer publish ran while the session was read; it has drawn the widget.
-                if (PlaybackService.state.value !== live || store.snapshot.first() != saved) return
-                snapshot = verified
-                changed = verified != saved
-            } else if (saved.playing && !playsNow(live)) {
-                snapshot = saved.copy(playing = false)
-                changed = true
+
+            else -> {
+                if (fromSession) {
+                    val verified = sessionSnapshot(context)
+                    // A newer publish ran while the session was read; it has drawn the widget.
+                    if (PlaybackService.state.value !== live || store.snapshot.first() != saved) return
+                    snapshot = verified
+                    changed = verified != saved
+                } else if (saved.playing && !playsNow(live)) {
+                    snapshot = saved.copy(playing = false)
+                    changed = true
+                }
             }
         }
         if (changed) store.save(snapshot)
         val settings = store.settings.first()
         manager.updateAppWidget(
             widgetIds,
-            playerWidgetViews(context, AppLocale.wrap(context), snapshot, settings, decodeSampledArtwork(snapshot.artworkPath, ArtworkSizePx)),
+            playerWidgetViews(
+                context,
+                AppLocale.wrap(context),
+                snapshot,
+                settings,
+                decodeSampledArtwork(snapshot.artworkPath, ArtworkSizePx),
+            ),
         )
         scheduleReconcile(context, active = settings.enabled && snapshot.playing && snapshot.trackId != null)
     }
@@ -161,7 +182,10 @@ internal object PlayerWidget {
      * receiver, which sees no live player and redraws the saved state. Doze may
      * delay this alarm, so the widget itself never claims Pause from it.
      */
-    private fun scheduleReconcile(context: Context, active: Boolean) {
+    private fun scheduleReconcile(
+        context: Context,
+        active: Boolean,
+    ) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
         val pending = reconcileIntent(context)
         if (!active) {
@@ -172,19 +196,24 @@ internal object PlayerWidget {
         alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pending)
     }
 
-    private fun reconcileIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
-        context,
-        ReconcileRequestCode,
-        Intent(context, PlayerWidgetReconcileReceiver::class.java).setAction(ReconcileAction),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
+    private fun reconcileIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            ReconcileRequestCode,
+            Intent(context, PlayerWidgetReconcileReceiver::class.java).setAction(ReconcileAction),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
     private const val ArtworkSizePx = 192
     private const val ReconcileRequestCode = 4207
 }
 
 class PlayerWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray,
+    ) {
         // The read of the saved player runs off the main thread while the broadcast stays alive.
         val pending = goAsync()
         PlayerWidget.refresh(context).invokeOnCompletion { pending?.finish() }
@@ -193,7 +222,10 @@ class PlayerWidgetProvider : AppWidgetProvider() {
 
 /** Receives the playing-snapshot lease alarm and reconciles stale widget state. */
 class PlayerWidgetReconcileReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.action != PlayerWidget.ReconcileAction) return
         val pending = goAsync()
         PlayerWidget.refresh(context).invokeOnCompletion { pending?.finish() }

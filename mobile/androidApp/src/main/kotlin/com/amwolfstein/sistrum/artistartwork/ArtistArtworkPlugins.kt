@@ -49,6 +49,12 @@ internal data class ArtistArtworkSearch(
     val failedProviders: Boolean = false,
 )
 
-internal data class ArtistArtworkSource(val providerID: String, val url: String)
+internal data class ArtistArtworkSource(
+    val providerID: String,
+    val url: String,
+)
 
-internal class ArtistArtworkPluginException(message: String, cause: Throwable? = null) : Exception(message, cause)
+internal class ArtistArtworkPluginException(
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause)

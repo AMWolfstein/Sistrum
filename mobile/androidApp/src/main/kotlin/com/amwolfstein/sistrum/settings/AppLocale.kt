@@ -25,10 +25,11 @@ internal object AppLocale {
         if (usesPlatformLocale) return context
         val language = cached ?: SettingsDefaults.Language
         Locale.setDefault(language.locale)
-        val configuration = Configuration(context.resources.configuration).apply {
-            setLocales(LocaleList(language.locale))
-            setLayoutDirection(language.locale)
-        }
+        val configuration =
+            Configuration(context.resources.configuration).apply {
+                setLocales(LocaleList(language.locale))
+                setLayoutDirection(language.locale)
+            }
         return context.createConfigurationContext(configuration)
     }
 
@@ -50,18 +51,23 @@ internal object AppLocale {
     /** Null means the platform has no explicit app locale. */
     fun platformLanguage(context: Context): AppLanguage? {
         if (!usesPlatformLocale) return null
-        val locales = runCatching {
-            context.getSystemService(LocaleManager::class.java)?.applicationLocales
-        }.getOrNull() ?: return null
+        val locales =
+            runCatching {
+                context.getSystemService(LocaleManager::class.java)?.applicationLocales
+            }.getOrNull() ?: return null
         if (locales.isEmpty) return null
         return AppLanguage.fromStorage(locales[0].language)
     }
 
-    fun apply(context: Context, language: AppLanguage) {
+    fun apply(
+        context: Context,
+        language: AppLanguage,
+    ) {
         remember(language)
         if (usesPlatformLocale) {
             runCatching {
-                context.getSystemService(LocaleManager::class.java)
+                context
+                    .getSystemService(LocaleManager::class.java)
                     ?.applicationLocales = LocaleList(language.locale)
             }
         }
@@ -72,15 +78,18 @@ internal object AppLocale {
         Locale.setDefault(language.locale)
     }
 
-    fun currentLocaleMatches(context: Context, language: AppLanguage): Boolean =
-        currentLanguage(context) == language
+    fun currentLocaleMatches(
+        context: Context,
+        language: AppLanguage,
+    ): Boolean = currentLanguage(context) == language
 
     fun resetForTest(context: Context? = null) {
         cached = null
         Locale.setDefault(Locale.ENGLISH)
         if (context != null && usesPlatformLocale) {
             runCatching {
-                context.getSystemService(LocaleManager::class.java)
+                context
+                    .getSystemService(LocaleManager::class.java)
                     ?.applicationLocales = LocaleList.getEmptyLocaleList()
             }
         }

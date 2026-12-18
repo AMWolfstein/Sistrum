@@ -14,8 +14,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,36 +78,38 @@ internal fun InsightContent(
             }
         }
         if (!hideLibraryData) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetricCard(
-                    R.string.insight_library_size,
-                    formatFileSize(state.library.bytes),
-                    Modifier.fillMaxWidth().testTag("insight-library-size"),
-                )
-                MetricPair(
-                    R.string.insight_total_tracks to number(state.library.tracks),
-                    R.string.insight_total_albums to number(state.library.albums),
-                )
-                MetricPair(
-                    R.string.insight_total_artists to number(state.library.artists),
-                    R.string.insight_total_playlists to number(state.library.playlists),
-                    secondModifier = Modifier.testTag("insight-playlists"),
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MetricCard(
+                        R.string.insight_library_size,
+                        formatFileSize(state.library.bytes),
+                        Modifier.fillMaxWidth().testTag("insight-library-size"),
+                    )
+                    MetricPair(
+                        R.string.insight_total_tracks to number(state.library.tracks),
+                        R.string.insight_total_albums to number(state.library.albums),
+                    )
+                    MetricPair(
+                        R.string.insight_total_artists to number(state.library.artists),
+                        R.string.insight_total_playlists to number(state.library.playlists),
+                        secondModifier = Modifier.testTag("insight-playlists"),
+                    )
+                }
+            }
+            item {
+                ResponsivePair(
+                    first = {
+                        ChartCard(R.string.insight_library_growth, MaterialSymbols.LegendToggle) {
+                            if (state.library.tracks > 0) {
+                                InsightLineChart(state.library.growth, stringResource(R.string.insight_library_growth_description))
+                            } else {
+                                EmptyInsightText(R.string.insight_no_library_data)
+                            }
+                        }
+                    },
+                    second = { QualityCard(state.library.quality) },
                 )
             }
-        }
-        item {
-            ResponsivePair(
-                first = {
-                    ChartCard(R.string.insight_library_growth, MaterialSymbols.LegendToggle) {
-                        if (state.library.tracks > 0) {
-                            InsightLineChart(state.library.growth, stringResource(R.string.insight_library_growth_description))
-                        } else EmptyInsightText(R.string.insight_no_library_data)
-                    }
-                },
-                second = { QualityCard(state.library.quality) },
-            )
-        }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -126,99 +128,113 @@ internal fun InsightContent(
             }
         }
         if (!hideListeningData) {
-        item { ListeningHero(state.listening) }
-        item {
-            MetricPair(
-                R.string.insight_streak to stringResource(R.string.insight_days_value, state.listening.streakDays),
-                R.string.insight_average_session to formatDuration(state.listening.averageSessionSeconds),
-            )
-        }
-        item {
-            ResponsivePair(
-                first = { GenreCard(state.listening.genres) },
-                second = { OutcomeCard(state.listening) },
-            )
-        }
-        item {
-            ChartCard(
-                R.string.insight_top_artists,
-                MaterialSymbols.People,
-                contentPadding = PaddingValues(vertical = 20.dp),
-                headerPadding = PaddingValues(horizontal = 20.dp),
-            ) {
-                if (state.listening.topArtists.isEmpty()) EmptyInsightText(R.string.insight_no_top_artists, Modifier.padding(horizontal = 20.dp))
-                else LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+            item { ListeningHero(state.listening) }
+            item {
+                MetricPair(
+                    R.string.insight_streak to stringResource(R.string.insight_days_value, state.listening.streakDays),
+                    R.string.insight_average_session to formatDuration(state.listening.averageSessionSeconds),
+                )
+            }
+            item {
+                ResponsivePair(
+                    first = { GenreCard(state.listening.genres) },
+                    second = { OutcomeCard(state.listening) },
+                )
+            }
+            item {
+                ChartCard(
+                    R.string.insight_top_artists,
+                    MaterialSymbols.People,
+                    contentPadding = PaddingValues(vertical = 20.dp),
+                    headerPadding = PaddingValues(horizontal = 20.dp),
                 ) {
-                    items(state.listening.topArtists, key = { it.id }) { artist ->
-                        DiscCard(
-                            title = artist.name,
-                            subtitle = formatDuration(artist.listenedSeconds),
-                            artworkPath = artist.artworkPath,
-                            artworkShape = CircleShape,
-                            modifier = Modifier.width(112.dp),
-                            fallbackSymbol = MaterialSymbols.People,
-                            onClick = { onArtistClick(artist.id) },
-                        )
+                    if (state.listening.topArtists.isEmpty()) {
+                        EmptyInsightText(R.string.insight_no_top_artists, Modifier.padding(horizontal = 20.dp))
+                    } else {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            items(state.listening.topArtists, key = { it.id }) { artist ->
+                                DiscCard(
+                                    title = artist.name,
+                                    subtitle = formatDuration(artist.listenedSeconds),
+                                    artworkPath = artist.artworkPath,
+                                    artworkShape = CircleShape,
+                                    modifier = Modifier.width(112.dp),
+                                    fallbackSymbol = MaterialSymbols.People,
+                                    onClick = { onArtistClick(artist.id) },
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
-        item {
-            ChartCard(R.string.insight_top_tracks, MaterialSymbols.MusicNote) {
-                if (visibleTracks.isEmpty()) EmptyInsightText(R.string.insight_no_top_tracks)
-                else {
-                    visibleTracks.forEachIndexed { index, item ->
-                        TrackRow(
-                            title = item.track.title,
-                            artist = item.track.artists,
-                            artworkPath = item.track.artworkPath,
-                            contentPadding = PaddingValues(vertical = 6.dp),
-                            onClick = { onTrackClick(item.track.id) },
-                            trailingContent = {
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(formatDuration(item.listenedSeconds), style = MaterialTheme.typography.labelMedium, color = LocalSistrumColors.current.textMuted)
-                                    Text(stringResource(R.string.insight_plays_value, item.playCount), style = MaterialTheme.typography.labelSmall, color = LocalSistrumColors.current.textMuted)
-                                }
-                            },
-                        )
-                        if (index < visibleTracks.lastIndex) {
-                            HorizontalDivider(
-                                color = LocalSistrumColors.current.borderGlass,
-                                thickness = 1.dp,
-                                modifier = Modifier.testTag("insight-track-divider"),
+            item {
+                ChartCard(R.string.insight_top_tracks, MaterialSymbols.MusicNote) {
+                    if (visibleTracks.isEmpty()) {
+                        EmptyInsightText(R.string.insight_no_top_tracks)
+                    } else {
+                        visibleTracks.forEachIndexed { index, item ->
+                            TrackRow(
+                                title = item.track.title,
+                                artist = item.track.artists,
+                                artworkPath = item.track.artworkPath,
+                                contentPadding = PaddingValues(vertical = 6.dp),
+                                onClick = { onTrackClick(item.track.id) },
+                                trailingContent = {
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            formatDuration(item.listenedSeconds),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = LocalSistrumColors.current.textMuted,
+                                        )
+                                        Text(
+                                            stringResource(R.string.insight_plays_value, item.playCount),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = LocalSistrumColors.current.textMuted,
+                                        )
+                                    }
+                                },
+                            )
+                            if (index < visibleTracks.lastIndex) {
+                                HorizontalDivider(
+                                    color = LocalSistrumColors.current.borderGlass,
+                                    thickness = 1.dp,
+                                    modifier = Modifier.testTag("insight-track-divider"),
+                                )
+                            }
+                        }
+                        if (state.listening.topTracks.size > 5) {
+                            Text(
+                                text = stringResource(if (expandedTracks) R.string.insight_show_less else R.string.insight_show_more),
+                                color = LocalSistrumColors.current.textMuted,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.End)
+                                        .heightIn(min = 48.dp)
+                                        .clickable(role = Role.Button) { expandedTracks = !expandedTracks }
+                                        .padding(horizontal = 12.dp, vertical = 15.dp)
+                                        .testTag("insight-top-tracks-toggle"),
                             )
                         }
                     }
-                    if (state.listening.topTracks.size > 5) {
-                        Text(
-                            text = stringResource(if (expandedTracks) R.string.insight_show_less else R.string.insight_show_more),
-                            color = LocalSistrumColors.current.textMuted,
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier
-                                .align(Alignment.End)
-                                .heightIn(min = 48.dp)
-                                .clickable(role = Role.Button) { expandedTracks = !expandedTracks }
-                                .padding(horizontal = 12.dp, vertical = 15.dp)
-                                .testTag("insight-top-tracks-toggle"),
-                        )
-                    }
                 }
             }
-        }
         }
     }
 }
 
 @Composable
-private fun insightPeriodLabel(period: InsightPeriod): String = stringResource(
-    when (period) {
-        InsightPeriod.SevenDays -> R.string.insight_range_7d
-        InsightPeriod.ThirtyDays -> R.string.insight_range_30d
-        InsightPeriod.All -> R.string.insight_range_all
-    },
-)
+private fun insightPeriodLabel(period: InsightPeriod): String =
+    stringResource(
+        when (period) {
+            InsightPeriod.SevenDays -> R.string.insight_range_7d
+            InsightPeriod.ThirtyDays -> R.string.insight_range_30d
+            InsightPeriod.All -> R.string.insight_range_all
+        },
+    )
 
 @Composable
 private fun InsightErrorRow(onRetry: () -> Unit) {
@@ -236,11 +252,12 @@ private fun InsightErrorRow(onRetry: () -> Unit) {
             stringResource(R.string.insight_retry),
             style = MaterialTheme.typography.labelLarge,
             color = LocalSistrumColors.current.primary,
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClick = onRetry)
-                .padding(horizontal = 12.dp, vertical = 14.dp)
-                .testTag("insight-retry"),
+            modifier =
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClick = onRetry)
+                    .padding(horizontal = 12.dp, vertical = 14.dp)
+                    .testTag("insight-retry"),
         )
     }
 }
@@ -250,27 +267,49 @@ private fun ListeningHero(state: ListeningInsightState) {
     ChartCard(R.string.insight_total_time, MaterialSymbols.MusicNote) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
             Column {
-                Text(formatDuration(state.listenedSeconds), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = LocalSistrumColors.current.textMain)
+                Text(
+                    formatDuration(state.listenedSeconds),
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = LocalSistrumColors.current.textMain,
+                )
                 state.changePercent?.let {
-                    Text(stringResource(R.string.insight_change_value, it), style = MaterialTheme.typography.labelMedium, color = LocalSistrumColors.current.textMuted)
+                    Text(
+                        stringResource(R.string.insight_change_value, it),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LocalSistrumColors.current.textMuted,
+                    )
                 }
             }
-            Text(stringResource(R.string.insight_plays_value, state.plays), style = MaterialTheme.typography.labelLarge, color = LocalSistrumColors.current.textMuted)
+            Text(
+                stringResource(R.string.insight_plays_value, state.plays),
+                style = MaterialTheme.typography.labelLarge,
+                color = LocalSistrumColors.current.textMuted,
+            )
         }
         if (state.listenedSeconds > 0) {
             InsightBarChart(state.activity, stringResource(R.string.insight_activity_description), Modifier.padding(top = 20.dp))
-        } else EmptyInsightText(R.string.insight_no_listening_data)
+        } else {
+            EmptyInsightText(R.string.insight_no_listening_data)
+        }
     }
 }
 
 @Composable
 private fun QualityCard(values: List<InsightQuality>) {
     ChartCard(R.string.insight_audio_quality, MaterialSymbols.GraphicEq) {
-        if (values.isEmpty()) EmptyInsightText(R.string.insight_no_audio_quality)
-        else {
+        if (values.isEmpty()) {
+            EmptyInsightText(R.string.insight_no_audio_quality)
+        } else {
             val colors = LocalSistrumColors.current
-            InsightDonut(values.map { it.count to qualityColor(it.quality) }, number(values.sumOf { it.count }), stringResource(R.string.insight_audio_quality_description))
-            values.forEach { BreakdownRow(qualityLabel(it.quality), it.count, values.sumOf { value -> value.count }, qualityColor(it.quality)) }
+            InsightDonut(
+                values.map { it.count to qualityColor(it.quality) },
+                number(values.sumOf { it.count }),
+                stringResource(R.string.insight_audio_quality_description),
+            )
+            values.forEach {
+                BreakdownRow(qualityLabel(it.quality), it.count, values.sumOf { value -> value.count }, qualityColor(it.quality))
+            }
         }
     }
 }
@@ -278,29 +317,48 @@ private fun QualityCard(values: List<InsightQuality>) {
 @Composable
 private fun GenreCard(values: List<InsightBreakdown>) {
     ChartCard(R.string.insight_genre_distribution, MaterialSymbols.Label) {
-        if (values.isEmpty()) EmptyInsightText(R.string.insight_no_genres)
-        else {
+        if (values.isEmpty()) {
+            EmptyInsightText(R.string.insight_no_genres)
+        } else {
             val total = values.sumOf { it.listenedSeconds }
-            InsightDonut(values.mapIndexed { index, value -> value.listenedSeconds to insightPalette(index) }, formatDuration(total), stringResource(R.string.insight_genre_description))
-            values.forEachIndexed { index, value -> BreakdownRow(if (value.isOther) stringResource(R.string.insight_other) else value.name, value.listenedSeconds, total, insightPalette(index), true) }
+            InsightDonut(
+                values.mapIndexed { index, value -> value.listenedSeconds to insightPalette(index) },
+                formatDuration(total),
+                stringResource(R.string.insight_genre_description),
+            )
+            values.forEachIndexed { index, value ->
+                BreakdownRow(
+                    if (value.isOther) stringResource(R.string.insight_other) else value.name,
+                    value.listenedSeconds,
+                    total,
+                    insightPalette(index),
+                    true,
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun OutcomeCard(state: ListeningInsightState) {
-    val values = listOf(
-        stringResource(R.string.insight_completed) to state.completed,
-        stringResource(R.string.insight_skipped) to state.skipped,
-        stringResource(R.string.insight_stopped) to state.stopped,
-    ).sortedByDescending { it.second }
+    val values =
+        listOf(
+            stringResource(R.string.insight_completed) to state.completed,
+            stringResource(R.string.insight_skipped) to state.skipped,
+            stringResource(R.string.insight_stopped) to state.stopped,
+        ).sortedByDescending { it.second }
     val colors = LocalSistrumColors.current
     val palette = listOf(colors.primary, colors.qualityHiRes, colors.textMuted)
     val total = values.sumOf { it.second }
     ChartCard(R.string.insight_playback_outcomes, MaterialSymbols.MusicNote) {
-        if (total == 0) EmptyInsightText(R.string.insight_no_outcomes)
-        else {
-            InsightDonut(values.mapIndexed { index, value -> value.second to palette[index] }, stringResource(R.string.insight_attempts_value, total), stringResource(R.string.insight_outcomes_description))
+        if (total == 0) {
+            EmptyInsightText(R.string.insight_no_outcomes)
+        } else {
+            InsightDonut(
+                values.mapIndexed { index, value -> value.second to palette[index] },
+                stringResource(R.string.insight_attempts_value, total),
+                stringResource(R.string.insight_outcomes_description),
+            )
             values.forEachIndexed { index, value -> BreakdownRow(value.first, value.second, total, palette[index]) }
         }
     }

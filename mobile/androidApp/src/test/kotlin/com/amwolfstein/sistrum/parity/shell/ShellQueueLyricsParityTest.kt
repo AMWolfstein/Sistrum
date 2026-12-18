@@ -13,9 +13,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.navigation.FullScreenQueuePanel
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
@@ -36,17 +36,21 @@ class ShellQueueLyricsParityTest {
 
     private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
 
-    private fun showQueue(canRefresh: Boolean = true, onRefresh: (String) -> Unit = {}) {
+    private fun showQueue(
+        canRefresh: Boolean = true,
+        onRefresh: (String) -> Unit = {},
+    ) {
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     Box(Modifier.size(400.dp, 320.dp)) {
                         FullScreenQueuePanel(
                             queue = PlaybackQueueSnapshot(activeTrackIds = listOf("a", "b"), currentIndex = 0),
-                            tracks = listOf(
-                                LibraryTrack("a", "Track A", "Artist"),
-                                LibraryTrack("b", "Track B", "Artist"),
-                            ),
+                            tracks =
+                                listOf(
+                                    LibraryTrack("a", "Track A", "Artist"),
+                                    LibraryTrack("b", "Track B", "Artist"),
+                                ),
                             currentTrackId = "a",
                             isPlaying = true,
                             onTrackSelected = {},
@@ -67,7 +71,8 @@ class ShellQueueLyricsParityTest {
         val refreshed = mutableListOf<String>()
         showQueue(onRefresh = { refreshed += it })
         compose.onNodeWithText("Track A").performTouchInput { longClick() }
-        compose.onNodeWithText(text(R.string.track_context_refresh_lyrics))
+        compose
+            .onNodeWithText(text(R.string.track_context_refresh_lyrics))
             .assertIsEnabled()
             .performClick()
         compose.runOnIdle { assertEquals(listOf("a"), refreshed) }

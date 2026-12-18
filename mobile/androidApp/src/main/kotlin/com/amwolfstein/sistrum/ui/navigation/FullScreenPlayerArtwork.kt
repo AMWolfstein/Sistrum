@@ -4,8 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -31,16 +31,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.player.ArtworkCrossfadeTransition
 import com.amwolfstein.sistrum.player.LivingArtworkStyle
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 private val FullScreenArtworkShape = RoundedCornerShape(16.dp)
@@ -123,7 +123,10 @@ internal fun FullScreenPlayerBackground(
 }
 
 @Composable
-private fun PlayerBackgroundGradient(dominant: Color, alpha: Float) {
+private fun PlayerBackgroundGradient(
+    dominant: Color,
+    alpha: Float,
+) {
     Box(Modifier.fillMaxSize().alpha(alpha).background(dominant.copy(alpha = 0.66f)))
 }
 
@@ -156,13 +159,15 @@ internal fun FullScreenPlayerArtwork(
         return
     }
     Box(
-        modifier.shadow(
-            elevation = if (livingArtworkBackground) 24.dp else 0.dp,
-            shape = FullScreenArtworkShape,
-            clip = false,
-            ambientColor = colors.playerBackdrop.copy(alpha = 0.60f),
-            spotColor = colors.playerBackdrop.copy(alpha = 0.85f),
-        ).clip(FullScreenArtworkShape).background(colors.glassElevated)
+        modifier
+            .shadow(
+                elevation = if (livingArtworkBackground) 24.dp else 0.dp,
+                shape = FullScreenArtworkShape,
+                clip = false,
+                ambientColor = colors.playerBackdrop.copy(alpha = 0.60f),
+                spotColor = colors.playerBackdrop.copy(alpha = 0.85f),
+            ).clip(FullScreenArtworkShape)
+            .background(colors.glassElevated)
             .border(1.dp, colors.borderGlass, FullScreenArtworkShape),
         contentAlignment = Alignment.Center,
     ) {
@@ -176,11 +181,17 @@ internal fun FullScreenPlayerArtwork(
 }
 
 @Composable
-private fun ArtworkLayer(artwork: FullScreenArtwork?, alpha: Float) {
+private fun ArtworkLayer(
+    artwork: FullScreenArtwork?,
+    alpha: Float,
+) {
     val colors = LocalSistrumColors.current
-    if (artwork != null) Image(artwork.image, null, Modifier.fillMaxSize().alpha(alpha), contentScale = ContentScale.Crop)
-    else Box(Modifier.fillMaxSize().alpha(alpha), contentAlignment = Alignment.Center) {
-        MaterialSymbol(MaterialSymbols.MusicNote, null, tint = colors.textMuted, size = 64.dp)
+    if (artwork != null) {
+        Image(artwork.image, null, Modifier.fillMaxSize().alpha(alpha), contentScale = ContentScale.Crop)
+    } else {
+        Box(Modifier.fillMaxSize().alpha(alpha), contentAlignment = Alignment.Center) {
+            MaterialSymbol(MaterialSymbols.MusicNote, null, tint = colors.textMuted, size = 64.dp)
+        }
     }
 }
 
@@ -191,18 +202,24 @@ internal fun rememberArtworkCrossfadeProgress(crossfade: ArtworkCrossfadeTransit
     }
     LaunchedEffect(crossfade?.id) {
         if (crossfade == null) return@LaunchedEffect
-        while (progress < 1f) withFrameNanos {
-            progress = crossfade.progressAt(SystemClock.elapsedRealtime())
+        while (progress < 1f) {
+            withFrameNanos {
+                progress = crossfade.progressAt(SystemClock.elapsedRealtime())
+            }
         }
     }
     return progress
 }
 
 internal fun equalPowerOutgoing(progress: Float): Float = kotlin.math.cos(progress.coerceIn(0f, 1f) * Math.PI.toFloat() / 2f)
+
 internal fun equalPowerIncoming(progress: Float): Float = kotlin.math.sin(progress.coerceIn(0f, 1f) * Math.PI.toFloat() / 2f)
 
 @Composable
-internal fun rememberFullscreenArtwork(artworkPath: String?, keepPrevious: Boolean = true): FullScreenArtwork? {
+internal fun rememberFullscreenArtwork(
+    artworkPath: String?,
+    keepPrevious: Boolean = true,
+): FullScreenArtwork? {
     val context = LocalContext.current
     var artwork by remember(fullscreenArtworkMemoryKey(artworkPath, keepPrevious)) { mutableStateOf<FullScreenArtwork?>(null) }
     LaunchedEffect(artworkPath) {
@@ -210,28 +227,35 @@ internal fun rememberFullscreenArtwork(artworkPath: String?, keepPrevious: Boole
             artwork = null
             return@LaunchedEffect
         }
-        artwork = withContext(Dispatchers.IO) {
-            val file = File(if (File(artworkPath).isAbsolute) artworkPath else File(context.filesDir, artworkPath).path)
-            if (!file.isFile) return@withContext null
-            runCatching {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(file.path, bounds)
-                var sample = 1
-                while (bounds.outWidth / (sample * 2) >= 1080 && bounds.outHeight / (sample * 2) >= 1080) sample *= 2
-                val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply {
-                    inSampleSize = sample
-                    inPreferredConfig = Bitmap.Config.ARGB_8888
-                }) ?: return@runCatching null
-                FullScreenArtwork(bitmap.asImageBitmap(), dominantColor(bitmap), artworkPath)
-            }.getOrNull()
-        }
+        artwork =
+            withContext(Dispatchers.IO) {
+                val file = File(if (File(artworkPath).isAbsolute) artworkPath else File(context.filesDir, artworkPath).path)
+                if (!file.isFile) return@withContext null
+                runCatching {
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(file.path, bounds)
+                    var sample = 1
+                    while (bounds.outWidth / (sample * 2) >= 1080 && bounds.outHeight / (sample * 2) >= 1080) sample *= 2
+                    val bitmap =
+                        BitmapFactory.decodeFile(
+                            file.path,
+                            BitmapFactory.Options().apply {
+                                inSampleSize = sample
+                                inPreferredConfig = Bitmap.Config.ARGB_8888
+                            },
+                        ) ?: return@runCatching null
+                    FullScreenArtwork(bitmap.asImageBitmap(), dominantColor(bitmap), artworkPath)
+                }.getOrNull()
+            }
     }
     return artwork
 }
 
 /** A crossfade layer is path-scoped; only the normal player cover may persist across paths. */
-internal fun fullscreenArtworkMemoryKey(artworkPath: String?, keepPrevious: Boolean): Any? =
-    if (keepPrevious) FullscreenArtworkRetainedKey else artworkPath
+internal fun fullscreenArtworkMemoryKey(
+    artworkPath: String?,
+    keepPrevious: Boolean,
+): Any? = if (keepPrevious) FullscreenArtworkRetainedKey else artworkPath
 
 private object FullscreenArtworkRetainedKey
 

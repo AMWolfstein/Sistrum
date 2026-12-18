@@ -3,6 +3,7 @@ package com.amwolfstein.sistrum.parity.shell
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -18,30 +19,30 @@ import android.os.Looper
 import android.os.Process
 import android.service.media.MediaBrowserService
 import android.view.KeyEvent
-import android.appwidget.AppWidgetManager
 import android.view.View
 import android.widget.TextView
 import com.amwolfstein.sistrum.MainActivity
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.widget.PlayerWidget
-import com.amwolfstein.sistrum.widget.PlayerWidgetProvider
-import com.amwolfstein.sistrum.widget.PlayerWidgetSnapshot
-import com.amwolfstein.sistrum.widget.PlayerWidgetStore
-import java.io.File
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.parity.audio.wav
 import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
+import com.amwolfstein.sistrum.parity.support.awaitCondition
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
 import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
 import com.amwolfstein.sistrum.player.MediaResumptionService
 import com.amwolfstein.sistrum.player.PlaybackItem
-import com.amwolfstein.sistrum.player.PlaybackMediaButtonReceiver
 import com.amwolfstein.sistrum.player.PlaybackLibrary
+import com.amwolfstein.sistrum.player.PlaybackMediaButtonReceiver
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackService
 import com.amwolfstein.sistrum.player.PlaybackSession
 import com.amwolfstein.sistrum.player.PlaybackSessionStore
 import com.amwolfstein.sistrum.player.PlaybackState
+import com.amwolfstein.sistrum.widget.PlayerWidget
+import com.amwolfstein.sistrum.widget.PlayerWidgetProvider
+import com.amwolfstein.sistrum.widget.PlayerWidgetSnapshot
+import com.amwolfstein.sistrum.widget.PlayerWidgetStore
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,7 +50,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -64,8 +64,8 @@ import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowBinder
 import org.robolectric.shadows.ShadowInstrumentation
 import org.robolectric.shadows.ShadowToast
-import com.amwolfstein.sistrum.parity.support.idleMainLooper
-import com.amwolfstein.sistrum.parity.support.awaitCondition
+import java.io.File
+import java.util.concurrent.TimeUnit
 
 /** System media entry points after the process is gone: media button and media resumption browser. */
 @RunWith(RobolectricTestRunner::class)
@@ -124,7 +124,8 @@ class ShellMediaResumptionParityTest {
         val first = Robolectric.buildService(PlaybackService::class.java).create()
         controllers += first
         first.get().onStartCommand(
-            PlaybackService.intent(app, PlaybackService.ActionPlay)
+            PlaybackService
+                .intent(app, PlaybackService.ActionPlay)
                 .putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b")),
             0,
             ++startId,
@@ -141,15 +142,19 @@ class ShellMediaResumptionParityTest {
         saveSessionOn("a", savedPositionMs)
     }
 
-    private fun saveSessionOn(id: String, positionMs: Long) {
+    private fun saveSessionOn(
+        id: String,
+        positionMs: Long,
+    ) {
         runBlocking {
             PlaybackSessionStore(app).save(
                 PlaybackSession(
-                    queue = PlaybackQueueSnapshot(
-                        originalTrackIds = listOf("a", "b"),
-                        activeTrackIds = listOf("a", "b"),
-                        currentIndex = 0,
-                    ),
+                    queue =
+                        PlaybackQueueSnapshot(
+                            originalTrackIds = listOf("a", "b"),
+                            activeTrackIds = listOf("a", "b"),
+                            currentIndex = 0,
+                        ),
                     positionMs = positionMs,
                     trackId = id,
                 ),
@@ -187,15 +192,16 @@ class ShellMediaResumptionParityTest {
         clearBroadcasts()
         shadowOf(app).clearStartedServices()
         val registered = RecordingMediaSessionShadow.broadcastReceiver
-        val delivered = if (registered != null) {
-            Intent(fillIn).setComponent(registered)
-        } else {
-            val pending = RecordingMediaSessionShadow.pendingReceiver
-            assertNotNull("MediaSession must register a media button receiver", pending)
-            pending!!.send(app, 0, fillIn)
-            sentBroadcasts().lastOrNull()
-                ?: shadowOf(pending).savedIntent
-        }
+        val delivered =
+            if (registered != null) {
+                Intent(fillIn).setComponent(registered)
+            } else {
+                val pending = RecordingMediaSessionShadow.pendingReceiver
+                assertNotNull("MediaSession must register a media button receiver", pending)
+                pending!!.send(app, 0, fillIn)
+                sentBroadcasts().lastOrNull()
+                    ?: shadowOf(pending).savedIntent
+            }
         val component = delivered.component
         assertNotNull("system media button has no receiver component", component)
         val resolved = app.packageManager.queryBroadcastReceivers(delivered, 0)
@@ -234,36 +240,47 @@ class ShellMediaResumptionParityTest {
         assertTrue("resumed at saved position, was ${playing.positionMs}", playing.positionMs >= savedPositionMs - 200L)
     }
 
-    private fun installSignedPackage(name: String, uid: Int) {
+    private fun installSignedPackage(
+        name: String,
+        uid: Int,
+    ) {
         val pm = shadowOf(app.packageManager)
         val signature = Signature(byteArrayOf(1, 2, 3, 4))
-        val info = PackageInfo().apply {
-            packageName = name
-            @Suppress("DEPRECATION")
-            signatures = arrayOf(signature)
-            applicationInfo = ApplicationInfo().apply { packageName = name }
-        }
+        val info =
+            PackageInfo().apply {
+                packageName = name
+                @Suppress("DEPRECATION")
+                signatures = arrayOf(signature)
+                applicationInfo = ApplicationInfo().apply { packageName = name }
+            }
         pm.installPackage(info)
         pm.setPackagesForUid(uid, name)
     }
 
-    private fun contextWithPackage(name: String): Context = object : ContextWrapper(app) {
-        override fun getPackageName(): String = name
-    }
+    private fun contextWithPackage(name: String): Context =
+        object : ContextWrapper(app) {
+            override fun getPackageName(): String = name
+        }
 
     private fun resumptionService(): ServiceController<MediaResumptionService> =
         Robolectric.buildService(MediaResumptionService::class.java).create().also { resumers += it }
 
     private fun sessionOf(service: MediaResumptionService): MediaSession =
-        MediaResumptionService::class.java.getDeclaredField("session")
+        MediaResumptionService::class.java
+            .getDeclaredField("session")
             .apply { isAccessible = true }
             .get(service) as MediaSession
 
-    private fun dispatchPlay(session: MediaSession, clientUid: Int) {
-        val method = MediaSession::class.java.getDeclaredMethod(
-            "dispatchPlay",
-            MediaSessionManager.RemoteUserInfo::class.java,
-        ).apply { isAccessible = true }
+    private fun dispatchPlay(
+        session: MediaSession,
+        clientUid: Int,
+    ) {
+        val method =
+            MediaSession::class.java
+                .getDeclaredMethod(
+                    "dispatchPlay",
+                    MediaSessionManager.RemoteUserInfo::class.java,
+                ).apply { isAccessible = true }
         method.invoke(session, MediaSessionManager.RemoteUserInfo("com.android.systemui", Process.myPid(), clientUid))
         idle()
     }
@@ -272,10 +289,12 @@ class ShellMediaResumptionParityTest {
     fun D_03_D_24_media_browser_discovery_and_binding_after_service_ends_resumes_saved_position() {
         startFirstServiceAndEndIt()
         val component = ComponentName(app, MediaResumptionService::class.java)
-        val discovered = app.packageManager.queryIntentServices(
-            Intent(MediaBrowserService.SERVICE_INTERFACE).setPackage(app.packageName),
-            0,
-        ).firstOrNull { it.serviceInfo.name == MediaResumptionService::class.java.name }
+        val discovered =
+            app.packageManager
+                .queryIntentServices(
+                    Intent(MediaBrowserService.SERVICE_INTERFACE).setPackage(app.packageName),
+                    0,
+                ).firstOrNull { it.serviceInfo.name == MediaResumptionService::class.java.name }
         assertNotNull("the resumption service must be discoverable as a MediaBrowserService", discovered)
         assertTrue("media browser service must be exported for System UI", discovered!!.serviceInfo.exported)
 
@@ -294,15 +313,21 @@ class ShellMediaResumptionParityTest {
 
         var connected = false
         var failed = false
-        val browser = android.media.browse.MediaBrowser(
-            contextWithPackage("com.android.systemui"),
-            component,
-            object : android.media.browse.MediaBrowser.ConnectionCallback() {
-                override fun onConnected() { connected = true }
-                override fun onConnectionFailed() { failed = true }
-            },
-            Bundle().apply { putBoolean(MediaBrowserService.BrowserRoot.EXTRA_RECENT, true) },
-        )
+        val browser =
+            android.media.browse.MediaBrowser(
+                contextWithPackage("com.android.systemui"),
+                component,
+                object : android.media.browse.MediaBrowser.ConnectionCallback() {
+                    override fun onConnected() {
+                        connected = true
+                    }
+
+                    override fun onConnectionFailed() {
+                        failed = true
+                    }
+                },
+                Bundle().apply { putBoolean(MediaBrowserService.BrowserRoot.EXTRA_RECENT, true) },
+            )
         try {
             browser.connect()
             await { connected || failed }
@@ -329,7 +354,10 @@ class ShellMediaResumptionParityTest {
             assertEquals("only the last track is exposed", 1, items.size)
             val item = items.single()
             assertTrue("recent item must be playable", item.flags and android.media.browse.MediaBrowser.MediaItem.FLAG_PLAYABLE != 0)
-            assertFalse("recent item is not a library folder", item.flags and android.media.browse.MediaBrowser.MediaItem.FLAG_BROWSABLE != 0)
+            assertFalse(
+                "recent item is not a library folder",
+                item.flags and android.media.browse.MediaBrowser.MediaItem.FLAG_BROWSABLE != 0,
+            )
             assertEquals("a", item.mediaId)
             assertEquals("Title a", item.description.title.toString())
             assertEquals("Artist", item.description.subtitle.toString())
@@ -400,15 +428,21 @@ class ShellMediaResumptionParityTest {
         shadowOf(app).setBindServiceCallsOnServiceConnectedDirectly(true)
         var connected = false
         var failed = false
-        val browser = android.media.browse.MediaBrowser(
-            contextWithPackage("com.example.evil"),
-            component,
-            object : android.media.browse.MediaBrowser.ConnectionCallback() {
-                override fun onConnected() { connected = true }
-                override fun onConnectionFailed() { failed = true }
-            },
-            Bundle().apply { putBoolean(MediaBrowserService.BrowserRoot.EXTRA_RECENT, true) },
-        )
+        val browser =
+            android.media.browse.MediaBrowser(
+                contextWithPackage("com.example.evil"),
+                component,
+                object : android.media.browse.MediaBrowser.ConnectionCallback() {
+                    override fun onConnected() {
+                        connected = true
+                    }
+
+                    override fun onConnectionFailed() {
+                        failed = true
+                    }
+                },
+                Bundle().apply { putBoolean(MediaBrowserService.BrowserRoot.EXTRA_RECENT, true) },
+            )
         try {
             browser.connect()
             await { connected || failed }
@@ -421,10 +455,11 @@ class ShellMediaResumptionParityTest {
 
     @Test
     fun D_03_D_SYN_35_media_button_receiver_is_private() {
-        val receiver = app.packageManager.getReceiverInfo(
-            ComponentName(app, PlaybackMediaButtonReceiver::class.java),
-            0,
-        )
+        val receiver =
+            app.packageManager.getReceiverInfo(
+                ComponentName(app, PlaybackMediaButtonReceiver::class.java),
+                0,
+            )
         assertFalse("other apps must not be able to send media button commands", receiver.exported)
     }
 
@@ -439,10 +474,11 @@ class ShellMediaResumptionParityTest {
             browse.permission,
         )
         assertTrue(
-            app.packageManager.queryIntentServices(
-                Intent(MediaBrowserService.SERVICE_INTERFACE).setPackage(app.packageName),
-                0,
-            ).none { it.serviceInfo.name == PlaybackService::class.java.name },
+            app.packageManager
+                .queryIntentServices(
+                    Intent(MediaBrowserService.SERVICE_INTERFACE).setPackage(app.packageName),
+                    0,
+                ).none { it.serviceInfo.name == PlaybackService::class.java.name },
         )
     }
 
@@ -452,11 +488,12 @@ class ShellMediaResumptionParityTest {
             PlayerWidgetStore(app).save(PlayerWidgetSnapshot(trackId = "a", title = "Title a", playing = true))
             PlaybackSessionStore(app).save(
                 PlaybackSession(
-                    queue = PlaybackQueueSnapshot(
-                        originalTrackIds = listOf("a", "b"),
-                        activeTrackIds = listOf("a", "b"),
-                        currentIndex = 1,
-                    ),
+                    queue =
+                        PlaybackQueueSnapshot(
+                            originalTrackIds = listOf("a", "b"),
+                            activeTrackIds = listOf("a", "b"),
+                            currentIndex = 1,
+                        ),
                     positionMs = savedPositionMs,
                     trackId = "b",
                 ),
@@ -545,15 +582,28 @@ class ShellMediaResumptionParityTest {
         }
     }
 
-    private class Library(private val tracks: Map<String, PlaybackItem>) : PlaybackLibrary {
+    private class Library(
+        private val tracks: Map<String, PlaybackItem>,
+    ) : PlaybackLibrary {
         override suspend fun item(trackId: String) = tracks[trackId]
+
         override suspend fun items(trackIds: List<String>) = trackIds.mapNotNull(tracks::get)
+
         override suspend fun availableTrackIds(trackIds: Collection<String>) = trackIds.filter(tracks::containsKey).toSet()
-        override suspend fun libraryItems(offset: Int, limit: Int) = tracks.values.drop(offset).take(limit)
+
+        override suspend fun libraryItems(
+            offset: Int,
+            limit: Int,
+        ) = tracks.values.drop(offset).take(limit)
+
         override suspend fun albumItems(albumId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun artistItems(artistId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun genreItems(genreId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun composerItems(composerId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun sampleItems(limit: Int) = tracks.values.take(limit)
     }
 }
@@ -578,7 +628,9 @@ class RecordingMediaSessionShadow {
 
     companion object {
         @Volatile var broadcastReceiver: ComponentName? = null
+
         @Volatile var pendingReceiver: PendingIntent? = null
+
         @Volatile var sessionActivity: PendingIntent? = null
 
         fun reset() {

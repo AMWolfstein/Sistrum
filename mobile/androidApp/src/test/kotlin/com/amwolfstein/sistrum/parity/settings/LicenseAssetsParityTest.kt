@@ -1,9 +1,9 @@
 package com.amwolfstein.sistrum.parity.settings
 
 import android.content.Context
-import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.settings.LicenseAssets
 import com.amwolfstein.sistrum.settings.LicenseDocument
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith

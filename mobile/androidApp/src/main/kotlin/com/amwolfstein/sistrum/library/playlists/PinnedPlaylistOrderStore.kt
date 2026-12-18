@@ -4,9 +4,12 @@ import android.content.Context
 import org.json.JSONArray
 
 /** Saved dragged order for pinned playlists; membership ranking stays in SQLite. */
-internal class PinnedPlaylistOrderStore(context: Context) {
-    private val preferences = context.applicationContext
-        .getSharedPreferences("playlist_pins", Context.MODE_PRIVATE)
+internal class PinnedPlaylistOrderStore(
+    context: Context,
+) {
+    private val preferences =
+        context.applicationContext
+            .getSharedPreferences("playlist_pins", Context.MODE_PRIVATE)
 
     fun load(): List<String> {
         val text = preferences.getString(Key, null) ?: return emptyList()

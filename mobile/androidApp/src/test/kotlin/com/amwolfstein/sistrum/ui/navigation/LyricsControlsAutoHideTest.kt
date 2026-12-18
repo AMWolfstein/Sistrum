@@ -7,6 +7,7 @@ import org.junit.Test
 
 class LyricsControlsAutoHideTest {
     private var now = 0L
+
     private fun ms(value: Long) = value * 1_000_000L
 
     @Test

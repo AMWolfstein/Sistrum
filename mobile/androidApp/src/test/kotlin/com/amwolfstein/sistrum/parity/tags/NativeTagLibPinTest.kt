@@ -1,8 +1,7 @@
 package com.amwolfstein.sistrum.parity.tags
 
-import java.io.File
-import java.security.MessageDigest
 import com.amwolfstein.sistrum.parity.support.TestReference
+import com.amwolfstein.sistrum.parity.support.repoRoot
 import com.amwolfstein.sistrum.parity.support.sha256
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,7 +11,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import com.amwolfstein.sistrum.parity.support.repoRoot
+import java.io.File
+import java.security.MessageDigest
 
 /**
  * T004 dependency provenance. The Android build compiles the pinned TagLib
@@ -48,14 +48,17 @@ class NativeTagLibPinTest {
             "Packages/NativeTagLib/Sources/NativeTagLib/Properties.cpp",
             "Packages/NativeTagLib/Sources/NativeTagLib/include/NativeTagLib.h",
         )) {
-            val expected = TestReference.text(relative)
-                .replace("airmedy_", "sistrum_")
-                .toByteArray(Charsets.UTF_8)
+            val expected =
+                TestReference
+                    .text(relative)
+                    .replace("airmedy_", "sistrum_")
+                    .toByteArray(Charsets.UTF_8)
             assertEquals(
                 "$relative was modified beyond the approved symbol rename",
                 expected.toList(),
                 File(root, "mobile/NativeTagLib/${relative.removePrefix("Packages/NativeTagLib/")}")
-                    .readBytes().toList(),
+                    .readBytes()
+                    .toList(),
             )
         }
         val shim = File(root, "mobile/NativeTagLib/Sources/NativeTagLib/Properties.cpp").readText()
@@ -186,12 +189,15 @@ class NativeTagLibPinTest {
             val externalForConfigure = File(temporary, "external-configure").apply { mkdirs() }
             File(externalForConfigure, "sentinel.txt").writeText("do not touch\n")
             val build = File(temporary, "build")
-            val configure = ProcessBuilder(
-                "cmake",
-                "-S", File(root, "mobile/androidApp/src/main/cpp").path,
-                "-B", build.path,
-                "-DTAGLIB_SOURCE=${externalForConfigure.path}",
-            ).redirectErrorStream(true).start()
+            val configure =
+                ProcessBuilder(
+                    "cmake",
+                    "-S",
+                    File(root, "mobile/androidApp/src/main/cpp").path,
+                    "-B",
+                    build.path,
+                    "-DTAGLIB_SOURCE=${externalForConfigure.path}",
+                ).redirectErrorStream(true).start()
             val output = configure.inputStream.readBytes().toString(Charsets.UTF_8)
             assertEquals("cmake configure failed: $output", 0, configure.waitFor())
             assertEquals("do not touch\n", File(externalForConfigure, "sentinel.txt").readText())
@@ -201,20 +207,24 @@ class NativeTagLibPinTest {
         }
     }
 
-    private fun commandAvailable(command: String): Boolean = runCatching {
-        val process = ProcessBuilder(command, "--version").redirectErrorStream(true).start()
-        process.inputStream.readBytes()
-        process.waitFor() == 0
-    }.getOrDefault(false)
+    private fun commandAvailable(command: String): Boolean =
+        runCatching {
+            val process = ProcessBuilder(command, "--version").redirectErrorStream(true).start()
+            process.inputStream.readBytes()
+            process.waitFor() == 0
+        }.getOrDefault(false)
 
-    private fun runFetch(root: File, destination: File): Pair<Int, String> {
-        val process = ProcessBuilder(
-            "bash",
-            File(root, "mobile/NativeTagLib/fetch.sh").path,
-            destination.path,
-        ).redirectErrorStream(true).start()
+    private fun runFetch(
+        root: File,
+        destination: File,
+    ): Pair<Int, String> {
+        val process =
+            ProcessBuilder(
+                "bash",
+                File(root, "mobile/NativeTagLib/fetch.sh").path,
+                destination.path,
+            ).redirectErrorStream(true).start()
         val output = process.inputStream.readBytes().toString(Charsets.UTF_8)
         return process.waitFor() to output
     }
-
 }

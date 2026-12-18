@@ -2,36 +2,16 @@ package com.amwolfstein.sistrum.ui.screens
 
 import android.content.Context
 import android.net.Uri
-import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import java.io.ByteArrayOutputStream
-import java.util.Locale
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.artwork.PlaylistCover
 import com.amwolfstein.sistrum.domain.ArtworkSize
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
+import com.amwolfstein.sistrum.library.model.LibraryPlaylist
+import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.library.model.metadataObject
 import com.amwolfstein.sistrum.library.playlists.FavoritesPlaylistID
 import com.amwolfstein.sistrum.library.playlists.M3U8Entry
 import com.amwolfstein.sistrum.library.playlists.M3U8Playlist
@@ -46,9 +26,29 @@ import com.amwolfstein.sistrum.library.scan.LibraryService
 import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.smart.SmartPlaylistConfig
-import com.amwolfstein.sistrum.library.model.LibraryPlaylist
-import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.library.model.metadataObject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import java.io.ByteArrayOutputStream
+import java.util.Locale
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
 internal data class PlaylistListItem(
     val id: String,
@@ -88,11 +88,12 @@ internal data class PlaylistSections(
  * Favorites stays outside the reorderable pinned section: it is a fixed system
  * row with no Pin command or drag handle.
  */
-internal fun playlistSections(items: List<PlaylistListItem>): PlaylistSections = PlaylistSections(
-    favorites = items.firstOrNull { it.isFavorite },
-    pinned = items.filter { !it.isFavorite && it.isPinned },
-    rest = items.filter { !it.isFavorite && !it.isPinned },
-)
+internal fun playlistSections(items: List<PlaylistListItem>): PlaylistSections =
+    PlaylistSections(
+        favorites = items.firstOrNull { it.isFavorite },
+        pinned = items.filter { !it.isFavorite && it.isPinned },
+        rest = items.filter { !it.isFavorite && !it.isPinned },
+    )
 
 /**
  * Maps the reorder library's lazy-column indices to the pinned playlist pair.
@@ -138,7 +139,13 @@ internal class LibraryPlaylistsViewModel(
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
             LibraryPlaylistsViewModel(
-                context, service, library, artwork, libraryService, favoriteChanges, libraryUpdates,
+                context,
+                service,
+                library,
+                artwork,
+                libraryService,
+                favoriteChanges,
+                libraryUpdates,
             ) as T
     }
 
@@ -156,6 +163,7 @@ internal class LibraryPlaylistsViewModel(
     fun clearExportError() {
         _exportError.value = null
     }
+
     private val _uiState = MutableStateFlow(LibraryPlaylistsUiState(isLoaded = false))
     val uiState: StateFlow<LibraryPlaylistsUiState> = _uiState.asStateFlow()
     private var pendingImport: M3U8Playlist? = null
@@ -175,79 +183,93 @@ internal class LibraryPlaylistsViewModel(
         viewModelScope.launch { reload() }
     }
 
-    private suspend fun reload() = reloadMutex.withLock {
-        try {
-            val local = service.playlists()
-            val favoritesLabel = context.getString(R.string.library_favorites)
-            val playlistLabel = context.getString(R.string.playlist_details_title)
-            val sorted = PlaylistBrowser.apply(
-                local,
-                "",
-                Locale.getDefault(),
-                favoritesLabel,
-                playlistLabel,
-            )
-            val items = sorted.mapNotNull { playlist ->
-                try {
-                    item(playlist)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Throwable) {
-                    null
+    private suspend fun reload() =
+        reloadMutex.withLock {
+            try {
+                val local = service.playlists()
+                val favoritesLabel = context.getString(R.string.library_favorites)
+                val playlistLabel = context.getString(R.string.playlist_details_title)
+                val sorted =
+                    PlaylistBrowser.apply(
+                        local,
+                        "",
+                        Locale.getDefault(),
+                        favoritesLabel,
+                        playlistLabel,
+                    )
+                val items =
+                    sorted.mapNotNull { playlist ->
+                        try {
+                            item(playlist)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Throwable) {
+                            null
+                        }
+                    }
+                val full = orderedItems(items)
+                _uiState.update {
+                    it.copy(
+                        playlists = visibleItems(full, it.filterQuery),
+                        allPlaylists = full,
+                        isLoaded = true,
+                    )
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                if (Log.isLoggable("LibraryPlaylists", Log.WARN)) {
+                    Log.w("LibraryPlaylists", "Could not load playlists", error)
+                }
+                _uiState.update { it.copy(isLoaded = true, error = error.message ?: "Could not load playlists") }
             }
-            val full = orderedItems(items)
-            _uiState.update {
-                it.copy(
-                    playlists = visibleItems(full, it.filterQuery),
-                    allPlaylists = full,
-                    isLoaded = true,
-                )
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Throwable) {
-            if (Log.isLoggable("LibraryPlaylists", Log.WARN)) {
-                Log.w("LibraryPlaylists", "Could not load playlists", error)
-            }
-            _uiState.update { it.copy(isLoaded = true, error = error.message ?: "Could not load playlists") }
         }
-    }
 
     /** Replaces only Favorites; unrelated covers and items keep their last value. */
-    private suspend fun refreshFavorites() = reloadMutex.withLock {
-        val state = _uiState.value
-        if (state.allPlaylists.isEmpty()) return@withLock
-        try {
-            val local = service.playlists()
-            val favorites = local.firstOrNull { it.isFavorites }
-                ?: return@withLock
-            val item = favoritesItem(favorites)
-            var full = state.allPlaylists.map { if (it.isFavorite) item else it }
-            // Desktop refreshes only covers/details whose rules depend on favorite
-            // status. A frozen smart row keeps its saved membership untouched.
-            for (dependent in full.filter { it.isSmart && it.dependsOnFavorites }) {
-                val playlist = local.firstOrNull { it.id == dependent.id } ?: continue
-                full = full.map { if (it.id == dependent.id) localItem(playlist) else it }
+    private suspend fun refreshFavorites() =
+        reloadMutex.withLock {
+            val state = _uiState.value
+            if (state.allPlaylists.isEmpty()) return@withLock
+            try {
+                val local = service.playlists()
+                val favorites =
+                    local.firstOrNull { it.isFavorites }
+                        ?: return@withLock
+                val item = favoritesItem(favorites)
+                var full = state.allPlaylists.map { if (it.isFavorite) item else it }
+                // Desktop refreshes only covers/details whose rules depend on favorite
+                // status. A frozen smart row keeps its saved membership untouched.
+                for (dependent in full.filter { it.isSmart && it.dependsOnFavorites }) {
+                    val playlist = local.firstOrNull { it.id == dependent.id } ?: continue
+                    full = full.map { if (it.id == dependent.id) localItem(playlist) else it }
+                }
+                _uiState.update {
+                    it.copy(playlists = visibleItems(full, it.filterQuery), allPlaylists = full)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // A failed favorite refresh leaves the previous Favorites row intact.
             }
-            _uiState.update {
-                it.copy(playlists = visibleItems(full, it.filterQuery), allPlaylists = full)
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Throwable) {
-            // A failed favorite refresh leaves the previous Favorites row intact.
         }
-    }
 
-    private fun visibleItems(full: List<PlaylistListItem>, query: String): List<PlaylistListItem> {
-        val needle = com.amwolfstein.sistrum.domain.LibraryPolicy.fold(query).lowercase()
+    private fun visibleItems(
+        full: List<PlaylistListItem>,
+        query: String,
+    ): List<PlaylistListItem> {
+        val needle =
+            com.amwolfstein.sistrum.domain.LibraryPolicy
+                .fold(query)
+                .lowercase()
         if (needle.isEmpty()) return full
         val favoritesLabel = context.getString(R.string.library_favorites)
         val playlistLabel = context.getString(R.string.playlist_details_title)
         return full.filter { item ->
             val displayName = if (item.isFavorite) favoritesLabel else item.name.ifEmpty { playlistLabel }
-            com.amwolfstein.sistrum.domain.LibraryPolicy.fold(displayName).lowercase().contains(needle)
+            com.amwolfstein.sistrum.domain.LibraryPolicy
+                .fold(displayName)
+                .lowercase()
+                .contains(needle)
         }
     }
 
@@ -266,10 +288,11 @@ internal class LibraryPlaylistsViewModel(
     }
 
     /** Keeps an open picker's membership current across every committed write. */
-    fun compatiblePlaylistUpdates(trackIds: List<String>): Flow<List<LibraryPlaylist>> = uiState
-        .map { it.allPlaylists }
-        .distinctUntilChanged()
-        .map { compatiblePlaylists(trackIds) }
+    fun compatiblePlaylistUpdates(trackIds: List<String>): Flow<List<LibraryPlaylist>> =
+        uiState
+            .map { it.allPlaylists }
+            .distinctUntilChanged()
+            .map { compatiblePlaylists(trackIds) }
 
     /** Favorites stays first; pinned rows follow the saved drag order. */
     private fun orderedItems(items: List<PlaylistListItem>): List<PlaylistListItem> {
@@ -288,13 +311,14 @@ internal class LibraryPlaylistsViewModel(
     private suspend fun localItem(playlist: Playlist): PlaylistListItem {
         val trackIDs = runCatching { service.trackIDs(playlist.id) }.getOrDefault(emptyList())
         val custom = playlist.artworkKey
-        val keys = if (custom != null) {
-            listOf(custom)
-        } else {
-            runCatching {
-                PlaylistCover.fallbackKeys(service.previewTracks(playlist.id, 4).map { it.artworkKey })
-            }.getOrDefault(emptyList())
-        }
+        val keys =
+            if (custom != null) {
+                listOf(custom)
+            } else {
+                runCatching {
+                    PlaylistCover.fallbackKeys(service.previewTracks(playlist.id, 4).map { it.artworkKey })
+                }.getOrDefault(emptyList())
+            }
         return PlaylistListItem(
             id = playlist.id,
             name = playlist.name,
@@ -311,9 +335,10 @@ internal class LibraryPlaylistsViewModel(
     private suspend fun favoritesItem(playlist: Playlist): PlaylistListItem {
         val trackIDs = runCatching { service.trackIDs(playlist.id) }.getOrDefault(emptyList())
         val coverIDs = trackIDs.take(4)
-        val coverArtwork = runCatching {
-            library.playbackTracks(coverIDs).associate { it.id to it.artworkKey }
-        }.getOrDefault(emptyMap())
+        val coverArtwork =
+            runCatching {
+                library.playbackTracks(coverIDs).associate { it.id to it.artworkKey }
+            }.getOrDefault(emptyMap())
         val keys = PlaylistCover.fallbackKeys(coverIDs.map { id -> coverArtwork[id].orEmpty() })
         val customPath = playlist.artworkKey?.let(::artworkPath)
         return PlaylistListItem(
@@ -339,7 +364,10 @@ internal class LibraryPlaylistsViewModel(
     }
 
     /** Creates a smart row locally. */
-    fun createSmartPlaylist(rawName: String, config: SmartPlaylistConfig) {
+    fun createSmartPlaylist(
+        rawName: String,
+        config: SmartPlaylistConfig,
+    ) {
         val name = rawName.trim()
         if (name.isEmpty()) return
         viewModelScope.launch {
@@ -355,7 +383,11 @@ internal class LibraryPlaylistsViewModel(
         }
     }
 
-    fun updateSmartRules(playlistId: String, name: String, config: SmartPlaylistConfig) {
+    fun updateSmartRules(
+        playlistId: String,
+        name: String,
+        config: SmartPlaylistConfig,
+    ) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -375,7 +407,12 @@ internal class LibraryPlaylistsViewModel(
         }
     }
 
-    fun createPlaylist(rawName: String, artworkUri: Uri? = null, initialTrackIds: List<String> = emptyList()) {        val name = rawName.trim()
+    fun createPlaylist(
+        rawName: String,
+        artworkUri: Uri? = null,
+        initialTrackIds: List<String> = emptyList(),
+    ) {
+        val name = rawName.trim()
         if (name.isEmpty()) return
         val trackIDs = initialTrackIds.distinct().filter(String::isNotBlank)
         viewModelScope.launch {
@@ -396,7 +433,11 @@ internal class LibraryPlaylistsViewModel(
         }
     }
 
-    fun changePlaylistMembership(playlistId: String, trackIds: List<String>, add: Boolean) {
+    fun changePlaylistMembership(
+        playlistId: String,
+        trackIds: List<String>,
+        add: Boolean,
+    ) {
         if (playlistId == FavoritesPlaylistID) return
         viewModelScope.launch {
             try {
@@ -425,7 +466,12 @@ internal class LibraryPlaylistsViewModel(
         }
     }
 
-    fun updatePlaylist(playlistId: String, rawName: String, artworkUri: Uri? = null, clearArtwork: Boolean = false) {
+    fun updatePlaylist(
+        playlistId: String,
+        rawName: String,
+        artworkUri: Uri? = null,
+        clearArtwork: Boolean = false,
+    ) {
         val name = rawName.trim()
         if (playlistId != FavoritesPlaylistID && name.isEmpty()) return
         viewModelScope.launch {
@@ -476,11 +522,15 @@ internal class LibraryPlaylistsViewModel(
         }
     }
 
-    fun movePinned(source: String, target: String) {
+    fun movePinned(
+        source: String,
+        target: String,
+    ) {
         if (source == FavoritesPlaylistID || target == FavoritesPlaylistID) return
-        val current = _uiState.value.allPlaylists
-            .filter { it.isPinned && !it.isFavorite }
-            .map { Playlist(it.id, it.name) }
+        val current =
+            _uiState.value.allPlaylists
+                .filter { it.isPinned && !it.isFavorite }
+                .map { Playlist(it.id, it.name) }
         val moved = PinnedPlaylistOrder.moving(source, target, current) ?: return
         pins.save(moved)
         viewModelScope.launch { reload() }
@@ -492,20 +542,21 @@ internal class LibraryPlaylistsViewModel(
         importJob?.cancel()
         pendingImport = null
         _uiState.update { it.copy(importPreviewName = null, error = null) }
-        val job = viewModelScope.launch {
-            try {
-                val preview = service.previewImport(uri.toString())
-                if (token != importToken) return@launch
-                pendingImport = preview
-                _uiState.update { it.copy(importPreviewName = preview.name, error = null) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Throwable) {
-                if (token != importToken) return@launch
-                pendingImport = null
-                _uiState.update { it.copy(importPreviewName = null, error = error.message ?: "Could not read playlist") }
+        val job =
+            viewModelScope.launch {
+                try {
+                    val preview = service.previewImport(uri.toString())
+                    if (token != importToken) return@launch
+                    pendingImport = preview
+                    _uiState.update { it.copy(importPreviewName = preview.name, error = null) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    if (token != importToken) return@launch
+                    pendingImport = null
+                    _uiState.update { it.copy(importPreviewName = null, error = error.message ?: "Could not read playlist") }
+                }
             }
-        }
         importJob = job
         job.invokeOnCompletion {
             if (importJob === job) importJob = null
@@ -518,27 +569,29 @@ internal class LibraryPlaylistsViewModel(
         if (name.isEmpty()) return
         if (_uiState.value.importRunning) return
         val token = ++importToken
-        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
-            _uiState.update { it.copy(importRunning = true, error = null) }
-            try {
-                val resolver = resolveEntries ?: { entries ->
-                    libraryService()?.resolvePlaylistEntries(entries)
-                        ?: error("The library is still starting")
-                }
-                service.importM3U8(preview, name, PlaylistEntryResolver(resolver))
-                if (token != importToken) return@launch
-                pendingImport = null
-                _uiState.update { it.copy(importPreviewName = null, importRunning = false, error = null) }
-                reload()
-            } catch (cancelled: CancellationException) {
-                if (token == importToken) _uiState.update { it.copy(importRunning = false) }
-                throw cancelled
-            } catch (error: Throwable) {
-                if (token == importToken) {
-                    _uiState.update { it.copy(importRunning = false, error = error.message ?: "Could not import playlist") }
+        val job =
+            viewModelScope.launch(start = CoroutineStart.LAZY) {
+                _uiState.update { it.copy(importRunning = true, error = null) }
+                try {
+                    val resolver =
+                        resolveEntries ?: { entries ->
+                            libraryService()?.resolvePlaylistEntries(entries)
+                                ?: error("The library is still starting")
+                        }
+                    service.importM3U8(preview, name, PlaylistEntryResolver(resolver))
+                    if (token != importToken) return@launch
+                    pendingImport = null
+                    _uiState.update { it.copy(importPreviewName = null, importRunning = false, error = null) }
+                    reload()
+                } catch (cancelled: CancellationException) {
+                    if (token == importToken) _uiState.update { it.copy(importRunning = false) }
+                    throw cancelled
+                } catch (error: Throwable) {
+                    if (token == importToken) {
+                        _uiState.update { it.copy(importRunning = false, error = error.message ?: "Could not import playlist") }
+                    }
                 }
             }
-        }
         importJob = job
         job.invokeOnCompletion {
             if (importJob === job) importJob = null
@@ -554,7 +607,10 @@ internal class LibraryPlaylistsViewModel(
         _uiState.update { it.copy(importPreviewName = null, importRunning = false) }
     }
 
-    fun exportPlaylist(playlistId: String, uri: Uri) {
+    fun exportPlaylist(
+        playlistId: String,
+        uri: Uri,
+    ) {
         if (playlistId == FavoritesPlaylistID) return
         viewModelScope.launch {
             try {
@@ -571,20 +627,24 @@ internal class LibraryPlaylistsViewModel(
         _uiState.update { it.copy(error = null) }
     }
 
-    private suspend fun setArtwork(playlistId: String, uri: Uri) {
-        val data = withContext(Dispatchers.IO) {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                val output = ByteArrayOutputStream()
-                val buffer = ByteArray(8192)
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    output.write(buffer, 0, read)
-                    if (output.size() > MaxArtworkBytes) throw IllegalArgumentException("Artwork exceeds 32 MiB")
-                }
-                output.toByteArray()
-            } ?: throw IllegalArgumentException("Cannot read the selected artwork")
-        }
+    private suspend fun setArtwork(
+        playlistId: String,
+        uri: Uri,
+    ) {
+        val data =
+            withContext(Dispatchers.IO) {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
+                        if (output.size() > MaxArtworkBytes) throw IllegalArgumentException("Artwork exceeds 32 MiB")
+                    }
+                    output.toByteArray()
+                } ?: throw IllegalArgumentException("Cannot read the selected artwork")
+            }
         service.setArtwork(playlistId, data)
     }
 
@@ -610,8 +670,10 @@ internal fun playlistsWithFavorites(
     playlists: List<com.amwolfstein.sistrum.library.model.LibraryPlaylist>,
     tracks: List<com.amwolfstein.sistrum.library.model.LibraryTrack> = emptyList(),
 ): List<com.amwolfstein.sistrum.library.model.LibraryPlaylist> {
-    val favorites = playlists.firstOrNull { it.id == FavoritesPlaylistId }
-        ?: com.amwolfstein.sistrum.library.model.LibraryPlaylist(FavoritesPlaylistId, "", emptyList(), "{}")
+    val favorites =
+        playlists.firstOrNull { it.id == FavoritesPlaylistId }
+            ?: com.amwolfstein.sistrum.library.model
+                .LibraryPlaylist(FavoritesPlaylistId, "", emptyList(), "{}")
     val derivedFavorites = favorites.copy(trackIds = tracks.filter { it.isFavorite() }.map { it.id })
     return listOf(derivedFavorites) + playlists.filterNot { it.id == FavoritesPlaylistId }
 }
@@ -625,7 +687,8 @@ internal fun playlistArtworkPaths(
         artworkPaths[key]?.let { return listOf(it) }
     }
     val tracksById = tracks.associateBy { it.id }
-    return playlist.trackIds.asSequence()
+    return playlist.trackIds
+        .asSequence()
         .mapNotNull(tracksById::get)
         .take(4)
         .mapNotNull { track -> track.artworkKey?.let { key -> key to track.artworkPath } }
@@ -640,8 +703,11 @@ internal fun playlistManualArtworkPath(
     artworkPaths: Map<String, String>,
 ): String? = playlistArtworkKey(playlist.metadataJson)?.let(artworkPaths::get)
 
-internal fun playlistArtworkKey(metadataJson: String): String? = runCatching {
-    val root = kotlinx.serialization.json.Json.parseToJsonElement(metadataJson) as? kotlinx.serialization.json.JsonObject
-    val playlist = root?.get("playlist") as? kotlinx.serialization.json.JsonObject ?: root
-    (playlist?.get("artwork_key") as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
-}.getOrNull()?.takeIf { it.isNotBlank() }
+internal fun playlistArtworkKey(metadataJson: String): String? =
+    runCatching {
+        val root =
+            kotlinx.serialization.json.Json
+                .parseToJsonElement(metadataJson) as? kotlinx.serialization.json.JsonObject
+        val playlist = root?.get("playlist") as? kotlinx.serialization.json.JsonObject ?: root
+        (playlist?.get("artwork_key") as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+    }.getOrNull()?.takeIf { it.isNotBlank() }

@@ -1,10 +1,9 @@
 package com.amwolfstein.sistrum.ui.screens
 
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -20,8 +19,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.lyrics.LocalLyricsSettings
 import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.lyrics.LyricsPluginInfo
 import com.amwolfstein.sistrum.lyrics.LyricsPluginPreferences
@@ -30,11 +31,10 @@ import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsFailure
 import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsState
 import com.amwolfstein.sistrum.lyrics.LyricsPluginStatus
 import com.amwolfstein.sistrum.lyrics.LyricsProviderPreference
-import com.amwolfstein.sistrum.lyrics.LocalLyricsSettings
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -90,13 +90,15 @@ class IntegrationContentTest {
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 LyricsContent(
-                    localLyrics = LyricsSettingsUiState(
-                        settings = LocalLyricsSettings(
-                            preferLocal = true,
-                            subfolderEnabled = false,
-                            folderEnabled = false,
+                    localLyrics =
+                        LyricsSettingsUiState(
+                            settings =
+                                LocalLyricsSettings(
+                                    preferLocal = true,
+                                    subfolderEnabled = false,
+                                    folderEnabled = false,
+                                ),
                         ),
-                    ),
                     onPreferLocalChanged = { prefer = it },
                     onSubfolderEnabledChanged = { subfolder = it },
                     onFolderEnabledChanged = { folder = it },
@@ -125,12 +127,16 @@ class IntegrationContentTest {
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 LyricsContent(
-                    localLyrics = LyricsSettingsUiState(
-                        settings = LocalLyricsSettings(
-                            folderEnabled = true,
-                            folder = com.amwolfstein.sistrum.lyrics.LyricsFolder("/storage/emulated/0/Music", "content://tree"),
+                    localLyrics =
+                        LyricsSettingsUiState(
+                            settings =
+                                LocalLyricsSettings(
+                                    folderEnabled = true,
+                                    folder =
+                                        com.amwolfstein.sistrum.lyrics
+                                            .LyricsFolder("/storage/emulated/0/Music", "content://tree"),
+                                ),
                         ),
-                    ),
                     onChooseFolder = { chose = true },
                     onClearFolder = { cleared = true },
                 )
@@ -138,9 +144,10 @@ class IntegrationContentTest {
         }
         composeTestRule.onNodeWithTag("settings.lyrics.chooseFolder").performClick()
         assertTrue(chose)
-        composeTestRule.onNodeWithText(
-            InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.lyrics_clear_folder),
-        ).performClick()
+        composeTestRule
+            .onNodeWithText(
+                InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.lyrics_clear_folder),
+            ).performClick()
         assertTrue(cleared)
     }
 
@@ -153,8 +160,10 @@ class IntegrationContentTest {
         composeTestRule.onNodeWithText("Built-in · 2.3.4").assertIsDisplayed()
         composeTestRule.onNodeWithText("Built-in").assertIsDisplayed()
         val formats = composeTestRule.onNodeWithText("Formats").assertIsDisplayed()
-        val install = composeTestRule.onNodeWithText("Install plugin")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        val install =
+            composeTestRule
+                .onNodeWithText("Install plugin")
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         val provider = composeTestRule.onNodeWithContentDescription("LRCLIB").assertIsOn()
         val installBounds = install.fetchSemanticsNode().boundsInRoot
         assertTrue(provider.fetchSemanticsNode().boundsInRoot.bottom <= installBounds.top)
@@ -307,29 +316,37 @@ class IntegrationContentTest {
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 // Smaller density so every card is on screen: the drag checks compare on-screen bounds.
-                CompositionLocalProvider(LocalDensity provides Density(2f)) { Column {
-                    LyricsPluginCards(
-                        LyricsPluginSettingsState(
-                            preferences = LyricsPluginPreferences().let { defaults ->
-                                if (includeCustom) defaults.copy(providers = defaults.providers + LyricsProviderPreference("custom", true))
-                                else defaults
-                            },
-                            providers = listOf(
-                                LyricsPluginInfo("lrc-red", "lrc.red", true, LyricsPluginStatus.Ready),
-                                LyricsPluginInfo("lrclib", "LRCLIB", true, LyricsPluginStatus.Ready, version = "2.3.4"),
-                                LyricsPluginInfo("custom", "Custom provider", false, LyricsPluginStatus.Ready, version = "3.4.5"),
-                            ).associateBy { it.id },
-                            busy = busy,
-                            failure = failure,
-                        ),
-                        actions::add,
-                        onInstall,
-                    )
-                } }
+                CompositionLocalProvider(LocalDensity provides Density(2f)) {
+                    Column {
+                        LyricsPluginCards(
+                            LyricsPluginSettingsState(
+                                preferences =
+                                    LyricsPluginPreferences().let { defaults ->
+                                        if (includeCustom) {
+                                            defaults.copy(providers = defaults.providers + LyricsProviderPreference("custom", true))
+                                        } else {
+                                            defaults
+                                        }
+                                    },
+                                providers =
+                                    listOf(
+                                        LyricsPluginInfo("lrc-red", "lrc.red", true, LyricsPluginStatus.Ready),
+                                        LyricsPluginInfo("lrclib", "LRCLIB", true, LyricsPluginStatus.Ready, version = "2.3.4"),
+                                        LyricsPluginInfo("custom", "Custom provider", false, LyricsPluginStatus.Ready, version = "3.4.5"),
+                                    ).associateBy { it.id },
+                                busy = busy,
+                                failure = failure,
+                            ),
+                            actions::add,
+                            onInstall,
+                        )
+                    }
+                }
             }
         }
         return actions
     }
+
     @Test
     fun U_SET_14_lyrics_plugin_settings_show_provider_cards_and_install() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -337,13 +354,15 @@ class IntegrationContentTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 LyricsContent(
                     localLyrics = LyricsSettingsUiState(),
-                    plugins = LyricsPluginSettingsState(
-                        preferences = LyricsPluginPreferences(),
-                        providers = mapOf(
-                            "lrclib" to LyricsPluginInfo("lrclib", "LRCLIB", true, LyricsPluginStatus.Ready),
-                            "lrc-red" to LyricsPluginInfo("lrc-red", "lrc.red", true, LyricsPluginStatus.Ready),
+                    plugins =
+                        LyricsPluginSettingsState(
+                            preferences = LyricsPluginPreferences(),
+                            providers =
+                                mapOf(
+                                    "lrclib" to LyricsPluginInfo("lrclib", "LRCLIB", true, LyricsPluginStatus.Ready),
+                                    "lrc-red" to LyricsPluginInfo("lrc-red", "lrc.red", true, LyricsPluginStatus.Ready),
+                                ),
                         ),
-                    ),
                 )
             }
         }
@@ -351,5 +370,4 @@ class IntegrationContentTest {
         composeTestRule.onNodeWithText("LRCLIB").assertIsDisplayed()
         composeTestRule.onNodeWithText("lrc.red").assertIsDisplayed()
     }
-
 }

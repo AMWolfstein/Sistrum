@@ -5,14 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import com.amwolfstein.sistrum.SistrumApplication
 import com.amwolfstein.sistrum.library.scan.SafPaths
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
@@ -21,6 +13,14 @@ import com.amwolfstein.sistrum.lyrics.LocalLyricsSettings
 import com.amwolfstein.sistrum.lyrics.LyricsFolder
 import com.amwolfstein.sistrum.lyrics.LyricsLibraryService
 import com.amwolfstein.sistrum.lyrics.SafLocalLyricsFiles
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 internal data class LyricsSettingsUiState(
     val settings: LocalLyricsSettings = LocalLyricsSettings(),
@@ -30,7 +30,9 @@ internal data class LyricsSettingsUiState(
 )
 
 /** Desktop `LocalLyricsSettingsSection` state over the local database. */
-internal class LyricsLibraryViewModel(application: Application) : AndroidViewModel(application) {
+internal class LyricsLibraryViewModel(
+    application: Application,
+) : AndroidViewModel(application) {
     private val app = application as SistrumApplication
     private val repository by lazy { app.libraryRepository }
     val service: LyricsLibraryService by lazy {
@@ -50,7 +52,8 @@ internal class LyricsLibraryViewModel(application: Application) : AndroidViewMod
                 // The settings row exists only after the native schema opens. UI tests may
                 // instantiate this model earlier; waiting here avoids invalidating a missing table.
                 app.storage.status.first { it is StorageStatus.Ready }
-                repository.localLyricsSettingsFlow()
+                repository
+                    .localLyricsSettingsFlow()
                     .catch { _uiState.update { it.copy(failed = true) } }
                     .collect { settings -> _uiState.update { it.copy(settings = settings) } }
             } catch (cancelled: CancellationException) {
@@ -62,9 +65,13 @@ internal class LyricsLibraryViewModel(application: Application) : AndroidViewMod
     }
 
     fun setPreferLocal(value: Boolean) = update { it.copy(preferLocal = value) }
+
     fun setSubfolderEnabled(value: Boolean) = update { it.copy(subfolderEnabled = value) }
+
     fun setFolderEnabled(value: Boolean) = update { it.copy(folderEnabled = value) }
+
     fun clearFolder() = update { it.copy(folder = null) }
+
     fun dismissError() = _uiState.update { it.copy(failed = false, invalidSubfolder = false, folderFailed = false) }
 
     fun saveSubfolderName(name: String) {
@@ -82,9 +89,10 @@ internal class LyricsLibraryViewModel(application: Application) : AndroidViewMod
             _uiState.update { it.copy(folderFailed = true) }
             return
         }
-        val persisted = runCatching {
-            app.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }.isSuccess
+        val persisted =
+            runCatching {
+                app.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }.isSuccess
         if (!persisted) {
             _uiState.update { it.copy(folderFailed = true) }
             return

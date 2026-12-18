@@ -5,13 +5,20 @@ package com.amwolfstein.sistrum.library.playlists
  * named in it keep their incoming order, and an unknown target is a no-op.
  */
 internal object PinnedPlaylistOrder {
-    fun apply(order: List<String>, playlists: List<Playlist>): List<Playlist> {
+    fun apply(
+        order: List<String>,
+        playlists: List<Playlist>,
+    ): List<Playlist> {
         val remaining = playlists.associateBy(Playlist::id).toMutableMap()
         val ordered = order.mapNotNull { remaining.remove(it) }
         return ordered + playlists.filter { remaining[it.id] != null }
     }
 
-    fun moving(source: String, target: String, playlists: List<Playlist>): List<String>? {
+    fun moving(
+        source: String,
+        target: String,
+        playlists: List<Playlist>,
+    ): List<String>? {
         val ids = playlists.map(Playlist::id).toMutableList()
         if (source == target) return null
         val from = ids.indexOf(source)

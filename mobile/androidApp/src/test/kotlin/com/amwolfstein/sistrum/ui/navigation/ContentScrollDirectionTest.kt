@@ -37,25 +37,28 @@ class ContentScrollDirectionTest {
     @Test
     fun requiresContinuousScrollDistanceBeforeChangingChromeMode() {
         val thresholdPx = 24f
-        val shortUpwardScroll = reduceNavigationChromeScroll(
-            NavigationChromeScrollState(),
-            ContentScrollDelta(ContentScrollDirection.Up, 8f),
-            thresholdPx,
-        )
+        val shortUpwardScroll =
+            reduceNavigationChromeScroll(
+                NavigationChromeScrollState(),
+                ContentScrollDelta(ContentScrollDirection.Up, 8f),
+                thresholdPx,
+            )
         assertEquals(NavigationChromeScrollState(accumulatedDistancePx = -8f), shortUpwardScroll)
 
-        val reversedScroll = reduceNavigationChromeScroll(
-            shortUpwardScroll,
-            ContentScrollDelta(ContentScrollDirection.Down, 8f),
-            thresholdPx,
-        )
+        val reversedScroll =
+            reduceNavigationChromeScroll(
+                shortUpwardScroll,
+                ContentScrollDelta(ContentScrollDirection.Down, 8f),
+                thresholdPx,
+            )
         assertEquals(NavigationChromeScrollState(), reversedScroll)
 
-        val compact = reduceNavigationChromeScroll(
-            shortUpwardScroll,
-            ContentScrollDelta(ContentScrollDirection.Up, 16f),
-            thresholdPx,
-        )
+        val compact =
+            reduceNavigationChromeScroll(
+                shortUpwardScroll,
+                ContentScrollDelta(ContentScrollDirection.Up, 16f),
+                thresholdPx,
+            )
         assertEquals(NavigationChromeScrollState(compact = true), compact)
     }
 

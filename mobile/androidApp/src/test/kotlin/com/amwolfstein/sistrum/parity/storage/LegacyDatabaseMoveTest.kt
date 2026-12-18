@@ -1,13 +1,11 @@
 package com.amwolfstein.sistrum.parity.storage
 
 import android.database.sqlite.SQLiteDatabase
-import java.io.File
-import java.io.IOException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.StoragePaths
 import com.amwolfstein.sistrum.library.storage.StorageStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +19,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
+import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
@@ -52,15 +52,18 @@ class LegacyDatabaseMoveTest {
     private fun walRows(file: File): Int {
         val database = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE)
         return try {
-            val legacy = database.rawQuery(
-                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_tracks' LIMIT 1",
-                null,
-            ).use { it.moveToFirst() }
-            val sql = if (legacy) {
-                "SELECT count(*) FROM sync_tracks WHERE trackId LIKE 'wal-track-%'"
-            } else {
-                "SELECT count(*) FROM tracks WHERE id LIKE 'wal-track-%'"
-            }
+            val legacy =
+                database
+                    .rawQuery(
+                        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_tracks' LIMIT 1",
+                        null,
+                    ).use { it.moveToFirst() }
+            val sql =
+                if (legacy) {
+                    "SELECT count(*) FROM sync_tracks WHERE trackId LIKE 'wal-track-%'"
+                } else {
+                    "SELECT count(*) FROM tracks WHERE id LIKE 'wal-track-%'"
+                }
             database.rawQuery(sql, null).use { cursor ->
                 cursor.moveToFirst()
                 cursor.getInt(0)
@@ -188,19 +191,21 @@ class LegacyDatabaseMoveTest {
     @Test
     fun D_DB_09_early_database_access_is_safe_during_a_failed_move() {
         LegacyWalFixture.create(legacy())
-        val failed = SistrumStorage(
-            RuntimeEnvironment.getApplication(),
-            root,
-            development = false,
-            ioDispatcher = Dispatchers.IO,
-            legacyRename = { _, _ -> false },
-        )
+        val failed =
+            SistrumStorage(
+                RuntimeEnvironment.getApplication(),
+                root,
+                development = false,
+                ioDispatcher = Dispatchers.IO,
+                legacyRename = { _, _ -> false },
+            )
         // The instance is available immediately; the first query is what opens
         // the file, and a failed move stops it without creating the new path.
         assertSame(failed.database, failed.database)
-        val query = runBlocking(Dispatchers.IO) {
-            runCatching { failed.database.localLibraryDao().trackCount() }
-        }
+        val query =
+            runBlocking(Dispatchers.IO) {
+                runCatching { failed.database.localLibraryDao().trackCount() }
+            }
         assertTrue("the first query must fail with the move", query.isFailure)
         runBlocking { failed.start() }
         assertTrue(failed.status.value is StorageStatus.Failed)
@@ -265,10 +270,15 @@ class LegacyDatabaseMoveTest {
         assertSame(storage.database, storage.database)
     }
 
-    private class InterruptingRename(private val interruptAfter: Int) : (File, File) -> Boolean {
+    private class InterruptingRename(
+        private val interruptAfter: Int,
+    ) : (File, File) -> Boolean {
         private var renames = 0
 
-        override fun invoke(from: File, to: File): Boolean {
+        override fun invoke(
+            from: File,
+            to: File,
+        ): Boolean {
             if (!from.renameTo(to)) return false
             renames++
             if (renames == interruptAfter) throw IOException("simulated process death")

@@ -1,27 +1,26 @@
 package com.amwolfstein.sistrum.ui.navigation
 
-import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,31 +48,32 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.RepeatMode
-import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.components.SistrumTrackSlider
 import com.amwolfstein.sistrum.ui.components.AnimatedPlayPauseSymbol
 import com.amwolfstein.sistrum.ui.components.AnimatedSkipSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
+import com.amwolfstein.sistrum.ui.components.SistrumTrackSlider
 import com.amwolfstein.sistrum.ui.components.TrackQualityBadgeSpec
 import com.amwolfstein.sistrum.ui.components.sliderFilledTrackColor
 import com.amwolfstein.sistrum.ui.components.trackAudioQuality
 import com.amwolfstein.sistrum.ui.components.trackQualityBadgeSpec
-import com.amwolfstein.sistrum.ui.theme.SistrumColors
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
+import kotlinx.coroutines.delay
 
 internal const val FullScreenPlayerControlsTestTag = "full_screen_player_controls"
 internal const val QueueReorderTransitionDurationMs = 360
@@ -89,8 +89,10 @@ private const val SeekConfirmationToleranceMs = 250L
 internal enum class FullScreenPlayerPanel { Lyrics, Queue }
 
 /** Controls hide for an active Queue reorder or idle Phone Lyrics, never for a normal Queue view. */
-internal fun areFullScreenPlayerControlsVisible(isQueueReordering: Boolean, collapsed: Boolean = false): Boolean =
-    !isQueueReordering && !collapsed
+internal fun areFullScreenPlayerControlsVisible(
+    isQueueReordering: Boolean,
+    collapsed: Boolean = false,
+): Boolean = !isQueueReordering && !collapsed
 
 internal fun hasConfirmedSeekPosition(
     seekFraction: Float,
@@ -140,44 +142,94 @@ internal fun FullScreenPlayerControls(
     var restingHeightPx by remember { mutableIntStateOf(0) }
     var volumeInteracting by remember { mutableStateOf(false) }
 
-    val volumeOffset by animateDpAsState(if (volumeInteracting) 4.dp else 0.dp, tween(220, easing = FastOutSlowInEasing), label = "full-screen-volume-icon-offset")
-    val volumeColor by animateColorAsState(sliderFilledTrackColor(colors, volumeInteracting), tween(220, easing = FastOutSlowInEasing), label = "full-screen-volume-icon-colour")
+    val volumeOffset by animateDpAsState(
+        if (volumeInteracting) 4.dp else 0.dp,
+        tween(220, easing = FastOutSlowInEasing),
+        label = "full-screen-volume-icon-offset",
+    )
+    val volumeColor by animateColorAsState(
+        sliderFilledTrackColor(colors, volumeInteracting),
+        tween(220, easing = FastOutSlowInEasing),
+        label = "full-screen-volume-icon-colour",
+    )
     val visible = areFullScreenPlayerControlsVisible(isQueueReordering, collapsed)
-    val controlsModifier = if (!visible && restingHeightPx > 0) {
-        Modifier.fillMaxWidth().requiredHeight(with(LocalDensity.current) { restingHeightPx.toDp() })
-    } else modifier.fillMaxWidth()
+    val controlsModifier =
+        if (!visible && restingHeightPx > 0) {
+            Modifier.fillMaxWidth().requiredHeight(with(LocalDensity.current) { restingHeightPx.toDp() })
+        } else {
+            modifier.fillMaxWidth()
+        }
 
     AnimatedVisibility(
         visible = visible,
-        modifier = controlsModifier.onSizeChanged { if (visible) restingHeightPx = it.height }
-            .semantics { testTag = FullScreenPlayerControlsTestTag },
-        enter = fadeIn(tween(QueueReorderControlsFadeDurationMs, easing = LinearOutSlowInEasing)) +
-            slideInVertically(tween(QueueReorderTransitionDurationMs, easing = FastOutSlowInEasing)) { it },
-        exit = fadeOut(tween(QueueReorderControlsFadeDurationMs, easing = LinearOutSlowInEasing)) +
-            slideOutVertically(tween(QueueReorderTransitionDurationMs, easing = FastOutSlowInEasing)) { it },
+        modifier =
+            controlsModifier
+                .onSizeChanged { if (visible) restingHeightPx = it.height }
+                .semantics { testTag = FullScreenPlayerControlsTestTag },
+        enter =
+            fadeIn(tween(QueueReorderControlsFadeDurationMs, easing = LinearOutSlowInEasing)) +
+                slideInVertically(tween(QueueReorderTransitionDurationMs, easing = FastOutSlowInEasing)) { it },
+        exit =
+            fadeOut(tween(QueueReorderControlsFadeDurationMs, easing = LinearOutSlowInEasing)) +
+                slideOutVertically(tween(QueueReorderTransitionDurationMs, easing = FastOutSlowInEasing)) { it },
     ) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (compactControls) 8.dp else 16.dp)) {
-            FullScreenSeekControls(trackId, seekState, currentPositionMs, durationMs, displayedDurationMs,
-                isPreparing, contextTrack, showQualityBadge, onSeekRequested, onSeekConfirmed, onTrackInfo)
+            FullScreenSeekControls(
+                trackId,
+                seekState,
+                currentPositionMs,
+                durationMs,
+                displayedDurationMs,
+                isPreparing,
+                contextTrack,
+                showQualityBadge,
+                onSeekRequested,
+                onSeekConfirmed,
+                onTrackInfo,
+            )
             FullScreenPlaybackButtons(isPreparing, isPlaying, canNavigatePrevious, canNavigateNext, onPrevious, onPlayPause, onNext)
             Column {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     MaterialSymbol(
                         if (muted) MaterialSymbols.VolumeOff else MaterialSymbols.VolumeDown,
                         stringResource(if (muted) R.string.player_unmute else R.string.player_mute),
-                        tint = volumeColor, size = 20.dp, filled = true,
-                        modifier = Modifier.offset(x = -volumeOffset).testTag(FullScreenPlayerMuteTestTag)
-                            .clickable(role = Role.Button, onClick = onToggleMute),
+                        tint = volumeColor,
+                        size = 20.dp,
+                        filled = true,
+                        modifier =
+                            Modifier
+                                .offset(x = -volumeOffset)
+                                .testTag(FullScreenPlayerMuteTestTag)
+                                .clickable(role = Role.Button, onClick = onToggleMute),
                     )
                     Spacer(Modifier.width(10.dp))
-                    SistrumTrackSlider(volume, onVolumeChange, onInteractionChange = { volumeInteracting = it }, trackHeight = 7.dp,
-                        modifier = Modifier.weight(1f).semantics { contentDescription = volumeLabel })
+                    SistrumTrackSlider(
+                        volume,
+                        onVolumeChange,
+                        onInteractionChange = { volumeInteracting = it },
+                        trackHeight = 7.dp,
+                        modifier = Modifier.weight(1f).semantics { contentDescription = volumeLabel },
+                    )
                     Spacer(Modifier.width(10.dp))
-                    MaterialSymbol(MaterialSymbols.VolumeUp, null, tint = volumeColor, size = 20.dp, filled = true, modifier = Modifier.offset(x = volumeOffset))
+                    MaterialSymbol(
+                        MaterialSymbols.VolumeUp,
+                        null,
+                        tint = volumeColor,
+                        size = 20.dp,
+                        filled = true,
+                        modifier = Modifier.offset(x = volumeOffset),
+                    )
                 }
                 Spacer(Modifier.height(if (compactControls) 0.dp else 4.dp))
                 FullScreenPanelButtons(selectedPanel, queue, onPanelSelected) {
-                    FullScreenTransportButton(MaterialSymbols.Airplay, stringResource(R.string.player_cast), onOpenMediaOutputSwitcher, iconSize = 24.dp, tint = colors.foregroundSubtle, filled = false)
+                    FullScreenTransportButton(
+                        MaterialSymbols.Airplay,
+                        stringResource(R.string.player_cast),
+                        onOpenMediaOutputSwitcher,
+                        iconSize = 24.dp,
+                        tint = colors.foregroundSubtle,
+                        filled = false,
+                    )
                 }
             }
         }
@@ -211,10 +263,26 @@ internal fun FullScreenSeekControls(
             onSeekConfirmed()
         }
     }
-    val seekOffset by animateDpAsState(if (seekInteracting) 4.dp else 0.dp, tween(220, easing = FastOutSlowInEasing), label = "full-screen-seek-supporting-offset")
-    val seekLabelColor by animateColorAsState(if (seekInteracting) colors.onPrimary else colors.foregroundSubtle, tween(220, easing = FastOutSlowInEasing), label = "full-screen-seek-time-label-colour")
-    val seekScaleX by animateFloatAsState(if (seekInteracting) 1.03f else 1f, tween(220, easing = FastOutSlowInEasing), label = "full-screen-seek-supporting-scale-x")
-    val seekScaleY by animateFloatAsState(if (seekInteracting) 1.10f else 1f, tween(220, easing = FastOutSlowInEasing), label = "full-screen-seek-supporting-scale-y")
+    val seekOffset by animateDpAsState(
+        if (seekInteracting) 4.dp else 0.dp,
+        tween(220, easing = FastOutSlowInEasing),
+        label = "full-screen-seek-supporting-offset",
+    )
+    val seekLabelColor by animateColorAsState(
+        if (seekInteracting) colors.onPrimary else colors.foregroundSubtle,
+        tween(220, easing = FastOutSlowInEasing),
+        label = "full-screen-seek-time-label-colour",
+    )
+    val seekScaleX by animateFloatAsState(
+        if (seekInteracting) 1.03f else 1f,
+        tween(220, easing = FastOutSlowInEasing),
+        label = "full-screen-seek-supporting-scale-x",
+    )
+    val seekScaleY by animateFloatAsState(
+        if (seekInteracting) 1.10f else 1f,
+        tween(220, easing = FastOutSlowInEasing),
+        label = "full-screen-seek-supporting-scale-y",
+    )
     val qualityBadge = contextTrack?.let(::trackAudioQuality)?.let(::trackQualityBadgeSpec)
     val qualitySlot = qualityBadge ?: TrackQualityBadgeSpec(R.string.track_info_quality_lossless, MaterialSymbols.GraphicEq)
     val qualityVisible = showQualityBadge && qualityBadge != null
@@ -236,28 +304,63 @@ internal fun FullScreenSeekControls(
                 text = formatPlaybackTime(pendingSeekFraction?.let { (durationMs * it).toLong() } ?: currentPositionMs),
                 color = seekLabelColor,
                 style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.align(Alignment.CenterStart).offset(x = -seekOffset, y = (-12).dp + seekOffset)
-                    .semantics { testTag = FullScreenPlayerElapsedTimeTestTag },
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .offset(x = -seekOffset, y = (-12).dp + seekOffset)
+                        .semantics { testTag = FullScreenPlayerElapsedTimeTestTag },
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
-                modifier = Modifier.align(Alignment.Center).offset(y = (-12).dp + seekOffset).alpha(if (qualityVisible) 1f else 0f)
-                    .graphicsLayer { scaleX = seekScaleX; scaleY = seekScaleY }
-                    .then(if (qualityVisible) Modifier.excludeFullScreenSwipe().semantics { testTag = FullScreenPlayerQualityBadgeTestTag } else Modifier.clearAndSetSemantics {})
-                    .clip(RoundedCornerShape(6.dp)).background(fullScreenSecondaryControlBackground(colors))
-                    .then(if (qualityVisible) Modifier.clickable(role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onTrackInfo) else Modifier)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.Center)
+                        .offset(y = (-12).dp + seekOffset)
+                        .alpha(if (qualityVisible) 1f else 0f)
+                        .graphicsLayer {
+                            scaleX = seekScaleX
+                            scaleY = seekScaleY
+                        }.then(
+                            if (qualityVisible) {
+                                Modifier.excludeFullScreenSwipe().semantics {
+                                    testTag = FullScreenPlayerQualityBadgeTestTag
+                                }
+                            } else {
+                                Modifier.clearAndSetSemantics {}
+                            },
+                        ).clip(RoundedCornerShape(6.dp))
+                        .background(fullScreenSecondaryControlBackground(colors))
+                        .then(
+                            if (qualityVisible) {
+                                Modifier
+                                    .clickable(
+                                        role = Role.Button,
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = onTrackInfo,
+                                    )
+                            } else {
+                                Modifier
+                            },
+                        ).padding(horizontal = 8.dp, vertical = 3.dp),
             ) {
                 MaterialSymbol(qualitySlot.symbol, null, size = 12.dp, tint = colors.foregroundSubtle)
-                Text(stringResource(qualitySlot.labelRes), color = colors.foregroundSubtle, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium))
+                Text(
+                    stringResource(qualitySlot.labelRes),
+                    color = colors.foregroundSubtle,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                )
             }
             Text(
                 text = displayedDurationMs?.let(::formatPlaybackTime) ?: "--:--",
                 color = seekLabelColor,
                 style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.align(Alignment.CenterEnd).offset(x = seekOffset, y = (-12).dp + seekOffset)
-                    .semantics { testTag = FullScreenPlayerDurationTestTag },
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .offset(x = seekOffset, y = (-12).dp + seekOffset)
+                        .semantics { testTag = FullScreenPlayerDurationTestTag },
             )
         }
     }
@@ -273,10 +376,34 @@ internal fun FullScreenPlaybackButtons(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-        FullScreenTransportButton(MaterialSymbols.SkipPrevious, stringResource(R.string.player_previous), onPrevious, enabled = canNavigatePrevious, iconSize = 36.dp, skipForward = false)
-        FullScreenTransportButton(label = stringResource(if (isPlaying) R.string.player_pause else R.string.player_play), onClick = onPlayPause, enabled = !isPreparing, iconSize = 48.dp, isPlaying = isPlaying)
-        FullScreenTransportButton(MaterialSymbols.SkipNext, stringResource(R.string.player_next), onNext, enabled = canNavigateNext, iconSize = 36.dp, skipForward = true)
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FullScreenTransportButton(
+            MaterialSymbols.SkipPrevious,
+            stringResource(R.string.player_previous),
+            onPrevious,
+            enabled = canNavigatePrevious,
+            iconSize = 36.dp,
+            skipForward = false,
+        )
+        FullScreenTransportButton(
+            label = stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
+            onClick = onPlayPause,
+            enabled = !isPreparing,
+            iconSize = 48.dp,
+            isPlaying = isPlaying,
+        )
+        FullScreenTransportButton(
+            MaterialSymbols.SkipNext,
+            stringResource(R.string.player_next),
+            onNext,
+            enabled = canNavigateNext,
+            iconSize = 36.dp,
+            skipForward = true,
+        )
     }
 }
 
@@ -290,8 +417,9 @@ internal fun FullScreenPanelButtons(
     val colors = LocalSistrumColors.current
     var queueBadgeVisible by remember { mutableStateOf(true) }
     LaunchedEffect(selectedPanel) {
-        if (selectedPanel == FullScreenPlayerPanel.Queue) queueBadgeVisible = false
-        else {
+        if (selectedPanel == FullScreenPlayerPanel.Queue) {
+            queueBadgeVisible = false
+        } else {
             delay(QueueStatusBadgeRevealDelayMs.toLong())
             queueBadgeVisible = true
         }
@@ -299,16 +427,52 @@ internal fun FullScreenPanelButtons(
 
     val lyricsSelected = selectedPanel == FullScreenPlayerPanel.Lyrics
     val queueSelected = selectedPanel == FullScreenPlayerPanel.Queue
-    val lyricsBackground by animateColorAsState(if (lyricsSelected) sliderFilledTrackColor(colors, false) else colors.foregroundSubtle.copy(alpha = 0f), tween(QueueButtonSelectionTransitionDurationMs, easing = FastOutSlowInEasing), label = "full-screen-lyrics-button-background")
-    val queueBackground by animateColorAsState(if (queueSelected) sliderFilledTrackColor(colors, false) else colors.foregroundSubtle.copy(alpha = 0f), tween(QueueButtonSelectionTransitionDurationMs, easing = FastOutSlowInEasing), label = "full-screen-queue-button-background")
-    val lyricsIcon by animateColorAsState(if (lyricsSelected) colors.playerBackdrop.copy(alpha = 0.72f) else colors.foregroundSubtle, tween(QueueButtonSelectionTransitionDurationMs, easing = FastOutSlowInEasing), label = "full-screen-lyrics-button-icon")
-    val queueIcon by animateColorAsState(if (queueSelected) colors.playerBackdrop.copy(alpha = 0.72f) else colors.foregroundSubtle, tween(QueueButtonSelectionTransitionDurationMs, easing = FastOutSlowInEasing), label = "full-screen-queue-button-icon")
+    val lyricsBackground by animateColorAsState(
+        if (lyricsSelected) sliderFilledTrackColor(colors, false) else colors.foregroundSubtle.copy(alpha = 0f),
+        tween(QueueButtonSelectionTransitionDurationMs, easing = FastOutSlowInEasing),
+        label = "full-screen-lyrics-button-background",
+    )
+    val queueBackground by animateColorAsState(
+        if (queueSelected) sliderFilledTrackColor(colors, false) else colors.foregroundSubtle.copy(alpha = 0f),
+        tween(QueueButtonSelectionTransitionDurationMs, easing = FastOutSlowInEasing),
+        label = "full-screen-queue-button-background",
+    )
+    val lyricsIcon by animateColorAsState(
+        if (lyricsSelected) colors.playerBackdrop.copy(alpha = 0.72f) else colors.foregroundSubtle,
+        tween(QueueButtonSelectionTransitionDurationMs, easing = FastOutSlowInEasing),
+        label = "full-screen-lyrics-button-icon",
+    )
+    val queueIcon by animateColorAsState(
+        if (queueSelected) colors.playerBackdrop.copy(alpha = 0.72f) else colors.foregroundSubtle,
+        tween(QueueButtonSelectionTransitionDurationMs, easing = FastOutSlowInEasing),
+        label = "full-screen-queue-button-icon",
+    )
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FullScreenControlSlot { FullScreenTransportButton(MaterialSymbols.Chat, stringResource(R.string.player_lyrics), { onPanelSelected(if (lyricsSelected) null else FullScreenPlayerPanel.Lyrics) }, iconSize = 24.dp, tint = lyricsIcon, containerColor = lyricsBackground, filled = false, selected = lyricsSelected) }
+        FullScreenControlSlot {
+            FullScreenTransportButton(
+                MaterialSymbols.Chat,
+                stringResource(R.string.player_lyrics),
+                { onPanelSelected(if (lyricsSelected) null else FullScreenPlayerPanel.Lyrics) },
+                iconSize = 24.dp,
+                tint = lyricsIcon,
+                containerColor = lyricsBackground,
+                filled = false,
+                selected = lyricsSelected,
+            )
+        }
         if (output != null) FullScreenControlSlot { output() }
         FullScreenControlSlot {
             Box(Modifier.size(64.dp)) {
-                FullScreenTransportButton(MaterialSymbols.QueueMusic, stringResource(R.string.player_queue), { onPanelSelected(if (queueSelected) null else FullScreenPlayerPanel.Queue) }, iconSize = 24.dp, tint = queueIcon, containerColor = queueBackground, filled = false, selected = queueSelected)
+                FullScreenTransportButton(
+                    MaterialSymbols.QueueMusic,
+                    stringResource(R.string.player_queue),
+                    { onPanelSelected(if (queueSelected) null else FullScreenPlayerPanel.Queue) },
+                    iconSize = 24.dp,
+                    tint = queueIcon,
+                    containerColor = queueBackground,
+                    filled = false,
+                    selected = queueSelected,
+                )
                 if (!queueSelected && queueBadgeVisible) queueStatusBadgeSymbol(queue)?.let { QueueStatusBadge(it) }
             }
         }
@@ -320,12 +484,13 @@ internal fun RowScope.FullScreenControlSlot(content: @Composable () -> Unit) {
     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { content() }
 }
 
-internal fun queueStatusBadgeSymbol(queue: PlaybackQueueSnapshot): String? = when {
-    queue.shuffle -> MaterialSymbols.Shuffle
-    queue.repeatMode == RepeatMode.One -> MaterialSymbols.RepeatOne
-    queue.repeatMode == RepeatMode.All -> MaterialSymbols.Repeat
-    else -> null
-}
+internal fun queueStatusBadgeSymbol(queue: PlaybackQueueSnapshot): String? =
+    when {
+        queue.shuffle -> MaterialSymbols.Shuffle
+        queue.repeatMode == RepeatMode.One -> MaterialSymbols.RepeatOne
+        queue.repeatMode == RepeatMode.All -> MaterialSymbols.Repeat
+        else -> null
+    }
 
 internal fun fullScreenSecondaryControlBackground(colors: SistrumColors): Color = colors.sliderInactive.copy(alpha = 0.06f)
 
@@ -333,7 +498,10 @@ internal fun fullScreenSecondaryControlBackground(colors: SistrumColors): Color 
 internal fun BoxScope.QueueStatusBadge(symbol: String) {
     val colors = LocalSistrumColors.current
     Box(
-        Modifier.align(Alignment.TopEnd).padding(2.dp).size(20.dp)
+        Modifier
+            .align(Alignment.TopEnd)
+            .padding(2.dp)
+            .size(20.dp)
             .semantics { testTag = FullScreenQueueStatusBadgeTestTag }
             .background(fullScreenSecondaryControlBackground(colors), CircleShape),
         contentAlignment = Alignment.Center,
@@ -360,9 +528,14 @@ internal fun FullScreenTransportButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     Box(
-        Modifier.excludeFullScreenSwipe().size(64.dp).then(if (containerColor == null) Modifier else Modifier.padding(8.dp).background(containerColor, CircleShape))
-            .semantics { contentDescription = label; selected?.let { this.selected = it } }
-            .clickable(
+        Modifier
+            .excludeFullScreenSwipe()
+            .size(64.dp)
+            .then(if (containerColor == null) Modifier else Modifier.padding(8.dp).background(containerColor, CircleShape))
+            .semantics {
+                contentDescription = label
+                selected?.let { this.selected = it }
+            }.clickable(
                 enabled = enabled,
                 onClick = onClick,
                 role = Role.Button,
@@ -388,11 +561,17 @@ private fun formatPlaybackTime(timeMs: Long): String {
 internal const val FullScreenPlayerMuteTestTag = "full_screen_player_mute"
 
 @Composable
-internal fun FullScreenMuteButton(muted: Boolean, onToggleMute: () -> Unit) {
+internal fun FullScreenMuteButton(
+    muted: Boolean,
+    onToggleMute: () -> Unit,
+) {
     val colors = LocalSistrumColors.current
     FullScreenTransportButton(
         if (muted) MaterialSymbols.VolumeOff else MaterialSymbols.VolumeUp,
         stringResource(if (muted) R.string.player_unmute else R.string.player_mute),
-        onToggleMute, iconSize = 24.dp, tint = colors.foregroundSubtle, filled = false,
+        onToggleMute,
+        iconSize = 24.dp,
+        tint = colors.foregroundSubtle,
+        filled = false,
     )
 }

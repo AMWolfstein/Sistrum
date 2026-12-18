@@ -56,30 +56,43 @@ import com.amwolfstein.sistrum.lyrics.LyricsAuxiliaryTracks
 import com.amwolfstein.sistrum.lyrics.LyricsInterlude
 import com.amwolfstein.sistrum.lyrics.LyricsTimeline
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sign
 
 internal const val LyricsMotionDurationMs = 320
 internal val LyricsMotionEasing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
 
 /** Distance-based row emphasis shared with the macOS fullscreen lyrics (`FullscreenLyricAppearance`). */
-internal data class LyricRowAppearance(val opacity: Float, val blur: Dp, val scale: Float) {
+internal data class LyricRowAppearance(
+    val opacity: Float,
+    val blur: Dp,
+    val scale: Float,
+) {
     companion object {
         const val ActiveScale = 1.06f
 
         /** Interludes sit between groups and count as a neighbouring row on either side. */
-        fun distance(row: LyricsTimeline.Row, focus: LyricsTimeline.Row?): Int {
-            fun position(value: LyricsTimeline.Row) = when (value) {
-                is LyricsTimeline.Row.Group -> value.index * 2
-                is LyricsTimeline.Row.Interlude -> value.gap.nextGroupIndex * 2 - 1
-            }
+        fun distance(
+            row: LyricsTimeline.Row,
+            focus: LyricsTimeline.Row?,
+        ): Int {
+            fun position(value: LyricsTimeline.Row) =
+                when (value) {
+                    is LyricsTimeline.Row.Group -> value.index * 2
+                    is LyricsTimeline.Row.Interlude -> value.gap.nextGroupIndex * 2 - 1
+                }
             return (abs(position(row) - position(focus ?: LyricsTimeline.Row.Group(-1))) + 1) / 2
         }
 
-        fun of(distance: Int, highlighted: Boolean, browsing: Boolean, enhanced: Boolean): LyricRowAppearance {
+        fun of(
+            distance: Int,
+            highlighted: Boolean,
+            browsing: Boolean,
+            enhanced: Boolean,
+        ): LyricRowAppearance {
             val value = abs(distance)
             val emphasized = highlighted || browsing
             val blur = min(6f, min(value, 3).toFloat() + max(0, value - 3) * 0.5f)
@@ -96,8 +109,13 @@ internal data class LyricRowAppearance(val opacity: Float, val blur: Dp, val sca
  * Critically damped follow motion (unit mass, stiffness 100, damping 20) ported from macOS `LyricsLineSpring`.
  * Rows aim slightly past zero and stop there, so they arrive with some speed and never rebound.
  */
-internal class LyricsLineSpring(private val maximumArrivalBiasPx: Float) {
-    private class Pose(val position: Double, val velocity: Double) {
+internal class LyricsLineSpring(
+    private val maximumArrivalBiasPx: Float,
+) {
+    private class Pose(
+        val position: Double,
+        val velocity: Double,
+    ) {
         fun sample(seconds: Double): Pose {
             val decay = exp(-10 * seconds)
             val coefficient = velocity + 10 * position
@@ -105,7 +123,11 @@ internal class LyricsLineSpring(private val maximumArrivalBiasPx: Float) {
         }
     }
 
-    private inner class Motion(position: Double, velocity: Double, val start: Double) {
+    private inner class Motion(
+        position: Double,
+        velocity: Double,
+        val start: Double,
+    ) {
         val target = -sign(position) * min(maximumArrivalBiasPx.toDouble(), abs(position) * 0.04)
         private val pose = Pose(position - target, velocity)
 
@@ -123,9 +145,17 @@ internal class LyricsLineSpring(private val maximumArrivalBiasPx: Float) {
     var endTime: Double? = null
         private set
 
-    fun offset(row: String, time: Double): Float = motions[row]?.sample(time)?.position?.toFloat() ?: 0f
+    fun offset(
+        row: String,
+        time: Double,
+    ): Float = motions[row]?.sample(time)?.position?.toFloat() ?: 0f
 
-    fun move(rows: List<String>, reference: String, delta: Double, time: Double) {
+    fun move(
+        rows: List<String>,
+        reference: String,
+        delta: Double,
+        time: Double,
+    ) {
         val referenceIndex = rows.indexOf(reference)
         if (abs(delta) < 0.5 || referenceIndex < 0) return
         val retargeting = endTime?.let { time < it } ?: false
@@ -155,26 +185,35 @@ internal class LyricsLineSpring(private val maximumArrivalBiasPx: Float) {
  * `LyricsRowEffects` scale inset), so a row scaled from its aligned edge stays inside the panel
  * and wraps the same whether or not it is active.
  */
-internal fun Modifier.lyricScaleInset(trailing: Boolean): Modifier = layout { measurable, constraints ->
-    if (!constraints.hasBoundedWidth) {
-        val placeable = measurable.measure(constraints)
-        return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+internal fun Modifier.lyricScaleInset(trailing: Boolean): Modifier =
+    layout { measurable, constraints ->
+        if (!constraints.hasBoundedWidth) {
+            val placeable = measurable.measure(constraints)
+            return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        }
+        val width = constraints.maxWidth
+        val inset = (width - width / LyricRowAppearance.ActiveScale).roundToInt()
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = (width - inset).coerceAtLeast(0)))
+        layout(width, placeable.height) { placeable.place(if (trailing) width - placeable.width else 0, 0) }
     }
-    val width = constraints.maxWidth
-    val inset = (width - width / LyricRowAppearance.ActiveScale).roundToInt()
-    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = (width - inset).coerceAtLeast(0)))
-    layout(width, placeable.height) { placeable.place(if (trailing) width - placeable.width else 0, 0) }
-}
 
-internal data class LyricTextStyles(val main: TextStyle) {
+internal data class LyricTextStyles(
+    val main: TextStyle,
+) {
     fun line(isBG: Boolean): TextStyle = if (isBG) main.copy(fontSize = main.fontSize * 0.6f, lineHeight = main.lineHeight * 0.6f) else main
+
     fun romanization(line: TextStyle): TextStyle =
         line.copy(fontSize = line.fontSize * 0.5f, lineHeight = line.lineHeight * 0.5f, fontWeight = FontWeight.Normal)
+
     val subline: TextStyle get() = main.copy(fontSize = main.fontSize * 0.6f, lineHeight = main.lineHeight * 0.6f)
 
     /** Untimed lyrics stay larger than the macOS 50% so they remain readable on a phone. */
-    val plain: TextStyle get() = main.copy(fontSize = main.fontSize * 0.75f, lineHeight = main.lineHeight * 0.75f, fontWeight = FontWeight.Medium)
-    val credit: TextStyle get() = main.copy(fontSize = main.fontSize * 0.7f, lineHeight = main.lineHeight * 0.7f, fontWeight = FontWeight.Normal)
+    val plain: TextStyle get() =
+        main
+            .copy(fontSize = main.fontSize * 0.75f, lineHeight = main.lineHeight * 0.75f, fontWeight = FontWeight.Medium)
+    val credit: TextStyle get() =
+        main
+            .copy(fontSize = main.fontSize * 0.7f, lineHeight = main.lineHeight * 0.7f, fontWeight = FontWeight.Normal)
 }
 
 /** One lyric line with its selected romanization and translation, as macOS `PlaybackLyricLine` draws it fullscreen. */
@@ -218,7 +257,16 @@ internal fun LyricLineContent(
                     ) {
                         LyricWordsText(listOf(word), style, color, karaoke, time, unsungAlpha, glowEnabled, TextAlign.Start)
                         Box(Modifier.graphicsLayer { alpha = 0.8f }) {
-                            LyricWordsText(listOf(pronunciation), romanizationStyle, color, karaoke, time, unsungAlpha, false, TextAlign.Start)
+                            LyricWordsText(
+                                listOf(pronunciation),
+                                romanizationStyle,
+                                color,
+                                karaoke,
+                                time,
+                                unsungAlpha,
+                                false,
+                                TextAlign.Start,
+                            )
                         }
                     }
                 }
@@ -255,18 +303,35 @@ private fun LyricWordsText(
 }
 
 /** Per-line pieces of one word, in reading order, with their share of the word's sweep. */
-private class KaraokeFragment(val line: Int, val left: Float, val width: Float, val offset: Float)
+private class KaraokeFragment(
+    val line: Int,
+    val left: Float,
+    val width: Float,
+    val offset: Float,
+)
 
-private class KaraokeWordLayout(val startTime: Int, val endTime: Int, val fragments: List<KaraokeFragment>, val total: Float)
+private class KaraokeWordLayout(
+    val startTime: Int,
+    val endTime: Int,
+    val fragments: List<KaraokeFragment>,
+    val total: Float,
+)
 
 /**
  * Words plus one vertical band per visual line. Bands tile the whole plane: the first and last
  * extend without limit and inner boundaries sit below each line's descenders, so tails such as
  * `g`, `y` and stacked diacritics always fall inside their own line's sweep.
  */
-private class KaraokeLayout(val words: List<KaraokeWordLayout>, val bandTops: FloatArray, val bandBottoms: FloatArray) {
+private class KaraokeLayout(
+    val words: List<KaraokeWordLayout>,
+    val bandTops: FloatArray,
+    val bandBottoms: FloatArray,
+) {
     /** Sung region: on each line, everything left of the furthest sung point. */
-    fun sungPath(time: Double, only: KaraokeWordLayout? = null): Path {
+    fun sungPath(
+        time: Double,
+        only: KaraokeWordLayout? = null,
+    ): Path {
         val splits = FloatArray(bandTops.size) { Float.NaN }
         val starts = FloatArray(bandTops.size) { -KaraokeUnbounded }
         for (word in if (only != null) listOf(only) else words) {
@@ -294,31 +359,39 @@ private class KaraokeLayout(val words: List<KaraokeWordLayout>, val bandTops: Fl
 
 private const val KaraokeUnbounded = 100_000f
 
-private fun karaokeLayout(layout: TextLayoutResult, words: List<LyricWord>, descent: Float): KaraokeLayout {
+private fun karaokeLayout(
+    layout: TextLayoutResult,
+    words: List<LyricWord>,
+    descent: Float,
+): KaraokeLayout {
     val textLength = layout.layoutInput.text.length
     var cursor = 0
-    val wordLayouts = words.map { word ->
-        val start = cursor
-        val end = min(textLength, start + word.word.length)
-        cursor = end
-        val byLine = linkedMapOf<Int, Pair<Float, Float>>()
-        for (index in start until end) {
-            val box = layout.getBoundingBox(index)
-            val line = layout.getLineForOffset(index)
-            val current = byLine[line]
-            byLine[line] = if (current == null) box.left to box.right else min(current.first, box.left) to max(current.second, box.right)
+    val wordLayouts =
+        words.map { word ->
+            val start = cursor
+            val end = min(textLength, start + word.word.length)
+            cursor = end
+            val byLine = linkedMapOf<Int, Pair<Float, Float>>()
+            for (index in start until end) {
+                val box = layout.getBoundingBox(index)
+                val line = layout.getLineForOffset(index)
+                val current = byLine[line]
+                byLine[line] =
+                    if (current == null) box.left to box.right else min(current.first, box.left) to max(current.second, box.right)
+            }
+            var offset = 0f
+            val fragments =
+                byLine.map { (line, range) ->
+                    val width = range.second - range.first
+                    KaraokeFragment(line, range.first, width, offset).also { offset += width }
+                }
+            KaraokeWordLayout(word.startTime, word.endTime, fragments, offset)
         }
-        var offset = 0f
-        val fragments = byLine.map { (line, range) ->
-            val width = range.second - range.first
-            KaraokeFragment(line, range.first, width, offset).also { offset += width }
-        }
-        KaraokeWordLayout(word.startTime, word.endTime, fragments, offset)
-    }
     val lines = layout.lineCount
-    val boundaries = FloatArray(max(0, lines - 1)) { line ->
-        layout.getLineBaseline(line) + descent
-    }
+    val boundaries =
+        FloatArray(max(0, lines - 1)) { line ->
+            layout.getLineBaseline(line) + descent
+        }
     return KaraokeLayout(
         wordLayouts,
         FloatArray(lines) { if (it == 0) -KaraokeUnbounded else boundaries[it - 1] },
@@ -345,53 +418,78 @@ private fun KaraokeLyricsText(
         if (glowEnabled && karaoke != null) {
             val radius = with(LocalDensity.current) { (style.fontSize * 0.12f).toDp() }
             Text(
-                text, style = style, color = color, textAlign = textAlign,
+                text,
+                style = style,
+                color = color,
+                textAlign = textAlign,
                 overflow = TextOverflow.Visible,
-                modifier = Modifier
-                    .testTag("lyrics_karaoke_glow")
-                    .blur(radius, BlurredEdgeTreatment.Unbounded)
-                    .drawWithContent {
-                        for (word in karaoke.words) {
-                            val glow = karaokeWordGlow(word.startTime, word.endTime, time)
-                            if (glow <= 0f) continue
-                            val path = karaoke.sungPath(time, only = word)
-                            if (path.isEmpty) continue
-                            drawIntoCanvas { canvas ->
-                                canvas.saveLayer(Rect(Offset.Zero, size).inflate(size.height), Paint().apply { alpha = glow * 0.42f })
-                                clipPath(path) { this@drawWithContent.drawContent() }
-                                canvas.restore()
+                modifier =
+                    Modifier
+                        .testTag("lyrics_karaoke_glow")
+                        .blur(radius, BlurredEdgeTreatment.Unbounded)
+                        .drawWithContent {
+                            for (word in karaoke.words) {
+                                val glow = karaokeWordGlow(word.startTime, word.endTime, time)
+                                if (glow <= 0f) continue
+                                val path = karaoke.sungPath(time, only = word)
+                                if (path.isEmpty) continue
+                                drawIntoCanvas { canvas ->
+                                    canvas.saveLayer(Rect(Offset.Zero, size).inflate(size.height), Paint().apply { alpha = glow * 0.42f })
+                                    clipPath(path) { this@drawWithContent.drawContent() }
+                                    canvas.restore()
+                                }
                             }
-                        }
-                    },
+                        },
             )
         }
         Text(
-            text, style = style, color = color.copy(alpha = color.alpha * unsungAlpha), textAlign = textAlign,
+            text,
+            style = style,
+            color = color.copy(alpha = color.alpha * unsungAlpha),
+            textAlign = textAlign,
             overflow = TextOverflow.Visible,
             onTextLayout = { layout = it },
-            modifier = Modifier.drawWithContent {
-                // Keep the regions disjoint so translucent text never doubles in brightness.
-                if (karaoke == null) drawContent() else clipPath(karaoke.sungPath(time), ClipOp.Difference) { this@drawWithContent.drawContent() }
-            },
+            modifier =
+                Modifier.drawWithContent {
+                    // Keep the regions disjoint so translucent text never doubles in brightness.
+                    if (karaoke ==
+                        null
+                    ) {
+                        drawContent()
+                    } else {
+                        clipPath(karaoke.sungPath(time), ClipOp.Difference) { this@drawWithContent.drawContent() }
+                    }
+                },
         )
         Text(
-            text, style = style, color = color, textAlign = textAlign,
+            text,
+            style = style,
+            color = color,
+            textAlign = textAlign,
             overflow = TextOverflow.Visible,
-            modifier = Modifier.drawWithContent {
-                if (karaoke != null) clipPath(karaoke.sungPath(time)) { this@drawWithContent.drawContent() }
-            },
+            modifier =
+                Modifier.drawWithContent {
+                    if (karaoke != null) clipPath(karaoke.sungPath(time)) { this@drawWithContent.drawContent() }
+                },
         )
     }
 }
 
-internal fun karaokeWordGlow(startTime: Int, endTime: Int, milliseconds: Double): Float {
+internal fun karaokeWordGlow(
+    startTime: Int,
+    endTime: Int,
+    milliseconds: Double,
+): Float {
     if (endTime <= startTime) return 0f
+
     fun smooth(value: Double): Double {
         val t = value.coerceIn(0.0, 1.0)
         return t * t * (3 - 2 * t)
     }
-    return (smooth((milliseconds - startTime) / min(180.0, (endTime - startTime).toDouble())) *
-        (1 - smooth((milliseconds - endTime) / 500))).toFloat()
+    return (
+        smooth((milliseconds - startTime) / min(180.0, (endTime - startTime).toDouble())) *
+            (1 - smooth((milliseconds - endTime) / 500))
+    ).toFloat()
 }
 
 /** Three countdown dots for a long instrumental gap (`LyricsInterludeDots`). */
@@ -431,8 +529,7 @@ internal fun LyricsInterludeDots(
                         val scale = 1f + (litScale - 1f) * progress
                         scaleX = scale
                         scaleY = scale
-                    }
-                    .background(color.copy(alpha = base + (1f - base) * progress), CircleShape),
+                    }.background(color.copy(alpha = base + (1f - base) * progress), CircleShape),
             )
         }
     }

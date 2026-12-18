@@ -7,6 +7,8 @@ package com.amwolfstein.sistrum.library.metadata
  * so no file key exists.
  */
 internal object ArtworkResolution {
-    fun key(trackArtworkKey: String, albumArtworkKey: String): String? =
-        trackArtworkKey.ifBlank { albumArtworkKey }.ifBlank { null }
+    fun key(
+        trackArtworkKey: String,
+        albumArtworkKey: String,
+    ): String? = trackArtworkKey.ifBlank { albumArtworkKey }.ifBlank { null }
 }

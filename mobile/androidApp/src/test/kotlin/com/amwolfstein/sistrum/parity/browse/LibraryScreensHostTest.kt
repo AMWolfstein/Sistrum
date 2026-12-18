@@ -1,58 +1,58 @@
 package com.amwolfstein.sistrum.parity.browse
 
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
-import com.amwolfstein.sistrum.ui.screens.TrackTableOptions
-import org.junit.Assert.assertTrue
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.ui.screens.ComposerDetailsUiState
-import com.amwolfstein.sistrum.ui.screens.ComposerDetailsContent
-import com.amwolfstein.sistrum.ui.screens.GenreDetailsUiState
-import com.amwolfstein.sistrum.ui.screens.GenreDetailsContent
-import com.amwolfstein.sistrum.ui.screens.ArtistDetailsUiState
-import com.amwolfstein.sistrum.ui.screens.ArtistDetailsContent
-import com.amwolfstein.sistrum.library.model.LibraryComposer
-import com.amwolfstein.sistrum.library.model.LibraryGenre
-import com.amwolfstein.sistrum.library.model.LibraryArtist
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
 import android.app.Application
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.library.model.LibraryAlbum
+import com.amwolfstein.sistrum.library.model.LibraryArtist
+import com.amwolfstein.sistrum.library.model.LibraryComposer
+import com.amwolfstein.sistrum.library.model.LibraryGenre
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.library.model.LibraryAlbum
-import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.HomeContent
 import com.amwolfstein.sistrum.ui.screens.AlbumDetailsContent
 import com.amwolfstein.sistrum.ui.screens.AlbumDetailsUiState
+import com.amwolfstein.sistrum.ui.screens.ArtistDetailsContent
+import com.amwolfstein.sistrum.ui.screens.ArtistDetailsUiState
+import com.amwolfstein.sistrum.ui.screens.ComposerDetailsContent
+import com.amwolfstein.sistrum.ui.screens.ComposerDetailsUiState
+import com.amwolfstein.sistrum.ui.screens.GenreDetailsContent
+import com.amwolfstein.sistrum.ui.screens.GenreDetailsUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryContent
 import com.amwolfstein.sistrum.ui.screens.LibraryTracksContent
 import com.amwolfstein.sistrum.ui.screens.LibraryTracksUiState
 import com.amwolfstein.sistrum.ui.screens.TrackColumn
+import com.amwolfstein.sistrum.ui.screens.TrackTableOptions
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,8 +66,11 @@ class LibraryScreensHostTest {
 
     private fun text(id: Int) = ApplicationProvider.getApplicationContext<Application>().getString(id)
 
-    private fun track(id: String, title: String, number: Int = 0) =
-        LibraryTrack(id = id, title = title, artists = "Singer", trackNumber = number, sortTitle = title)
+    private fun track(
+        id: String,
+        title: String,
+        number: Int = 0,
+    ) = LibraryTrack(id = id, title = title, artists = "Singer", trackNumber = number, sortTitle = title)
 
     /**
      * Baseline method name retained: desktop track table headers were dropped by user decision.
@@ -79,10 +82,11 @@ class LibraryScreensHostTest {
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AlbumDetailsContent(
-                    uiState = AlbumDetailsUiState(
-                        album = LibraryAlbum("album", "Record"),
-                        tracks = listOf(track("1", "Song")),
-                    ),
+                    uiState =
+                        AlbumDetailsUiState(
+                            album = LibraryAlbum("album", "Record"),
+                            tracks = listOf(track("1", "Song")),
+                        ),
                     onTrackClick = { clicked = it },
                 )
             }
@@ -99,12 +103,17 @@ class LibraryScreensHostTest {
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AlbumDetailsContent(
-                    uiState = AlbumDetailsUiState(
-                        album = LibraryAlbum(
-                            "album", "Record", artist = "Curator", copyright = "(C) 1991 Label",
+                    uiState =
+                        AlbumDetailsUiState(
+                            album =
+                                LibraryAlbum(
+                                    "album",
+                                    "Record",
+                                    artist = "Curator",
+                                    copyright = "(C) 1991 Label",
+                                ),
+                            tracks = listOf(track("b", "Bravo", 1), track("a", "Alpha", 2)),
                         ),
-                        tracks = listOf(track("b", "Bravo", 1), track("a", "Alpha", 2)),
-                    ),
                     onTrackClick = { played = it },
                 )
             }
@@ -122,15 +131,21 @@ class LibraryScreensHostTest {
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AlbumDetailsContent(
-                    uiState = AlbumDetailsUiState(
-                        album = LibraryAlbum(
-                            "album", "Record", releaseDate = "2011-03-04", originalDate = "1991-09-24",
+                    uiState =
+                        AlbumDetailsUiState(
+                            album =
+                                LibraryAlbum(
+                                    "album",
+                                    "Record",
+                                    releaseDate = "2011-03-04",
+                                    originalDate = "1991-09-24",
+                                ),
+                            tracks =
+                                listOf(
+                                    track("a", "Alpha", 1).copy(discNumber = 1),
+                                    track("b", "Bravo", 1).copy(discNumber = 2),
+                                ),
                         ),
-                        tracks = listOf(
-                            track("a", "Alpha", 1).copy(discNumber = 1),
-                            track("b", "Bravo", 1).copy(discNumber = 2),
-                        ),
-                    ),
                 )
             }
         }
@@ -152,16 +167,18 @@ class LibraryScreensHostTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     AlbumDetailsContent(
-                        uiState = AlbumDetailsUiState(
-                            album = LibraryAlbum("album", "Record"),
-                            tracks = listOf(track("a", "Alpha", 1), track("b", "Bravo", 2)),
-                        ),
+                        uiState =
+                            AlbumDetailsUiState(
+                                album = LibraryAlbum("album", "Record"),
+                                tracks = listOf(track("a", "Alpha", 1), track("b", "Bravo", 2)),
+                            ),
                         onPlay = { plays++ },
                         onShuffle = { shuffles++ },
                     )
                 }
             }
         }
+
         fun menu(label: Int) {
             compose.onNodeWithContentDescription(text(R.string.album_row_more_options)).performClick()
             // Menu rows are the only actions inside the overlay's dismiss layer.
@@ -182,46 +199,70 @@ class LibraryScreensHostTest {
         // The original Android artist, genre and composer pages list albums only; tracks live on the album page.
         var page by mutableStateOf("artist")
         val albums = listOf(LibraryAlbum("first", "First"), LibraryAlbum("second", "Second"))
-        val tracks = listOf(
-            track("a", "Alpha").copy(albumId = "first"),
-            track("b", "Bravo").copy(albumId = "second"),
-            track("c", "Loose"),
-        )
+        val tracks =
+            listOf(
+                track("a", "Alpha").copy(albumId = "first"),
+                track("b", "Bravo").copy(albumId = "second"),
+                track("c", "Loose"),
+            )
         var opened: String? = null
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     when (page) {
-                        "artist" -> ArtistDetailsContent(
-                            uiState = ArtistDetailsUiState(
-                                artist = LibraryArtist("x", "Singer"), albums = albums, tracks = tracks,
-                                albumlessTracks = tracks.drop(2),
-                            ),
-                            listState = rememberLazyListState(), contentPadding = PaddingValues(top = 56.dp),
-                            onAlbumClick = { opened = it.id },
-                        )
-                        "genre" -> GenreDetailsContent(
-                            uiState = GenreDetailsUiState(
-                                genre = LibraryGenre("x", "Folk"), albums = albums, tracks = tracks,
-                                albumlessTracks = tracks.drop(2),
-                            ),
-                            listState = rememberLazyListState(), contentPadding = PaddingValues(top = 56.dp),
-                            onAlbumClick = { opened = it.id },
-                        )
-                        else -> ComposerDetailsContent(
-                            uiState = ComposerDetailsUiState(
-                                composer = LibraryComposer("x", "Writer"), albums = albums, tracks = tracks,
-                                albumlessTracks = tracks.drop(2),
-                            ),
-                            listState = rememberLazyListState(), contentPadding = PaddingValues(top = 56.dp),
-                            onAlbumClick = { opened = it.id },
-                        )
+                        "artist" -> {
+                            ArtistDetailsContent(
+                                uiState =
+                                    ArtistDetailsUiState(
+                                        artist = LibraryArtist("x", "Singer"),
+                                        albums = albums,
+                                        tracks = tracks,
+                                        albumlessTracks = tracks.drop(2),
+                                    ),
+                                listState = rememberLazyListState(),
+                                contentPadding = PaddingValues(top = 56.dp),
+                                onAlbumClick = { opened = it.id },
+                            )
+                        }
+
+                        "genre" -> {
+                            GenreDetailsContent(
+                                uiState =
+                                    GenreDetailsUiState(
+                                        genre = LibraryGenre("x", "Folk"),
+                                        albums = albums,
+                                        tracks = tracks,
+                                        albumlessTracks = tracks.drop(2),
+                                    ),
+                                listState = rememberLazyListState(),
+                                contentPadding = PaddingValues(top = 56.dp),
+                                onAlbumClick = { opened = it.id },
+                            )
+                        }
+
+                        else -> {
+                            ComposerDetailsContent(
+                                uiState =
+                                    ComposerDetailsUiState(
+                                        composer = LibraryComposer("x", "Writer"),
+                                        albums = albums,
+                                        tracks = tracks,
+                                        albumlessTracks = tracks.drop(2),
+                                    ),
+                                listState = rememberLazyListState(),
+                                contentPadding = PaddingValues(top = 56.dp),
+                                onAlbumClick = { opened = it.id },
+                            )
+                        }
                     }
                 }
             }
         }
         listOf("artist", "genre", "composer").forEach { nextPage ->
-            compose.runOnIdle { page = nextPage; opened = null }
+            compose.runOnIdle {
+                page = nextPage
+                opened = null
+            }
             compose.onNodeWithTag("album-group-more-second").assertDoesNotExist()
             compose.onNodeWithText("Alpha").assertDoesNotExist()
             compose.onNodeWithText("Loose").assertIsDisplayed()
@@ -241,10 +282,11 @@ class LibraryScreensHostTest {
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AlbumDetailsContent(
-                    uiState = AlbumDetailsUiState(
-                        album = LibraryAlbum("album", "Record"),
-                        tracks = listOf(track("1", "Song")),
-                    ),
+                    uiState =
+                        AlbumDetailsUiState(
+                            album = LibraryAlbum("album", "Record"),
+                            tracks = listOf(track("1", "Song")),
+                        ),
                     onTrackClick = { clicked = it },
                 )
             }
@@ -264,7 +306,10 @@ class LibraryScreensHostTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 Home(
                     keep = listOf(track("1", "Kept")),
-                    onTrackClick = { tracks, id -> queued = tracks.map { it.id }; playedId = id },
+                    onTrackClick = { tracks, id ->
+                        queued = tracks.map { it.id }
+                        playedId = id
+                    },
                 )
             }
         }
@@ -322,38 +367,58 @@ class LibraryScreensHostTest {
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 when (page) {
-                    "artist" -> ArtistDetailsContent(
-                        uiState = ArtistDetailsUiState(
-                            artist = LibraryArtist("x", "Singer"), albums = listOf(album), tracks = tracks,
-                            albumlessTracks = tracks.drop(1),
-                        ),
-                        listState = rememberLazyListState(),
-                        contentPadding = PaddingValues(top = 56.dp),
-                        onTrackClick = { clicked = it },
-                    )
-                    "genre" -> GenreDetailsContent(
-                        uiState = GenreDetailsUiState(
-                            genre = LibraryGenre("x", "Folk"), albums = listOf(album), tracks = tracks,
-                            albumlessTracks = tracks.drop(1),
-                        ),
-                        listState = rememberLazyListState(),
-                        contentPadding = PaddingValues(top = 56.dp),
-                        onTrackClick = { clicked = it },
-                    )
-                    else -> ComposerDetailsContent(
-                        uiState = ComposerDetailsUiState(
-                            composer = LibraryComposer("x", "Writer"), albums = listOf(album), tracks = tracks,
-                            albumlessTracks = tracks.drop(1),
-                        ),
-                        listState = rememberLazyListState(),
-                        contentPadding = PaddingValues(top = 56.dp),
-                        onTrackClick = { clicked = it },
-                    )
+                    "artist" -> {
+                        ArtistDetailsContent(
+                            uiState =
+                                ArtistDetailsUiState(
+                                    artist = LibraryArtist("x", "Singer"),
+                                    albums = listOf(album),
+                                    tracks = tracks,
+                                    albumlessTracks = tracks.drop(1),
+                                ),
+                            listState = rememberLazyListState(),
+                            contentPadding = PaddingValues(top = 56.dp),
+                            onTrackClick = { clicked = it },
+                        )
+                    }
+
+                    "genre" -> {
+                        GenreDetailsContent(
+                            uiState =
+                                GenreDetailsUiState(
+                                    genre = LibraryGenre("x", "Folk"),
+                                    albums = listOf(album),
+                                    tracks = tracks,
+                                    albumlessTracks = tracks.drop(1),
+                                ),
+                            listState = rememberLazyListState(),
+                            contentPadding = PaddingValues(top = 56.dp),
+                            onTrackClick = { clicked = it },
+                        )
+                    }
+
+                    else -> {
+                        ComposerDetailsContent(
+                            uiState =
+                                ComposerDetailsUiState(
+                                    composer = LibraryComposer("x", "Writer"),
+                                    albums = listOf(album),
+                                    tracks = tracks,
+                                    albumlessTracks = tracks.drop(1),
+                                ),
+                            listState = rememberLazyListState(),
+                            contentPadding = PaddingValues(top = 56.dp),
+                            onTrackClick = { clicked = it },
+                        )
+                    }
                 }
             }
         }
         listOf("artist", "genre", "composer").forEach { next ->
-            compose.runOnIdle { page = next; clicked = null }
+            compose.runOnIdle {
+                page = next
+                clicked = null
+            }
             compose.onNodeWithText("Record").assertIsDisplayed()
             compose.onNodeWithText("Inside").assertDoesNotExist()
             compose.onNodeWithText("Loose").performClick()

@@ -3,12 +3,12 @@ package com.amwolfstein.sistrum.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import dev.chrisbanes.haze.HazeState
 
 /** Context actions for the complete, ordered track scope of a genre. */
 @Composable
@@ -28,9 +28,13 @@ internal fun GenreContextMenu(
     anchor: @Composable () -> Unit,
 ) {
     val orderedTrackIds = remember(trackIds) { trackIds.toList() }
-    val showAddToQueue = remember(orderedTrackIds, playbackQueue.activeTrackIds) { collectionContextShowsAddToQueue(orderedTrackIds, playbackQueue) }
+    val showAddToQueue =
+        remember(orderedTrackIds, playbackQueue.activeTrackIds) { collectionContextShowsAddToQueue(orderedTrackIds, playbackQueue) }
     val dismissAll = { onDismiss() }
-    val closeAfter: ((() -> Unit) -> Unit) = { action -> action(); dismissAll() }
+    val closeAfter: ((() -> Unit) -> Unit) = { action ->
+        action()
+        dismissAll()
+    }
     AnchoredPopupMenu(
         expanded = expanded,
         onDismissRequest = dismissAll,
@@ -40,21 +44,27 @@ internal fun GenreContextMenu(
         hazeState = hazeState,
         anchor = anchor,
     ) {
-        ContextActionMenu(readEntries ?: buildList {
-            add(
-                ContextActionMenuEntry.Action(stringResource(R.string.track_context_play_next), MaterialSymbols.QueuePlayNext) {
-                    closeAfter { onPlayNext(orderedTrackIds) }
-                },
-            )
-            if (showAddToQueue) add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_queue), MaterialSymbols.AddToQueue) {
-                closeAfter { onAddToQueue(orderedTrackIds) }
-            })
-            add(
-                ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_playlist), MaterialSymbols.PlaylistAdd) {
-                    dismissAll()
-                    onBottomSheetRequested(TrackContextBottomSheetRequest.Playlist(orderedTrackIds, addOnly = addToPlaylistOnly))
-                },
-            )
-        })
+        ContextActionMenu(
+            readEntries ?: buildList {
+                add(
+                    ContextActionMenuEntry.Action(stringResource(R.string.track_context_play_next), MaterialSymbols.QueuePlayNext) {
+                        closeAfter { onPlayNext(orderedTrackIds) }
+                    },
+                )
+                if (showAddToQueue) {
+                    add(
+                        ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_queue), MaterialSymbols.AddToQueue) {
+                            closeAfter { onAddToQueue(orderedTrackIds) }
+                        },
+                    )
+                }
+                add(
+                    ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_playlist), MaterialSymbols.PlaylistAdd) {
+                        dismissAll()
+                        onBottomSheetRequested(TrackContextBottomSheetRequest.Playlist(orderedTrackIds, addOnly = addToPlaylistOnly))
+                    },
+                )
+            },
+        )
     }
 }

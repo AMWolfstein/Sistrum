@@ -18,7 +18,8 @@ internal fun foldUnicode(value: String): String {
         }
         index += Character.charCount(codePoint)
     }
-    return Normalizer.normalize(stripped, Normalizer.Form.NFC)
+    return Normalizer
+        .normalize(stripped, Normalizer.Form.NFC)
         .replace("đ", "d")
         .replace("Đ", "D")
 }
@@ -44,10 +45,13 @@ internal fun stripLeadingPunctuationSymbols(value: String): String {
 }
 
 /** Canonical form used only for equality, so precomposed and decomposed spellings compare equal. */
-internal fun canonicalKey(value: String): String =
-    Normalizer.normalize(value, Normalizer.Form.NFC)
+internal fun canonicalKey(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFC)
 
-private fun allPunctuationSymbolsOrWhitespace(value: String, start: Int, end: Int): Boolean {
+private fun allPunctuationSymbolsOrWhitespace(
+    value: String,
+    start: Int,
+    end: Int,
+): Boolean {
     var index = start
     while (index < end) {
         val codePoint = value.codePointAt(index)
@@ -67,8 +71,10 @@ private fun isPunctuationSymbolOrWhitespace(codePoint: Int): Boolean {
 }
 
 /** Swift `String ==` semantics for user text: compare canonical Unicode forms. */
-internal fun canonicalEquals(left: String, right: String): Boolean =
-    canonicalKey(left) == canonicalKey(right)
+internal fun canonicalEquals(
+    left: String,
+    right: String,
+): Boolean = canonicalKey(left) == canonicalKey(right)
 
 /**
  * Swift `Character.isWhitespace` / `whitespacesAndNewlines` semantics. Kotlin's
@@ -76,11 +82,14 @@ internal fun canonicalEquals(left: String, right: String): Boolean =
  * U+202F), so use the explicit Unicode White_Space set for every policy trim,
  * split and collapse instead of the platform helper.
  */
-internal fun Char.isUnicodeWhitespace(): Boolean = when (this) {
-    '\u0009', '\u000A', '\u000B', '\u000C', '\u000D', '\u0020', '\u0085',
-    '\u00A0', '\u1680', '\u2028', '\u2029', '\u202F', '\u205F', '\u3000' -> true
-    else -> this in '\u2000'..'\u200A'
-}
+internal fun Char.isUnicodeWhitespace(): Boolean =
+    when (this) {
+        '\u0009', '\u000A', '\u000B', '\u000C', '\u000D', '\u0020', '\u0085',
+        '\u00A0', '\u1680', '\u2028', '\u2029', '\u202F', '\u205F', '\u3000',
+        -> true
+
+        else -> this in '\u2000'..'\u200A'
+    }
 
 internal fun String.trimUnicodeWhitespace(): String = trim { it.isUnicodeWhitespace() }
 

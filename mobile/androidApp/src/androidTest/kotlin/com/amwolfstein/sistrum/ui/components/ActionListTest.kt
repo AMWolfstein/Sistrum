@@ -1,29 +1,29 @@
 package com.amwolfstein.sistrum.ui.components
 
-import androidx.compose.material3.Text
-import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.performClick
-import org.junit.Assert.assertTrue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHasClickAction
-import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -36,17 +36,18 @@ class ActionListTest {
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Light) {
                 ActionList(
-                    items = listOf(
-                        ActionListItem(
-                            labelRes = R.string.library_artists,
-                            leadingSymbol = MaterialSymbols.PlayCircle,
-                            onClick = {},
+                    items =
+                        listOf(
+                            ActionListItem(
+                                labelRes = R.string.library_artists,
+                                leadingSymbol = MaterialSymbols.PlayCircle,
+                                onClick = {},
+                            ),
+                            ActionListItem(
+                                labelRes = R.string.library_albums,
+                                leadingSymbol = MaterialSymbols.QueueMusic,
+                            ),
                         ),
-                        ActionListItem(
-                            labelRes = R.string.library_albums,
-                            leadingSymbol = MaterialSymbols.QueueMusic,
-                        ),
-                    ),
                     containerStyle = ActionListContainerStyle.Card,
                 )
             }
@@ -63,12 +64,13 @@ class ActionListTest {
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Light) {
                 ActionList(
-                    items = listOf(
-                        ActionListItem(
-                            labelRes = R.string.appearance_theme_title,
-                            trailingContent = { Text(version) },
+                    items =
+                        listOf(
+                            ActionListItem(
+                                labelRes = R.string.appearance_theme_title,
+                                trailingContent = { Text(version) },
+                            ),
                         ),
-                    ),
                     containerStyle = ActionListContainerStyle.Plain,
                     modifier = Modifier.testTag("iconless-action-list"),
                 )
@@ -94,14 +96,20 @@ class ActionListTest {
             SistrumTheme(themeMode = ThemeMode.Light) {
                 Box(Modifier.width(width)) {
                     ActionList(
-                        items = listOf(ActionListItem(
-                            labelRes = R.string.playback_keep_screen_on_for_lyrics,
-                            trailingContent = {
-                                Switch(checked = checked, onCheckedChange = { checked = it },
-                                    modifier = Modifier.testTag("settings_switch"))
-                            },
-                            onClick = { checked = !checked },
-                        )),
+                        items =
+                            listOf(
+                                ActionListItem(
+                                    labelRes = R.string.playback_keep_screen_on_for_lyrics,
+                                    trailingContent = {
+                                        Switch(
+                                            checked = checked,
+                                            onCheckedChange = { checked = it },
+                                            modifier = Modifier.testTag("settings_switch"),
+                                        )
+                                    },
+                                    onClick = { checked = !checked },
+                                ),
+                            ),
                         containerStyle = ActionListContainerStyle.Card,
                     )
                 }
@@ -117,6 +125,5 @@ class ActionListTest {
         composeTestRule.runOnIdle { assertTrue(checked) }
     }
 
-    private fun string(resourceId: Int): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.getString(resourceId)
+    private fun string(resourceId: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(resourceId)
 }

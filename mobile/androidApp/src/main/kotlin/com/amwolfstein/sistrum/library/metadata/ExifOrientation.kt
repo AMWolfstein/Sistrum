@@ -19,12 +19,13 @@ internal object ExifOrientation {
      * default 1. These are the formats the cache accepts and that ImageIO can
      * transform.
      */
-    fun of(data: ByteArray): Int = when {
-        data.matches(0, JpegSignature) -> jpegOrientation(data)
-        data.matches(0, PngSignature) -> pngOrientation(data)
-        data.matches(0, Riff) && data.matches(8, Webp) -> webpOrientation(data)
-        else -> Normal
-    }
+    fun of(data: ByteArray): Int =
+        when {
+            data.matches(0, JpegSignature) -> jpegOrientation(data)
+            data.matches(0, PngSignature) -> pngOrientation(data)
+            data.matches(0, Riff) && data.matches(8, Webp) -> webpOrientation(data)
+            else -> Normal
+        }
 
     private fun jpegOrientation(data: ByteArray): Int {
         var index = 2
@@ -90,24 +91,46 @@ internal object ExifOrientation {
     }
 
     /** Returns an upright copy; the source is recycled when a new bitmap is made. */
-    fun apply(bitmap: Bitmap, orientation: Int): Bitmap {
+    fun apply(
+        bitmap: Bitmap,
+        orientation: Int,
+    ): Bitmap {
         if (orientation == Normal) return bitmap
         val matrix = Matrix()
         when (orientation) {
-            2 -> matrix.setScale(-1f, 1f)
-            3 -> matrix.setRotate(180f)
-            4 -> matrix.setScale(1f, -1f)
+            2 -> {
+                matrix.setScale(-1f, 1f)
+            }
+
+            3 -> {
+                matrix.setRotate(180f)
+            }
+
+            4 -> {
+                matrix.setScale(1f, -1f)
+            }
+
             5 -> {
                 matrix.setRotate(90f)
                 matrix.postScale(-1f, 1f)
             }
-            6 -> matrix.setRotate(90f)
+
+            6 -> {
+                matrix.setRotate(90f)
+            }
+
             7 -> {
                 matrix.setRotate(-90f)
                 matrix.postScale(-1f, 1f)
             }
-            8 -> matrix.setRotate(-90f)
-            else -> return bitmap
+
+            8 -> {
+                matrix.setRotate(-90f)
+            }
+
+            else -> {
+                return bitmap
+            }
         }
         val upright = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
         if (upright !== bitmap) bitmap.recycle()
@@ -115,13 +138,18 @@ internal object ExifOrientation {
     }
 
     /** `start` points at the TIFF header (`II`/`MM`) and `end` is the segment end. */
-    private fun parseTiff(data: ByteArray, start: Int, end: Int): Int? {
+    private fun parseTiff(
+        data: ByteArray,
+        start: Int,
+        end: Int,
+    ): Int? {
         if (start + 8 > end) return null
-        val little = when {
-            data[start] == 'I'.code.toByte() && data[start + 1] == 'I'.code.toByte() -> true
-            data[start] == 'M'.code.toByte() && data[start + 1] == 'M'.code.toByte() -> false
-            else -> return null
-        }
+        val little =
+            when {
+                data[start] == 'I'.code.toByte() && data[start + 1] == 'I'.code.toByte() -> true
+                data[start] == 'M'.code.toByte() && data[start + 1] == 'M'.code.toByte() -> false
+                else -> return null
+            }
         if (read16(data, start + 2, little) != 42) return null
         val ifdOffset = read32(data, start + 4, little)
         val ifd = start.toLong() + ifdOffset
@@ -142,35 +170,52 @@ internal object ExifOrientation {
         return null
     }
 
-    private fun read32be(data: ByteArray, offset: Int): Long =
+    private fun read32be(
+        data: ByteArray,
+        offset: Int,
+    ): Long =
         (u8(data, offset).toLong() shl 24) or
             (u8(data, offset + 1).toLong() shl 16) or
             (u8(data, offset + 2).toLong() shl 8) or
             u8(data, offset + 3).toLong()
 
-    private fun read32le(data: ByteArray, offset: Int): Long =
+    private fun read32le(
+        data: ByteArray,
+        offset: Int,
+    ): Long =
         u8(data, offset).toLong() or
             (u8(data, offset + 1).toLong() shl 8) or
             (u8(data, offset + 2).toLong() shl 16) or
             (u8(data, offset + 3).toLong() shl 24)
 
-    private fun ascii(data: ByteArray, offset: Int): String =
-        String(data, offset, 4, Charsets.US_ASCII)
+    private fun ascii(
+        data: ByteArray,
+        offset: Int,
+    ): String = String(data, offset, 4, Charsets.US_ASCII)
 
-    private fun read16(data: ByteArray, offset: Int, little: Boolean): Int =
+    private fun read16(
+        data: ByteArray,
+        offset: Int,
+        little: Boolean,
+    ): Int =
         if (little) {
             u8(data, offset) or (u8(data, offset + 1) shl 8)
         } else {
             (u8(data, offset) shl 8) or u8(data, offset + 1)
         }
 
-    private fun read32(data: ByteArray, offset: Int, little: Boolean): Long {
-        val bytes = longArrayOf(
-            u8(data, offset).toLong(),
-            u8(data, offset + 1).toLong(),
-            u8(data, offset + 2).toLong(),
-            u8(data, offset + 3).toLong(),
-        )
+    private fun read32(
+        data: ByteArray,
+        offset: Int,
+        little: Boolean,
+    ): Long {
+        val bytes =
+            longArrayOf(
+                u8(data, offset).toLong(),
+                u8(data, offset + 1).toLong(),
+                u8(data, offset + 2).toLong(),
+                u8(data, offset + 3).toLong(),
+            )
         return if (little) {
             bytes[0] or (bytes[1] shl 8) or (bytes[2] shl 16) or (bytes[3] shl 24)
         } else {
@@ -178,11 +223,20 @@ internal object ExifOrientation {
         }
     }
 
-    private fun u8(data: ByteArray, offset: Int): Int = data[offset].toInt() and 0xff
+    private fun u8(
+        data: ByteArray,
+        offset: Int,
+    ): Int = data[offset].toInt() and 0xff
 
-    private fun u16(data: ByteArray, offset: Int): Int = (u8(data, offset) shl 8) or u8(data, offset + 1)
+    private fun u16(
+        data: ByteArray,
+        offset: Int,
+    ): Int = (u8(data, offset) shl 8) or u8(data, offset + 1)
 
-    private fun ByteArray.matches(offset: Int, expected: ByteArray): Boolean {
+    private fun ByteArray.matches(
+        offset: Int,
+        expected: ByteArray,
+    ): Boolean {
         if (offset < 0 || offset + expected.size > size) return false
         for (index in expected.indices) if (this[offset + index] != expected[index]) return false
         return true

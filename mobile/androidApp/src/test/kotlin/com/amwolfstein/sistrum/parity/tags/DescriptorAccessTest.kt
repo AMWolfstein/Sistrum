@@ -1,10 +1,5 @@
 package com.amwolfstein.sistrum.parity.tags
 
-import java.io.File
-import java.io.IOException
-import java.io.RandomAccessFile
-import java.nio.file.Files
-import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.library.analysis.AnalysisComponents
 import com.amwolfstein.sistrum.library.analysis.NativeAudioAnalyzer
 import com.amwolfstein.sistrum.library.metadata.NativeTagLib
@@ -12,8 +7,10 @@ import com.amwolfstein.sistrum.library.metadata.ScanFile
 import com.amwolfstein.sistrum.library.metadata.TagLibMetadataExtractor
 import com.amwolfstein.sistrum.parity.audio.render
 import com.amwolfstein.sistrum.parity.audio.wav
+import com.amwolfstein.sistrum.parity.support.repoRoot
 import com.amwolfstein.sistrum.player.FfmpegDecoder
 import com.amwolfstein.sistrum.player.PlaybackSource
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -24,7 +21,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import com.amwolfstein.sistrum.parity.support.repoRoot
+import java.io.File
+import java.io.IOException
+import java.io.RandomAccessFile
+import java.nio.file.Files
 
 /**
  * On a phone, a SAF descriptor is usable but its `/proc/self/fd/N` path cannot
@@ -33,24 +33,30 @@ import com.amwolfstein.sistrum.parity.support.repoRoot
  * tests fail if any native reader reopens the path instead of using the
  * descriptor.
  */
-@RunWith(RobolectricTestRunner::class)
 // Same sandbox configuration as TagLibParityTest: the host tag library binds to one class loader.
+@RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DescriptorAccessTest {
     @get:Rule val files = TemporaryFolder()
 
-    private fun copy(name: String): File = files.newFile("copy-$name").also {
-        File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/$name").copyTo(it, overwrite = true)
-    }
+    private fun copy(name: String): File =
+        files.newFile("copy-$name").also {
+            File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/$name").copyTo(it, overwrite = true)
+        }
 
     /** Opens [file], revokes path access, and hands over only the descriptor path. */
-    private fun <T> withRevokedPath(file: File, mode: String, block: (String) -> T): T =
+    private fun <T> withRevokedPath(
+        file: File,
+        mode: String,
+        block: (String) -> T,
+    ): T =
         RandomAccessFile(file, mode).use {
             val target = file.canonicalPath
-            val link = File("/proc/self/fd").listFiles()!!.first { entry ->
-                runCatching { Files.readSymbolicLink(entry.toPath()).toString() == target }.getOrDefault(false)
-            }
+            val link =
+                File("/proc/self/fd").listFiles()!!.first { entry ->
+                    runCatching { Files.readSymbolicLink(entry.toPath()).toString() == target }.getOrDefault(false)
+                }
             try {
                 assertTrue(file.setReadable(false, false))
                 assertTrue(file.setWritable(false, false))
@@ -64,7 +70,10 @@ class DescriptorAccessTest {
             }
         }
 
-    private fun extract(file: File, access: String) = runBlocking {
+    private fun extract(
+        file: File,
+        access: String,
+    ) = runBlocking {
         TagLibMetadataExtractor().extract(
             ScanFile("/Music/${file.name}", file.length(), file.lastModified() / 1_000, accessPath = access),
         )
@@ -89,9 +98,13 @@ class DescriptorAccessTest {
         withRevokedPath(file, "rw") {
             assertTrue(
                 NativeTagLib.nativeWrite(
-                    it.toByteArray(), NativeTagLib.fileType(file.path),
-                    arrayOf("TITLE".toByteArray()), arrayOf("Written through fd".toByteArray()),
-                    null, null, false,
+                    it.toByteArray(),
+                    NativeTagLib.fileType(file.path),
+                    arrayOf("TITLE".toByteArray()),
+                    arrayOf("Written through fd".toByteArray()),
+                    null,
+                    null,
+                    false,
                 ),
             )
         }
@@ -116,9 +129,10 @@ class DescriptorAccessTest {
     fun D_ANL_04_analysis_reads_through_the_descriptor_when_the_path_is_denied() {
         val file = copy("sample.flac")
         val expected = runBlocking { NativeAudioAnalyzer().analyze(file.path, AnalysisComponents.All) }
-        val actual = withRevokedPath(file, "r") {
-            runBlocking { NativeAudioAnalyzer().analyze(it, AnalysisComponents.All) }
-        }
+        val actual =
+            withRevokedPath(file, "r") {
+                runBlocking { NativeAudioAnalyzer().analyze(it, AnalysisComponents.All) }
+            }
         assertEquals(expected, actual)
     }
 }

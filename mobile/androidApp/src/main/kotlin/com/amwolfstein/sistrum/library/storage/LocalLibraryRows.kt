@@ -169,7 +169,10 @@ internal data class LocalTrackMetadataRow(
     val albumTitle: String?,
 )
 
-internal data class LocalTrackPathRow(val id: String, val path: String)
+internal data class LocalTrackPathRow(
+    val id: String,
+    val path: String,
+)
 
 internal data class LocalMoodRadioRow(
     val id: String,
@@ -181,7 +184,9 @@ internal data class LocalMoodRadioRow(
     val tempo: Double?,
 )
 
-internal data class LocalArtistIDRow(val id: String)
+internal data class LocalArtistIDRow(
+    val id: String,
+)
 
 internal data class LocalArtistArtworkRow(
     val id: String,

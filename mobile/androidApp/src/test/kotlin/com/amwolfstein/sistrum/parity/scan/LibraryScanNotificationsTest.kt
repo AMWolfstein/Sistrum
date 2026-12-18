@@ -22,17 +22,21 @@ class LibraryScanNotificationsTest {
     fun D_13_worker_notification_shows_progress_and_a_cancel_action() {
         val context = RuntimeEnvironment.getApplication()
         val cancel = LibraryScanNotifications.workerCancelIntent(context, 7L)
-        val notification = LibraryScanNotifications.workerNotification(
-            context,
-            LibrarySnapshot(busy = true, phase = LibraryPhase.Importing, current = 3, total = 10),
-            cancel,
-        )
+        val notification =
+            LibraryScanNotifications.workerNotification(
+                context,
+                LibrarySnapshot(busy = true, phase = LibraryPhase.Importing, current = 3, total = 10),
+                cancel,
+            )
 
         assertEquals(10, notification.extras.getInt(Notification.EXTRA_PROGRESS_MAX))
         assertEquals(3, notification.extras.getInt(Notification.EXTRA_PROGRESS))
         assertEquals(
             context.getString(com.amwolfstein.sistrum.R.string.library_scan_notification_cancel),
-            notification.actions.single().title.toString(),
+            notification.actions
+                .single()
+                .title
+                .toString(),
         )
         // The action is a per-run broadcast, not WorkManager's request cancel.
         val saved = Shadows.shadowOf(cancel).savedIntent

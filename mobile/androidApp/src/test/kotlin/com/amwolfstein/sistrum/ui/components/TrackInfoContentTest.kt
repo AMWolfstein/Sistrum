@@ -11,28 +11,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrackInfoContentTest {
-    private val colors = SistrumColors(
-        background = Color(0xFF18181B),
-        playerBackdrop = Color(0xFF0A0A0A),
-        card = Color(0xFF27272A),
-        glass = Color(0x66232326),
-        glassOpaque = Color(0xFF232326),
-        glassElevated = Color(0x6637373C),
-        sliderInactive = Color(0x1AFFFFFF),
-        buttonSecondary = Color(0xFF52525B),
-        textFieldClear = Color(0xFF3F3F46),
-        borderGlass = Color(0x1AFFFFFF),
-        textMain = Color.White,
-        textMuted = Color(0xFFA1A1AA),
-        primary = Color(0xFFE11D48),
-        onPrimary = Color.White,
-        foregroundSubtle = Color(0x75FFFFFF),
-        success = Color(0xFF4ADE80),
-        navigationActive = Color(0x66000000),
-        qualityHiRes = Color(0xFFF59E0B),
-        qualityDsd = Color(0xFFE879F9),
-        qualityDsdSurface = Color(0xFFD946EF),
-    )
+    private val colors =
+        SistrumColors(
+            background = Color(0xFF18181B),
+            playerBackdrop = Color(0xFF0A0A0A),
+            card = Color(0xFF27272A),
+            glass = Color(0x66232326),
+            glassOpaque = Color(0xFF232326),
+            glassElevated = Color(0x6637373C),
+            sliderInactive = Color(0x1AFFFFFF),
+            buttonSecondary = Color(0xFF52525B),
+            textFieldClear = Color(0xFF3F3F46),
+            borderGlass = Color(0x1AFFFFFF),
+            textMain = Color.White,
+            textMuted = Color(0xFFA1A1AA),
+            primary = Color(0xFFE11D48),
+            onPrimary = Color.White,
+            foregroundSubtle = Color(0x75FFFFFF),
+            success = Color(0xFF4ADE80),
+            navigationActive = Color(0x66000000),
+            qualityHiRes = Color(0xFFF59E0B),
+            qualityDsd = Color(0xFFE879F9),
+            qualityDsdSurface = Color(0xFFD946EF),
+        )
 
     @Test
     fun qualityMatchesTheDesktopRules() {
@@ -43,7 +44,10 @@ class TrackInfoContentTest {
         assertEquals(TrackAudioQuality.HiRes, trackAudioQuality(track("""{"format":"flac","bit_depth":16,"sample_rate":3000000000}""")))
         assertEquals(TrackAudioQuality.Dsd, trackAudioQuality(track("""{"format":"dsf","bit_depth":1,"sample_rate":2822400}""")))
         assertEquals(TrackAudioQuality.Lossy, trackAudioQuality(track("""{"format":"m4a","codec":"aac"}""")))
-        assertEquals(TrackAudioQuality.Lossless, trackAudioQuality(track("""{"format":"m4a","codec":"alac","bit_depth":16,"sample_rate":44100}""")))
+        assertEquals(
+            TrackAudioQuality.Lossless,
+            trackAudioQuality(track("""{"format":"m4a","codec":"alac","bit_depth":16,"sample_rate":44100}""")),
+        )
         assertEquals(TrackAudioQuality.Unknown, trackAudioQuality(track("""{"format":"m4a"}""")))
     }
 
@@ -91,7 +95,10 @@ class TrackInfoContentTest {
 
     @Test
     fun detailsUseAvailableManifestMetadataAndExcludeAbsentValues() {
-        val details = trackInfoValues(track("""{
+        val details =
+            trackInfoValues(
+                track(
+                    """{
             "raw_artist_names":"Artist",
             "raw_genre_names":"Electronic",
             "duration":245,
@@ -101,7 +108,9 @@ class TrackInfoContentTest {
             "bit_depth":24,
             "copyright":"© 2026 Example Records",
             "file_size":1048576
-        }"""))
+        }""",
+                ),
+            )
 
         assertTrue(details.contains(TrackInfoValue(R.string.track_info_artist, "Artist")))
         assertTrue(details.contains(TrackInfoValue(R.string.track_info_duration, "4:05")))
@@ -159,10 +168,11 @@ class TrackInfoContentTest {
         assertEquals(307.2.dp, trackInfoArtworkSize)
     }
 
-    private fun track(metadata: String) = LibraryTrack(
-        id = "track-1",
-        title = "Track",
-        artists = "Artist",
-        metadataJson = metadata,
-    )
+    private fun track(metadata: String) =
+        LibraryTrack(
+            id = "track-1",
+            title = "Track",
+            artists = "Artist",
+            metadataJson = metadata,
+        )
 }

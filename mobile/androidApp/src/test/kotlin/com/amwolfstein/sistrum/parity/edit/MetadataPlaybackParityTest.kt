@@ -1,23 +1,23 @@
 package com.amwolfstein.sistrum.parity.edit
 
 import android.os.Looper
-import java.io.File
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import com.amwolfstein.sistrum.library.storage.BootstrapStatus
 import com.amwolfstein.sistrum.parity.audio.render
 import com.amwolfstein.sistrum.parity.audio.wav
 import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
+import com.amwolfstein.sistrum.parity.support.awaitCondition
 import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
 import com.amwolfstein.sistrum.player.PlaybackItem
 import com.amwolfstein.sistrum.player.PlaybackLibrary
 import com.amwolfstein.sistrum.player.PlaybackService
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.trackIdOrNull
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -25,7 +25,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
-import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -34,7 +33,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
-import com.amwolfstein.sistrum.parity.support.awaitCondition
+import java.io.File
+import java.util.concurrent.TimeUnit
 
 /** D-LIB-28/29: a real service closes the replaced decoder and reopens the file afterwards. */
 @RunWith(RobolectricTestRunner::class)
@@ -48,9 +48,17 @@ class MetadataPlaybackParityTest {
     @Before
     fun setup() {
         // The session store outlives a test; a restored queue would pass through the gates below.
-        runBlocking { com.amwolfstein.sistrum.player.PlaybackSessionStore(app).clear() }
+        runBlocking {
+            com.amwolfstein.sistrum.player
+                .PlaybackSessionStore(app)
+                .clear()
+        }
         // So does the crossfade setting; gapless promotion needs it off.
-        runBlocking { com.amwolfstein.sistrum.player.PlaybackPreferences(app).setCrossfadeSeconds(0) }
+        runBlocking {
+            com.amwolfstein.sistrum.player
+                .PlaybackPreferences(app)
+                .setCrossfadeSeconds(0)
+        }
         app.releaseStartup()
         await { app.bootstrap.status.value is BootstrapStatus.Ready }
         val file = File(app.filesDir, "metadata.wav")
@@ -59,17 +67,31 @@ class MetadataPlaybackParityTest {
         val next = File(app.filesDir, "metadata-next.wav")
         wav(next, 30 * 48_000, 4096)
         items["next"] = PlaybackItem("next", "Next", "Artist", next.absolutePath)
-        AndroidPlaybackRuntime.initialize(app, object : PlaybackLibrary {
-            override suspend fun item(trackId: String) = items[trackId]
-            override suspend fun items(trackIds: List<String>) = trackIds.mapNotNull(items::get)
-            override suspend fun availableTrackIds(trackIds: Collection<String>) = trackIds.filter(items::containsKey).toSet()
-            override suspend fun libraryItems(offset: Int, limit: Int) = items.values.toList()
-            override suspend fun albumItems(albumId: String) = emptyList<PlaybackItem>()
-            override suspend fun artistItems(artistId: String) = emptyList<PlaybackItem>()
-            override suspend fun genreItems(genreId: String) = emptyList<PlaybackItem>()
-            override suspend fun composerItems(composerId: String) = emptyList<PlaybackItem>()
-            override suspend fun sampleItems(limit: Int) = emptyList<PlaybackItem>()
-        })
+        AndroidPlaybackRuntime.initialize(
+            app,
+            object : PlaybackLibrary {
+                override suspend fun item(trackId: String) = items[trackId]
+
+                override suspend fun items(trackIds: List<String>) = trackIds.mapNotNull(items::get)
+
+                override suspend fun availableTrackIds(trackIds: Collection<String>) = trackIds.filter(items::containsKey).toSet()
+
+                override suspend fun libraryItems(
+                    offset: Int,
+                    limit: Int,
+                ) = items.values.toList()
+
+                override suspend fun albumItems(albumId: String) = emptyList<PlaybackItem>()
+
+                override suspend fun artistItems(artistId: String) = emptyList<PlaybackItem>()
+
+                override suspend fun genreItems(genreId: String) = emptyList<PlaybackItem>()
+
+                override suspend fun composerItems(composerId: String) = emptyList<PlaybackItem>()
+
+                override suspend fun sampleItems(limit: Int) = emptyList<PlaybackItem>()
+            },
+        )
     }
 
     @After
@@ -96,7 +118,8 @@ class MetadataPlaybackParityTest {
         )
         await { PlaybackService.state.value is PlaybackState.Playing && PlaybackService.state.value.trackIdOrNull() == "track" }
         service!!.get().onStartCommand(
-            PlaybackService.intent(app, PlaybackService.ActionSeek)
+            PlaybackService
+                .intent(app, PlaybackService.ActionSeek)
                 .putExtra(PlaybackService.PositionMsExtra, 10_000L)
                 .putExtra(PlaybackService.TrackIdExtra, "track"),
             0,
@@ -137,7 +160,8 @@ class MetadataPlaybackParityTest {
         service!!.get().onStartCommand(PlaybackService.intent(app, PlaybackService.ActionPause), 0, 2)
         await { PlaybackService.state.value is PlaybackState.Paused }
         service!!.get().onStartCommand(
-            PlaybackService.intent(app, PlaybackService.ActionSeek)
+            PlaybackService
+                .intent(app, PlaybackService.ActionSeek)
                 .putExtra(PlaybackService.PositionMsExtra, 20_000L)
                 .putExtra(PlaybackService.TrackIdExtra, "track"),
             0,
@@ -164,7 +188,8 @@ class MetadataPlaybackParityTest {
         )
         await { PlaybackService.state.value is PlaybackState.Playing }
         service!!.get().onStartCommand(
-            PlaybackService.intent(app, PlaybackService.ActionSeek)
+            PlaybackService
+                .intent(app, PlaybackService.ActionSeek)
                 .putExtra(PlaybackService.PositionMsExtra, 10_000L)
                 .putExtra(PlaybackService.TrackIdExtra, "track"),
             0,
@@ -173,7 +198,8 @@ class MetadataPlaybackParityTest {
         await { (PlaybackService.state.value as? PlaybackState.Playing)?.positionMs?.let { it >= 9_000L } == true }
         val session = runBlocking { service!!.get().prepareMetadataEdit("track") }
         service!!.get().onStartCommand(
-            PlaybackService.intent(app, PlaybackService.ActionSeek)
+            PlaybackService
+                .intent(app, PlaybackService.ActionSeek)
                 .putExtra(PlaybackService.PositionMsExtra, 20_000L)
                 .putExtra(PlaybackService.TrackIdExtra, "track"),
             0,
@@ -181,11 +207,12 @@ class MetadataPlaybackParityTest {
         )
         await {
             val value = PlaybackService.state.value
-            val position = when (value) {
-                is PlaybackState.Playing -> value.positionMs
-                is PlaybackState.Paused -> value.positionMs
-                else -> 0L
-            }
+            val position =
+                when (value) {
+                    is PlaybackState.Playing -> value.positionMs
+                    is PlaybackState.Paused -> value.positionMs
+                    else -> 0L
+                }
             value.trackIdOrNull() == "track" && position >= 19_000L
         }
         runBlocking { service!!.get().finishMetadataEdit("track", session) }
@@ -244,7 +271,10 @@ class MetadataPlaybackParityTest {
 
     private var gate: CompletableDeferred<Unit>? = null
 
-    private fun command(action: String, vararg trackIds: String) {
+    private fun command(
+        action: String,
+        vararg trackIds: String,
+    ) {
         val intent = PlaybackService.intent(app, action)
         if (trackIds.isNotEmpty()) intent.putExtra(PlaybackService.TrackIdsExtra, arrayOf(*trackIds))
         if (action == PlaybackService.ActionSelect) intent.putExtra(PlaybackService.TrackIdExtra, trackIds.single())
@@ -257,13 +287,15 @@ class MetadataPlaybackParityTest {
         await { isPlaying(trackIds.first()) && service!!.get().hasOpenDecoderForTest() }
     }
 
-    private fun isPlaying(trackId: String) = PlaybackService.state.value.let {
-        it is PlaybackState.Playing && it.trackIdOrNull() == trackId
-    }
+    private fun isPlaying(trackId: String) =
+        PlaybackService.state.value.let {
+            it is PlaybackState.Playing && it.trackIdOrNull() == trackId
+        }
 
-    private fun isPaused(trackId: String) = PlaybackService.state.value.let {
-        it is PlaybackState.Paused && it.trackIdOrNull() == trackId
-    }
+    private fun isPaused(trackId: String) =
+        PlaybackService.state.value.let {
+            it is PlaybackState.Paused && it.trackIdOrNull() == trackId
+        }
 
     @Test
     fun D_LIB_28_next_from_the_reserved_playing_track_keeps_playing() {
@@ -403,12 +435,13 @@ class MetadataPlaybackParityTest {
         await { isPlaying("track") }
         runBlocking { withTimeout(5_000) { entered.await() } }
         // Ends a regression that would otherwise hang the test.
-        val watchdog = Thread {
-            runCatching {
-                Thread.sleep(8_000)
-                release.complete(Unit)
-            }
-        }.apply { start() }
+        val watchdog =
+            Thread {
+                runCatching {
+                    Thread.sleep(8_000)
+                    release.complete(Unit)
+                }
+            }.apply { start() }
         service!!.destroy()
         service = null
         // Teardown returned while recovery is still blocked on its gate.
@@ -490,8 +523,7 @@ class MetadataPlaybackParityTest {
         recoveryOverlapsAnotherEdit(recoveryFinishesFirst = false)
 
     @Test
-    fun D_LIB_25_D_LIB_28_recovery_finishing_during_another_edit_still_plays() =
-        recoveryOverlapsAnotherEdit(recoveryFinishesFirst = true)
+    fun D_LIB_25_D_LIB_28_recovery_finishing_during_another_edit_still_plays() = recoveryOverlapsAnotherEdit(recoveryFinishesFirst = true)
 
     @Test
     fun D_PLAY_25_previous_onto_an_unrecoverable_file_keeps_going_backwards() {

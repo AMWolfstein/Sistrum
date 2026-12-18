@@ -1,12 +1,6 @@
 package com.amwolfstein.sistrum.parity.lyrics
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import com.amwolfstein.sistrum.lyrics.LrcLyricsParser
 import com.amwolfstein.sistrum.lyrics.Lyric
 import com.amwolfstein.sistrum.lyrics.LyricLine
 import com.amwolfstein.sistrum.lyrics.LyricWord
@@ -14,29 +8,37 @@ import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.lyrics.LyricsParsingText
 import com.amwolfstein.sistrum.lyrics.LyricsPlaybackContent
 import com.amwolfstein.sistrum.lyrics.LyricsTimeline
-import com.amwolfstein.sistrum.lyrics.LrcLyricsParser
 import com.amwolfstein.sistrum.lyrics.PrepareLyrics
 import com.amwolfstein.sistrum.lyrics.TtmlLyricsParser
 import com.amwolfstein.sistrum.lyrics.completedLyricsFormats
 import com.amwolfstein.sistrum.lyrics.formatLyricsSource
 import com.amwolfstein.sistrum.lyrics.mobileFormat
 import com.amwolfstein.sistrum.lyrics.sidecarExtension
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** Ports of the pinned desktop `LyricsParserTests` plus the format-sidecar helpers. */
 class LyricsParserParityTest {
     @Test
     fun D_LYR_08_D_LYR_20_all_nine_formats_keep_the_desktop_parse_shape() {
-        val samples = linkedMapOf(
-            LyricsFormat.TTML to "<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p begin=\"1s\" end=\"2s\">Hi</p></div></body></tt>",
-            LyricsFormat.LQE to "[lyrics: format@Lyricify Syllable]\n[4]Hi (1000,500)there(1500,500)",
-            LyricsFormat.LYS to "[4]Hi (1000,500)there(1500,500)",
-            LyricsFormat.YRC to "[1000,1000](1000,500,0)Hi (1500,500,0)there",
-            LyricsFormat.QRC to "[1000,1000]Hi (1000,500)there(1500,500)",
-            LyricsFormat.SPL to "[00:01.00]<00:01.00>Hi <00:01.50>there<00:02.00>",
-            LyricsFormat.LRC to "[00:01.00]Hi",
-            LyricsFormat.LYL to "[type:LyricifyLines]\n[1000,2000]Hi there",
-            LyricsFormat.PLAIN_TEXT to "Line one\n\n line two \n",
-        )
+        val samples =
+            linkedMapOf(
+                LyricsFormat.TTML to
+                    "<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p begin=\"1s\" end=\"2s\">Hi</p></div></body></tt>",
+                LyricsFormat.LQE to "[lyrics: format@Lyricify Syllable]\n[4]Hi (1000,500)there(1500,500)",
+                LyricsFormat.LYS to "[4]Hi (1000,500)there(1500,500)",
+                LyricsFormat.YRC to "[1000,1000](1000,500,0)Hi (1500,500,0)there",
+                LyricsFormat.QRC to "[1000,1000]Hi (1000,500)there(1500,500)",
+                LyricsFormat.SPL to "[00:01.00]<00:01.00>Hi <00:01.50>there<00:02.00>",
+                LyricsFormat.LRC to "[00:01.00]Hi",
+                LyricsFormat.LYL to "[type:LyricifyLines]\n[1000,2000]Hi there",
+                LyricsFormat.PLAIN_TEXT to "Line one\n\n line two \n",
+            )
         assertEquals(LyricsFormat.entries.toSet(), samples.keys)
 
         for ((format, content) in samples) {
@@ -46,6 +48,7 @@ class LyricsParserParityTest {
                     assertTrue(parsed.lines.isEmpty())
                     assertTrue(parsed.metadata.isEmpty())
                 }
+
                 LyricsFormat.TTML, LyricsFormat.LRC, LyricsFormat.SPL,
                 LyricsFormat.YRC, LyricsFormat.QRC, LyricsFormat.LYS, LyricsFormat.LQE,
                 -> {
@@ -58,6 +61,7 @@ class LyricsParserParityTest {
                     assertEquals(format !in setOf(LyricsFormat.TTML, LyricsFormat.LRC), line.words.size > 1, format.name)
                     assertFalse(line.isBG)
                 }
+
                 LyricsFormat.LYL -> {
                     val line = parsed.lines.single()
                     assertEquals(LyricWord(1_000, 2_000, "Hi there"), line.words.single())
@@ -86,11 +90,12 @@ class LyricsParserParityTest {
 
     @Test
     fun D_LYR_10_D_LYR_11_LRC_timestamps_metadata_and_pinned_offset_behavior() {
-        val result = LrcLyricsParser.parse(
-            "[ti:Song]\r\n[AR:A]\r\n[ar:B]\r\n[ar:A]\r\n[offset:-250]\r\n# comment\r\n// note\r\n" +
-                "[00:01.00]<00:01.00>Hi <00:01.50>there<00:02.00>\r\n" +
-                "[00:03.2]Plain line\r\n[00:05.00]Last\r\n[999:59.999]Maximum",
-        )
+        val result =
+            LrcLyricsParser.parse(
+                "[ti:Song]\r\n[AR:A]\r\n[ar:B]\r\n[ar:A]\r\n[offset:-250]\r\n# comment\r\n// note\r\n" +
+                    "[00:01.00]<00:01.00>Hi <00:01.50>there<00:02.00>\r\n" +
+                    "[00:03.2]Plain line\r\n[00:05.00]Last\r\n[999:59.999]Maximum",
+            )
 
         assertEquals(
             listOf(
@@ -121,10 +126,11 @@ class LyricsParserParityTest {
 
     @Test
     fun D_LYR_12_SPL_uses_the_LRC_parser_and_keeps_word_timing() {
-        val result = LrcLyricsParser.parse(
-            "[ti:Song]\n// SPL can mix square and angle timestamps.\n" +
-                "[00:01.00]One [00:02.00]two <00:03.00>three[00:04.00]\n[00:01.00]Một hai ba",
-        )
+        val result =
+            LrcLyricsParser.parse(
+                "[ti:Song]\n// SPL can mix square and angle timestamps.\n" +
+                    "[00:01.00]One [00:02.00]two <00:03.00>three[00:04.00]\n[00:01.00]Một hai ba",
+            )
         assertEquals(listOf("One two three"), result.lines.map { it.text })
         assertEquals(
             listOf(
@@ -140,11 +146,12 @@ class LyricsParserParityTest {
 
     @Test
     fun D_LYR_13_YRC_absolute_and_qrc_suffix_word_timings() {
-        val yrc = PrepareLyrics.parse(
-            "{\"t\":0,\"c\":[]}\r\n[1000,1200](1100,350,0)Hi (1500,500,0)there(x)\r\n" +
-                "[1500,500](1500,200,0)（oh (1700,300,0)yeah）",
-            LyricsFormat.YRC,
-        )
+        val yrc =
+            PrepareLyrics.parse(
+                "{\"t\":0,\"c\":[]}\r\n[1000,1200](1100,350,0)Hi (1500,500,0)there(x)\r\n" +
+                    "[1500,500](1500,200,0)（oh (1700,300,0)yeah）",
+                LyricsFormat.YRC,
+            )
         assertEquals(
             listOf(
                 LyricLine(
@@ -162,11 +169,12 @@ class LyricsParserParityTest {
             yrc.lines,
         )
 
-        val qrc = PrepareLyrics.parse(
-            "[ti:Song]\r\n[1000,1200]  A(x)B(1100,350) C(1500,500)\r\n" +
-                "[1500,500]（oh(1500,200) yeah）(1700,300)",
-            LyricsFormat.QRC,
-        )
+        val qrc =
+            PrepareLyrics.parse(
+                "[ti:Song]\r\n[1000,1200]  A(x)B(1100,350) C(1500,500)\r\n" +
+                    "[1500,500]（oh(1500,200) yeah）(1700,300)",
+                LyricsFormat.QRC,
+            )
         assertEquals(
             listOf(
                 LyricLine(
@@ -189,28 +197,35 @@ class LyricsParserParityTest {
     fun D_LYR_13_YRC_and_QRC_skip_untimed_and_overflowing_words() {
         assertEquals(
             listOf(LyricWord(0, 10, "Valid")),
-            PrepareLyrics.parse(
-                "[0,10]No word timestamps\n[0,10](0,10,1)Unsupported timestamp\n[0,10](0,10,0)\n" +
-                    "[-1,10](0,10,0)Invalid start\n[${Int.MAX_VALUE},1](0,10,0)Overflowing line end\n" +
-                    "[0,10](${Int.MAX_VALUE},1,0)Overflowing word end\n[0,10](0,10,0)Valid",
-                LyricsFormat.YRC,
-            ).lines.single().words,
+            PrepareLyrics
+                .parse(
+                    "[0,10]No word timestamps\n[0,10](0,10,1)Unsupported timestamp\n[0,10](0,10,0)\n" +
+                        "[-1,10](0,10,0)Invalid start\n[${Int.MAX_VALUE},1](0,10,0)Overflowing line end\n" +
+                        "[0,10](${Int.MAX_VALUE},1,0)Overflowing word end\n[0,10](0,10,0)Valid",
+                    LyricsFormat.YRC,
+                ).lines
+                .single()
+                .words,
         )
         assertEquals(
             listOf(LyricWord(0, 10, "Valid")),
-            PrepareLyrics.parse(
-                "[0,10]No word timestamps\n[0,10]YRC stamp(0,10,0)\n[0,10](0,10)\n" +
-                    "[${Int.MAX_VALUE},1]Overflowing line end(0,10)\n[0,10]Overflowing word end(${Int.MAX_VALUE},1)\n" +
-                    "[0,10]Valid(0,10)",
-                LyricsFormat.QRC,
-            ).lines.single().words,
+            PrepareLyrics
+                .parse(
+                    "[0,10]No word timestamps\n[0,10]YRC stamp(0,10,0)\n[0,10](0,10)\n" +
+                        "[${Int.MAX_VALUE},1]Overflowing line end(0,10)\n[0,10]Overflowing word end(${Int.MAX_VALUE},1)\n" +
+                        "[0,10]Valid(0,10)",
+                    LyricsFormat.QRC,
+                ).lines
+                .single()
+                .words,
         )
     }
 
     @Test
     fun D_LYR_14_D_TST_22_LYS_syllable_timing_vocal_properties_and_overflow() {
-        val result = PrepareLyrics.parse(
-            """
+        val result =
+            PrepareLyrics.parse(
+                """
             [5]Hello(1000,400) world(1500,500)
             [8]（echo(1100,400) back）(1600,300)
             [4](Main)(2100,200)
@@ -218,8 +233,8 @@ class LyricsParserParityTest {
             [0]Overflow(${Int.MAX_VALUE},1)
             [0]Untimed
             """.trimIndent(),
-            LyricsFormat.LYS,
-        )
+                LyricsFormat.LYS,
+            )
 
         assertEquals(listOf(false, true, false, true), result.lines.map { it.isBG })
         assertEquals(listOf(true, true, false, false), result.lines.map { it.isDuet })
@@ -233,8 +248,9 @@ class LyricsParserParityTest {
 
     @Test
     fun D_LYR_15_quick_export_matches_sparse_and_repeated_auxiliary_timestamps() {
-        val result = PrepareLyrics.parse(
-            """
+        val result =
+            PrepareLyrics.parse(
+                """
             [Lyricify Quick Export]
             [version:1.0]
             [lyrics: format@Lyricify Syllable]
@@ -251,8 +267,8 @@ class LyricsParserParityTest {
             [notes: example]
             [00:01.000]Ignored
             """.trimIndent(),
-            LyricsFormat.LQE,
-        )
+                LyricsFormat.LQE,
+            )
         assertEquals(listOf("First", "Second", "Third"), result.lines.map { it.translatedLyric })
         assertEquals(listOf("", "", "See"), result.lines.map { it.romanLyric })
         assertEquals(1, result.lines[0].translations.size)
@@ -261,12 +277,13 @@ class LyricsParserParityTest {
 
     @Test
     fun D_LYR_16_LYL_line_format_has_no_word_timings_and_rejects_inverted_spans() {
-        val result = PrepareLyrics.parse(
-            "[type:LyricifyLines]\r\n[1000,3000] Hello world \r\n" +
-                "[1500,2000]（ oh yeah ）\n[3000,3000]Empty span\n[3000,2000]Reversed span\n" +
-                "[3000,4000]  \n[3000,4000]( )\n[3000,99999999999999999999]Overflow",
-            LyricsFormat.LYL,
-        )
+        val result =
+            PrepareLyrics.parse(
+                "[type:LyricifyLines]\r\n[1000,3000] Hello world \r\n" +
+                    "[1500,2000]（ oh yeah ）\n[3000,3000]Empty span\n[3000,2000]Reversed span\n" +
+                    "[3000,4000]  \n[3000,4000]( )\n[3000,99999999999999999999]Overflow",
+                LyricsFormat.LYL,
+            )
         assertEquals(
             listOf(
                 LyricLine(
@@ -314,8 +331,9 @@ class LyricsParserParityTest {
 
     @Test
     fun D_LYR_17_TTML_keeps_timed_lines_without_apple_keys_and_ignores_unknown_markup() {
-        val result = PrepareLyrics.parse(
-            """
+        val result =
+            PrepareLyrics.parse(
+                """
             <?xml version="1.0" encoding="UTF-8"?>
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:itunes="http://music.apple.com/lyric-ttml-internal">
               <head><metadata><iTunesMetadata xmlns="http://music.apple.com/lyric-ttml-internal">
@@ -330,8 +348,8 @@ class LyricsParserParityTest {
               </div></body>
             </tt>
             """.trimIndent(),
-            LyricsFormat.TTML,
-        )
+                LyricsFormat.TTML,
+            )
         assertEquals(listOf("First", "Second", "Span timed", "Known"), result.lines.map { it.text })
         assertEquals(listOf(0, 1_000, 2_000, 3_000), result.lines.map { it.startTime })
         assertEquals(listOf(1_000, 2_000, 3_000, 4_000), result.lines.map { it.endTime })
@@ -340,15 +358,17 @@ class LyricsParserParityTest {
 
     @Test
     fun D_LYR_18_TTML_no_timed_paragraph_is_empty_but_malformed_xml_is_an_error() {
-        val empty = PrepareLyrics.parse(
-            "<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p>untimed</p></div></body></tt>",
-            LyricsFormat.TTML,
-        )
+        val empty =
+            PrepareLyrics.parse(
+                "<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p>untimed</p></div></body></tt>",
+                LyricsFormat.TTML,
+            )
         assertTrue(empty.lines.isEmpty())
-        val withDoctype = PrepareLyrics.parse(
-            "<!DOCTYPE tt><tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p begin=\"1s\" end=\"2s\">One</p></div></body></tt>",
-            LyricsFormat.TTML,
-        )
+        val withDoctype =
+            PrepareLyrics.parse(
+                "<!DOCTYPE tt><tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p begin=\"1s\" end=\"2s\">One</p></div></body></tt>",
+                LyricsFormat.TTML,
+            )
         assertEquals(listOf("One"), withDoctype.lines.map { it.text })
         assertFailsWith<TtmlLyricsParser.ParseException> { PrepareLyrics.parse("<tt><body><p>", LyricsFormat.TTML) }
         assertFailsWith<TtmlLyricsParser.ParseException> { PrepareLyrics.parse("", LyricsFormat.TTML) }
@@ -363,7 +383,8 @@ class LyricsParserParityTest {
 
     @Test
     fun D_LYR_19_content_parser_ignores_comments_cdata_and_doctype_before_text() {
-        val content = """
+        val content =
+            """
             <tt xmlns="http://www.w3.org/ns/ttml"><body><div>
               <!-- <p begin="1s" end="2s">Comment</p> -->
               <?processing ignored?>
@@ -384,10 +405,12 @@ class LyricsParserParityTest {
         assertTrue(formatted.contains("\n  <body>"))
         assertTrue(formatted.contains("</span><br/>Next line</p>"))
         assertFailsWith<TtmlLyricsParser.ParseException> {
-            PrepareLyrics.parse("<!DOCTYPE tt [<!ENTITY x \"y\">]><tt><body><p begin=\"1s\" end=\"2s\">&x;</p></body></tt>", LyricsFormat.TTML)
+            PrepareLyrics
+                .parse("<!DOCTYPE tt [<!ENTITY x \"y\">]><tt><body><p begin=\"1s\" end=\"2s\">&x;</p></body></tt>", LyricsFormat.TTML)
         }
         assertFailsWith<TtmlLyricsParser.ParseException> {
-            PrepareLyrics.parse("<!DOCTYPE tt SYSTEM \"x.dtd\"><tt><body><p begin=\"1s\" end=\"2s\">&xxe;</p></body></tt>", LyricsFormat.TTML)
+            PrepareLyrics
+                .parse("<!DOCTYPE tt SYSTEM \"x.dtd\"><tt><body><p begin=\"1s\" end=\"2s\">&xxe;</p></body></tt>", LyricsFormat.TTML)
         }
         assertFailsWith<TtmlLyricsParser.ParseException> {
             PrepareLyrics.parse("<!DOCTYPE tt SYSTEM><tt><body><p begin=\"1s\" end=\"2s\">One</p></body></tt>", LyricsFormat.TTML)
@@ -399,8 +422,9 @@ class LyricsParserParityTest {
             PrepareLyrics.parse("<tt><body><p begin=\"1s\" end=\"2s\">One</p></body></tt><!DOCTYPE tt>", LyricsFormat.TTML)
         }
         val body = "<tt><body><p begin=\"1s\" end=\"2s\">One</p></body></tt>"
-        val harmlessSubset = "<!DOCTYPE tt [\n  <!-- generator metadata -->\n  <?gen v=\"1\"?>\n" +
-            "  <!ELEMENT tt (head?, body)>\n  <!ATTLIST tt xml:lang CDATA #IMPLIED>\n]>"
+        val harmlessSubset =
+            "<!DOCTYPE tt [\n  <!-- generator metadata -->\n  <?gen v=\"1\"?>\n" +
+                "  <!ELEMENT tt (head?, body)>\n  <!ATTLIST tt xml:lang CDATA #IMPLIED>\n]>"
         assertEquals(listOf("One"), PrepareLyrics.parse(harmlessSubset + body, LyricsFormat.TTML).lines.map { it.text })
         for (broken in listOf(
             "<!DOCTYPE\u00A0tt>",
@@ -439,8 +463,9 @@ class LyricsParserParityTest {
         )) {
             assertFailsWith<TtmlLyricsParser.ParseException>(broken) { PrepareLyrics.parse(broken, LyricsFormat.TTML) }
         }
-        val declared = "<?xml version=\"1.0\"?><!DOCTYPE tt PUBLIC \"-//W3C//DTD TTML 1.0//EN\" \"x.dtd\" [" +
-            "<!ATTLIST p begin CDATA \"1s\" end CDATA #FIXED \"2s\"><!ATTLIST p begin CDATA \"9s\">]>"
+        val declared =
+            "<?xml version=\"1.0\"?><!DOCTYPE tt PUBLIC \"-//W3C//DTD TTML 1.0//EN\" \"x.dtd\" [" +
+                "<!ATTLIST p begin CDATA \"1s\" end CDATA #FIXED \"2s\"><!ATTLIST p begin CDATA \"9s\">]>"
         val lines = PrepareLyrics.parse(declared + "<tt><body><p>One</p><p end=\"3s\">Two</p></body></tt>", LyricsFormat.TTML).lines
         assertEquals(listOf("One", "Two"), lines.map { it.text })
         assertEquals(listOf(1_000, 1_000), lines.map { it.startTime })
@@ -452,10 +477,11 @@ class LyricsParserParityTest {
         val lyl = PrepareLyrics.parse("[3000,3000]Empty span\n[3000,2000]Reversed span", LyricsFormat.LYL)
         assertTrue(lyl.lines.isEmpty())
 
-        val yrc = PrepareLyrics.parse(
-            "[0,0](0,0,0)Hello\n[10,10](0,10,0)Valid\n[20,10](0,10,0)Inverted",
-            LyricsFormat.YRC,
-        )
+        val yrc =
+            PrepareLyrics.parse(
+                "[0,0](0,0,0)Hello\n[10,10](0,10,0)Valid\n[20,10](0,10,0)Inverted",
+                LyricsFormat.YRC,
+            )
         assertTrue(yrc.lines.all { it.words.all { word -> word.endTime >= word.startTime } })
         val timeline = LyricsTimeline(yrc.lines, LyricsFormat.YRC)
         assertTrue(timeline.rows.isNotEmpty())
@@ -468,20 +494,33 @@ class LyricsParserParityTest {
 
     @Test
     fun D_LYR_08_sidecar_extensions_and_completed_format_order() {
-        assertEquals(listOf("ttml", "lqe", "lys", "yrc", "qrc", "spl", "lrc", "lyl", "txt"), LyricsFormat.entries.map { it.sidecarExtension })
+        assertEquals(
+            listOf("ttml", "lqe", "lys", "yrc", "qrc", "spl", "lrc", "lyl", "txt"),
+            LyricsFormat.entries.map { it.sidecarExtension },
+        )
         assertEquals(LyricsFormat.entries, completedLyricsFormats(emptyList()))
-        assertEquals(listOf(LyricsFormat.LRC, LyricsFormat.TTML), completedLyricsFormats(listOf(LyricsFormat.LRC, LyricsFormat.TTML)).take(2))
+        assertEquals(
+            listOf(LyricsFormat.LRC, LyricsFormat.TTML),
+            completedLyricsFormats(listOf(LyricsFormat.LRC, LyricsFormat.TTML)).take(2),
+        )
         assertEquals(LyricsFormat.entries.size, completedLyricsFormats(listOf(LyricsFormat.LYL)).size)
         assertEquals("Ị", LyricsParsingText.trim("\uFEFF Ị "))
     }
 
     @Test
     fun D_LYR_20_timed_playback_trims_line_edges_and_keeps_word_spacing() {
-        val text = "[00:01.00] Hình như anh đang say\n[00:01.00] Vietnamese lyric\n" +
-            "[00:03.00] <00:03.10>  Nếu <00:04.00>muốn khóc  <00:05.00> <00:06.00>"
+        val text =
+            "[00:01.00] Hình như anh đang say\n[00:01.00] Vietnamese lyric\n" +
+                "[00:03.00] <00:03.10>  Nếu <00:04.00>muốn khóc  <00:05.00> <00:06.00>"
         val timeline = assertIs<LyricsPlaybackContent.Timed>(PrepareLyrics(Lyric(text, "test", LyricsFormat.LRC))).timeline
         assertFalse(timeline.hasWordTiming)
-        assertEquals(listOf("Hình như anh đang say"), timeline.groups[0].lines[0].words.map { it.word })
+        assertEquals(
+            listOf("Hình như anh đang say"),
+            timeline.groups[0]
+                .lines[0]
+                .words
+                .map { it.word },
+        )
         assertEquals("Vietnamese lyric", timeline.groups[0].lines[0].translatedLyric)
         assertEquals(
             listOf(LyricWord(3_100, 4_000, "Nếu "), LyricWord(4_000, 5_000, "muốn khóc")),
@@ -491,7 +530,8 @@ class LyricsParserParityTest {
     }
 
     private companion object {
-        val MULTI_LANGUAGE_TTML = """
+        val MULTI_LANGUAGE_TTML =
+            """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata"
                 xmlns:itunes="http://music.apple.com/lyric-ttml-internal" itunes:timing="Word" xml:lang="ja">
               <head><metadata>

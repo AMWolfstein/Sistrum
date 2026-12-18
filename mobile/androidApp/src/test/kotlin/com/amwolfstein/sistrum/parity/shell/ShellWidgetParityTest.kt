@@ -9,15 +9,18 @@ import android.os.Looper
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.MainActivity
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
+import com.amwolfstein.sistrum.parity.support.awaitJob
+import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
 import com.amwolfstein.sistrum.player.PlaybackItem
+import com.amwolfstein.sistrum.player.PlaybackLibrary
 import com.amwolfstein.sistrum.player.PlaybackMediaButtonReceiver
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackService
+import com.amwolfstein.sistrum.player.PlaybackSession
+import com.amwolfstein.sistrum.player.PlaybackSessionStore
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.RepeatMode
 import com.amwolfstein.sistrum.widget.PlayerWidget
@@ -27,11 +30,8 @@ import com.amwolfstein.sistrum.widget.PlayerWidgetStore
 import com.amwolfstein.sistrum.widget.PlayerWidgetTheme
 import com.amwolfstein.sistrum.widget.playerWidgetPalettes
 import com.amwolfstein.sistrum.widget.playerWidgetSnapshot
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import com.amwolfstein.sistrum.player.PlaybackSession
-import com.amwolfstein.sistrum.player.PlaybackSessionStore
-import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
-import com.amwolfstein.sistrum.player.PlaybackLibrary
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,14 +40,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import com.amwolfstein.sistrum.parity.support.awaitJob
+import java.util.concurrent.TimeUnit
 
 /** The home-screen player that replaces the desktop menu-bar panel. */
 @RunWith(RobolectricTestRunner::class)
@@ -56,10 +55,17 @@ class ShellWidgetParityTest {
     @get:Rule val playbackStateReset = PlaybackStateResetRule()
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private var widgetId = 0
-    private val song = PlayerWidgetSnapshot(
-        trackId = "a", title = "Song", artist = "Singer", favorite = true,
-        positionMs = 30_000L, durationMs = 200_000L, shuffle = true, repeat = RepeatMode.One,
-    )
+    private val song =
+        PlayerWidgetSnapshot(
+            trackId = "a",
+            title = "Song",
+            artist = "Singer",
+            favorite = true,
+            positionMs = 30_000L,
+            durationMs = 200_000L,
+            shuffle = true,
+            repeat = RepeatMode.One,
+        )
 
     @Before
     fun setUp() {
@@ -67,8 +73,9 @@ class ShellWidgetParityTest {
         await(PlayerWidget.setEnabled(app, true))
         await(PlayerWidget.setTheme(app, PlayerWidgetTheme.System))
         shadowOf(AppWidgetManager.getInstance(app)).setAlwaysRecreateViewsDuringUpdate(true)
-        widgetId = shadowOf(AppWidgetManager.getInstance(app))
-            .createWidget(PlayerWidgetProvider::class.java, R.layout.widget_player)
+        widgetId =
+            shadowOf(AppWidgetManager.getInstance(app))
+                .createWidget(PlayerWidgetProvider::class.java, R.layout.widget_player)
         await(PlayerWidget.publish(app, song))
     }
 
@@ -80,8 +87,7 @@ class ShellWidgetParityTest {
 
     private fun await(job: kotlinx.coroutines.Job) = awaitJob(job, timeoutMs = 10_000, message = "job did not complete")
 
-    private fun view(id: Int): View =
-        shadowOf(AppWidgetManager.getInstance(app)).getViewFor(widgetId).findViewById(id)
+    private fun view(id: Int): View = shadowOf(AppWidgetManager.getInstance(app)).getViewFor(widgetId).findViewById(id)
 
     private fun text(id: Int) = (view(id) as TextView).text.toString()
 
@@ -164,15 +170,16 @@ class ShellWidgetParityTest {
         assertTrue((view(R.id.widget_artwork) as ImageView).drawable != null)
     }
 
-    private fun saveSessionOn(id: String) = runBlocking {
-        PlaybackSessionStore(app, localTrackIds = { it.toSet() }).save(
-            PlaybackSession(
-                queue = PlaybackQueueSnapshot(activeTrackIds = listOf(id), currentIndex = 0),
-                positionMs = 30_000L,
-                trackId = id,
-            ),
-        )
-    }
+    private fun saveSessionOn(id: String) =
+        runBlocking {
+            PlaybackSessionStore(app, localTrackIds = { it.toSet() }).save(
+                PlaybackSession(
+                    queue = PlaybackQueueSnapshot(activeTrackIds = listOf(id), currentIndex = 0),
+                    positionMs = 30_000L,
+                    trackId = id,
+                ),
+            )
+        }
 
     @Test
     fun D_03_U_TRAY_02_refresh_never_keeps_track_actions_for_a_track_that_is_no_longer_saved() {
@@ -183,20 +190,38 @@ class ShellWidgetParityTest {
     }
 
     /** A library holding only [tracks]; [broken] makes every read fail. */
-    private fun useLibrary(vararg tracks: PlaybackItem, broken: Boolean = false) {
-        AndroidPlaybackRuntime.initialize(app, object : PlaybackLibrary {
-            private fun all() = if (broken) error("library unreadable") else tracks.toList()
-            override suspend fun item(trackId: String) = all().firstOrNull { it.trackId == trackId }
-            override suspend fun items(trackIds: List<String>) = all().filter { it.trackId in trackIds }
-            override suspend fun availableTrackIds(trackIds: Collection<String>) =
-                all().map { it.trackId }.filter(trackIds::contains).toSet()
-            override suspend fun libraryItems(offset: Int, limit: Int) = all().drop(offset).take(limit)
-            override suspend fun albumItems(albumId: String): List<PlaybackItem> = emptyList()
-            override suspend fun artistItems(artistId: String): List<PlaybackItem> = emptyList()
-            override suspend fun genreItems(genreId: String): List<PlaybackItem> = emptyList()
-            override suspend fun composerItems(composerId: String): List<PlaybackItem> = emptyList()
-            override suspend fun sampleItems(limit: Int) = all().take(limit)
-        })
+    private fun useLibrary(
+        vararg tracks: PlaybackItem,
+        broken: Boolean = false,
+    ) {
+        AndroidPlaybackRuntime.initialize(
+            app,
+            object : PlaybackLibrary {
+                private fun all() = if (broken) error("library unreadable") else tracks.toList()
+
+                override suspend fun item(trackId: String) = all().firstOrNull { it.trackId == trackId }
+
+                override suspend fun items(trackIds: List<String>) = all().filter { it.trackId in trackIds }
+
+                override suspend fun availableTrackIds(trackIds: Collection<String>) =
+                    all().map { it.trackId }.filter(trackIds::contains).toSet()
+
+                override suspend fun libraryItems(
+                    offset: Int,
+                    limit: Int,
+                ) = all().drop(offset).take(limit)
+
+                override suspend fun albumItems(albumId: String): List<PlaybackItem> = emptyList()
+
+                override suspend fun artistItems(artistId: String): List<PlaybackItem> = emptyList()
+
+                override suspend fun genreItems(genreId: String): List<PlaybackItem> = emptyList()
+
+                override suspend fun composerItems(composerId: String): List<PlaybackItem> = emptyList()
+
+                override suspend fun sampleItems(limit: Int) = all().take(limit)
+            },
+        )
     }
 
     private fun assertNeutralAfterRefresh() {
@@ -258,10 +283,11 @@ class ShellWidgetParityTest {
 
     @Test
     fun D_03_media_button_receiver_is_registered_for_system_resume() {
-        val receivers = app.packageManager.queryBroadcastReceivers(
-            Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(app.packageName),
-            0,
-        )
+        val receivers =
+            app.packageManager.queryBroadcastReceivers(
+                Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(app.packageName),
+                0,
+            )
         assertTrue(receivers.any { it.activityInfo.name == PlaybackMediaButtonReceiver::class.java.name })
     }
 

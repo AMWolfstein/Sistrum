@@ -1,5 +1,15 @@
 package com.amwolfstein.sistrum.artistartwork
 
+import com.amwolfstein.sistrum.lyrics.readBounded
+import com.amwolfstein.sistrum.lyrics.readPluginArchive
+import com.amwolfstein.sistrum.lyrics.validLyricsPluginId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.InputStream
 import java.net.URI
 import java.nio.file.Files
@@ -8,16 +18,6 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonPrimitive
-import com.amwolfstein.sistrum.lyrics.readBounded
-import com.amwolfstein.sistrum.lyrics.readPluginArchive
-import com.amwolfstein.sistrum.lyrics.validLyricsPluginId
 
 internal const val WikimediaPluginId = "wikimedia"
 internal const val ArtistManifestName = "plugin.json"
@@ -45,7 +45,10 @@ internal data class ArtistArtworkManifest(
         private val json = Json { ignoreUnknownKeys = true }
         private val host = Regex("[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*")
 
-        fun read(bytes: ByteArray, directoryId: String? = null): ArtistArtworkManifest {
+        fun read(
+            bytes: ByteArray,
+            directoryId: String? = null,
+        ): ArtistArtworkManifest {
             require(bytes.size <= MaxArtistManifestBytes) { "Plugin manifest is too large" }
             val manifest = json.decodeFromString<ArtistArtworkManifest>(bytes.decodeToString(throwOnInvalidSequence = true))
             require(
@@ -86,8 +89,11 @@ internal fun validArtistHomepage(value: String?): String? {
 
 internal interface ArtistArtworkPluginStore {
     suspend fun inspect(id: String): ArtistArtworkPlugin
+
     suspend fun provider(id: String): ArtistArtworkProvider
+
     suspend fun install(archive: ByteArray): String
+
     suspend fun remove(id: String)
 }
 
@@ -97,6 +103,7 @@ internal interface ArtistArtworkProvider {
     val imageHosts: List<String>
     val allowedHosts: List<String>
     val rateLimits: Map<String, Long>
+
     suspend fun search(query: ArtistArtworkQuery): List<ArtistArtworkCandidate>
 }
 
@@ -105,72 +112,81 @@ internal class AndroidArtistArtworkPluginStore(
     private val openAsset: (String) -> InputStream,
     private val runtime: ArtistArtworkRuntime,
 ) : ArtistArtworkPluginStore {
-    override suspend fun inspect(id: String): ArtistArtworkPlugin = withContext(Dispatchers.IO) {
-        val bundled = id == WikimediaPluginId
-        val plugin = ArtistArtworkPlugin(id, if (bundled) "Wikimedia" else id, bundled)
-        try {
-            require(validLyricsPluginId(id)) { "Invalid plugin ID" }
-            val files = readPluginFiles(id, bundled)
-            val manifest = ArtistArtworkManifest.read(files.first, id)
-            runtime.validate(manifest, files.second)
-            val provider = provider(manifest, files.second)
-            ArtistArtworkPlugin(
-                id = id,
-                name = manifest.name,
-                bundled = bundled,
-                status = ArtistArtworkPluginStatus.Ready,
-                version = manifest.version,
-                homepage = validArtistHomepage(manifest.homepage),
-            )
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: java.nio.file.NoSuchFileException) {
-            plugin.copy(status = ArtistArtworkPluginStatus.Missing, error = "Plugin files are missing")
-        } catch (failure: Exception) {
-            plugin.copy(error = failure.message ?: "Invalid plugin")
-        }
-    }
-
-    override suspend fun provider(id: String): ArtistArtworkProvider = withContext(Dispatchers.IO) {
-        require(validLyricsPluginId(id)) { "Invalid plugin ID" }
-        val files = readPluginFiles(id, id == WikimediaPluginId)
-        val manifest = ArtistArtworkManifest.read(files.first, id)
-        provider(manifest, files.second)
-    }
-
-    override suspend fun install(archive: ByteArray): String = withContext(Dispatchers.IO) {
-        val files = readPluginArchive(archive)
-        val manifest = ArtistArtworkManifest.read(files.getValue(ArtistManifestName))
-        val id = manifest.id
-        require(id != WikimediaPluginId) { "Reserved plugin ID" }
-        ensureRoot()
-        val destination = root.resolve(id)
-        require(Files.notExists(destination, NOFOLLOW_LINKS)) { "Plugin already installed" }
-        val staging = Files.createTempDirectory(root, ".install-")
-        try {
-            files.forEach { (name, bytes) ->
-                val path = staging.resolve(name)
-                check(path.normalize().startsWith(staging)) { "Plugin file escapes its folder" }
-                Files.createDirectories(path.parent)
-                Files.write(path, bytes, java.nio.file.StandardOpenOption.CREATE_NEW)
+    override suspend fun inspect(id: String): ArtistArtworkPlugin =
+        withContext(Dispatchers.IO) {
+            val bundled = id == WikimediaPluginId
+            val plugin = ArtistArtworkPlugin(id, if (bundled) "Wikimedia" else id, bundled)
+            try {
+                require(validLyricsPluginId(id)) { "Invalid plugin ID" }
+                val files = readPluginFiles(id, bundled)
+                val manifest = ArtistArtworkManifest.read(files.first, id)
+                runtime.validate(manifest, files.second)
+                val provider = provider(manifest, files.second)
+                ArtistArtworkPlugin(
+                    id = id,
+                    name = manifest.name,
+                    bundled = bundled,
+                    status = ArtistArtworkPluginStatus.Ready,
+                    version = manifest.version,
+                    homepage = validArtistHomepage(manifest.homepage),
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: java.nio.file.NoSuchFileException) {
+                plugin.copy(status = ArtistArtworkPluginStatus.Missing, error = "Plugin files are missing")
+            } catch (failure: Exception) {
+                plugin.copy(error = failure.message ?: "Invalid plugin")
             }
-            runtime.validate(manifest, files.getValue(ArtistScriptName))
-            Files.move(staging, destination, ATOMIC_MOVE)
-        } finally {
-            deleteTree(staging)
         }
-        id
-    }
 
-    override suspend fun remove(id: String) = withContext(Dispatchers.IO) {
-        require(validLyricsPluginId(id) && id != WikimediaPluginId) { "Cannot remove bundled or invalid plugin" }
-        deleteTree(root.resolve(id))
-    }
+    override suspend fun provider(id: String): ArtistArtworkProvider =
+        withContext(Dispatchers.IO) {
+            require(validLyricsPluginId(id)) { "Invalid plugin ID" }
+            val files = readPluginFiles(id, id == WikimediaPluginId)
+            val manifest = ArtistArtworkManifest.read(files.first, id)
+            provider(manifest, files.second)
+        }
 
-    private suspend fun provider(manifest: ArtistArtworkManifest, script: ByteArray): ArtistArtworkProvider =
-        ArtistArtworkLuaProvider(manifest, script, installationId(), runtime)
+    override suspend fun install(archive: ByteArray): String =
+        withContext(Dispatchers.IO) {
+            val files = readPluginArchive(archive)
+            val manifest = ArtistArtworkManifest.read(files.getValue(ArtistManifestName))
+            val id = manifest.id
+            require(id != WikimediaPluginId) { "Reserved plugin ID" }
+            ensureRoot()
+            val destination = root.resolve(id)
+            require(Files.notExists(destination, NOFOLLOW_LINKS)) { "Plugin already installed" }
+            val staging = Files.createTempDirectory(root, ".install-")
+            try {
+                files.forEach { (name, bytes) ->
+                    val path = staging.resolve(name)
+                    check(path.normalize().startsWith(staging)) { "Plugin file escapes its folder" }
+                    Files.createDirectories(path.parent)
+                    Files.write(path, bytes, java.nio.file.StandardOpenOption.CREATE_NEW)
+                }
+                runtime.validate(manifest, files.getValue(ArtistScriptName))
+                Files.move(staging, destination, ATOMIC_MOVE)
+            } finally {
+                deleteTree(staging)
+            }
+            id
+        }
 
-    private fun readPluginFiles(id: String, bundled: Boolean): Pair<ByteArray, ByteArray> {
+    override suspend fun remove(id: String) =
+        withContext(Dispatchers.IO) {
+            require(validLyricsPluginId(id) && id != WikimediaPluginId) { "Cannot remove bundled or invalid plugin" }
+            deleteTree(root.resolve(id))
+        }
+
+    private suspend fun provider(
+        manifest: ArtistArtworkManifest,
+        script: ByteArray,
+    ): ArtistArtworkProvider = ArtistArtworkLuaProvider(manifest, script, installationId(), runtime)
+
+    private fun readPluginFiles(
+        id: String,
+        bundled: Boolean,
+    ): Pair<ByteArray, ByteArray> {
         if (bundled) {
             val manifest = openAsset("$id/$ArtistManifestName").use { it.readBounded(MaxArtistManifestBytes) }
             val script = openAsset("$id/$ArtistScriptName").use { it.readBounded(MaxArtistScriptBytes) }
@@ -184,9 +200,11 @@ internal class AndroidArtistArtworkPluginStore(
                 "Expected regular plugin files and directories"
             }
         }
-        return Files.newInputStream(directory.resolve(ArtistManifestName), NOFOLLOW_LINKS)
+        return Files
+            .newInputStream(directory.resolve(ArtistManifestName), NOFOLLOW_LINKS)
             .use { it.readBounded(MaxArtistManifestBytes) } to
-            Files.newInputStream(directory.resolve(ArtistScriptName), NOFOLLOW_LINKS)
+            Files
+                .newInputStream(directory.resolve(ArtistScriptName), NOFOLLOW_LINKS)
                 .use { it.readBounded(MaxArtistScriptBytes) }
     }
 

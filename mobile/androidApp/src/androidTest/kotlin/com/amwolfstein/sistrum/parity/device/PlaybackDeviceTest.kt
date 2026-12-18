@@ -7,18 +7,13 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.media.MediaMetadata
 import android.media.session.MediaController
-import android.media.session.PlaybackState as AndroidPlaybackState
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import com.amwolfstein.sistrum.parity.support.awaitDeviceCondition
 import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
 import com.amwolfstein.sistrum.player.AndroidPlaybackSession
 import com.amwolfstein.sistrum.player.PlaybackController
@@ -30,12 +25,17 @@ import com.amwolfstein.sistrum.player.PlaybackService
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.playbackPreferencesDataStore
 import com.amwolfstein.sistrum.player.trackIdOrNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.amwolfstein.sistrum.parity.support.awaitDeviceCondition
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import android.media.session.PlaybackState as AndroidPlaybackState
 
 /**
  * Real-service device checks for T008 rows that need a real transport surface.
@@ -108,26 +108,29 @@ class PlaybackDeviceTest {
         } finally {
             bitmap.recycle()
         }
-        val first = PlaybackItem(
-            trackId = "device-a",
-            title = "Device Title",
-            artist = "Device Artist",
-            audioPath = wavFile("device-a").absolutePath,
-            artworkPath = artwork.absolutePath,
-            album = "Device Album",
-            durationMs = 30_000L,
-        )
-        val second = first.copy(
-            trackId = "device-b",
-            title = "Second Title",
-            artist = "Second Artist",
-            audioPath = wavFile("device-b").absolutePath,
-            album = "Second Album",
-        )
+        val first =
+            PlaybackItem(
+                trackId = "device-a",
+                title = "Device Title",
+                artist = "Device Artist",
+                audioPath = wavFile("device-a").absolutePath,
+                artworkPath = artwork.absolutePath,
+                album = "Device Album",
+                durationMs = 30_000L,
+            )
+        val second =
+            first.copy(
+                trackId = "device-b",
+                title = "Second Title",
+                artist = "Second Artist",
+                audioPath = wavFile("device-b").absolutePath,
+                album = "Second Album",
+            )
         val player = startPlayback(listOf(first, second))
-        val token = checkNotNull(AndroidPlaybackSession.tokenOrNull()) {
-            "The playback service did not publish a MediaSession token"
-        }
+        val token =
+            checkNotNull(AndroidPlaybackSession.tokenOrNull()) {
+                "The playback service did not publish a MediaSession token"
+            }
         val controller = MediaController(context, token)
         try {
             await("first track is published to Now Playing") {
@@ -147,13 +150,14 @@ class PlaybackDeviceTest {
             assertEquals(AndroidPlaybackState.STATE_PLAYING, sessionState.state)
             assertTrue("position must be reported", sessionState.position in 0L..first.durationMs)
 
-            val requiredActions = AndroidPlaybackState.ACTION_PLAY or
-                AndroidPlaybackState.ACTION_PAUSE or
-                AndroidPlaybackState.ACTION_PLAY_PAUSE or
-                AndroidPlaybackState.ACTION_SKIP_TO_NEXT or
-                AndroidPlaybackState.ACTION_SKIP_TO_PREVIOUS or
-                AndroidPlaybackState.ACTION_SEEK_TO or
-                AndroidPlaybackState.ACTION_STOP
+            val requiredActions =
+                AndroidPlaybackState.ACTION_PLAY or
+                    AndroidPlaybackState.ACTION_PAUSE or
+                    AndroidPlaybackState.ACTION_PLAY_PAUSE or
+                    AndroidPlaybackState.ACTION_SKIP_TO_NEXT or
+                    AndroidPlaybackState.ACTION_SKIP_TO_PREVIOUS or
+                    AndroidPlaybackState.ACTION_SEEK_TO or
+                    AndroidPlaybackState.ACTION_STOP
             assertEquals(requiredActions, sessionState.actions and requiredActions)
 
             // MediaController transport commands reach the same PlaybackService commands.
@@ -224,8 +228,14 @@ class PlaybackDeviceTest {
         }
     }
 
-    private fun await(message: String, condition: () -> Boolean) =
-        awaitDeviceCondition(timeoutMs = 10_000, message = "Timed out waiting for $message; ${PlaybackService.state.value}", condition = condition)
+    private fun await(
+        message: String,
+        condition: () -> Boolean,
+    ) = awaitDeviceCondition(
+        timeoutMs = 10_000,
+        message = "Timed out waiting for $message; ${PlaybackService.state.value}",
+        condition = condition,
+    )
 
     private fun wakeLockHeld(): Boolean = activeWakeLocks().any { it.contains("Sistrum:Playback") }
 
@@ -235,25 +245,42 @@ class PlaybackDeviceTest {
         val start = dump.indexOf("Wake Locks:")
         if (start < 0) return emptyList()
         val end = dump.indexOf("Proxyed Wake Locks:", start).takeIf { it > start } ?: dump.length
-        return dump.substring(start, end).lines().map(String::trim).filter(String::isNotEmpty)
+        return dump
+            .substring(start, end)
+            .lines()
+            .map(String::trim)
+            .filter(String::isNotEmpty)
     }
 
-    private fun item(id: String) = PlaybackItem(
-        trackId = id,
-        title = "Title $id",
-        artist = "Artist $id",
-        audioPath = wavFile(id).absolutePath,
-        album = "Album $id",
-        durationMs = 30_000L,
-    )
+    private fun item(id: String) =
+        PlaybackItem(
+            trackId = id,
+            title = "Title $id",
+            artist = "Artist $id",
+            audioPath = wavFile(id).absolutePath,
+            album = "Album $id",
+            durationMs = 30_000L,
+        )
 
     private fun wavFile(id: String): File {
         val file = File(context.cacheDir, "device-$id.wav")
         val data = 30 * 8_000 * 2
-        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
-            .put("RIFF".toByteArray()).putInt(36 + data).put("WAVEfmt ".toByteArray())
-            .putInt(16).putShort(1).putShort(1).putInt(8_000).putInt(16_000).putShort(2).putShort(16)
-            .put("data".toByteArray()).putInt(data)
+        val header =
+            ByteBuffer
+                .allocate(44)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .put("RIFF".toByteArray())
+                .putInt(36 + data)
+                .put("WAVEfmt ".toByteArray())
+                .putInt(16)
+                .putShort(1)
+                .putShort(1)
+                .putInt(8_000)
+                .putInt(16_000)
+                .putShort(2)
+                .putShort(16)
+                .put("data".toByteArray())
+                .putInt(data)
         file.outputStream().use { out ->
             out.write(header.array())
             out.write(ByteArray(data))
@@ -261,16 +288,28 @@ class PlaybackDeviceTest {
         return file
     }
 
-    private class Library(private val items: List<PlaybackItem>) : PlaybackLibrary {
+    private class Library(
+        private val items: List<PlaybackItem>,
+    ) : PlaybackLibrary {
         override suspend fun item(trackId: String) = items.firstOrNull { it.trackId == trackId }
+
         override suspend fun items(trackIds: List<String>) = trackIds.mapNotNull { item(it) }
-        override suspend fun availableTrackIds(trackIds: Collection<String>) =
-            trackIds.filter { item(it) != null }.toSet()
-        override suspend fun libraryItems(offset: Int, limit: Int) = items.drop(offset).take(limit)
+
+        override suspend fun availableTrackIds(trackIds: Collection<String>) = trackIds.filter { item(it) != null }.toSet()
+
+        override suspend fun libraryItems(
+            offset: Int,
+            limit: Int,
+        ) = items.drop(offset).take(limit)
+
         override suspend fun albumItems(albumId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun artistItems(artistId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun genreItems(genreId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun composerItems(composerId: String): List<PlaybackItem> = emptyList()
+
         override suspend fun sampleItems(limit: Int) = items.take(limit)
     }
 }

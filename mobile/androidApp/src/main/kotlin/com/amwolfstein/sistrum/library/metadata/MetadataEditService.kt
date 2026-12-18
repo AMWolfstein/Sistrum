@@ -1,15 +1,5 @@
 package com.amwolfstein.sistrum.library.metadata
 
-import java.security.MessageDigest
-import java.util.concurrent.ConcurrentHashMap
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import com.amwolfstein.sistrum.domain.LibraryError
 import com.amwolfstein.sistrum.domain.LibraryException
 import com.amwolfstein.sistrum.domain.MetadataEditError
@@ -19,11 +9,26 @@ import com.amwolfstein.sistrum.domain.MetadataUpdate
 import com.amwolfstein.sistrum.library.scan.AccessibleFolder
 import com.amwolfstein.sistrum.library.scan.LibraryFiles
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 /** The playback side of a metadata edit, kept small so the write path is testable. */
 internal interface MetadataPlayback {
     suspend fun prepareMetadataEdit(trackId: String): Any
-    suspend fun finishMetadataEdit(trackId: String, session: Any)
+
+    suspend fun finishMetadataEdit(
+        trackId: String,
+        session: Any,
+    )
+
     /** Refreshes the displayed item and lyrics without reopening the audio file. */
     suspend fun refreshMetadataEdit(trackId: String) {}
 }
@@ -38,48 +43,59 @@ internal class MetadataSaveFailure(
 }
 
 /** Scan/edit generations owned by one library graph: a scan may not publish a read older than an edit. */
-internal class MetadataEditRegistry(private val maxEntries: Int = 1024) {
+internal class MetadataEditRegistry(
+    private val maxEntries: Int = 1024,
+) {
     private val editing = HashSet<String>()
     private val epochs = LinkedHashMap<String, Long>(16, 0.75f, true)
     private val activeReads = HashMap<String, Int>()
     private val mutex = Mutex()
 
-    fun beginRead(path: String): Long = synchronized(this) {
-        activeReads[path] = (activeReads[path] ?: 0) + 1
-        epochs[path] ?: 0L
-    }
-
-    fun endRead(path: String) = synchronized(this) {
-        val remaining = (activeReads[path] ?: 0) - 1
-        if (remaining > 0) activeReads[path] = remaining else activeReads.remove(path)
-        evictIfNeeded()
-    }
-
-    suspend fun startEdit(path: String) = mutex.withLock {
+    fun beginRead(path: String): Long =
         synchronized(this) {
-            editing += path
-            epochs[path] = epochs[path] ?: 0L
+            activeReads[path] = (activeReads[path] ?: 0) + 1
+            epochs[path] ?: 0L
         }
-    }
 
-    suspend fun finishEdit(path: String) = mutex.withLock {
+    fun endRead(path: String) =
         synchronized(this) {
-            editing -= path
-            epochs[path] = (epochs[path] ?: 0L) + 1
+            val remaining = (activeReads[path] ?: 0) - 1
+            if (remaining > 0) activeReads[path] = remaining else activeReads.remove(path)
             evictIfNeeded()
         }
-    }
+
+    suspend fun startEdit(path: String) =
+        mutex.withLock {
+            synchronized(this) {
+                editing += path
+                epochs[path] = epochs[path] ?: 0L
+            }
+        }
+
+    suspend fun finishEdit(path: String) =
+        mutex.withLock {
+            synchronized(this) {
+                editing -= path
+                epochs[path] = (epochs[path] ?: 0L) + 1
+                evictIfNeeded()
+            }
+        }
 
     /**
      * The epoch check and the database publish are one critical section. A scan that started
      * before an edit therefore cannot begin its transaction after the edit has committed.
      */
-    suspend fun <T> publish(path: String, epoch: Long, block: suspend () -> T): T? {
+    suspend fun <T> publish(
+        path: String,
+        epoch: Long,
+        block: suspend () -> T,
+    ): T? {
         try {
             return mutex.withLock {
-                val allowed = synchronized(this) {
-                    path !in editing && (epochs[path] ?: 0L) == epoch
-                }
+                val allowed =
+                    synchronized(this) {
+                        path !in editing && (epochs[path] ?: 0L) == epoch
+                    }
                 if (!allowed) return@withLock null
                 block()
             }
@@ -125,27 +141,34 @@ internal class MetadataEditService(
     private val busy = Mutex()
     private val pending = ConcurrentHashMap<String, Pending>()
 
-    suspend fun metadataForEditing(trackId: String): MetadataRead = withContext(ioDispatcher) {
-        val (path, folder) = location(trackId)
-        writer.read(folder, path)
-    }
+    suspend fun metadataForEditing(trackId: String): MetadataRead =
+        withContext(ioDispatcher) {
+            val (path, folder) = location(trackId)
+            writer.read(folder, path)
+        }
 
-    suspend fun originalArtwork(trackId: String): ByteArray? = withContext(ioDispatcher) {
-        val (_, folder) = location(trackId)
-        val key = repository.trackArtworkKey(trackId) ?: return@withContext null
-        artwork.original(key)
-    }
+    suspend fun originalArtwork(trackId: String): ByteArray? =
+        withContext(ioDispatcher) {
+            val (_, folder) = location(trackId)
+            val key = repository.trackArtworkKey(trackId) ?: return@withContext null
+            artwork.original(key)
+        }
 
-    suspend fun fileName(trackId: String): String? =
-        withContext(ioDispatcher) { repository.trackPath(trackId)?.substringAfterLast('/') }
+    suspend fun fileName(trackId: String): String? = withContext(ioDispatcher) { repository.trackPath(trackId)?.substringAfterLast('/') }
 
-    suspend fun saveOriginalCopy(trackId: String, target: ExportTarget) = withContext(ioDispatcher) {
+    suspend fun saveOriginalCopy(
+        trackId: String,
+        target: ExportTarget,
+    ) = withContext(ioDispatcher) {
         val (path, _) = location(trackId)
         writer.saveOriginalCopy(path, target)
     }
 
     /** The way out that needs no library row: the journal alone names the file. */
-    suspend fun saveRecoveredOriginal(path: String, target: ExportTarget) = withContext(ioDispatcher) {
+    suspend fun saveRecoveredOriginal(
+        path: String,
+        target: ExportTarget,
+    ) = withContext(ioDispatcher) {
         writer.saveOriginalCopy(path, target)
     }
 
@@ -218,26 +241,32 @@ internal class MetadataEditService(
             } catch (left: CancellationException) {
                 cancellation = left
             } catch (error: Throwable) {
-                failure = MetadataSaveFailure(
-                    stage = if (wroteFile) MetadataSaveFailure.Stage.Refresh else MetadataSaveFailure.Stage.Write,
-                    detail = error.message ?: error::class.java.simpleName,
-                    recoveryDetail = (error as? MetadataRestoreFailure)?.recoveryDetail,
-                    kind = (error as? MetadataEditException)?.error
-                        ?: (error as? MetadataRestoreFailure)?.takeIf { it.conflict }?.let {
-                            MetadataEditError.RecoveryConflict
-                        },
-                )
+                failure =
+                    MetadataSaveFailure(
+                        stage = if (wroteFile) MetadataSaveFailure.Stage.Refresh else MetadataSaveFailure.Stage.Write,
+                        detail = error.message ?: error::class.java.simpleName,
+                        recoveryDetail = (error as? MetadataRestoreFailure)?.recoveryDetail,
+                        kind =
+                            (error as? MetadataEditException)?.error
+                                ?: (error as? MetadataRestoreFailure)?.takeIf { it.conflict }?.let {
+                                    MetadataEditError.RecoveryConflict
+                                },
+                    )
             }
             if (session != null) {
                 withContext(NonCancellable) {
                     try {
                         playback?.finishMetadataEdit(trackId, session)
                     } catch (error: Throwable) {
-                        if (failure != null) failure.recoveryDetail = error.message ?: error::class.java.simpleName
-                        else failure = MetadataSaveFailure(
-                            MetadataSaveFailure.Stage.Playback,
-                            error.message ?: error::class.java.simpleName,
-                        )
+                        if (failure != null) {
+                            failure.recoveryDetail = error.message ?: error::class.java.simpleName
+                        } else {
+                            failure =
+                                MetadataSaveFailure(
+                                    MetadataSaveFailure.Stage.Playback,
+                                    error.message ?: error::class.java.simpleName,
+                                )
+                        }
                     }
                 }
             }
@@ -258,7 +287,10 @@ internal class MetadataEditService(
      * The library stores only a cover key, so an album mate with the same key may own that picture
      * or only inherit it. Its file decides; one that cannot be read keeps the cover.
      */
-    private suspend fun anotherTrackEmbedsCover(trackId: String, albumId: String?): Boolean {
+    private suspend fun anotherTrackEmbedsCover(
+        trackId: String,
+        albumId: String?,
+    ): Boolean {
         val key = repository.trackArtworkKey(trackId) ?: return false
         if (albumId == null) return false
         return repository.albumTrackPathsWithArtwork(albumId, trackId, key).any { path ->
@@ -273,7 +305,10 @@ internal class MetadataEditService(
         }
     }
 
-    private fun sameFields(left: MetadataUpdate, right: MetadataUpdate): Boolean {
+    private fun sameFields(
+        left: MetadataUpdate,
+        right: MetadataUpdate,
+    ): Boolean {
         val leftArt = left.artwork
         val rightArt = right.artwork
         return left.copy(artwork = null) == right.copy(artwork = null) &&
@@ -284,7 +319,11 @@ internal class MetadataEditService(
             }
     }
 
-    private suspend fun fileMatches(folder: AccessibleFolder, path: String, stamp: MetadataWriteStamp): Boolean {
+    private suspend fun fileMatches(
+        folder: AccessibleFolder,
+        path: String,
+        stamp: MetadataWriteStamp,
+    ): Boolean {
         val info = files.audioFile(folder, path) ?: return false
         if (info.size != stamp.size) return false
         val digest = MessageDigest.getInstance("SHA-256")

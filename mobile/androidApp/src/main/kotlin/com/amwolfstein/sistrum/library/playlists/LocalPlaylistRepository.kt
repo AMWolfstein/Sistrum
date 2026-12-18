@@ -2,16 +2,16 @@ package com.amwolfstein.sistrum.library.playlists
 
 import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
-import java.time.Instant
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.library.search.LocalSearchIndex
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.library.storage.LocalLibraryTimestamp
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import com.amwolfstein.sistrum.smart.SmartPlaylistConfig
 import com.amwolfstein.sistrum.smart.SmartPlaylistJson
-import com.amwolfstein.sistrum.library.storage.SistrumDatabase
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import java.time.Instant
 
 /**
  * Desktop `SQLitePlaylists` over the native V006 schema. Every write commits
@@ -36,7 +36,10 @@ internal class LocalPlaylistRepository(
 
     suspend fun playlist(id: String): Playlist? = dao.playlist(id)?.let(::playlist)
 
-    suspend fun create(playlist: Playlist, trackIDs: List<String>) {
+    suspend fun create(
+        playlist: Playlist,
+        trackIDs: List<String>,
+    ) {
         val config = playlist.smartConfig
         val rules = config?.let(SmartPlaylistJson::encode)
         // Desktop: a smart row must have rules, and smart membership is never hand-edited.
@@ -64,7 +67,11 @@ internal class LocalPlaylistRepository(
         }
     }
 
-    suspend fun updateDetails(id: String, name: String, description: String) {
+    suspend fun updateDetails(
+        id: String,
+        name: String,
+        description: String,
+    ) {
         val now = clock()
         database.withTransaction {
             if (dao.updateDetails(id, name, description, now) == 0) {
@@ -75,7 +82,11 @@ internal class LocalPlaylistRepository(
     }
 
     /** Replaces rules, optionally renames, and refreshes a frozen snapshot in one transaction. */
-    suspend fun updateSmartRules(id: String, config: SmartPlaylistConfig, name: String?) {
+    suspend fun updateSmartRules(
+        id: String,
+        config: SmartPlaylistConfig,
+        name: String?,
+    ) {
         val rules = SmartPlaylistJson.encode(config)
         database.withTransaction {
             currentCoroutineContext().ensureActive()
@@ -88,7 +99,10 @@ internal class LocalPlaylistRepository(
         }
     }
 
-    suspend fun setArtwork(id: String, key: String?) {
+    suspend fun setArtwork(
+        id: String,
+        key: String?,
+    ) {
         if (dao.updateArtwork(id, key, clock()) == 0) {
             throw PlaylistException(PlaylistError.NotFound)
         }
@@ -106,7 +120,10 @@ internal class LocalPlaylistRepository(
         return pinned != null
     }
 
-    suspend fun trackIDs(id: String, limit: Int? = null): List<String> {
+    suspend fun trackIDs(
+        id: String,
+        limit: Int? = null,
+    ): List<String> {
         if (id == FavoritesPlaylistID) {
             return if (limit == null) dao.favoriteTrackIDs() else dao.favoriteTrackIDs(limit)
         }
@@ -116,19 +133,28 @@ internal class LocalPlaylistRepository(
     suspend fun favoriteTrackIDs(limit: Int? = null): List<String> =
         if (limit == null) dao.favoriteTrackIDs() else dao.favoriteTrackIDs(limit)
 
-    suspend fun playlistTracks(id: String, limit: Int? = null): List<Track> =
-        library.playbackTracks(trackIDs(id, limit))
+    suspend fun playlistTracks(
+        id: String,
+        limit: Int? = null,
+    ): List<Track> = library.playbackTracks(trackIDs(id, limit))
 
     /** Desktop `matchingTracks`: live rule evaluation, hydrated in query order. */
-    suspend fun matchingTracks(config: SmartPlaylistConfig, cap: Int? = null): List<Track> {
-        val ids = database.withTransaction {
-            currentCoroutineContext().ensureActive()
-            matchIDs(matchDatabase, config, cap)
-        }
+    suspend fun matchingTracks(
+        config: SmartPlaylistConfig,
+        cap: Int? = null,
+    ): List<Track> {
+        val ids =
+            database.withTransaction {
+                currentCoroutineContext().ensureActive()
+                matchIDs(matchDatabase, config, cap)
+            }
         return library.playbackTracks(ids)
     }
 
-    suspend fun appendTracks(playlistID: String, trackIDs: List<String>) {
+    suspend fun appendTracks(
+        playlistID: String,
+        trackIDs: List<String>,
+    ) {
         if (trackIDs.isEmpty()) return
         database.withTransaction {
             currentCoroutineContext().ensureActive()
@@ -136,7 +162,10 @@ internal class LocalPlaylistRepository(
         }
     }
 
-    private suspend fun append(playlistID: String, trackIDs: List<String>) {
+    private suspend fun append(
+        playlistID: String,
+        trackIDs: List<String>,
+    ) {
         if (trackIDs.isEmpty()) return
         val last = dao.lastPosition(playlistID).takeIf { it.isNotEmpty() }
         val ranks = PlaylistOrdering.appended(last, trackIDs.size)
@@ -150,7 +179,10 @@ internal class LocalPlaylistRepository(
      * Desktop `materialize`: clears any snapshot, and a frozen playlist then
      * stores the current match in rank order. A live playlist keeps no rows.
      */
-    private suspend fun materialize(playlistID: String, config: SmartPlaylistConfig) {
+    private suspend fun materialize(
+        playlistID: String,
+        config: SmartPlaylistConfig,
+    ) {
         dao.clearMemberships(playlistID)
         if (config.liveUpdating) return
         append(playlistID, matchIDs(matchDatabase, config, cap = null))
@@ -171,7 +203,10 @@ internal class LocalPlaylistRepository(
         }
     }
 
-    suspend fun removeTracks(playlistID: String, trackIDs: List<String>) {
+    suspend fun removeTracks(
+        playlistID: String,
+        trackIDs: List<String>,
+    ) {
         if (trackIDs.isEmpty()) return
         database.withTransaction {
             currentCoroutineContext().ensureActive()
@@ -179,11 +214,18 @@ internal class LocalPlaylistRepository(
         }
     }
 
-    suspend fun moveTrack(playlistID: String, trackID: String, after: String?, before: String?) {
+    suspend fun moveTrack(
+        playlistID: String,
+        trackID: String,
+        after: String?,
+        before: String?,
+    ) {
         database.withTransaction {
             currentCoroutineContext().ensureActive()
-            suspend fun rank(id: String): String = dao.position(playlistID, id)
-                ?: throw PlaylistException(PlaylistError.MissingTrack)
+
+            suspend fun rank(id: String): String =
+                dao.position(playlistID, id)
+                    ?: throw PlaylistException(PlaylistError.MissingTrack)
             val current = rank(trackID)
             val position = PlaylistOrdering.position(after?.let { rank(it) }, before?.let { rank(it) })
             if (current == position) return@withTransaction
@@ -198,19 +240,21 @@ internal class LocalPlaylistRepository(
 
     suspend fun playlistIDsContaining(trackID: String): List<String> = dao.playlistIDs(trackID)
 
-    private fun playlist(row: LocalPlaylistRow): Playlist = Playlist(
-        id = row.id,
-        name = row.name,
-        description = row.description,
-        artworkKey = row.artworkKey?.takeIf { it.isNotEmpty() },
-        pinnedAt = row.pinnedAt,
-        isSmart = row.isSmart,
-        smartConfig = if (row.isSmart) {
-            row.rules?.let { rules -> runCatching { SmartPlaylistJson.decode(rules) }.getOrNull() }
-        } else {
-            null
-        },
-        createdAt = row.createdAt,
-        updatedAt = row.updatedAt,
-    )
+    private fun playlist(row: LocalPlaylistRow): Playlist =
+        Playlist(
+            id = row.id,
+            name = row.name,
+            description = row.description,
+            artworkKey = row.artworkKey?.takeIf { it.isNotEmpty() },
+            pinnedAt = row.pinnedAt,
+            isSmart = row.isSmart,
+            smartConfig =
+                if (row.isSmart) {
+                    row.rules?.let { rules -> runCatching { SmartPlaylistJson.decode(rules) }.getOrNull() }
+                } else {
+                    null
+                },
+            createdAt = row.createdAt,
+            updatedAt = row.updatedAt,
+        )
 }

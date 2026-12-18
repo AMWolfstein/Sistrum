@@ -9,15 +9,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.viewModelScope
-import java.io.File
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.App
 import com.amwolfstein.sistrum.AppDestinationModels
 import com.amwolfstein.sistrum.HomeDestinationModel
@@ -31,8 +22,8 @@ import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.library.Md5LibraryIdentity
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
 import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
-import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.player.PlaybackController
 import com.amwolfstein.sistrum.settings.AppLanguage
 import com.amwolfstein.sistrum.settings.SettingsDefaults
@@ -41,6 +32,14 @@ import com.amwolfstein.sistrum.settings.ThemeModeStore
 import com.amwolfstein.sistrum.ui.screens.LibraryDisplayPreferences
 import com.amwolfstein.sistrum.ui.screens.LibraryTracksViewModel
 import com.amwolfstein.sistrum.ui.screens.LocalDetailSnapshots
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,6 +51,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 
 /** Home over the real local database, snapshots and view model. */
 @RunWith(RobolectricTestRunner::class)
@@ -66,16 +66,21 @@ class HomeLibraryFailureHostTest {
     private lateinit var tracks: LibraryTracksViewModel
     private lateinit var viewModel: MainViewModel
     private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val themeStore = object : ThemeModeStore {
-        override val themeMode: Flow<ThemeMode> = flowOf(ThemeMode.Dark)
-        override val reduceTransparency: Flow<Boolean> = flowOf(true)
-        override val accentColor: Flow<String> = flowOf(SettingsDefaults.AccentHex)
-        override val language: Flow<AppLanguage> = flowOf(SettingsDefaults.Language)
-        override suspend fun setThemeMode(themeMode: ThemeMode) = Unit
-        override suspend fun setReduceTransparency(enabled: Boolean) = Unit
-        override suspend fun setAccentColor(hex: String) = Unit
-        override suspend fun setLanguage(language: AppLanguage) = Unit
-    }
+    private val themeStore =
+        object : ThemeModeStore {
+            override val themeMode: Flow<ThemeMode> = flowOf(ThemeMode.Dark)
+            override val reduceTransparency: Flow<Boolean> = flowOf(true)
+            override val accentColor: Flow<String> = flowOf(SettingsDefaults.AccentHex)
+            override val language: Flow<AppLanguage> = flowOf(SettingsDefaults.Language)
+
+            override suspend fun setThemeMode(themeMode: ThemeMode) = Unit
+
+            override suspend fun setReduceTransparency(enabled: Boolean) = Unit
+
+            override suspend fun setAccentColor(hex: String) = Unit
+
+            override suspend fun setLanguage(language: AppLanguage) = Unit
+        }
 
     @Before
     fun setUp() {
@@ -83,17 +88,19 @@ class HomeLibraryFailureHostTest {
         storage = SistrumStorage(app, root, false, Dispatchers.IO)
         runBlocking { storage.start() }
         library = LocalLibraryRepository(storage.database)
-        val snapshots = LocalDetailSnapshots(
-            library,
-            DiskArtworkCache(File(root, "artwork"), Dispatchers.IO),
-            MutableStateFlow(LibrarySnapshot()),
-        )
+        val snapshots =
+            LocalDetailSnapshots(
+                library,
+                DiskArtworkCache(File(root, "artwork"), Dispatchers.IO),
+                MutableStateFlow(LibrarySnapshot()),
+            )
         val store = PreferenceDataStoreFactory.create(scope = storeScope) { File(root, "display.preferences_pb") }
-        tracks = LibraryTracksViewModel(
-            snapshots,
-            PlaybackController(app) { null },
-            LibraryDisplayPreferences(store),
-        )
+        tracks =
+            LibraryTracksViewModel(
+                snapshots,
+                PlaybackController(app) { null },
+                LibraryDisplayPreferences(store),
+            )
         viewModel = MainViewModel(themeStore)
     }
 
@@ -124,9 +131,10 @@ class HomeLibraryFailureHostTest {
             val state by viewModel.uiState.collectAsState()
             App(
                 uiState = state,
-                destinations = AppDestinationModels(
-                    home = HomeDestinationModel(state = home, onRetry = tracks::retry),
-                ),
+                destinations =
+                    AppDestinationModels(
+                        home = HomeDestinationModel(state = home, onRetry = tracks::retry),
+                    ),
                 onIntent = viewModel::dispatch,
             )
         }
@@ -146,18 +154,23 @@ class HomeLibraryFailureHostTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Song One").fetchSemanticsNodes().isNotEmpty() }
         assertFalse(tracks.homeUiState.value.failed)
         assertEquals(0, compose.onAllNodesWithText(error).fetchSemanticsNodes().size)
-        assertEquals(listOf(trackId), tracks.homeUiState.value.keepListeningTracks.map { it.id })
+        assertEquals(
+            listOf(trackId),
+            tracks.homeUiState.value.keepListeningTracks
+                .map { it.id },
+        )
     }
 
     private suspend fun add(title: String): String {
-        val value = LibraryPolicy.build(
-            MetadataRead(
-                track = Track(path = "/Music/$title.flac", title = title, rawArtistNames = "Artist", mtime = 1),
-                album = Album(title = "Album"),
-            ),
-            LibrarySettings(),
-            Md5LibraryIdentity::id,
-        )
+        val value =
+            LibraryPolicy.build(
+                MetadataRead(
+                    track = Track(path = "/Music/$title.flac", title = title, rawArtistNames = "Artist", mtime = 1),
+                    album = Album(title = "Album"),
+                ),
+                LibrarySettings(),
+                Md5LibraryIdentity::id,
+            )
         library.persist(value)
         return value.track.id
     }

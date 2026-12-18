@@ -63,22 +63,29 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.lyrics.LyricsPlaybackContent
 import com.amwolfstein.sistrum.lyrics.LyricsSearchResult
 import com.amwolfstein.sistrum.lyrics.PrepareLyrics
 import com.amwolfstein.sistrum.lyrics.formatLyricsSource
-import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-private data class LyricsPreview(val sourceLines: List<String>, val rendered: LyricsPlaybackContent?)
+private data class LyricsPreview(
+    val sourceLines: List<String>,
+    val rendered: LyricsPlaybackContent?,
+)
 
 @Composable
-private fun LyricsPreviewModePill(editor: Boolean, onEditorChanged: (Boolean) -> Unit, modifier: Modifier) {
+private fun LyricsPreviewModePill(
+    editor: Boolean,
+    onEditorChanged: (Boolean) -> Unit,
+    modifier: Modifier,
+) {
     val colors = LocalSistrumColors.current
     val selection by animateFloatAsState(
         targetValue = if (editor) 0f else 1f,
@@ -87,11 +94,16 @@ private fun LyricsPreviewModePill(editor: Boolean, onEditorChanged: (Boolean) ->
     )
     Box(modifier.testTag("lyrics_preview_mode")) {
         Box(
-            Modifier.matchParentSize().padding(vertical = 7.dp)
+            Modifier
+                .matchParentSize()
+                .padding(vertical = 7.dp)
                 .background(colors.textMain.copy(alpha = 0.06f), CircleShape),
         )
         Row(
-            Modifier.width(IntrinsicSize.Max).padding(horizontal = 3.dp).selectableGroup()
+            Modifier
+                .width(IntrinsicSize.Max)
+                .padding(horizontal = 3.dp)
+                .selectableGroup()
                 .drawBehind {
                     val inset = 10.dp.toPx()
                     val width = size.width / 2f
@@ -110,7 +122,9 @@ private fun LyricsPreviewModePill(editor: Boolean, onEditorChanged: (Boolean) ->
                 val interaction = remember { MutableInteractionSource() }
                 val focused by interaction.collectIsFocusedAsState()
                 Box(
-                    Modifier.weight(1f).heightIn(min = 48.dp)
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
                         .selectable(
                             selected = selected,
                             role = Role.Tab,
@@ -150,9 +164,10 @@ internal fun FindLyricsPreviewContent(
     val topSafeInset = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
     var editor by rememberSaveable { mutableStateOf(true) }
     val preview by produceState<LyricsPreview?>(null, lyric.lyric) {
-        value = withContext(Dispatchers.Default) {
-            LyricsPreview(formatLyricsSource(lyric.lyric).lines(), runCatching { PrepareLyrics(lyric.lyric) }.getOrNull())
-        }
+        value =
+            withContext(Dispatchers.Default) {
+                LyricsPreview(formatLyricsSource(lyric.lyric).lines(), runCatching { PrepareLyrics(lyric.lyric) }.getOrNull())
+            }
     }
     var saving by remember(lyric) { mutableStateOf(false) }
     var saveFailed by remember(lyric) { mutableStateOf(false) }
@@ -160,7 +175,9 @@ internal fun FindLyricsPreviewContent(
     var saveToFile by remember(lyric) { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().height(trackInfoMaxContentHeight(maxHeight, topSafeInset))
+            Modifier
+                .fillMaxWidth()
+                .height(trackInfoMaxContentHeight(maxHeight, topSafeInset))
                 .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
         ) {
             LyricsPreviewModePill(
@@ -233,7 +250,11 @@ internal fun FindLyricsPreviewContent(
 }
 
 @Composable
-private fun LyricsPreviewBody(preview: LyricsPreview?, editor: Boolean, modifier: Modifier) {
+private fun LyricsPreviewBody(
+    preview: LyricsPreview?,
+    editor: Boolean,
+    modifier: Modifier,
+) {
     val colors = LocalSistrumColors.current
     if (preview == null) {
         Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -248,15 +269,35 @@ private fun LyricsPreviewBody(preview: LyricsPreview?, editor: Boolean, modifier
             val auxiliary = MaterialTheme.typography.bodySmall
             LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (val content = preview.rendered) {
-                    is LyricsPlaybackContent.Plain -> item { Text(content.text, style = body, color = colors.textMain) }
-                    is LyricsPlaybackContent.Timed -> items(content.timeline.groups.flatMap { it.lines }) { line ->
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(line.text, style = body, color = colors.textMain)
-                            if (line.displayRomanization.isNotBlank()) Text(line.displayRomanization, style = auxiliary, color = colors.textMuted)
-                            if (line.translatedLyric.isNotBlank()) Text(line.translatedLyric, style = auxiliary, color = colors.textMuted)
+                    is LyricsPlaybackContent.Plain -> {
+                        item { Text(content.text, style = body, color = colors.textMain) }
+                    }
+
+                    is LyricsPlaybackContent.Timed -> {
+                        items(content.timeline.groups.flatMap { it.lines }) { line ->
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(line.text, style = body, color = colors.textMain)
+                                if (line.displayRomanization.isNotBlank()) {
+                                    Text(
+                                        line.displayRomanization,
+                                        style = auxiliary,
+                                        color = colors.textMuted,
+                                    )
+                                }
+                                if (line.translatedLyric.isNotBlank()) {
+                                    Text(
+                                        line.translatedLyric,
+                                        style = auxiliary,
+                                        color = colors.textMuted,
+                                    )
+                                }
+                            }
                         }
                     }
-                    null -> item { Text(stringResource(R.string.player_lyrics_invalid), style = body, color = colors.textMuted) }
+
+                    null -> {
+                        item { Text(stringResource(R.string.player_lyrics_invalid), style = body, color = colors.textMuted) }
+                    }
                 }
             }
         }
@@ -274,7 +315,8 @@ private fun LyricsSourceEditor(lines: List<String>) {
         BoxWithConstraints(Modifier.fillMaxWidth().testTag("lyrics_source_editor")) {
             var widest by remember(lines, maxWidth, density) { mutableStateOf(maxWidth) }
             LazyColumn(
-                Modifier.fillMaxWidth()
+                Modifier
+                    .fillMaxWidth()
                     .horizontalScroll(horizontalScroll)
                     .widthIn(min = widest)
                     // Keep the scroll range when a long line leaves the vertical viewport.
@@ -285,7 +327,8 @@ private fun LyricsSourceEditor(lines: List<String>) {
                         DisableSelection {
                             Text(
                                 (index + 1).toString().padStart(digits),
-                                Modifier.zIndex(1f)
+                                Modifier
+                                    .zIndex(1f)
                                     .offset { IntOffset(horizontalScroll.value, 0) }
                                     .background(colors.glassOpaque)
                                     .padding(end = 12.dp),

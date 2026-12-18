@@ -5,7 +5,13 @@ import kotlin.test.assertEquals
 
 class LyricsMatchingTest {
     @Test fun tieBreaksOnProviderScore() {
-        val winner = bestLyricsCandidate(listOf(LyricsCandidate("Song", "Artist", 180.0, 1), LyricsCandidate("Song", "Artist", 180.0, 2)), "song", "artist", 180)
+        val winner =
+            bestLyricsCandidate(
+                listOf(LyricsCandidate("Song", "Artist", 180.0, 1), LyricsCandidate("Song", "Artist", 180.0, 2)),
+                "song",
+                "artist",
+                180,
+            )
         assertEquals(2, winner?.providerScore)
     }
 }

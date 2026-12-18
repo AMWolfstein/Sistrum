@@ -1,6 +1,10 @@
 package com.amwolfstein.sistrum.library.metadata
 
-import java.io.File
+import com.amwolfstein.sistrum.domain.Album
+import com.amwolfstein.sistrum.domain.LibraryPolicy
+import com.amwolfstein.sistrum.domain.MetadataRead
+import com.amwolfstein.sistrum.domain.PartialMetadataDate
+import com.amwolfstein.sistrum.domain.Track
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -12,11 +16,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import com.amwolfstein.sistrum.domain.Album
-import com.amwolfstein.sistrum.domain.LibraryPolicy
-import com.amwolfstein.sistrum.domain.MetadataRead
-import com.amwolfstein.sistrum.domain.PartialMetadataDate
-import com.amwolfstein.sistrum.domain.Track
+import java.io.File
 
 internal interface MetadataExtractor {
     suspend fun extract(file: ScanFile): MetadataRead
@@ -34,26 +34,32 @@ internal class TagLibMetadataExtractor(
     private val readNative: (ByteArray, Int) -> Array<Any?>? = NativeTagLib::nativeReadTyped,
     private val prepareNative: () -> Unit = NativeTagLib::ensureLoaded,
 ) : MetadataExtractor {
-    override suspend fun extract(file: ScanFile): MetadataRead = withContext(ioDispatcher) {
-        require(!file.path.contains('\u0000')) { "A file path must not contain NUL" }
-        prepareNative()
-        val payload = try {
-            readNative(
-                file.accessPath.toByteArray(Charsets.UTF_8),
-                NativeTagLib.fileType(file.path),
-            )
-        } catch (failure: java.io.IOException) {
-            throw MetadataReadException("Unable to read tags for ${file.path}", failure)
-        } ?: throw MetadataReadException("Unable to read tags for ${file.path}")
-        decode(payload, file)
-    }
+    override suspend fun extract(file: ScanFile): MetadataRead =
+        withContext(ioDispatcher) {
+            require(!file.path.contains('\u0000')) { "A file path must not contain NUL" }
+            prepareNative()
+            val payload =
+                try {
+                    readNative(
+                        file.accessPath.toByteArray(Charsets.UTF_8),
+                        NativeTagLib.fileType(file.path),
+                    )
+                } catch (failure: java.io.IOException) {
+                    throw MetadataReadException("Unable to read tags for ${file.path}", failure)
+                } ?: throw MetadataReadException("Unable to read tags for ${file.path}")
+            decode(payload, file)
+        }
 
     /** Decodes a native `[json, artwork?, mime?]` payload for [file]. */
-    internal fun decode(payload: Array<Any?>, file: ScanFile): MetadataRead {
+    internal fun decode(
+        payload: Array<Any?>,
+        file: ScanFile,
+    ): MetadataRead {
         val json = Json.parseToJsonElement((payload[0] as ByteArray).decodeToString()).jsonObject
-        val tags: Map<String, List<String>> = json.getValue("properties").jsonObject.mapValues { (_, value) ->
-            value.jsonArray.map { it.jsonPrimitive.content }
-        }
+        val tags: Map<String, List<String>> =
+            json.getValue("properties").jsonObject.mapValues { (_, value) ->
+                value.jsonArray.map { it.jsonPrimitive.content }
+            }
         val audio = json.getValue("audio").jsonObject
 
         fun first(vararg keys: String): String {
@@ -66,7 +72,8 @@ internal class TagLibMetadataExtractor(
 
         fun all(vararg keys: String): String {
             val seen = mutableSetOf<String>()
-            return keys.flatMap { tags[it].orEmpty() }
+            return keys
+                .flatMap { tags[it].orEmpty() }
                 .filter { it.isNotEmpty() && seen.add(it) }
                 .joinToString("; ")
         }
@@ -85,41 +92,43 @@ internal class TagLibMetadataExtractor(
         val sampleRate = audio.getValue("sampleRate").jsonPrimitive.int
         if (sampleRate <= 0) throw MetadataReadException("${file.path} has no usable audio properties")
 
-        val track = Track(
-            path = file.path,
-            title = title,
-            sortTitle = first("TITLESORT", "TSOT", "sonm").ifEmpty { LibraryPolicy.sort(title) },
-            fileSize = file.size,
-            mtime = file.mtime,
-            format = file.path.substringAfterLast('.', ""),
-            rawArtistNames = all("ARTIST", "TPE1", "©ART"),
-            rawAlbumArtistNames = all("ALBUMARTIST", "ALBUM ARTIST", "TPE2", "aART", "BAND"),
-            rawGenreNames = all("GENRE", "TCON", "©gen"),
-            rawComposerNames = all("COMPOSER", "TCOM", "©wrt"),
-            copyright = first("COPYRIGHT", "TCOP", "cprt", "©cpr"),
-            bpm = number(first("BPM", "TBPM", "tmpo")),
-            label = first("LABEL", "PUBLISHER", "TPUB", "pub "),
-            isrc = first("ISRC", "TSRC"),
-            releaseDate = releaseDate,
-            originalDate = originalDate,
-            trackNumber = number(trackParts[0]),
-            discNumber = number(discParts[0]),
-            totalTracks = number(if (totalTracks.isEmpty() && trackParts.size == 2) trackParts[1] else totalTracks),
-            totalDiscs = number(if (totalDiscs.isEmpty() && discParts.size == 2) discParts[1] else totalDiscs),
-            duration = duration,
-            bitrate = bitrate,
-            sampleRate = sampleRate,
-            bitDepth = audio.getValue("bitDepth").jsonPrimitive.int,
-            codec = audio.getValue("codec").jsonPrimitive.content,
-            otherMetadata = encodeProperties(tags),
-        )
-        val album = Album(
-            title = albumTitle,
-            sortTitle = first("ALBUMSORT", "TSOA", "soal").ifEmpty { LibraryPolicy.sort(albumTitle) },
-            releaseDate = releaseDate,
-            originalDate = originalDate,
-            copyright = track.copyright,
-        )
+        val track =
+            Track(
+                path = file.path,
+                title = title,
+                sortTitle = first("TITLESORT", "TSOT", "sonm").ifEmpty { LibraryPolicy.sort(title) },
+                fileSize = file.size,
+                mtime = file.mtime,
+                format = file.path.substringAfterLast('.', ""),
+                rawArtistNames = all("ARTIST", "TPE1", "©ART"),
+                rawAlbumArtistNames = all("ALBUMARTIST", "ALBUM ARTIST", "TPE2", "aART", "BAND"),
+                rawGenreNames = all("GENRE", "TCON", "©gen"),
+                rawComposerNames = all("COMPOSER", "TCOM", "©wrt"),
+                copyright = first("COPYRIGHT", "TCOP", "cprt", "©cpr"),
+                bpm = number(first("BPM", "TBPM", "tmpo")),
+                label = first("LABEL", "PUBLISHER", "TPUB", "pub "),
+                isrc = first("ISRC", "TSRC"),
+                releaseDate = releaseDate,
+                originalDate = originalDate,
+                trackNumber = number(trackParts[0]),
+                discNumber = number(discParts[0]),
+                totalTracks = number(if (totalTracks.isEmpty() && trackParts.size == 2) trackParts[1] else totalTracks),
+                totalDiscs = number(if (totalDiscs.isEmpty() && discParts.size == 2) discParts[1] else totalDiscs),
+                duration = duration,
+                bitrate = bitrate,
+                sampleRate = sampleRate,
+                bitDepth = audio.getValue("bitDepth").jsonPrimitive.int,
+                codec = audio.getValue("codec").jsonPrimitive.content,
+                otherMetadata = encodeProperties(tags),
+            )
+        val album =
+            Album(
+                title = albumTitle,
+                sortTitle = first("ALBUMSORT", "TSOA", "soal").ifEmpty { LibraryPolicy.sort(albumTitle) },
+                releaseDate = releaseDate,
+                originalDate = originalDate,
+                copyright = track.copyright,
+            )
 
         // The original extractor refuses a file whose bytes changed while it was
         // being read: a persisted stamp must describe the bytes actually stored.

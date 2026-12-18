@@ -4,10 +4,17 @@ package com.amwolfstein.sistrum.lyrics
  * Small XML tree used by the TTML parser. Unlike a whitespace-dropping DOM, it keeps every text node
  * because TTML word spacing lives in whitespace-only text between spans.
  */
-internal class LyricsXmlNode(val kind: Kind) {
+internal class LyricsXmlNode(
+    val kind: Kind,
+) {
     enum class Kind { Element, Text, CData }
 
-    class Attribute(val name: String, val localName: String, val uri: String?, val value: String)
+    class Attribute(
+        val name: String,
+        val localName: String,
+        val uri: String?,
+        val value: String,
+    )
 
     var name = ""
     var localName = ""
@@ -35,7 +42,9 @@ fun formatLyricsSource(lyric: Lyric): String {
     }
 }
 
-internal class LyricsXmlException(message: String) : Exception(message)
+internal class LyricsXmlException(
+    message: String,
+) : Exception(message)
 
 /**
  * Non-validating XML 1.0 reader. A document type declaration is checked and only its attribute
@@ -49,7 +58,10 @@ internal object LyricsXmlReader {
     private const val MaxDeclaredAttributes = 64
     private val publicIdentifier = Regex("[ \\na-zA-Z0-9'()+,./:=?;!*#@\$_%-]*")
 
-    private class DeclaredAttribute(val cdata: Boolean, val default: String?)
+    private class DeclaredAttribute(
+        val cdata: Boolean,
+        val default: String?,
+    )
 
     fun parse(source: String): LyricsXmlNode = Reader(normalize(source)).document()
 
@@ -60,10 +72,12 @@ internal object LyricsXmlReader {
         return indentation.finish()
     }
 
-    private fun normalize(source: String): String =
-        source.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')
+    private fun normalize(source: String): String = source.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')
 
-    private class Reader(private val text: String, private val indentation: TtmlIndentation? = null) {
+    private class Reader(
+        private val text: String,
+        private val indentation: TtmlIndentation? = null,
+    ) {
         private var index = 0
         private val stack = mutableListOf<LyricsXmlNode>()
         private val scopes = mutableListOf(mapOf("xml" to XmlNamespace))
@@ -180,8 +194,15 @@ internal object LyricsXmlReader {
                         index++
                         return
                     }
-                    text.startsWith("<!--", index) -> comment()
-                    text.startsWith("<?", index) -> processingInstruction()
+
+                    text.startsWith("<!--", index) -> {
+                        comment()
+                    }
+
+                    text.startsWith("<?", index) -> {
+                        processingInstruction()
+                    }
+
                     else -> {
                         val declaration = declaration()
                         when {
@@ -199,8 +220,10 @@ internal object LyricsXmlReader {
             val attributes = declared.getOrPut(list.element) { mutableMapOf() }
             for (definition in list.definitions) {
                 val cdata = definition.type == "CDATA"
-                val default = definition.literal?.let { decode(it, attribute = true) }
-                    ?.let { if (cdata) it else collapse(it) }
+                val default =
+                    definition.literal
+                        ?.let { decode(it, attribute = true) }
+                        ?.let { if (cdata) it else collapse(it) }
                 attributes.getOrPut(definition.name) { DeclaredAttribute(cdata, default) }
             }
             if (declared.values.sumOf { it.size } > MaxDeclaredAttributes) fail("too many declared attributes")
@@ -247,7 +270,10 @@ internal object LyricsXmlReader {
         }
 
         /** Adjacent character data forms one text node. */
-        private fun append(value: String, kind: LyricsXmlNode.Kind) {
+        private fun append(
+            value: String,
+            kind: LyricsXmlNode.Kind,
+        ) {
             val parent = stack.lastOrNull() ?: return
             val last = parent.children.lastOrNull()
             if (last != null && last.kind == kind) {
@@ -304,15 +330,17 @@ internal object LyricsXmlReader {
                 }
             }
             val (prefix, local) = split(elementName)
-            val element = LyricsXmlNode(LyricsXmlNode.Kind.Element).apply {
-                name = elementName
-                localName = local
-                uri = scope[prefix ?: ""]
-                attributes = plain.map { (attributeName, value) ->
-                    val (attributePrefix, attributeLocal) = split(attributeName)
-                    LyricsXmlNode.Attribute(attributeName, attributeLocal, attributePrefix?.let { scope[it] }, value)
+            val element =
+                LyricsXmlNode(LyricsXmlNode.Kind.Element).apply {
+                    name = elementName
+                    localName = local
+                    uri = scope[prefix ?: ""]
+                    attributes =
+                        plain.map { (attributeName, value) ->
+                            val (attributePrefix, attributeLocal) = split(attributeName)
+                            LyricsXmlNode.Attribute(attributeName, attributeLocal, attributePrefix?.let { scope[it] }, value)
+                        }
                 }
-            }
             val parent = stack.lastOrNull()
             if (parent != null) parent.children += element else root = element
             if (!selfClosing) {
@@ -345,13 +373,20 @@ internal object LyricsXmlReader {
             return index > start
         }
 
-        private fun isNameChar(c: Char, first: Boolean): Boolean = when {
-            c.isLetter() || c == '_' || c == ':' -> true
-            first -> c.code >= 0x80 && !c.isWhitespace()
-            else -> c.isDigit() || c == '-' || c == '.' || c == '·' || (c.code >= 0x80 && !c.isWhitespace())
-        }
+        private fun isNameChar(
+            c: Char,
+            first: Boolean,
+        ): Boolean =
+            when {
+                c.isLetter() || c == '_' || c == ':' -> true
+                first -> c.code >= 0x80 && !c.isWhitespace()
+                else -> c.isDigit() || c == '-' || c == '.' || c == '·' || (c.code >= 0x80 && !c.isWhitespace())
+            }
 
-        private fun decode(raw: String, attribute: Boolean): String {
+        private fun decode(
+            raw: String,
+            attribute: Boolean,
+        ): String {
             if ('&' !in raw && !(attribute && ('\t' in raw || '\n' in raw))) return raw
             val out = StringBuilder(raw.length)
             var cursor = 0
@@ -371,35 +406,65 @@ internal object LyricsXmlReader {
             return out.toString()
         }
 
-        private fun entity(name: String): String = when (name) {
-            "lt" -> "<"
-            "gt" -> ">"
-            "amp" -> "&"
-            "quot" -> "\""
-            "apos" -> "'"
-            else -> {
-                val code = when {
-                    name.startsWith("#x") -> name.substring(2)
-                        .takeIf { digits -> digits.all { it in "0123456789abcdefABCDEF" } }?.toIntOrNull(16)
-                    name.startsWith("#") -> name.substring(1)
-                        .takeIf { digits -> digits.all { it in '0'..'9' } }?.toIntOrNull()
-                    else -> fail("undefined entity &$name;")
+        private fun entity(name: String): String =
+            when (name) {
+                "lt" -> {
+                    "<"
                 }
-                if (code == null || code in 0xD800..0xDFFF || !isXmlChar(code)) fail("invalid character reference")
-                codePointString(code)
+
+                "gt" -> {
+                    ">"
+                }
+
+                "amp" -> {
+                    "&"
+                }
+
+                "quot" -> {
+                    "\""
+                }
+
+                "apos" -> {
+                    "'"
+                }
+
+                else -> {
+                    val code =
+                        when {
+                            name.startsWith("#x") -> {
+                                name
+                                    .substring(2)
+                                    .takeIf { digits -> digits.all { it in "0123456789abcdefABCDEF" } }
+                                    ?.toIntOrNull(16)
+                            }
+
+                            name.startsWith("#") -> {
+                                name
+                                    .substring(1)
+                                    .takeIf { digits -> digits.all { it in '0'..'9' } }
+                                    ?.toIntOrNull()
+                            }
+
+                            else -> {
+                                fail("undefined entity &$name;")
+                            }
+                        }
+                    if (code == null || code in 0xD800..0xDFFF || !isXmlChar(code)) fail("invalid character reference")
+                    codePointString(code)
+                }
             }
-        }
 
         /** XML 1.0 `Char`, seen one UTF-16 unit at a time for raw text, so surrogates pass. */
         private fun isXmlChar(code: Int): Boolean =
             code == 0x9 || code == 0xA || code == 0xD || (code in 0x20..0x10FFFF && code != 0xFFFE && code != 0xFFFF)
 
-        private fun codePointString(code: Int): String = if (code < 0x10000) {
-            code.toChar().toString()
-        } else {
-            val value = code - 0x10000
-            charArrayOf((0xD800 + (value shr 10)).toChar(), (0xDC00 + (value and 0x3FF)).toChar()).concatToString()
-        }
+        private fun codePointString(code: Int): String =
+            if (code < 0x10000) {
+                code.toChar().toString()
+            } else {
+                val value = code - 0x10000
+                charArrayOf((0xD800 + (value shr 10)).toChar(), (0xDC00 + (value and 0x3FF)).toChar()).concatToString()
+            }
 
         private fun split(name: String): Pair<String?, String> {
             val colon = name.indexOf(':')
@@ -407,9 +472,16 @@ internal object LyricsXmlReader {
         }
     }
 
-    private class AttributeDefinition(val name: String, val type: String, val literal: String?)
+    private class AttributeDefinition(
+        val name: String,
+        val type: String,
+        val literal: String?,
+    )
 
-    private class AttributeList(val element: String, val definitions: List<AttributeDefinition>)
+    private class AttributeList(
+        val element: String,
+        val definitions: List<AttributeDefinition>,
+    )
 
     /** ELEMENT, ATTLIST and NOTATION syntax. ENTITY and parameter references never match. */
     private object DtdDeclarations {
@@ -418,8 +490,9 @@ internal object LyricsXmlReader {
         private const val Name = "[\\p{L}_:][\\p{L}\\p{N}_:.·-]*"
         private const val Token = "[\\p{L}\\p{N}_:.·-]+"
         private const val Literal = "(?:\"[^\"<]*\"|'[^'<]*')"
-        private const val AttributeType = "(?:CDATA|IDREFS|IDREF|ID|ENTITIES|ENTITY|NMTOKENS|NMTOKEN|" +
-            "NOTATION$S\\($O$Name(?:$O\\|$O$Name)*$O\\)|\\($O$Token(?:$O\\|$O$Token)*$O\\))"
+        private const val AttributeType =
+            "(?:CDATA|IDREFS|IDREF|ID|ENTITIES|ENTITY|NMTOKENS|NMTOKEN|" +
+                "NOTATION$S\\($O$Name(?:$O\\|$O$Name)*$O\\)|\\($O$Token(?:$O\\|$O$Token)*$O\\))"
         private const val PublicLiteral =
             "(?:\"[ \\na-zA-Z0-9'()+,./:=?;!*#@\$_%-]*\"|'[ \\na-zA-Z0-9()+,./:=?;!*#@\$_%-]*')"
         private val attributeListStart = Regex("<!ATTLIST$S($Name)")
@@ -462,17 +535,36 @@ internal object LyricsXmlReader {
         }
     }
 
-    private val blockElements = setOf(
-        "tt", "head", "body", "div", "styling", "layout", "metadata", "iTunesMetadata",
-        "translations", "translation", "transliterations", "transliteration",
-    )
+    private val blockElements =
+        setOf(
+            "tt",
+            "head",
+            "body",
+            "div",
+            "styling",
+            "layout",
+            "metadata",
+            "iTunesMetadata",
+            "translations",
+            "translation",
+            "transliterations",
+            "transliteration",
+        )
 
-    private class TtmlIndentation(private val source: String) {
+    private class TtmlIndentation(
+        private val source: String,
+    ) {
         private val output = StringBuilder(source.length)
         private var cursor = 0
         private var inlineDepth: Int? = null
 
-        fun appendMarkup(start: Int, end: Int, depth: Int, opened: LyricsXmlNode?, closed: Boolean) {
+        fun appendMarkup(
+            start: Int,
+            end: Int,
+            depth: Int,
+            opened: LyricsXmlNode?,
+            closed: Boolean,
+        ) {
             if (inlineDepth != null) {
                 if (closed && depth == inlineDepth) {
                     output.append(source, cursor, end)
@@ -490,8 +582,10 @@ internal object LyricsXmlReader {
                 cursor = end
 
                 // Keep mixed content and the spacing between timed spans intact.
-                if (opened != null && (opened.localName !in blockElements ||
-                        opened.attributes.any { it.uri == XmlNamespace && it.localName == "space" && it.value == "preserve" })
+                if (opened != null && (
+                        opened.localName !in blockElements ||
+                            opened.attributes.any { it.uri == XmlNamespace && it.localName == "space" && it.value == "preserve" }
+                    )
                 ) {
                     inlineDepth = depth
                 }

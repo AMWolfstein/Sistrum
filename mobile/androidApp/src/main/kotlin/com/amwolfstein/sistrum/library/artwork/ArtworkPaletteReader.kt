@@ -1,7 +1,7 @@
 package com.amwolfstein.sistrum.library.artwork
 
-import java.io.File
-import java.io.IOException
+import com.amwolfstein.sistrum.artwork.ArtworkPalette
+import com.amwolfstein.sistrum.domain.ThemeColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -12,8 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.artwork.ArtworkPalette
-import com.amwolfstein.sistrum.domain.ThemeColors
+import java.io.File
+import java.io.IOException
 
 /** Port of desktop `ArtworkPaletteExtractor`: nil when a key has no readable artwork. */
 internal fun interface ArtworkPaletteExtractor {
@@ -41,25 +41,26 @@ internal class ArtworkPaletteReader(
     private val cache = HashMap<String, Entry>()
     private val fileCache = HashMap<String, Entry>()
 
-    override suspend fun palette(artworkKey: String): ThemeColors? = withContext(ioDispatcher) {
-        if (hashOfKey(artworkKey) == null) return@withContext null
-        val file = File(directory, artworkKey)
-        val cached = synchronized(cache) { cache[artworkKey] }
-        if (cached != null) {
-            if (unchanged(cached, file)) return@withContext cached.colors
-            // The pinned reader checks existence and size on every call. A
-            // cleaned-up or replaced original must not keep serving old colors.
-            synchronized(cache) { cache.remove(artworkKey) }
+    override suspend fun palette(artworkKey: String): ThemeColors? =
+        withContext(ioDispatcher) {
+            if (hashOfKey(artworkKey) == null) return@withContext null
+            val file = File(directory, artworkKey)
+            val cached = synchronized(cache) { cache[artworkKey] }
+            if (cached != null) {
+                if (unchanged(cached, file)) return@withContext cached.colors
+                // The pinned reader checks existence and size on every call. A
+                // cleaned-up or replaced original must not keep serving old colors.
+                synchronized(cache) { cache.remove(artworkKey) }
+            }
+            val length = file.length()
+            if (!file.isFile || length <= 0 || length > MaxCacheBytes) return@withContext null
+            val lastModified = file.lastModified()
+            val colors = decode(file) ?: return@withContext null
+            synchronized(cache) {
+                cache[artworkKey] = Entry(length, lastModified, colors)
+            }
+            colors
         }
-        val length = file.length()
-        if (!file.isFile || length <= 0 || length > MaxCacheBytes) return@withContext null
-        val lastModified = file.lastModified()
-        val colors = decode(file) ?: return@withContext null
-        synchronized(cache) {
-            cache[artworkKey] = Entry(length, lastModified, colors)
-        }
-        colors
-    }
 
     /**
      * Extracts from any local image file, used by the live playback artwork
@@ -68,40 +69,45 @@ internal class ArtworkPaletteReader(
      * changed file invalidates the entry; corrupt data returns null so the
      * publisher keeps the desktop fallback.
      */
-    suspend fun paletteForFile(file: File): ThemeColors? = withContext(ioDispatcher) {
-        val source = file.absolutePath
-        val cached = synchronized(fileCache) { fileCache[source] }
-        if (cached != null) {
-            if (unchanged(cached, file)) return@withContext cached.colors
-            synchronized(fileCache) { fileCache.remove(source) }
+    suspend fun paletteForFile(file: File): ThemeColors? =
+        withContext(ioDispatcher) {
+            val source = file.absolutePath
+            val cached = synchronized(fileCache) { fileCache[source] }
+            if (cached != null) {
+                if (unchanged(cached, file)) return@withContext cached.colors
+                synchronized(fileCache) { fileCache.remove(source) }
+            }
+            val length = file.length()
+            if (!file.isFile || length <= 0 || length > MaxCacheBytes) return@withContext null
+            val lastModified = file.lastModified()
+            val colors =
+                try {
+                    decode(file)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    null
+                } ?: return@withContext null
+            synchronized(fileCache) {
+                fileCache[source] = Entry(length, lastModified, colors)
+            }
+            colors
         }
-        val length = file.length()
-        if (!file.isFile || length <= 0 || length > MaxCacheBytes) return@withContext null
-        val lastModified = file.lastModified()
-        val colors = try {
-            decode(file)
+
+    private fun unchanged(
+        entry: Entry,
+        file: File,
+    ): Boolean = file.isFile && file.length() == entry.length && file.lastModified() == entry.lastModified
+
+    /** The default palette is used when the key is empty, the file is gone or it cannot decode. */
+    suspend fun themeOrDefault(artworkKey: String): ThemeColors =
+        try {
+            if (artworkKey.isBlank()) ThemeColors.fallback else palette(artworkKey) ?: ThemeColors.fallback
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Throwable) {
-            null
-        } ?: return@withContext null
-        synchronized(fileCache) {
-            fileCache[source] = Entry(length, lastModified, colors)
+            ThemeColors.fallback
         }
-        colors
-    }
-
-    private fun unchanged(entry: Entry, file: File): Boolean =
-        file.isFile && file.length() == entry.length && file.lastModified() == entry.lastModified
-
-    /** The default palette is used when the key is empty, the file is gone or it cannot decode. */
-    suspend fun themeOrDefault(artworkKey: String): ThemeColors = try {
-        if (artworkKey.isBlank()) ThemeColors.fallback else palette(artworkKey) ?: ThemeColors.fallback
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Throwable) {
-        ThemeColors.fallback
-    }
 
     private fun decode(file: File): ThemeColors? {
         val length = file.length()
@@ -162,29 +168,37 @@ internal class ArtworkPalettePublisher(
         start(source) { file?.let { fileExtractor?.invoke(it) } }
     }
 
-    private fun start(source: String, load: suspend () -> ThemeColors?) {
+    private fun start(
+        source: String,
+        load: suspend () -> ThemeColors?,
+    ) {
         synchronized(this) {
             if (source == _snapshot.value.artworkKey) return
             job?.cancel()
             job = null
             _snapshot.value = ArtworkPaletteSnapshot(source, null)
             if (source.isBlank()) return
-            job = scope.launch {
-                val colors = try {
-                    load()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Throwable) {
-                    null
+            job =
+                scope.launch {
+                    val colors =
+                        try {
+                            load()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Throwable) {
+                            null
+                        }
+                    deliver(source, colors)
                 }
-                deliver(source, colors)
-            }
         }
     }
 
     /** Applies a palette only when it still belongs to the selected artwork. */
     @Synchronized
-    fun deliver(artworkKey: String, palette: ThemeColors?) {
+    fun deliver(
+        artworkKey: String,
+        palette: ThemeColors?,
+    ) {
         if (_snapshot.value.artworkKey != artworkKey) return
         val next = ArtworkPaletteSnapshot(artworkKey, palette)
         if (_snapshot.value != next) _snapshot.value = next

@@ -43,37 +43,39 @@ data class StackPageEntry(
 )
 
 val AppStackPage.destination: AppDestination
-    get() = when (this) {
-        AppStackPage.Root -> AppDestination.Home
-        AppStackPage.LibrarySearch,
-        AppStackPage.LibraryArtists,
-        AppStackPage.ArtistDetails,
-        AppStackPage.LibraryAlbums,
-        AppStackPage.AlbumDetails,
-        AppStackPage.LibraryTracks,
-        AppStackPage.LibraryGenres,
-        AppStackPage.GenreDetails,
-        AppStackPage.LibraryComposers,
-        AppStackPage.ComposerDetails,
-        AppStackPage.LibraryPlaylists,
-        AppStackPage.PlaylistDetails,
-        -> AppDestination.Library
-        AppStackPage.SettingsGeneral,
-        AppStackPage.SettingsAppearance,
-        AppStackPage.SettingsLibrary,
-        AppStackPage.SettingsPlayback,
-        AppStackPage.SettingsSongTransition,
-        AppStackPage.SettingsVolumeNormalization,
-        AppStackPage.SettingsEqualizer,
-        AppStackPage.SettingsIntegration,
-        AppStackPage.SettingsLyrics,
-        AppStackPage.SettingsArtistArtwork,
-        AppStackPage.SettingsAbout,
-        -> AppDestination.Settings
-    }
+    get() =
+        when (this) {
+            AppStackPage.Root -> AppDestination.Home
 
-fun rootDestinationStacks(): Map<AppDestination, List<AppStackPage>> =
-    AppDestination.entries.associateWith { listOf(AppStackPage.Root) }
+            AppStackPage.LibrarySearch,
+            AppStackPage.LibraryArtists,
+            AppStackPage.ArtistDetails,
+            AppStackPage.LibraryAlbums,
+            AppStackPage.AlbumDetails,
+            AppStackPage.LibraryTracks,
+            AppStackPage.LibraryGenres,
+            AppStackPage.GenreDetails,
+            AppStackPage.LibraryComposers,
+            AppStackPage.ComposerDetails,
+            AppStackPage.LibraryPlaylists,
+            AppStackPage.PlaylistDetails,
+            -> AppDestination.Library
+
+            AppStackPage.SettingsGeneral,
+            AppStackPage.SettingsAppearance,
+            AppStackPage.SettingsLibrary,
+            AppStackPage.SettingsPlayback,
+            AppStackPage.SettingsSongTransition,
+            AppStackPage.SettingsVolumeNormalization,
+            AppStackPage.SettingsEqualizer,
+            AppStackPage.SettingsIntegration,
+            AppStackPage.SettingsLyrics,
+            AppStackPage.SettingsArtistArtwork,
+            AppStackPage.SettingsAbout,
+            -> AppDestination.Settings
+        }
+
+fun rootDestinationStacks(): Map<AppDestination, List<AppStackPage>> = AppDestination.entries.associateWith { listOf(AppStackPage.Root) }
 
 fun List<AppStackPage>.currentStackPage(destination: AppDestination): StackPageEntry =
     StackPageEntry(destination = destination, page = last(), index = lastIndex)

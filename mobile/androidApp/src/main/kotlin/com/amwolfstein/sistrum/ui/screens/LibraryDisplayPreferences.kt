@@ -13,17 +13,22 @@ import kotlinx.coroutines.flow.map
 private val Context.libraryDisplayDataStore by preferencesDataStore(name = "library_albums")
 private val AlbumLayoutModeKey = stringPreferencesKey("layout_mode")
 private val TrackTableKey = stringPreferencesKey("track_table_options")
+
 // The track sort saved by the previous version, before the table options existed.
 private val LegacyTrackSortKey = stringPreferencesKey("track_sort_option")
 private val LegacyTrackDescendingKey = booleanPreferencesKey("track_sort_descending")
 private val AlbumTableKey = stringPreferencesKey("album_table_options")
 
-internal class LibraryDisplayPreferences(private val store: DataStore<Preferences>) {
+internal class LibraryDisplayPreferences(
+    private val store: DataStore<Preferences>,
+) {
     constructor(context: Context) : this(context.applicationContext.libraryDisplayDataStore)
 
-    val layoutMode = store.data.map { preferences ->
-        AlbumLayoutMode.fromStorage(preferences[AlbumLayoutModeKey])
-    }.distinctUntilChanged()
+    val layoutMode =
+        store.data
+            .map { preferences ->
+                AlbumLayoutMode.fromStorage(preferences[AlbumLayoutModeKey])
+            }.distinctUntilChanged()
 
     /** Desktop `trackTable.options` and `trackTable.compact`. */
     val trackTable = store.data.map(::trackTableOf).distinctUntilChanged()
@@ -69,11 +74,13 @@ internal class LibrarySortPreferences<T : Enum<T>>(
     private val optionKey = stringPreferencesKey("${section}_sort_option")
     private val descendingKey = booleanPreferencesKey("${section}_sort_descending")
 
-    val selection = store.data.map { preferences ->
-        val option = options.firstOrNull { it.name == preferences[optionKey] } ?: defaultOption
-        val order = if (preferences[descendingKey] == true) SortOrder.Descending else SortOrder.Ascending
-        option to order
-    }.distinctUntilChanged()
+    val selection =
+        store.data
+            .map { preferences ->
+                val option = options.firstOrNull { it.name == preferences[optionKey] } ?: defaultOption
+                val order = if (preferences[descendingKey] == true) SortOrder.Descending else SortOrder.Ascending
+                option to order
+            }.distinctUntilChanged()
 
     suspend fun setOption(option: T) {
         store.edit { it[optionKey] = option.name }

@@ -1,10 +1,10 @@
 package com.amwolfstein.sistrum.ui.components
 
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -30,15 +30,17 @@ class SistrumTrackSliderTest {
                 SistrumTrackSlider(
                     value = value,
                     onValueChange = { value = it },
-                    modifier = androidx.compose.ui.Modifier.semantics {
-                        contentDescription = "Playback position"
-                    },
+                    modifier =
+                        androidx.compose.ui.Modifier.semantics {
+                            contentDescription = "Playback position"
+                        },
                     trackHeight = 6.dp,
                 )
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Playback position")
+        composeTestRule
+            .onNodeWithContentDescription("Playback position")
             .performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
                 assertTrue(setProgress(0.75f))
             }
@@ -60,17 +62,22 @@ class SistrumTrackSliderTest {
                     onValueChange = { value ->
                         if (useNewTrackCallback.value) newTrackValue = value else oldTrackValue = value
                     },
-                    modifier = androidx.compose.ui.Modifier.semantics {
-                        contentDescription = "Playback position"
-                    },
+                    modifier =
+                        androidx.compose.ui.Modifier.semantics {
+                            contentDescription = "Playback position"
+                        },
                 )
             }
         }
 
         composeTestRule.runOnIdle { useNewTrackCallback.value = true }
-        val sliderWidth = composeTestRule.onNodeWithContentDescription("Playback position")
-            .fetchSemanticsNode().boundsInRoot.width
-        composeTestRule.onNodeWithContentDescription("Playback position")
+        val sliderWidth =
+            composeTestRule
+                .onNodeWithContentDescription("Playback position")
+                .fetchSemanticsNode()
+                .boundsInRoot.width
+        composeTestRule
+            .onNodeWithContentDescription("Playback position")
             .performTouchInput {
                 down(center)
                 moveBy(Offset(x = 100f, y = 0f))
@@ -92,8 +99,12 @@ class SistrumTrackSliderTest {
             }
         }
 
-        composeTestRule.onNodeWithTag(SistrumTrackSliderTrackTestTag)
-            .performTouchInput { down(center); up() }
+        composeTestRule
+            .onNodeWithTag(SistrumTrackSliderTrackTestTag)
+            .performTouchInput {
+                down(center)
+                up()
+            }
 
         composeTestRule.runOnIdle { assertEquals(0.25f, value, 0.001f) }
     }
@@ -111,14 +122,21 @@ class SistrumTrackSliderTest {
             }
         }
 
-        val restingHeight = composeTestRule.onNodeWithTag(SistrumTrackSliderTrackTestTag)
-            .fetchSemanticsNode().boundsInRoot.height
-        composeTestRule.onNodeWithTag(SistrumTrackSliderTrackTestTag)
+        val restingHeight =
+            composeTestRule
+                .onNodeWithTag(SistrumTrackSliderTrackTestTag)
+                .fetchSemanticsNode()
+                .boundsInRoot.height
+        composeTestRule
+            .onNodeWithTag(SistrumTrackSliderTrackTestTag)
             .performTouchInput { down(center) }
         composeTestRule.mainClock.advanceTimeBy(220)
 
-        val expandedHeight = composeTestRule.onNodeWithTag(SistrumTrackSliderTrackTestTag)
-            .fetchSemanticsNode().boundsInRoot.height
+        val expandedHeight =
+            composeTestRule
+                .onNodeWithTag(SistrumTrackSliderTrackTestTag)
+                .fetchSemanticsNode()
+                .boundsInRoot.height
         assertTrue(expandedHeight > restingHeight)
     }
 }

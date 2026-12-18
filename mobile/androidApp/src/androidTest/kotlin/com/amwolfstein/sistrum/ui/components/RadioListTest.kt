@@ -15,9 +15,9 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import com.amwolfstein.sistrum.ui.theme.SistrumColors
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
-import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -36,11 +36,12 @@ class RadioListTest {
             SistrumTheme(themeMode = theme) {
                 colors = LocalSistrumColors.current
                 RadioList(
-                    options = listOf(
-                        SelectionOption(0, label = "First"),
-                        SelectionOption(1, labelRes = R.string.theme_light),
-                        SelectionOption(2, label = "Third"),
-                    ),
+                    options =
+                        listOf(
+                            SelectionOption(0, label = "First"),
+                            SelectionOption(1, labelRes = R.string.theme_light),
+                            SelectionOption(2, label = "Third"),
+                        ),
                     selectedValue = selected,
                     onValueSelected = { selected = it },
                 )
@@ -56,13 +57,19 @@ class RadioListTest {
             // Let the new theme reach the screen before copying its pixels.
             compose.waitForIdle()
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
             fun checkUsesPrimary(): Boolean {
                 val pixels = compose.onNodeWithTag("radio_list_selected_check", useUnmergedTree = true).captureToImage().toPixelMap()
-                for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
-                    val pixel = pixels[x, y]
-                    if (abs(pixel.red - colors.primary.red) < 0.02f &&
-                        abs(pixel.green - colors.primary.green) < 0.02f &&
-                        abs(pixel.blue - colors.primary.blue) < 0.02f) return true
+                for (y in 0 until pixels.height) {
+                    for (x in 0 until pixels.width) {
+                        val pixel = pixels[x, y]
+                        if (abs(pixel.red - colors.primary.red) < 0.02f &&
+                            abs(pixel.green - colors.primary.green) < 0.02f &&
+                            abs(pixel.blue - colors.primary.blue) < 0.02f
+                        ) {
+                            return true
+                        }
+                    }
                 }
                 return false
             }

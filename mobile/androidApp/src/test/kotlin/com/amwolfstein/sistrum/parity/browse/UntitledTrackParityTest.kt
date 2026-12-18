@@ -7,8 +7,10 @@ import org.junit.Test
 
 /** A file without tags is listed by its file name, as the desktop lists it. */
 class UntitledTrackParityTest {
-    private fun title(title: String, path: String) =
-        Track(id = "t", title = title, path = path).toLibraryTrack(artworkPath = null).title
+    private fun title(
+        title: String,
+        path: String,
+    ) = Track(id = "t", title = title, path = path).toLibraryTrack(artworkPath = null).title
 
     @Test
     fun untitledTrackShowsItsFileName() {

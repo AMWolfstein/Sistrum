@@ -1,9 +1,9 @@
 package com.amwolfstein.sistrum.library.search
 
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import com.amwolfstein.sistrum.library.playlists.LocalPlaylistRepository
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * Desktop `SearchService`: resolve ranked index hits to committed library rows.

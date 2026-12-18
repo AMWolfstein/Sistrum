@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.AccentColor
 import com.amwolfstein.sistrum.settings.AppLanguage
@@ -38,13 +37,14 @@ import com.amwolfstein.sistrum.ui.components.ActionListContainerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListDivider
 import com.amwolfstein.sistrum.ui.components.ActionListDividerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListItem
-import com.amwolfstein.sistrum.ui.components.SistrumTextField
 import com.amwolfstein.sistrum.ui.components.Card
 import com.amwolfstein.sistrum.ui.components.LabeledCard
 import com.amwolfstein.sistrum.ui.components.Selection
 import com.amwolfstein.sistrum.ui.components.SelectionOption
+import com.amwolfstein.sistrum.ui.components.SistrumTextField
 import com.amwolfstein.sistrum.ui.components.TextHelper
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import dev.chrisbanes.haze.HazeState
 
 @Composable
 internal fun AppearanceContent(
@@ -67,9 +67,10 @@ internal fun AppearanceContent(
         Card {
             Selection(
                 labelRes = R.string.appearance_language_title,
-                options = AppLanguage.entries.map { value ->
-                    SelectionOption(value, label = value.title)
-                },
+                options =
+                    AppLanguage.entries.map { value ->
+                        SelectionOption(value, label = value.title)
+                    },
                 selectedValue = language,
                 onValueSelected = onLanguageSelected,
                 hazeState = hazeState,
@@ -78,9 +79,10 @@ internal fun AppearanceContent(
             ActionListDivider(style = ActionListDividerStyle.FullWidth)
             Selection(
                 labelRes = R.string.appearance_theme_title,
-                options = ThemeMode.entries.map { mode ->
-                    SelectionOption(value = mode, labelRes = mode.labelRes)
-                },
+                options =
+                    ThemeMode.entries.map { mode ->
+                        SelectionOption(value = mode, labelRes = mode.labelRes)
+                    },
                 selectedValue = themeMode,
                 onValueSelected = onThemeModeSelected,
                 hazeState = hazeState,
@@ -88,18 +90,19 @@ internal fun AppearanceContent(
             )
             ActionListDivider(style = ActionListDividerStyle.FullWidth)
             ActionList(
-                items = listOf(
-                    ActionListItem(
-                        labelRes = R.string.appearance_reduce_transparency,
-                        trailingContent = {
-                            Switch(
-                                checked = reduceTransparency,
-                                onCheckedChange = onReduceTransparencyChanged,
-                            )
-                        },
-                        onClick = { onReduceTransparencyChanged(!reduceTransparency) },
+                items =
+                    listOf(
+                        ActionListItem(
+                            labelRes = R.string.appearance_reduce_transparency,
+                            trailingContent = {
+                                Switch(
+                                    checked = reduceTransparency,
+                                    onCheckedChange = onReduceTransparencyChanged,
+                                )
+                            },
+                            onClick = { onReduceTransparencyChanged(!reduceTransparency) },
+                        ),
                     ),
-                ),
                 containerStyle = ActionListContainerStyle.Plain,
             )
         }
@@ -137,19 +140,19 @@ private fun AccentColorCard(
                 for (preset in AccentColor.Presets) {
                     val isSelected = preset.hex == selected?.hex
                     Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(preset.color)
-                            .then(
-                                if (isSelected) {
-                                    Modifier.border(2.dp, colors.textMain, CircleShape)
-                                } else {
-                                    Modifier.border(1.dp, colors.borderGlass, CircleShape)
-                                },
-                            )
-                            .testTag("appearance.accent.${preset.hex}")
-                            .clickable { onAccentColorSelected(preset.hex) },
+                        modifier =
+                            Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(preset.color)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier.border(2.dp, colors.textMain, CircleShape)
+                                    } else {
+                                        Modifier.border(1.dp, colors.borderGlass, CircleShape)
+                                    },
+                                ).testTag("appearance.accent.${preset.hex}")
+                                .clickable { onAccentColorSelected(preset.hex) },
                     )
                 }
             }
@@ -163,14 +166,15 @@ private fun AccentColorCard(
                 onDone = { parsedCustom?.let { onAccentColorSelected(it.hex) } },
                 trailingContent = {
                     Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .testTag("appearance.accent.apply")
-                            .clickable { parsedCustom?.let { onAccentColorSelected(it.hex) } }
-                            .background(
-                                if (parsedCustom != null) colors.primary else colors.buttonSecondary,
-                                RoundedCornerShape(20.dp),
-                            ),
+                        modifier =
+                            Modifier
+                                .size(40.dp)
+                                .testTag("appearance.accent.apply")
+                                .clickable { parsedCustom?.let { onAccentColorSelected(it.hex) } }
+                                .background(
+                                    if (parsedCustom != null) colors.primary else colors.buttonSecondary,
+                                    RoundedCornerShape(20.dp),
+                                ),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(

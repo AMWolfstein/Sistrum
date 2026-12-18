@@ -7,10 +7,10 @@ import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,12 +22,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
@@ -46,10 +46,15 @@ internal fun CrossfadeDurationSlider(
     val value = seconds.coerceIn(1, 12).toFloat()
     val range = 1f..12f
     val fraction = (value - range.start) / (range.endInclusive - range.start)
-    fun updateAt(x: Float, width: Float) {
+
+    fun updateAt(
+        x: Float,
+        width: Float,
+    ) {
         if (enabled && width > 0f) {
-            val selectedSeconds = range.start +
-                (range.endInclusive - range.start) * (x / width).coerceIn(0f, 1f)
+            val selectedSeconds =
+                range.start +
+                    (range.endInclusive - range.start) * (x / width).coerceIn(0f, 1f)
             onSecondsChanged(selectedSeconds.roundToInt().coerceIn(1, 12))
         }
     }
@@ -59,30 +64,32 @@ internal fun CrossfadeDurationSlider(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Box(
-            modifier = Modifier
-            .padding(horizontal = 10.dp)
-            .fillMaxWidth()
-            .height(48.dp)
-            .testTag(CrossfadeDurationSliderTrackTag)
-            .semantics {
-                progressBarRangeInfo = ProgressBarRangeInfo(value, range, 0)
-                if (!enabled) disabled()
-                if (enabled) setProgress { requested ->
-                    onSecondsChanged(requested.toInt().coerceIn(1, 12))
-                    true
-                }
-            }
-            .pointerInput(enabled) {
-                if (!enabled) return@pointerInput
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    updateAt(down.position.x, size.width.toFloat())
-                    horizontalDrag(down.id) { change ->
-                        change.consume()
-                        updateAt(change.position.x, size.width.toFloat())
-                    }
-                }
-                },
+            modifier =
+                Modifier
+                    .padding(horizontal = 10.dp)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag(CrossfadeDurationSliderTrackTag)
+                    .semantics {
+                        progressBarRangeInfo = ProgressBarRangeInfo(value, range, 0)
+                        if (!enabled) disabled()
+                        if (enabled) {
+                            setProgress { requested ->
+                                onSecondsChanged(requested.toInt().coerceIn(1, 12))
+                                true
+                            }
+                        }
+                    }.pointerInput(enabled) {
+                        if (!enabled) return@pointerInput
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            updateAt(down.position.x, size.width.toFloat())
+                            horizontalDrag(down.id) { change ->
+                                change.consume()
+                                updateAt(change.position.x, size.width.toFloat())
+                            }
+                        }
+                    },
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxWidth().height(48.dp)) {

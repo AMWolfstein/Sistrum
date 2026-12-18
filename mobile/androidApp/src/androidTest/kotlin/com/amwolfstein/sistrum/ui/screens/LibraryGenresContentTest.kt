@@ -1,20 +1,20 @@
 package com.amwolfstein.sistrum.ui.screens
 
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryGenre
-import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
-import org.junit.Assert.assertEquals
 
 class LibraryGenresContentTest {
     @get:Rule
@@ -23,9 +23,11 @@ class LibraryGenresContentTest {
     @Test
     fun displaysEmptyStateWhenNoGenres() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryGenresContent(LibraryGenresUiState())
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryGenresContent(LibraryGenresUiState())
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("No genres in library").assertExists()
@@ -34,16 +36,19 @@ class LibraryGenresContentTest {
     @Test
     fun displaysGenresInVirtualizedRows() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryGenresContent(
-                    LibraryGenresUiState(
-                        genres = listOf(
-                            LibraryGenre(id = "a", name = "Ambient"),
-                            LibraryGenre(id = "b", name = "Electronic"),
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryGenresContent(
+                        LibraryGenresUiState(
+                            genres =
+                                listOf(
+                                    LibraryGenre(id = "a", name = "Ambient"),
+                                    LibraryGenre(id = "b", name = "Electronic"),
+                                ),
                         ),
-                    ),
-                )
-} }
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Ambient").assertExists()
@@ -56,16 +61,18 @@ class LibraryGenresContentTest {
         var nextIds: List<String>? = null
         var addOnly = false
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryGenresContent(
-                    LibraryGenresUiState(genres = listOf(LibraryGenre("a", "Ambient"))),
-                    orderedTrackIdsForGenre = { listOf("track-1", "track-2") },
-                    onGenrePlayNext = { nextIds = it },
-                    onTrackContextBottomSheet = { request ->
-                        addOnly = (request as TrackContextBottomSheetRequest.Playlist).addOnly
-                    },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryGenresContent(
+                        LibraryGenresUiState(genres = listOf(LibraryGenre("a", "Ambient"))),
+                        orderedTrackIdsForGenre = { listOf("track-1", "track-2") },
+                        onGenrePlayNext = { nextIds = it },
+                        onTrackContextBottomSheet = { request ->
+                            addOnly = (request as TrackContextBottomSheetRequest.Playlist).addOnly
+                        },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Ambient").performTouchInput { longClick() }

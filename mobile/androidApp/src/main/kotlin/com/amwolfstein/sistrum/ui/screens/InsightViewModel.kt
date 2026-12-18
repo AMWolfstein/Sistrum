@@ -3,18 +3,6 @@ package com.amwolfstein.sistrum.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicLong
 import com.amwolfstein.sistrum.domain.ArtworkSize
 import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.library.listening.AnalyticsPoint
@@ -25,18 +13,59 @@ import com.amwolfstein.sistrum.library.listening.ListeningInsights
 import com.amwolfstein.sistrum.library.listening.ListeningRange
 import com.amwolfstein.sistrum.library.listening.LocalListeningRepository
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackController
 import com.amwolfstein.sistrum.player.PlaybackRequest
-import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.TrackAudioQuality
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicLong
 
-internal enum class InsightPeriod(val days: Long?) { SevenDays(7), ThirtyDays(30), All(null) }
+internal enum class InsightPeriod(
+    val days: Long?,
+) {
+    SevenDays(7),
+    ThirtyDays(30),
+    All(null),
+}
 
-internal data class InsightPoint(val date: String, val value: Int)
-internal data class InsightQuality(val quality: TrackAudioQuality, val count: Int)
-internal data class InsightBreakdown(val name: String, val listenedSeconds: Int, val isOther: Boolean = false)
-internal data class InsightTopArtist(val id: String, val name: String, val artworkPath: String?, val listenedSeconds: Int)
-internal data class InsightTopTrack(val track: LibraryTrack, val playCount: Int, val listenedSeconds: Int)
+internal data class InsightPoint(
+    val date: String,
+    val value: Int,
+)
+
+internal data class InsightQuality(
+    val quality: TrackAudioQuality,
+    val count: Int,
+)
+
+internal data class InsightBreakdown(
+    val name: String,
+    val listenedSeconds: Int,
+    val isOther: Boolean = false,
+)
+
+internal data class InsightTopArtist(
+    val id: String,
+    val name: String,
+    val artworkPath: String?,
+    val listenedSeconds: Int,
+)
+
+internal data class InsightTopTrack(
+    val track: LibraryTrack,
+    val playCount: Int,
+    val listenedSeconds: Int,
+)
 
 internal data class LibraryInsightState(
     val tracks: Int = 0,
@@ -82,16 +111,24 @@ internal data class InsightUiState(
 /** Desktop `HomeInsightsLoad`: latest request wins, failures keep the last value. */
 internal class HomeInsightsLoad<Filter : Any, Value : Any> {
     @Volatile private var latest = 0L
+
     @Volatile private var filter: Filter? = null
+
     @Volatile var snapshot: Pair<Filter, Value>? = null
         private set
+
     @Volatile private var failed = false
+
     @Volatile var loading = false
         private set
 
     fun hasFailed(forFilter: Filter): Boolean = filter == forFilter && failed
 
-    suspend fun load(sequence: Long, forFilter: Filter, fetch: suspend () -> Value) {
+    suspend fun load(
+        sequence: Long,
+        forFilter: Filter,
+        fetch: suspend () -> Value,
+    ) {
         if (!currentCoroutineContext().isActive || sequence < latest) return
         latest = sequence
         filter = forFilter
@@ -134,14 +171,15 @@ internal class InsightViewModel(
         private val playlistChanges: Flow<Unit>,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = InsightViewModel(
-            analytics,
-            listening,
-            playbackController,
-            artwork,
-            libraryUpdates,
-            playlistChanges,
-        ) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            InsightViewModel(
+                analytics,
+                listening,
+                playbackController,
+                artwork,
+                libraryUpdates,
+                playlistChanges,
+            ) as T
     }
 
     private val libraryPeriod = MutableStateFlow(InsightPeriod.SevenDays)
@@ -174,12 +212,22 @@ internal class InsightViewModel(
         }
     }
 
-    fun setLibraryPeriod(value: InsightPeriod) { libraryPeriod.value = value }
-    fun setListeningPeriod(value: InsightPeriod) { listeningPeriod.value = value }
-    fun retry() { revision.value += 1 }
+    fun setLibraryPeriod(value: InsightPeriod) {
+        libraryPeriod.value = value
+    }
+
+    fun setListeningPeriod(value: InsightPeriod) {
+        listeningPeriod.value = value
+    }
+
+    fun retry() {
+        revision.value += 1
+    }
 
     fun playTopTrack(trackId: String) {
-        val tracks = uiState.value.listening.topTracks.map { it.track }
+        val tracks =
+            uiState.value.listening.topTracks
+                .map { it.track }
         val index = tracks.indexOfFirst { it.id == trackId }
         if (index >= 0) playbackController.play(PlaybackRequest(tracks.map { it.id }, index))
     }
@@ -214,50 +262,56 @@ internal class InsightViewModel(
         val libraryFailed = libraryLoad.hasFailed(request.libraryPeriod)
         val listeningFailed = listeningLoad.hasFailed(listeningRange)
         // Building the state checks artwork files.
-        val next = withContext(Dispatchers.IO) {
-            buildInsightUiState(
-                library = librarySnapshot?.second,
-                listening = listeningSnapshot?.second,
-                libraryPeriod = request.libraryPeriod,
-                listeningPeriod = request.listeningPeriod,
-                libraryResultPeriod = librarySnapshot?.first,
-                listeningResultPeriod = listeningSnapshot?.first?.toPeriod(),
-                loading = loading,
-                libraryFailed = libraryFailed,
-                listeningFailed = listeningFailed,
-                artworkPath = { key -> artwork.artworkFile(key, ArtworkSize.Small)?.absolutePath },
-            )
-        }
+        val next =
+            withContext(Dispatchers.IO) {
+                buildInsightUiState(
+                    library = librarySnapshot?.second,
+                    listening = listeningSnapshot?.second,
+                    libraryPeriod = request.libraryPeriod,
+                    listeningPeriod = request.listeningPeriod,
+                    libraryResultPeriod = librarySnapshot?.first,
+                    listeningResultPeriod = listeningSnapshot?.first?.toPeriod(),
+                    loading = loading,
+                    libraryFailed = libraryFailed,
+                    listeningFailed = listeningFailed,
+                    artworkPath = { key -> artwork.artworkFile(key, ArtworkSize.Small)?.absolutePath },
+                )
+            }
         // A slow read must not publish a choice the user already replaced.
         if (sequence != requestSequence.get() ||
             request.libraryPeriod != libraryPeriod.value ||
             request.listeningPeriod != listeningPeriod.value
-        ) return
+        ) {
+            return
+        }
         _uiState.value = next
     }
 
     private fun publishSourceFailure(request: InsightRequest) {
         if (request.sequence != requestSequence.get()) return
-        _uiState.value = _uiState.value.copy(
-            libraryPeriod = request.libraryPeriod,
-            listeningPeriod = request.listeningPeriod,
-            sourceFailed = true,
-            loading = false,
-        )
+        _uiState.value =
+            _uiState.value.copy(
+                libraryPeriod = request.libraryPeriod,
+                listeningPeriod = request.listeningPeriod,
+                sourceFailed = true,
+                loading = false,
+            )
     }
 }
 
-private fun InsightPeriod.toRange(): ListeningRange = when (this) {
-    InsightPeriod.SevenDays -> ListeningRange.SEVEN_DAYS
-    InsightPeriod.ThirtyDays -> ListeningRange.THIRTY_DAYS
-    InsightPeriod.All -> ListeningRange.ALL
-}
+private fun InsightPeriod.toRange(): ListeningRange =
+    when (this) {
+        InsightPeriod.SevenDays -> ListeningRange.SEVEN_DAYS
+        InsightPeriod.ThirtyDays -> ListeningRange.THIRTY_DAYS
+        InsightPeriod.All -> ListeningRange.ALL
+    }
 
-private fun ListeningRange.toPeriod(): InsightPeriod = when (this) {
-    ListeningRange.SEVEN_DAYS -> InsightPeriod.SevenDays
-    ListeningRange.THIRTY_DAYS -> InsightPeriod.ThirtyDays
-    ListeningRange.ALL -> InsightPeriod.All
-}
+private fun ListeningRange.toPeriod(): InsightPeriod =
+    when (this) {
+        ListeningRange.SEVEN_DAYS -> InsightPeriod.SevenDays
+        ListeningRange.THIRTY_DAYS -> InsightPeriod.ThirtyDays
+        ListeningRange.ALL -> InsightPeriod.All
+    }
 
 internal fun buildInsightUiState(
     library: LibraryInsights?,
@@ -271,40 +325,44 @@ internal fun buildInsightUiState(
     listeningFailed: Boolean = false,
     sourceFailed: Boolean = false,
     artworkPath: (String) -> String? = { null },
-): InsightUiState = InsightUiState(
-    libraryPeriod = libraryPeriod,
-    listeningPeriod = listeningPeriod,
-    libraryResultPeriod = libraryResultPeriod,
-    listeningResultPeriod = listeningResultPeriod,
-    loading = loading,
-    libraryFailed = libraryFailed,
-    listeningFailed = listeningFailed,
-    sourceFailed = sourceFailed,
-    library = library?.toState() ?: LibraryInsightState(),
-    listening = listening?.toState(artworkPath) ?: ListeningInsightState(),
-)
+): InsightUiState =
+    InsightUiState(
+        libraryPeriod = libraryPeriod,
+        listeningPeriod = listeningPeriod,
+        libraryResultPeriod = libraryResultPeriod,
+        listeningResultPeriod = listeningResultPeriod,
+        loading = loading,
+        libraryFailed = libraryFailed,
+        listeningFailed = listeningFailed,
+        sourceFailed = sourceFailed,
+        library = library?.toState() ?: LibraryInsightState(),
+        listening = listening?.toState(artworkPath) ?: ListeningInsightState(),
+    )
 
-private fun LibraryInsights.toState(): LibraryInsightState = LibraryInsightState(
-    tracks = tracks,
-    albums = albums,
-    artists = artists,
-    playlists = playlists,
-    bytes = bytes,
-    growth = growth.map(AnalyticsPoint::toPoint),
-    quality = quality.entries
-        .sortedWith(compareByDescending<Map.Entry<AnalyticsQuality, Int>> { it.value }.thenBy { it.key.name })
-        .map { InsightQuality(it.key.toUiQuality(), it.value) },
-)
+private fun LibraryInsights.toState(): LibraryInsightState =
+    LibraryInsightState(
+        tracks = tracks,
+        albums = albums,
+        artists = artists,
+        playlists = playlists,
+        bytes = bytes,
+        growth = growth.map(AnalyticsPoint::toPoint),
+        quality =
+            quality.entries
+                .sortedWith(compareByDescending<Map.Entry<AnalyticsQuality, Int>> { it.value }.thenBy { it.key.name })
+                .map { InsightQuality(it.key.toUiQuality(), it.value) },
+    )
 
 private fun AnalyticsPoint.toPoint(): InsightPoint = InsightPoint(date, value)
 
-private fun AnalyticsQuality.toUiQuality(): TrackAudioQuality = when (this) {
-    AnalyticsQuality.Lossy -> TrackAudioQuality.Lossy
-    AnalyticsQuality.Lossless -> TrackAudioQuality.Lossless
-    AnalyticsQuality.HiRes -> TrackAudioQuality.HiRes
-    AnalyticsQuality.Dsd -> TrackAudioQuality.Dsd
-    AnalyticsQuality.Unknown -> TrackAudioQuality.Unknown
-}
+private fun AnalyticsQuality.toUiQuality(): TrackAudioQuality =
+    when (this) {
+        AnalyticsQuality.Lossy -> TrackAudioQuality.Lossy
+        AnalyticsQuality.Lossless -> TrackAudioQuality.Lossless
+        AnalyticsQuality.HiRes -> TrackAudioQuality.HiRes
+        AnalyticsQuality.Dsd -> TrackAudioQuality.Dsd
+        AnalyticsQuality.Unknown -> TrackAudioQuality.Unknown
+    }
 
 private fun ListeningInsights.toState(artworkPath: (String) -> String?): ListeningInsightState {
     val outcomes = outcomes
@@ -320,25 +378,28 @@ private fun ListeningInsights.toState(artworkPath: (String) -> String?): Listeni
         changePercent = change?.times(100),
         activity = activity.map(AnalyticsPoint::toPoint),
         genres = genres.map { InsightBreakdown(it.name, it.seconds, isOther = it.id == null) },
-        topArtists = topArtists.map {
-            InsightTopArtist(it.id, it.name, it.artworkKey.takeIf(String::isNotBlank)?.let(artworkPath), it.seconds)
-        },
-        topTracks = topTracks.map { ranked ->
-            InsightTopTrack(
-                track = ranked.track.toLibraryTrack(artworkPath),
-                playCount = ranked.plays,
-                listenedSeconds = ranked.seconds,
-            )
-        },
+        topArtists =
+            topArtists.map {
+                InsightTopArtist(it.id, it.name, it.artworkKey.takeIf(String::isNotBlank)?.let(artworkPath), it.seconds)
+            },
+        topTracks =
+            topTracks.map { ranked ->
+                InsightTopTrack(
+                    track = ranked.track.toLibraryTrack(artworkPath),
+                    playCount = ranked.plays,
+                    listenedSeconds = ranked.seconds,
+                )
+            },
     )
 }
 
-private fun Track.toLibraryTrack(artworkPath: (String) -> String?): LibraryTrack = LibraryTrack(
-    id = id,
-    title = title,
-    artists = artists.joinToString(", ") { it.name },
-    album = albumTitle,
-    albumId = albumID.orEmpty(),
-    artworkPath = artworkKey.takeIf(String::isNotBlank)?.let(artworkPath),
-    duration = duration,
-)
+private fun Track.toLibraryTrack(artworkPath: (String) -> String?): LibraryTrack =
+    LibraryTrack(
+        id = id,
+        title = title,
+        artists = artists.joinToString(", ") { it.name },
+        album = albumTitle,
+        albumId = albumID.orEmpty(),
+        artworkPath = artworkKey.takeIf(String::isNotBlank)?.let(artworkPath),
+        duration = duration,
+    )

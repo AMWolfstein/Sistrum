@@ -28,12 +28,13 @@ class LibrarySettingsStateTest {
         assertTrue("background scans still lock the library", backgroundScan.locked)
         assertFalse("background scans do not open the progress modal", backgroundScan.showsProgress)
 
-        val saving = idle.copy(
-            pending = true,
-            pendingSettingsSave = true,
-            snapshotBusy = true,
-            phase = LibraryPhase.Idle,
-        )
+        val saving =
+            idle.copy(
+                pending = true,
+                pendingSettingsSave = true,
+                snapshotBusy = true,
+                phase = LibraryPhase.Idle,
+            )
         assertTrue(saving.busy)
         assertFalse("a settings save only blocks input, it does not lock the page", saving.locked)
         assertFalse(saving.showsProgress)
@@ -45,10 +46,11 @@ class LibrarySettingsStateTest {
 
     @Test
     fun U_SET_05_library_controls_lock_busy_and_optimize_search_is_enabled() {
-        val idle = LibrarySettingsUiState(
-            isLoaded = true,
-            folders = listOf(WatchedFolder("root", "/Music")),
-        )
+        val idle =
+            LibrarySettingsUiState(
+                isLoaded = true,
+                folders = listOf(WatchedFolder("root", "/Music")),
+            )
         assertFalse(idle.controlsLocked)
         assertTrue("T013 owns the index and enables the real rebuild action", idle.optimizeSearchAvailable)
         assertFalse("without folders there is nothing to index", idle.copy(folders = emptyList()).optimizeSearchAvailable)

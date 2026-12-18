@@ -5,14 +5,14 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -43,11 +43,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,13 +57,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import dev.chrisbanes.haze.HazeState
 
 private val PageHorizontalPadding = 24.dp
 private val HeaderTopPadding = 6.dp
@@ -75,18 +75,19 @@ internal const val StackPageTitleTag = "stack-page-title"
 internal fun Modifier.headerGlassSurface(
     hazeState: HazeState?,
     colors: com.amwolfstein.sistrum.ui.theme.SistrumColors,
-): Modifier = clip(RectangleShape)
-    .liquidGlassBackground(hazeState, colors)
-    .drawBehind {
-        val strokeWidth = 1.dp.toPx()
-        val y = size.height - strokeWidth / 2
-        drawLine(
-            color = colors.borderGlass,
-            start = Offset(0f, y),
-            end = Offset(size.width, y),
-            strokeWidth = strokeWidth,
-        )
-    }
+): Modifier =
+    clip(RectangleShape)
+        .liquidGlassBackground(hazeState, colors)
+        .drawBehind {
+            val strokeWidth = 1.dp.toPx()
+            val y = size.height - strokeWidth / 2
+            drawLine(
+                color = colors.borderGlass,
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
+                strokeWidth = strokeWidth,
+            )
+        }
 
 private data class HeaderTitle(
     val stackKey: String,
@@ -112,12 +113,13 @@ fun StackPageLayout(
 ) {
     val density = LocalDensity.current
     val statusBarPadding = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
-    val contentPadding = PaddingValues(
-        start = PageHorizontalPadding,
-        top = statusBarPadding + HeaderTopPadding + HeaderHeight + HeaderBottomPadding + StackPageHeaderContentGap,
-        end = PageHorizontalPadding,
-        bottom = contentBottomPadding,
-    )
+    val contentPadding =
+        PaddingValues(
+            start = PageHorizontalPadding,
+            top = statusBarPadding + HeaderTopPadding + HeaderHeight + HeaderBottomPadding + StackPageHeaderContentGap,
+            end = PageHorizontalPadding,
+            bottom = contentBottomPadding,
+        )
     Box(modifier = modifier.fillMaxSize()) {
         content(Modifier.fillMaxSize(), contentPadding)
         if (showHeader) {
@@ -154,27 +156,30 @@ fun StackPageHeader(
     val colors = LocalSistrumColors.current
     val density = LocalDensity.current
     val statusBarPadding = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
-    val targetTitleStartPadding = PageHorizontalPadding + if (onBackClick != null) {
-        HeaderHeight + HeaderControlGap
-    } else {
-        0.dp
-    }
+    val targetTitleStartPadding =
+        PageHorizontalPadding +
+            if (onBackClick != null) {
+                HeaderHeight + HeaderControlGap
+            } else {
+                0.dp
+            }
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(statusBarPadding + HeaderTopPadding + HeaderHeight + HeaderBottomPadding)
-            // The header overlays scrolling content. Participating in pointer
-            // hit-testing keeps taps in its transparent area from reaching a
-            // row beneath it, while child buttons still receive their taps.
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    var change = down
-                    while (change.pressed) {
-                        change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(statusBarPadding + HeaderTopPadding + HeaderHeight + HeaderBottomPadding)
+                // The header overlays scrolling content. Participating in pointer
+                // hit-testing keeps taps in its transparent area from reaching a
+                // row beneath it, while child buttons still receive their taps.
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var change = down
+                        while (change.pressed) {
+                            change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        }
                     }
-                }
-            },
+                },
     ) {
         AnimatedVisibility(
             visible = isContentScrolled,
@@ -182,20 +187,21 @@ fun StackPageHeader(
             exit = if (animateChanges) fadeOut() else ExitTransition.None,
         ) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .headerGlassSurface(hazeState, colors),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .headerGlassSurface(hazeState, colors),
             )
         }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = targetTitleStartPadding,
-                    end = PageHorizontalPadding,
-                    top = statusBarPadding + HeaderTopPadding,
-                )
-                .height(HeaderHeight),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = targetTitleStartPadding,
+                        end = PageHorizontalPadding,
+                        top = statusBarPadding + HeaderTopPadding,
+                    ).height(HeaderHeight),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -208,7 +214,10 @@ fun StackPageHeader(
                     // interpolation, so a longer title never uses an old width.
                     if (animateChanges) {
                         (
-                            (slideInHorizontally(animationSpec = tween(200)) { width -> if (isForward) width / 3 else -width / 3 } + fadeIn(animationSpec = tween(200)))
+                            (
+                                slideInHorizontally(animationSpec = tween(200)) { width -> if (isForward) width / 3 else -width / 3 } +
+                                    fadeIn(animationSpec = tween(200))
+                            )
                                 togetherWith ExitTransition.None
                         ).using(null)
                     } else {
@@ -219,15 +228,17 @@ fun StackPageHeader(
             ) { currentTitle ->
                 Text(
                     text = currentTitle.text,
-                    modifier = Modifier
-                        .wrapContentWidth(Alignment.Start)
-                        .testTag(StackPageTitleTag),
+                    modifier =
+                        Modifier
+                            .wrapContentWidth(Alignment.Start)
+                            .testTag(StackPageTitleTag),
                     color = colors.textMain,
-                    style = if (onBackClick != null) {
-                        MaterialTheme.typography.headlineSmall
-                    } else {
-                        MaterialTheme.typography.headlineLarge
-                    },
+                    style =
+                        if (onBackClick != null) {
+                            MaterialTheme.typography.headlineSmall
+                        } else {
+                            MaterialTheme.typography.headlineLarge
+                        },
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -240,12 +251,12 @@ fun StackPageHeader(
             )
         }
         Box(
-            modifier = Modifier
-                .padding(
-                    start = PageHorizontalPadding,
-                    top = statusBarPadding + HeaderTopPadding,
-                )
-                .size(HeaderHeight),
+            modifier =
+                Modifier
+                    .padding(
+                        start = PageHorizontalPadding,
+                        top = statusBarPadding + HeaderTopPadding,
+                    ).size(HeaderHeight),
         ) {
             AnimatedVisibility(
                 visible = onBackClick != null,
@@ -323,21 +334,24 @@ fun SistrumGlassIconButton(
 ) {
     val colors = LocalSistrumColors.current
     Box(
-        modifier = modifier
-            .size(HeaderHeight)
-            .clip(CircleShape)
-            .then(
-                if (surfaceColor == null) Modifier.liquidGlassBackground(hazeState, colors, 30.dp, glassTint)
-                else Modifier.background(surfaceColor),
-            )
-            .border(1.dp, borderColor ?: colors.borderGlass, CircleShape)
-            .semantics { contentDescription = label }
-            .clickable(
-                onClick = onClick,
-                role = Role.Button,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ),
+        modifier =
+            modifier
+                .size(HeaderHeight)
+                .clip(CircleShape)
+                .then(
+                    if (surfaceColor == null) {
+                        Modifier.liquidGlassBackground(hazeState, colors, 30.dp, glassTint)
+                    } else {
+                        Modifier.background(surfaceColor)
+                    },
+                ).border(1.dp, borderColor ?: colors.borderGlass, CircleShape)
+                .semantics { contentDescription = label }
+                .clickable(
+                    onClick = onClick,
+                    role = Role.Button,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         MaterialSymbol(

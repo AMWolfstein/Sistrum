@@ -1,13 +1,10 @@
 package com.amwolfstein.sistrum.ui.screens
 
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import com.amwolfstein.sistrum.ui.theme.SistrumColors
-import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -15,6 +12,9 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,16 +31,18 @@ class AppearanceContentTest {
         lateinit var colors: SistrumColors
         var materialBackground = Color.Unspecified
         composeTestRule.setContent {
-            SistrumTheme(themeMode = mode) { AnchoredPopupMenuHost(hazeState = null) {
-                colors = LocalSistrumColors.current
-                materialBackground = MaterialTheme.colorScheme.background
-                AppearanceContent(
-                    themeMode = mode,
-                    onThemeModeSelected = { mode = it },
-                    reduceTransparency = false,
-                    onReduceTransparencyChanged = {},
-                )
-} }
+            SistrumTheme(themeMode = mode) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    colors = LocalSistrumColors.current
+                    materialBackground = MaterialTheme.colorScheme.background
+                    AppearanceContent(
+                        themeMode = mode,
+                        onThemeModeSelected = { mode = it },
+                        reduceTransparency = false,
+                        onReduceTransparencyChanged = {},
+                    )
+                }
+            }
         }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeTestRule.onNodeWithText(context.getString(R.string.theme_dark)).performClick()
@@ -61,14 +63,16 @@ class AppearanceContentTest {
         var reduceTransparencyState = false
 
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                AppearanceContent(
-                    themeMode = ThemeMode.Dark,
-                    onThemeModeSelected = { selectedThemeMode = it },
-                    reduceTransparency = reduceTransparencyState,
-                    onReduceTransparencyChanged = { reduceTransparencyState = it },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    AppearanceContent(
+                        themeMode = ThemeMode.Dark,
+                        onThemeModeSelected = { selectedThemeMode = it },
+                        reduceTransparency = reduceTransparencyState,
+                        onReduceTransparencyChanged = { reduceTransparencyState = it },
+                    )
+                }
+            }
         }
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext

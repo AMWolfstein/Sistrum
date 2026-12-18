@@ -1,0 +1,28 @@
+{
+  "task": "T001",
+  "base": "35eb1d5522633eaa9ac18cf8980ecb5eca22b03a",
+  "snapshot": "37bedca3cf120b02eb70e63fe09209e93c4f0ffba0cc58798a48d18c4af96ea9",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:testDevDebugUnitTest": 0,
+    ":androidApp:testProdDebugUnitTest": 0,
+    ":androidApp:assembleDevDebug": 0,
+    ":androidApp:assembleProdDebug": 0,
+    "[\"bash\", \"-c\", \"set -e; bash mobile/tools/parity/build.sh; rm -f mobile/build/host-jni/*.so; cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni; cmake --build mobile/build/host-jni --parallel 4; l=$(ls mobile/build/host-jni/lib*_lyrics.so); ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest -PlyricsHostLibrary=build/host-jni/$(basename $l) -PhostJniDir=build/host-jni\"]": 0
+  },
+  "graph": {
+    "status": "FAILED",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/codegraph/code_tools.py\", line 264, in <module>\n    main()\n    ~~~~^^\n  File \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/codegraph/code_tools.py\", line 240, in main\n    path, data = update(root, args.paths, args.workflow)\n                 ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/codegraph/code_tools.py\", line 163, in update\n    native_bindings=native_bindings.inventory(texts, jvm_symbols(result['nodes'], texts)),\n                                                     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/codegraph/code_tools.py\", line 96, in jvm_symbols\n    code = native_bindings.masked(texts[file])\n                                  ~~~~~^^^^^^\nKeyError: 'mobile/androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/parity/device/StorageStartupDeviceTest.kt'\n"
+  },
+  "review": {
+    "debt_schema": 1,
+    "author": "Ptah",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "workflow/tasks/TOR009/evidence/T001-review.md",
+    "report_hash": "8af201f641a6ff770779ff9d579072dbccc24f74fe857cf040bab8b674caca91",
+    "snapshot": "37bedca3cf120b02eb70e63fe09209e93c4f0ffba0cc58798a48d18c4af96ea9"
+  },
+  "recovery": []
+}

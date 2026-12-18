@@ -10,13 +10,20 @@ import kotlin.math.sqrt
 internal object LivingArtworkImage {
     const val SIZE = 32
 
-    fun filter(pixels: ByteArray, width: Int, height: Int) {
+    fun filter(
+        pixels: ByteArray,
+        width: Int,
+        height: Int,
+    ) {
         adjustColors(pixels, width * height)
         blur(pixels, width, height, radius = 2, quality = 4)
     }
 
     /** Contrast 0.4, saturation 3, contrast 1.7, brightness 0.75; alpha is untouched. */
-    fun adjustColors(pixels: ByteArray, count: Int) {
+    fun adjustColors(
+        pixels: ByteArray,
+        count: Int,
+    ) {
         // Results round half to even and clamp to 0...255.
         fun store(value: Double): Byte = Math.rint(value.coerceIn(0.0, 255.0)).toInt().toByte()
         for (offset in 0 until count * 4 step 4) {
@@ -40,13 +47,20 @@ internal object LivingArtworkImage {
     }
 
     /** Repeated edge-clamped box blur over all four channels. */
-    fun blur(pixels: ByteArray, width: Int, height: Int, radius: Int, quality: Int) {
+    fun blur(
+        pixels: ByteArray,
+        width: Int,
+        height: Int,
+        radius: Int,
+        quality: Int,
+    ) {
         val wm = width - 1
         val hm = height - 1
         val rad1 = radius + 1
         val div2 = 1.0 / ((radius + rad1) * (radius + rad1)).toDouble()
         val sums = IntArray(width * height * 4)
         val sum = IntArray(4)
+
         fun channel(offset: Int) = pixels[offset].toInt() and 255
         repeat(quality) {
             for (y in 0 until height) {
@@ -84,7 +98,10 @@ internal object LivingArtworkImage {
 
 /** Mesh gradient cover fades. Alpha runs in -0.1...1.1 at one unit per 500ms. Ported from macOS. */
 internal class LivingArtworkFades<T> {
-    class Layer<T>(val content: T, var alpha: Double = 0.0)
+    class Layer<T>(
+        val content: T,
+        var alpha: Double = 0.0,
+    )
 
     val layers = mutableListOf<Layer<T>>()
     var isNoCover = true
@@ -122,10 +139,18 @@ internal class LivingArtworkFades<T> {
 
 /** Blurred living artwork stage: four rotating sprites per cover. Ported from macOS. */
 internal class BlurredArtworkScene<T> {
-    class Sprite(var centerX: Double = 0.0, var centerY: Double = 0.0, var size: Double = 0.0, var rotation: Double)
+    class Sprite(
+        var centerX: Double = 0.0,
+        var centerY: Double = 0.0,
+        var size: Double = 0.0,
+        var rotation: Double,
+    )
 
     /** The four sprites of one cover. */
-    class Container<T>(val content: T, rotations: List<Double>) {
+    class Container<T>(
+        val content: T,
+        rotations: List<Double>,
+    ) {
         var alpha = 0.0
         var time = 0.0
         val sprites = rotations.map { Sprite(rotation = it) }
@@ -143,7 +168,12 @@ internal class BlurredArtworkScene<T> {
     }
 
     /** Advances by [delta] (frames at 60 fps); returns true when rendering can stop. */
-    fun tick(delta: Double, width: Double, height: Double, staticMode: Boolean): Boolean {
+    fun tick(
+        delta: Double,
+        width: Double,
+        height: Double,
+        staticMode: Boolean,
+    ): Boolean {
         for (index in last.indices.reversed()) {
             last[index].alpha = max(0.0, last[index].alpha - delta / 60)
             if (last[index].alpha <= 0) last.removeAt(index)
@@ -152,8 +182,10 @@ internal class BlurredArtworkScene<T> {
         container.alpha = min(1.0, container.alpha + delta / 60)
         val maxSize = max(width, height)
         val s = container.sprites
-        s[0].centerX = width / 2; s[0].centerY = height / 2
-        s[1].centerX = width / 2.5; s[1].centerY = height / 2.5
+        s[0].centerX = width / 2
+        s[0].centerY = height / 2
+        s[1].centerX = width / 2.5
+        s[1].centerY = height / 2.5
         s[0].size = maxSize * sqrt(2.0)
         s[1].size = maxSize * 0.8
         s[2].size = maxSize * 0.5
@@ -181,9 +213,14 @@ internal class BlurredArtworkScene<T> {
 }
 
 /** The blurred filter chain for a canvas size in points (dp). Ported from macOS. */
-internal data class BlurredArtworkFilters(val width: Int, val height: Int, val flipBulges: Boolean) {
+internal data class BlurredArtworkFilters(
+    val width: Int,
+    val height: Int,
+    val flipBulges: Boolean,
+) {
     /** Blur filters before the color matrices, as (strength, quality). */
     val blurs: List<Pair<Double, Double>>
+
     /** Normalized bulge centers with a top-left origin. */
     val bulgeCenters: List<Pair<Float, Float>>
     val bulgeRadius: Float
@@ -191,11 +228,12 @@ internal data class BlurredArtworkFilters(val width: Int, val height: Int, val f
     init {
         val minBorder = min(width, height)
         val maxBorder = max(width, height)
-        blurs = buildList {
-            addAll(listOf(5.0 to 1.0, 10.0 to 1.0, 20.0 to 2.0, 40.0 to 2.0, 80.0 to 2.0))
-            if (minBorder > 768) add(160.0 to 4.0)
-            if (minBorder > 1536) add(320.0 to 4.0)
-        }
+        blurs =
+            buildList {
+                addAll(listOf(5.0 to 1.0, 10.0 to 1.0, 20.0 to 2.0, 40.0 to 2.0, 80.0 to 2.0))
+                if (minBorder > 768) add(160.0 to 4.0)
+                if (minBorder > 1536) add(320.0 to 4.0)
+            }
         bulgeCenters = if (flipBulges) listOf(0.25f to 1f, 0.75f to 0f) else listOf(0.75f to 1f, 0.25f to 0f)
         bulgeRadius = (maxBorder + minBorder).toFloat() / 2
     }

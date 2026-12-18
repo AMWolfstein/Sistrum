@@ -2,13 +2,21 @@ package com.amwolfstein.sistrum.lyrics
 
 /** What the player shows for a selected lyric. */
 sealed interface LyricsPlaybackContent {
-    data class Plain(val text: String) : LyricsPlaybackContent
-    class Timed(val timeline: LyricsTimeline) : LyricsPlaybackContent {
+    data class Plain(
+        val text: String,
+    ) : LyricsPlaybackContent
+
+    class Timed(
+        val timeline: LyricsTimeline,
+    ) : LyricsPlaybackContent {
         val auxiliary: LyricsAuxiliaryTracks = LyricsAuxiliaryTracks(timeline)
     }
 }
 
-class InvalidLyricsException(message: String, cause: Throwable? = null) : Exception(message, cause)
+class InvalidLyricsException(
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause)
 
 /** Lyric preparation for playback, matching macOS `LyricsService.playbackContent`. */
 object PrepareLyrics {
@@ -25,38 +33,72 @@ object PrepareLyrics {
     operator fun invoke(lyric: Lyric): LyricsPlaybackContent {
         validate(lyric.content)
         if (lyric.format == LyricsFormat.PLAIN_TEXT) return LyricsPlaybackContent.Plain(lyric.content)
-        val format = lyric.format ?: if (hasTtmlRoot(lyric.content)) LyricsFormat.TTML
-            else AdditionalLyricsParser.detect(lyric.content) ?: LyricsFormat.LRC
-        val parsed = try {
-            parse(lyric.content, format)
-        } catch (error: TtmlLyricsParser.ParseException) {
-            throw InvalidLyricsException(error.message.orEmpty(), error)
-        }
+        val format =
+            lyric.format ?: if (hasTtmlRoot(lyric.content)) {
+                LyricsFormat.TTML
+            } else {
+                AdditionalLyricsParser.detect(lyric.content) ?: LyricsFormat.LRC
+            }
+        val parsed =
+            try {
+                parse(lyric.content, format)
+            } catch (error: TtmlLyricsParser.ParseException) {
+                throw InvalidLyricsException(error.message.orEmpty(), error)
+            }
         val lines = parsed.lines.mapNotNull(::prepareTimedLine)
         if (lines.none { it.endTime > it.startTime }) {
             if (lyric.format == null && format != LyricsFormat.TTML) return LyricsPlaybackContent.Plain(lyric.content)
             throw InvalidLyricsException("no timed lyric lines")
         }
-        val hasWordTiming = when (format) {
-            LyricsFormat.TTML -> parsed.metadataValue("timingMode") == "Word"
-            LyricsFormat.YRC, LyricsFormat.QRC, LyricsFormat.LYS, LyricsFormat.LQE -> true
-            LyricsFormat.SPL, LyricsFormat.LRC -> (format == LyricsFormat.SPL || lyric.format == null) &&
-                lines.any { it.words.size > 1 || it.words.first().startTime != it.startTime }
-            else -> false
-        }
+        val hasWordTiming =
+            when (format) {
+                LyricsFormat.TTML -> {
+                    parsed.metadataValue("timingMode") == "Word"
+                }
+
+                LyricsFormat.YRC, LyricsFormat.QRC, LyricsFormat.LYS, LyricsFormat.LQE -> {
+                    true
+                }
+
+                LyricsFormat.SPL, LyricsFormat.LRC -> {
+                    (format == LyricsFormat.SPL || lyric.format == null) &&
+                        lines.any { it.words.size > 1 || it.words.first().startTime != it.startTime }
+                }
+
+                else -> {
+                    false
+                }
+            }
         return LyricsPlaybackContent.Timed(LyricsTimeline(lines, format, hasWordTiming))
     }
 
-    fun parse(content: String, format: LyricsFormat): LyricParseResult = when (format) {
-        LyricsFormat.TTML -> TtmlLyricsParser.parse(content)
-        LyricsFormat.LRC, LyricsFormat.SPL -> LrcLyricsParser.parse(content)
-        LyricsFormat.YRC, LyricsFormat.QRC, LyricsFormat.LYL, LyricsFormat.LYS, LyricsFormat.LQE ->
-            AdditionalLyricsParser.parse(content, format)
-        LyricsFormat.PLAIN_TEXT -> LyricParseResult(emptyList(), emptyList())
-    }
+    fun parse(
+        content: String,
+        format: LyricsFormat,
+    ): LyricParseResult =
+        when (format) {
+            LyricsFormat.TTML -> {
+                TtmlLyricsParser.parse(content)
+            }
+
+            LyricsFormat.LRC, LyricsFormat.SPL -> {
+                LrcLyricsParser.parse(content)
+            }
+
+            LyricsFormat.YRC, LyricsFormat.QRC, LyricsFormat.LYL, LyricsFormat.LYS, LyricsFormat.LQE -> {
+                AdditionalLyricsParser.parse(content, format)
+            }
+
+            LyricsFormat.PLAIN_TEXT -> {
+                LyricParseResult(emptyList(), emptyList())
+            }
+        }
 
     /** Checks the declared format before a provider result reaches ranking or preview. */
-    fun matchesFormat(content: String, format: LyricsFormat): Boolean {
+    fun matchesFormat(
+        content: String,
+        format: LyricsFormat,
+    ): Boolean {
         if (format == LyricsFormat.PLAIN_TEXT) return true
         if (format != LyricsFormat.TTML) {
             val detected = AdditionalLyricsParser.detect(content)
@@ -89,13 +131,14 @@ object PrepareLyrics {
         kept[kept.lastIndex] = kept.last().copy(word = kept.last().word.trimEnd())
         return line.copy(
             words = kept,
-            romanizations = line.romanizations.map { romanization ->
-                if (romanization.alignedWords.size == words.size) {
-                    romanization.copy(alignedWords = romanization.alignedWords.subList(first, last + 1))
-                } else {
-                    romanization
-                }
-            },
+            romanizations =
+                line.romanizations.map { romanization ->
+                    if (romanization.alignedWords.size == words.size) {
+                        romanization.copy(alignedWords = romanization.alignedWords.subList(first, last + 1))
+                    } else {
+                        romanization
+                    }
+                },
             translatedLyric = line.translatedLyric.trim(),
         )
     }

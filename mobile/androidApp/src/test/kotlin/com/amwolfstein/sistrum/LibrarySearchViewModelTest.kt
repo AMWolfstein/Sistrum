@@ -1,5 +1,17 @@
 package com.amwolfstein.sistrum
 
+import com.amwolfstein.sistrum.library.model.LibraryAlbum
+import com.amwolfstein.sistrum.library.model.LibraryArtist
+import com.amwolfstein.sistrum.library.model.LibraryComposer
+import com.amwolfstein.sistrum.library.model.LibraryPlaylist
+import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.library.search.searchFtsMatch
+import com.amwolfstein.sistrum.ui.screens.debouncedLibrarySearchQuery
+import com.amwolfstein.sistrum.ui.screens.searchItemKey
+import com.amwolfstein.sistrum.ui.screens.searchLibrary
+import com.amwolfstein.sistrum.ui.screens.searchTokens
+import com.amwolfstein.sistrum.ui.screens.searchTracks
+import com.amwolfstein.sistrum.ui.screens.trackHasDivider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
@@ -7,56 +19,57 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import com.amwolfstein.sistrum.library.model.LibraryAlbum
-import com.amwolfstein.sistrum.library.model.LibraryArtist
-import com.amwolfstein.sistrum.library.model.LibraryComposer
-import com.amwolfstein.sistrum.library.model.LibraryPlaylist
-import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.library.search.searchFtsMatch
-import com.amwolfstein.sistrum.ui.screens.searchLibrary
-import com.amwolfstein.sistrum.ui.screens.searchTracks
-import com.amwolfstein.sistrum.ui.screens.searchTokens
-import com.amwolfstein.sistrum.ui.screens.searchItemKey
-import com.amwolfstein.sistrum.ui.screens.trackHasDivider
-import com.amwolfstein.sistrum.ui.screens.debouncedLibrarySearchQuery
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibrarySearchViewModelTest {
-    @Test fun debouncesNonBlankQueriesButClearsImmediately() = runTest {
-        val input = MutableSharedFlow<String>()
-        val values = mutableListOf<String>()
-        backgroundScope.launch { input.debouncedLibrarySearchQuery().collect { values += it } }
-        runCurrent()
+    @Test fun debouncesNonBlankQueriesButClearsImmediately() =
+        runTest {
+            val input = MutableSharedFlow<String>()
+            val values = mutableListOf<String>()
+            backgroundScope.launch { input.debouncedLibrarySearchQuery().collect { values += it } }
+            runCurrent()
 
-        input.emit("m")
-        advanceTimeBy(199)
-        assertTrue(values.isEmpty())
-        input.emit("mu")
-        advanceTimeBy(200)
-        runCurrent()
-        assertEquals(listOf("mu"), values)
+            input.emit("m")
+            advanceTimeBy(199)
+            assertTrue(values.isEmpty())
+            input.emit("mu")
+            advanceTimeBy(200)
+            runCurrent()
+            assertEquals(listOf("mu"), values)
 
-        input.emit("")
-        runCurrent()
-        assertEquals(listOf("mu", ""), values)
-    }
+            input.emit("")
+            runCurrent()
+            assertEquals(listOf("mu", ""), values)
+        }
 
     @Test fun foldsDiacriticsAndRequiresEveryPrefixTerm() {
-        val tracks = listOf(LibraryTrack(id = "1", title = "Déjà Vu", artists = "Beyoncé", album = "Renaissance"), LibraryTrack(id = "2", title = "Say Yes", artists = "Other", album = "Elsewhere"))
+        val tracks =
+            listOf(
+                LibraryTrack(id = "1", title = "Déjà Vu", artists = "Beyoncé", album = "Renaissance"),
+                LibraryTrack(id = "2", title = "Say Yes", artists = "Other", album = "Elsewhere"),
+            )
         assertEquals(listOf("1"), searchTracks(tracks, "deja bey").map { it.id })
         assertEquals(listOf("2"), searchTracks(tracks, "say yes").map { it.id })
     }
 
     @Test fun ranksExactPhraseBeforePrefixAndSearchesEachEntityField() {
         val albums = listOf(LibraryAlbum("1", "Muse", "Artist"), LibraryAlbum("2", "Museum", "Artist"))
-        assertEquals(listOf("1", "2"), searchLibrary(albums, "muse", { listOf(it.title, it.artist) }, { it.title }, { it.id }).map { it.id })
+        assertEquals(
+            listOf("1", "2"),
+            searchLibrary(albums, "muse", { listOf(it.title, it.artist) }, { it.title }, { it.id }).map { it.id },
+        )
         assertTrue(searchLibrary(listOf(LibraryArtist("a", "Björk")), "bjo", { listOf(it.name) }, { it.name }, { it.id }).isNotEmpty())
-        assertTrue(searchLibrary(listOf(LibraryPlaylist("p", "Focus", emptyList(), "{}")), "foc", { listOf(it.name) }, { it.name }, { it.id }).isNotEmpty())
-        assertTrue(searchLibrary(listOf(LibraryComposer("c", "Claude Debussy")), "deb", { listOf(it.name) }, { it.name }, { it.id }).isNotEmpty())
+        assertTrue(
+            searchLibrary(listOf(LibraryPlaylist("p", "Focus", emptyList(), "{}")), "foc", { listOf(it.name) }, { it.name }, { it.id })
+                .isNotEmpty(),
+        )
+        assertTrue(
+            searchLibrary(listOf(LibraryComposer("c", "Claude Debussy")), "deb", { listOf(it.name) }, { it.name }, { it.id }).isNotEmpty(),
+        )
     }
 
     @Test fun emptyQueryReturnsNoResults() {
@@ -70,10 +83,11 @@ class LibrarySearchViewModelTest {
     }
 
     @Test fun ranksOnlyFtsCandidatesWithTheExistingSearchRules() {
-        val tracks = listOf(
-            LibraryTrack(id = "exact", title = "Muse", artists = "Artist"),
-            LibraryTrack(id = "prefix", title = "Museum", artists = "Artist"),
-        )
+        val tracks =
+            listOf(
+                LibraryTrack(id = "exact", title = "Muse", artists = "Artist"),
+                LibraryTrack(id = "prefix", title = "Museum", artists = "Artist"),
+            )
         assertEquals(listOf("prefix"), searchTracks(tracks, "muse", setOf("prefix")).map { it.id })
     }
 

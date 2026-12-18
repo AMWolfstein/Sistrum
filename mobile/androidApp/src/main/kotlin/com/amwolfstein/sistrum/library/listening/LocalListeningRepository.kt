@@ -1,17 +1,17 @@
 package com.amwolfstein.sistrum.library.listening
 
-import kotlinx.coroutines.flow.MutableSharedFlow
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.withTransaction
-import java.time.Instant
-import java.time.ZoneId
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import com.amwolfstein.sistrum.library.storage.LocalDataInvalidation
 import com.amwolfstein.sistrum.library.storage.LocalLibraryTimestamp
 import com.amwolfstein.sistrum.library.storage.SistrumDatabase
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import java.time.Instant
+import java.time.ZoneId
 
 /**
  * Local listening history in the app-scoped database. Rows already use the
@@ -19,6 +19,7 @@ import com.amwolfstein.sistrum.library.storage.SistrumDatabase
  * no track identity changes. Source IDs are kept separate; totals are summed
  * only when the caller asks for all sources.
  */
+
 /** A local track was counted as played, so rankings built from the library are stale. */
 internal object LocalPlayCountEvents {
     val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
@@ -39,11 +40,13 @@ internal class LocalListeningRepository(
     private val dao = database.localListeningDao()
 
     val dailyTrackStats: Flow<List<LocalDailyTrackStatRow>> =
-        LocalDataInvalidation.observe("daily_track_listening_stats")
+        LocalDataInvalidation
+            .observe("daily_track_listening_stats")
             .map { dao.dailyTrackStats() }
             .distinctUntilChanged()
     val dailyAttemptStats: Flow<List<LocalDailyAttemptStatRow>> =
-        LocalDataInvalidation.observe("daily_playback_attempt_stats")
+        LocalDataInvalidation
+            .observe("daily_playback_attempt_stats")
             .map { dao.dailyAttemptStats() }
             .distinctUntilChanged()
 
@@ -64,15 +67,16 @@ internal class LocalListeningRepository(
             }
             if (!mayRecord(session.trackId, underway)) return@withTransaction
             ListeningTrackSnapshots.refresh(database.openHelper.writableDatabase, listOf(session.trackId))
-            val values = ContentValues().apply {
-                put("id", session.id)
-                put("sourceDeviceId", source)
-                put("trackId", session.trackId)
-                put("startedAt", session.startedAt)
-                put("endedAt", session.endedAt)
-                put("listenedSeconds", session.listenedSeconds)
-                put("qualifiedPlay", if (session.qualifiedPlay) 1 else 0)
-            }
+            val values =
+                ContentValues().apply {
+                    put("id", session.id)
+                    put("sourceDeviceId", source)
+                    put("trackId", session.trackId)
+                    put("startedAt", session.startedAt)
+                    put("endedAt", session.endedAt)
+                    put("listenedSeconds", session.listenedSeconds)
+                    put("qualifiedPlay", if (session.qualifiedPlay) 1 else 0)
+                }
             if (db().insert("listening_sessions", SQLiteDatabase.CONFLICT_IGNORE, values) == -1L) return@withTransaction
             val playDay = ListeningDays.key(session.endedAt, zone())
             val days = ListeningDays.split(session.startedAt, session.endedAt, session.listenedSeconds, zone())
@@ -116,17 +120,18 @@ internal class LocalListeningRepository(
         database.withTransaction {
             val underway = { attemptExists("id = ? AND trackId = ? AND endReason IS NULL", attempt.id, attempt.trackId) }
             if (!mayRecord(attempt.trackId, underway)) return@withTransaction
-            val updated = db().update(
-                "playback_attempts",
-                SQLiteDatabase.CONFLICT_NONE,
-                ContentValues().apply {
-                    put("endedAt", endedAt)
-                    put("listenedSeconds", attempt.listenedSeconds)
-                    put("endReason", reason.wireValue)
-                },
-                "id = ? AND endReason IS NULL",
-                arrayOf(attempt.id),
-            )
+            val updated =
+                db().update(
+                    "playback_attempts",
+                    SQLiteDatabase.CONFLICT_NONE,
+                    ContentValues().apply {
+                        put("endedAt", endedAt)
+                        put("listenedSeconds", attempt.listenedSeconds)
+                        put("endReason", reason.wireValue)
+                    },
+                    "id = ? AND endReason IS NULL",
+                    arrayOf(attempt.id),
+                )
             if (updated == 0) {
                 val exists = db().query("SELECT 1 FROM playback_attempts WHERE id = ?", arrayOf(attempt.id)).use { it.moveToFirst() }
                 if (exists) return@withTransaction
@@ -178,13 +183,14 @@ internal class LocalListeningRepository(
             val open = mutableListOf<Pair<String, Long>>()
             // The delete trigger already removed attempts of deleted tracks. A
             // track that only left the sync mirror still has its attempt closed.
-            db().query(
-                "SELECT sourceDeviceId, startedAt FROM playback_attempts WHERE endReason IS NULL",
-            ).use { cursor ->
-                val sourceIndex = cursor.getColumnIndexOrThrow("sourceDeviceId")
-                val startedIndex = cursor.getColumnIndexOrThrow("startedAt")
-                while (cursor.moveToNext()) open += cursor.getString(sourceIndex) to cursor.getLong(startedIndex)
-            }
+            db()
+                .query(
+                    "SELECT sourceDeviceId, startedAt FROM playback_attempts WHERE endReason IS NULL",
+                ).use { cursor ->
+                    val sourceIndex = cursor.getColumnIndexOrThrow("sourceDeviceId")
+                    val startedIndex = cursor.getColumnIndexOrThrow("startedAt")
+                    while (cursor.moveToNext()) open += cursor.getString(sourceIndex) to cursor.getLong(startedIndex)
+                }
             if (open.isEmpty()) return@withTransaction
             db().execSQL(
                 """
@@ -213,26 +219,34 @@ internal class LocalListeningRepository(
             db().execSQL("DELETE FROM listening_sessions WHERE endedAt < ?", arrayOf<Any?>(before))
             db().execSQL("DELETE FROM playback_attempts WHERE startedAt < ?", arrayOf<Any?>(before))
         }
-        LocalDataInvalidation.changed("listening_sessions", "playback_attempts", "daily_track_listening_stats", "daily_playback_attempt_stats")
+        LocalDataInvalidation
+            .changed("listening_sessions", "playback_attempts", "daily_track_listening_stats", "daily_playback_attempt_stats")
     }
 
     suspend fun playCount(trackId: String): Int? = dao.playCount(trackId)
 
-    private fun insertAttempt(attempt: PlaybackAttempt, source: String): Boolean {
-        val values = ContentValues().apply {
-            put("id", attempt.id)
-            put("sourceDeviceId", source)
-            put("trackId", attempt.trackId)
-            put("startedAt", attempt.startedAt)
-            put("endedAt", attempt.endedAt ?: 0L)
-            put("startPositionMs", attempt.startPositionMs)
-            put("listenedSeconds", attempt.listenedSeconds)
-            attempt.endReason?.let { put("endReason", it.wireValue) }
-        }
+    private fun insertAttempt(
+        attempt: PlaybackAttempt,
+        source: String,
+    ): Boolean {
+        val values =
+            ContentValues().apply {
+                put("id", attempt.id)
+                put("sourceDeviceId", source)
+                put("trackId", attempt.trackId)
+                put("startedAt", attempt.startedAt)
+                put("endedAt", attempt.endedAt ?: 0L)
+                put("startPositionMs", attempt.startPositionMs)
+                put("listenedSeconds", attempt.listenedSeconds)
+                attempt.endReason?.let { put("endReason", it.wireValue) }
+            }
         return db().insert("playback_attempts", SQLiteDatabase.CONFLICT_IGNORE, values) != -1L
     }
 
-    private fun countAttempt(source: String, day: String) {
+    private fun countAttempt(
+        source: String,
+        day: String,
+    ) {
         db().execSQL(
             """
             INSERT INTO daily_playback_attempt_stats
@@ -252,16 +266,24 @@ internal class LocalListeningRepository(
      * on a playable copy: its own writes ([underway]) may finish even if that
      * copy has since left the plan. Nothing new may start then.
      */
-    private fun mayRecord(trackId: String, underway: () -> Boolean = { false }): Boolean {
+    private fun mayRecord(
+        trackId: String,
+        underway: () -> Boolean = { false },
+    ): Boolean {
         val allowed = !ListeningDeletions.blocksWrite(db(), trackId) || underway()
         if (allowed) afterTrackCheck?.invoke()
         return allowed
     }
 
-    private fun attemptExists(where: String, vararg args: Any): Boolean = db().query(
-        "SELECT 1 FROM playback_attempts WHERE $where LIMIT 1",
-        arrayOf<Any?>(*args),
-    ).use { it.moveToFirst() }
+    private fun attemptExists(
+        where: String,
+        vararg args: Any,
+    ): Boolean =
+        db()
+            .query(
+                "SELECT 1 FROM playback_attempts WHERE $where LIMIT 1",
+                arrayOf<Any?>(*args),
+            ).use { it.moveToFirst() }
 
     private fun db() = database.openHelper.writableDatabase
 }

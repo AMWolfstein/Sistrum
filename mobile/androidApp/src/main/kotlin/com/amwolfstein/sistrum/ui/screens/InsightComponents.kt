@@ -25,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.text.NumberFormat
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.ui.components.Card
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
@@ -33,6 +32,7 @@ import com.amwolfstein.sistrum.ui.components.Selection
 import com.amwolfstein.sistrum.ui.components.SelectionOption
 import com.amwolfstein.sistrum.ui.components.TrackAudioQuality
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import java.text.NumberFormat
 
 @Composable
 internal fun ChartCard(
@@ -45,27 +45,49 @@ internal fun ChartCard(
     Card(contentPadding = contentPadding, modifier = Modifier.testTag("insight-card-$titleRes")) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(headerPadding).padding(bottom = 16.dp)) {
             MaterialSymbol(symbol, null, size = 18.dp, tint = LocalSistrumColors.current.textMuted)
-            Text(stringResource(titleRes), style = MaterialTheme.typography.labelLarge, color = LocalSistrumColors.current.textMuted, modifier = Modifier.padding(start = 8.dp))
+            Text(
+                stringResource(titleRes),
+                style = MaterialTheme.typography.labelLarge,
+                color = LocalSistrumColors.current.textMuted,
+                modifier = Modifier.padding(start = 8.dp),
+            )
         }
         content()
     }
 }
 
 @Composable
-internal fun ResponsivePair(first: @Composable () -> Unit, second: @Composable () -> Unit) {
+internal fun ResponsivePair(
+    first: @Composable () -> Unit,
+    second: @Composable () -> Unit,
+) {
     BoxWithConstraints {
         if (maxWidth >= 600.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f)) { first() }
                 Column(Modifier.weight(1f)) { second() }
             }
-        } else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { first(); second() }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                first()
+                second()
+            }
+        }
     }
 }
 
 @Composable
-internal fun InsightPeriodSelector(selected: InsightPeriod, onSelected: (InsightPeriod) -> Unit, modifier: Modifier = Modifier) {
-    val options = listOf(InsightPeriod.SevenDays to R.string.insight_range_7d, InsightPeriod.ThirtyDays to R.string.insight_range_30d, InsightPeriod.All to R.string.insight_range_all)
+internal fun InsightPeriodSelector(
+    selected: InsightPeriod,
+    onSelected: (InsightPeriod) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val options =
+        listOf(
+            InsightPeriod.SevenDays to R.string.insight_range_7d,
+            InsightPeriod.ThirtyDays to R.string.insight_range_30d,
+            InsightPeriod.All to R.string.insight_range_all,
+        )
     Selection(
         options = options.map { (value, label) -> SelectionOption(value, label) },
         selectedValue = selected,
@@ -87,25 +109,76 @@ internal fun MetricPair(
 }
 
 @Composable
-internal fun MetricCard(labelRes: Int, value: String, modifier: Modifier = Modifier) {
+internal fun MetricCard(
+    labelRes: Int,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
     Card(modifier = modifier, contentPadding = PaddingValues(18.dp)) {
         Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, color = LocalSistrumColors.current.textMuted)
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = LocalSistrumColors.current.textMain, modifier = Modifier.padding(top = 8.dp))
+        Text(
+            value,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = LocalSistrumColors.current.textMain,
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }
 
 @Composable
-internal fun BreakdownRow(label: String, value: Int, total: Int, color: Color, duration: Boolean = false) {
+internal fun BreakdownRow(
+    label: String,
+    value: Int,
+    total: Int,
+    color: Color,
+    duration: Boolean = false,
+) {
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-        Text(label, Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodySmall, color = LocalSistrumColors.current.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(if (duration) formatDuration(value) else number(value), style = MaterialTheme.typography.bodySmall, color = LocalSistrumColors.current.textMuted)
-        Text(stringResource(R.string.insight_percent_value, if (total == 0) 0 else value * 100 / total), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodySmall, color = LocalSistrumColors.current.textMuted)
+        Text(
+            label,
+            Modifier.weight(1f).padding(start = 10.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalSistrumColors.current.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            if (duration) formatDuration(value) else number(value),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalSistrumColors.current.textMuted,
+        )
+        Text(
+            stringResource(R.string.insight_percent_value, if (total == 0) 0 else value * 100 / total),
+            Modifier.padding(start = 10.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalSistrumColors.current.textMuted,
+        )
     }
 }
 
-@Composable internal fun SectionHeader(titleRes: Int, modifier: Modifier = Modifier) = Text(stringResource(titleRes), modifier, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = LocalSistrumColors.current.textMain)
-@Composable internal fun EmptyInsightText(textRes: Int, modifier: Modifier = Modifier) = Text(stringResource(textRes), modifier.fillMaxWidth().padding(vertical = 36.dp), style = MaterialTheme.typography.bodyMedium, color = LocalSistrumColors.current.textMuted)
+@Composable internal fun SectionHeader(
+    titleRes: Int,
+    modifier: Modifier = Modifier,
+) = Text(
+    stringResource(titleRes),
+    modifier,
+    style = MaterialTheme.typography.titleLarge,
+    fontWeight = FontWeight.SemiBold,
+    color = LocalSistrumColors.current.textMain,
+)
+
+@Composable internal fun EmptyInsightText(
+    textRes: Int,
+    modifier: Modifier = Modifier,
+) = Text(
+    stringResource(textRes),
+    modifier.fillMaxWidth().padding(vertical = 36.dp),
+    style = MaterialTheme.typography.bodyMedium,
+    color = LocalSistrumColors.current.textMuted,
+)
+
 internal fun number(value: Int): String = NumberFormat.getIntegerInstance().format(value)
 
 @Composable
@@ -123,13 +196,16 @@ internal fun formatDuration(seconds: Int): String {
 }
 
 @Composable
-internal fun qualityLabel(value: TrackAudioQuality): String = stringResource(when (value) {
-    TrackAudioQuality.Lossy -> R.string.track_info_quality_lossy
-    TrackAudioQuality.Lossless -> R.string.track_info_quality_lossless
-    TrackAudioQuality.HiRes -> R.string.track_info_quality_hi_res
-    TrackAudioQuality.Dsd -> R.string.track_info_quality_dsd
-    TrackAudioQuality.Unknown -> R.string.track_info_quality_unknown
-})
+internal fun qualityLabel(value: TrackAudioQuality): String =
+    stringResource(
+        when (value) {
+            TrackAudioQuality.Lossy -> R.string.track_info_quality_lossy
+            TrackAudioQuality.Lossless -> R.string.track_info_quality_lossless
+            TrackAudioQuality.HiRes -> R.string.track_info_quality_hi_res
+            TrackAudioQuality.Dsd -> R.string.track_info_quality_dsd
+            TrackAudioQuality.Unknown -> R.string.track_info_quality_unknown
+        },
+    )
 
 @Composable
 internal fun qualityColor(value: TrackAudioQuality): Color {
@@ -146,5 +222,12 @@ internal fun qualityColor(value: TrackAudioQuality): Color {
 @Composable
 internal fun insightPalette(index: Int): Color {
     val colors = LocalSistrumColors.current
-    return listOf(colors.primary, colors.success, colors.qualityHiRes, colors.qualityDsd, colors.textMain.copy(alpha = .65f), colors.textMuted)[index.coerceAtMost(5)]
+    return listOf(
+        colors.primary,
+        colors.success,
+        colors.qualityHiRes,
+        colors.qualityDsd,
+        colors.textMain.copy(alpha = .65f),
+        colors.textMuted,
+    )[index.coerceAtMost(5)]
 }

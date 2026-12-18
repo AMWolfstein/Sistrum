@@ -5,12 +5,6 @@ import android.os.Looper
 import android.view.View
 import androidx.work.Configuration
 import androidx.work.WorkManager
-import java.io.File
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.Track
@@ -19,19 +13,26 @@ import com.amwolfstein.sistrum.library.storage.BootstrapStatus
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.parity.audio.wav
 import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
+import com.amwolfstein.sistrum.parity.support.awaitCondition
+import com.amwolfstein.sistrum.parity.support.awaitJob
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackService
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.widget.PlayerWidget
 import com.amwolfstein.sistrum.widget.PlayerWidgetProvider
 import com.amwolfstein.sistrum.widget.PlayerWidgetStore
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -40,9 +41,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
-import com.amwolfstein.sistrum.parity.support.idleMainLooper
-import com.amwolfstein.sistrum.parity.support.awaitCondition
-import com.amwolfstein.sistrum.parity.support.awaitJob
+import java.io.File
+import java.util.concurrent.TimeUnit
 
 /** The widget's track-targeted controls against the real library and playback service. */
 @RunWith(RobolectricTestRunner::class)
@@ -76,11 +76,13 @@ class ShellWidgetFavoriteParityTest {
         shadowOf(AppWidgetManager.getInstance(app)).setAlwaysRecreateViewsDuringUpdate(true)
         await(PlayerWidget.setEnabled(app, true))
         await(PlayerWidget.setTheme(app, com.amwolfstein.sistrum.widget.PlayerWidgetTheme.System))
-        widgetId = shadowOf(AppWidgetManager.getInstance(app))
-            .createWidget(PlayerWidgetProvider::class.java, R.layout.widget_player)
+        widgetId =
+            shadowOf(AppWidgetManager.getInstance(app))
+                .createWidget(PlayerWidgetProvider::class.java, R.layout.widget_player)
         service = Robolectric.buildService(PlaybackService::class.java).create()
         service!!.get().onStartCommand(
-            PlaybackService.intent(app, PlaybackService.ActionPlay)
+            PlaybackService
+                .intent(app, PlaybackService.ActionPlay)
                 .putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b")),
             0,
             ++startId,
@@ -103,7 +105,10 @@ class ShellWidgetFavoriteParityTest {
         app.storage.close()
     }
 
-    private fun track(id: String, file: File) = TrackImport(
+    private fun track(
+        id: String,
+        file: File,
+    ) = TrackImport(
         track = Track(id = id, path = file.path, title = "Title $id", sortTitle = "Title $id", duration = 4_000),
         album = Album(id = "album-$id", title = "Album", sortTitle = "Album", normalizationKey = "album-$id"),
         artists = emptyList(),
@@ -120,8 +125,7 @@ class ShellWidgetFavoriteParityTest {
 
     private fun await(job: Job) = awaitJob(job, timeoutMs = 10_000, message = "job did not complete")
 
-    private fun view(id: Int): View =
-        shadowOf(AppWidgetManager.getInstance(app)).getViewFor(widgetId).findViewById(id)
+    private fun view(id: Int): View = shadowOf(AppWidgetManager.getInstance(app)).getViewFor(widgetId).findViewById(id)
 
     private fun text(id: Int) = (view(id) as android.widget.TextView).text.toString()
 
@@ -133,8 +137,7 @@ class ShellWidgetFavoriteParityTest {
         return shadowOf(app).nextStartedService ?: shadowOf(app).nextStartedActivity
     }
 
-    private fun favorites(): Map<String, Boolean> =
-        runBlocking { LocalLibraryRepository(app.storage.database).favorites() }
+    private fun favorites(): Map<String, Boolean> = runBlocking { LocalLibraryRepository(app.storage.database).favorites() }
 
     @Test
     fun D_03_U_TRAY_02_stale_widget_favorite_toggles_its_displayed_track_only() {

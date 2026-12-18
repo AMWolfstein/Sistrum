@@ -18,7 +18,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import java.util.zip.ZipFile
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.domain.WatchedFolder
 import com.amwolfstein.sistrum.library.analysis.AnalysisProgress
@@ -36,6 +35,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.zip.ZipFile
 
 /**
  * Phone-side T023 standalone checks: the local library analysis UI survives
@@ -46,17 +46,29 @@ import org.junit.runner.RunWith
 class StandaloneDeviceTest {
     @get:Rule val compose = createComposeRule()
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+
     private fun label(id: Int) = context.getString(id)
 
-    private fun analysisState(enabled: Boolean, progress: AnalysisProgress = AnalysisProgress(), error: String? = null) =
-        AnalysisSettingsUiState(
-            settings = AnalysisSettings(enabled = enabled, workers = 2, moodVersion = 2, formulaVersion = 2, generation = 4, percentileGeneration = 4),
-            maxWorkers = 4,
-            isLoaded = true,
-            workerChoice = 2,
-            progress = progress,
-            error = error,
-        )
+    private fun analysisState(
+        enabled: Boolean,
+        progress: AnalysisProgress = AnalysisProgress(),
+        error: String? = null,
+    ) = AnalysisSettingsUiState(
+        settings =
+            AnalysisSettings(
+                enabled = enabled,
+                workers = 2,
+                moodVersion = 2,
+                formulaVersion = 2,
+                generation = 4,
+                percentileGeneration = 4,
+            ),
+        maxWorkers = 4,
+        isLoaded = true,
+        workerChoice = 2,
+        progress = progress,
+        error = error,
+    )
 
     // Replacement for SyncContentTest#syncShowsActiveLibraryAnalysisPercentage.
     @Test
@@ -67,16 +79,18 @@ class StandaloneDeviceTest {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         LibrarySettingsContent(
                             state = LibrarySettingsUiState(isLoaded = true, folders = listOf(WatchedFolder("root", "/Music"))),
-                            analysis = analysisState(
-                                enabled = true,
-                                progress = AnalysisProgress(
-                                    done = 2,
-                                    total = 3,
-                                    libraryDone = 2,
-                                    libraryTotal = 3,
-                                    state = AnalysisProgress.State.Analyzing,
+                            analysis =
+                                analysisState(
+                                    enabled = true,
+                                    progress =
+                                        AnalysisProgress(
+                                            done = 2,
+                                            total = 3,
+                                            libraryDone = 2,
+                                            libraryTotal = 3,
+                                            state = AnalysisProgress.State.Analyzing,
+                                        ),
                                 ),
-                            ),
                         )
                     }
                 }
@@ -97,10 +111,11 @@ class StandaloneDeviceTest {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         LibrarySettingsContent(
                             state = LibrarySettingsUiState(isLoaded = true, folders = listOf(WatchedFolder("root", "/Music"))),
-                            analysis = analysisState(
-                                enabled = false,
-                                progress = AnalysisProgress(libraryDone = 2, libraryTotal = 3),
-                            ),
+                            analysis =
+                                analysisState(
+                                    enabled = false,
+                                    progress = AnalysisProgress(libraryDone = 2, libraryTotal = 3),
+                                ),
                         )
                     }
                 }
@@ -124,12 +139,13 @@ class StandaloneDeviceTest {
                         LibrarySettingsContent(
                             state = LibrarySettingsUiState(isLoaded = true, folders = listOf(WatchedFolder("root", "/Music"))),
                             analysis = analysis,
-                            analysisActions = LibraryAnalysisActions(
-                                onErrorDismissed = {
-                                    dismissed++
-                                    analysis = analysis.copy(error = null)
-                                },
-                            ),
+                            analysisActions =
+                                LibraryAnalysisActions(
+                                    onErrorDismissed = {
+                                        dismissed++
+                                        analysis = analysis.copy(error = null)
+                                    },
+                                ),
                         )
                     }
                 }
@@ -145,29 +161,40 @@ class StandaloneDeviceTest {
     @Test
     fun standaloneInstalledDevAppHasNoSyncPairingPermissionsComponentsOrDexClasses() {
         val packageName = context.packageName
-        assertTrue("device test must target the dev package: $packageName", packageName == "com.amwolfstein.sistrum.dev" || packageName.endsWith(".dev"))
-        val info = context.packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS or PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS)
-        val requested = info.requestedPermissions.orEmpty().toSet()
-        val forbidden = setOf(
-            "android.permission.CAMERA",
-            "android.permission.ACCESS_LOCAL_NETWORK",
-            "android.permission.ACCESS_NETWORK_STATE",
-            "android.permission.CHANGE_WIFI_MULTICAST_STATE",
-            "android.permission.RECORD_AUDIO",
-            "android.permission.READ_CONTACTS",
-            "android.permission.ACCESS_FINE_LOCATION",
-            "android.permission.ACCESS_COARSE_LOCATION",
-            "android.permission.ACCESS_BACKGROUND_LOCATION",
+        assertTrue(
+            "device test must target the dev package: $packageName",
+            packageName == "com.amwolfstein.sistrum.dev" || packageName.endsWith(".dev"),
         )
+        val info =
+            context.packageManager
+                .getPackageInfo(
+                    packageName,
+                    PackageManager.GET_PERMISSIONS or PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or
+                        PackageManager.GET_RECEIVERS,
+                )
+        val requested = info.requestedPermissions.orEmpty().toSet()
+        val forbidden =
+            setOf(
+                "android.permission.CAMERA",
+                "android.permission.ACCESS_LOCAL_NETWORK",
+                "android.permission.ACCESS_NETWORK_STATE",
+                "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+                "android.permission.RECORD_AUDIO",
+                "android.permission.READ_CONTACTS",
+                "android.permission.ACCESS_FINE_LOCATION",
+                "android.permission.ACCESS_COARSE_LOCATION",
+                "android.permission.ACCESS_BACKGROUND_LOCATION",
+            )
         val leaked = requested.intersect(forbidden)
         assertTrue("installed app still requests $leaked", leaked.isEmpty())
         assertTrue(requested.contains("android.permission.INTERNET"))
 
-        val components = buildList {
-            info.activities?.forEach { add(it.name) }
-            info.services?.forEach { add(it.name) }
-            info.receivers?.forEach { add(it.name) }
-        }
+        val components =
+            buildList {
+                info.activities?.forEach { add(it.name) }
+                info.services?.forEach { add(it.name) }
+                info.receivers?.forEach { add(it.name) }
+            }
         assertTrue(
             "installed app still has sync/pairing components: ${components.filter { it.contains(".sync.") || it.contains(".pairing.") }}",
             components.none { it.contains(".sync.") || it.contains(".pairing.") || it.endsWith("LibrarySyncService") },
@@ -176,7 +203,12 @@ class StandaloneDeviceTest {
         val sourceDir = context.applicationInfo.sourceDir
         val dex = StringBuilder()
         ZipFile(sourceDir).use { zip ->
-            val entries = zip.entries().asSequence().filter { it.name.matches(Regex("classes\\d*\\.dex")) }.toList()
+            val entries =
+                zip
+                    .entries()
+                    .asSequence()
+                    .filter { it.name.matches(Regex("classes\\d*\\.dex")) }
+                    .toList()
             assertFalse("installed APK has no dex", entries.isEmpty())
             for (entry in entries) {
                 dex.append(String(zip.getInputStream(entry).use { it.readBytes() }, Charsets.ISO_8859_1))

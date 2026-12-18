@@ -57,71 +57,100 @@ internal fun trackContextMenuEntries(
     addToQueueEnabled: Boolean = true,
     showSelect: Boolean = false,
     refreshLyricsEnabled: Boolean = false,
-): List<ContextActionMenuEntry> = buildList {
-    if (showSelect) add(ContextActionMenuEntry.Action(labels.select, MaterialSymbols.Check, onClick = callbacks.select))
-    if (actions.removeFromQueue) {
-        add(ContextActionMenuEntry.Action(labels.removeFromQueue, MaterialSymbols.RemoveFromQueue, destructive = true, onClick = callbacks.removeFromQueue))
-        add(ContextActionMenuEntry.Divider)
+): List<ContextActionMenuEntry> =
+    buildList {
+        if (showSelect) add(ContextActionMenuEntry.Action(labels.select, MaterialSymbols.Check, onClick = callbacks.select))
+        if (actions.removeFromQueue) {
+            add(
+                ContextActionMenuEntry
+                    .Action(
+                        labels.removeFromQueue,
+                        MaterialSymbols.RemoveFromQueue,
+                        destructive = true,
+                        onClick = callbacks.removeFromQueue,
+                    ),
+            )
+            add(ContextActionMenuEntry.Divider)
+        }
+        if (showPlayNext) add(ContextActionMenuEntry.Action(labels.playNext, MaterialSymbols.QueuePlayNext, onClick = callbacks.playNext))
+        if (showAddToQueue) {
+            add(
+                ContextActionMenuEntry.Action(
+                    if (addToQueueEnabled) labels.addToQueue else labels.alreadyInQueue,
+                    MaterialSymbols.AddToQueue,
+                    enabled = addToQueueEnabled,
+                    onClick = callbacks.addToQueue,
+                ),
+            )
+        }
+        if (actions.trackInfo) add(ContextActionMenuEntry.Action(labels.trackInfo, MaterialSymbols.Info, onClick = callbacks.trackInfo))
+        // Desktop shows Refresh Lyrics for the current track (and, disabled for
+        // other rows, throughout the queue menu).
+        if (actions.refreshLyrics) {
+            add(
+                ContextActionMenuEntry.Action(
+                    labels.refreshLyrics,
+                    MaterialSymbols.Refresh,
+                    enabled = refreshLyricsEnabled,
+                    onClick = callbacks.refreshLyrics,
+                ),
+            )
+        }
+        if (actions.findLyrics) {
+            add(
+                ContextActionMenuEntry.Action(labels.findLyrics, MaterialSymbols.Search, onClick = callbacks.findLyrics),
+            )
+        }
+        val hasInfoOrLyrics = actions.trackInfo || actions.refreshLyrics || actions.findLyrics
+        if (showMoodRadio && (showPlayNext || showAddToQueue || hasInfoOrLyrics)) add(ContextActionMenuEntry.Divider)
+        if (showMoodRadio) {
+            add(
+                ContextActionMenuEntry.Action(labels.startMoodRadio, MaterialSymbols.Sensors, onClick = callbacks.startMoodRadio),
+            )
+        }
+        if (showMoodRadio &&
+            (actions.favorite || actions.addToPlaylist || hasNavigationActions || actions.removeFromPlaylist)
+        ) {
+            add(ContextActionMenuEntry.Divider)
+        }
+        if (!showMoodRadio && (showPlayNext || showAddToQueue || hasInfoOrLyrics)) add(ContextActionMenuEntry.Divider)
+        if (actions.favorite) {
+            add(
+                ContextActionMenuEntry.Action(
+                    if (favorite) labels.removeFromFavorites else labels.addToFavorites,
+                    trackContextFavoriteSymbol(favorite),
+                    onClick = callbacks.toggleFavorite,
+                ),
+            )
+        }
+        if (actions.addToPlaylist) {
+            add(
+                ContextActionMenuEntry.Action(labels.addToPlaylist, MaterialSymbols.PlaylistAdd, onClick = callbacks.addToPlaylist),
+            )
+        }
+        if ((actions.favorite || actions.addToPlaylist) && (hasNavigationActions || actions.removeFromPlaylist)) {
+            add(ContextActionMenuEntry.Divider)
+        }
+        if (actions.goToAlbum &&
+            hasAlbum
+        ) {
+            add(ContextActionMenuEntry.Action(labels.goToAlbum, MaterialSymbols.Album, onClick = callbacks.goToAlbum))
+        }
+        if (actions.goToArtists && hasArtists && artistCount == 1) {
+            add(ContextActionMenuEntry.Action(labels.goToArtist, MaterialSymbols.Person, onClick = callbacks.goToArtist))
+        }
+        if (actions.goToArtists && hasArtists && artistCount > 1) {
+            add(ContextActionMenuEntry.Action(labels.goToArtists, MaterialSymbols.People, onClick = callbacks.goToArtists))
+        }
+        if (actions.removeFromPlaylist) {
+            if (hasNavigationActions) add(ContextActionMenuEntry.Divider)
+            add(
+                ContextActionMenuEntry.Action(
+                    labels.removeFromPlaylist,
+                    MaterialSymbols.PlaylistRemove,
+                    destructive = true,
+                    onClick = callbacks.removeFromPlaylist,
+                ),
+            )
+        }
     }
-    if (showPlayNext) add(ContextActionMenuEntry.Action(labels.playNext, MaterialSymbols.QueuePlayNext, onClick = callbacks.playNext))
-    if (showAddToQueue) {
-        add(
-            ContextActionMenuEntry.Action(
-                if (addToQueueEnabled) labels.addToQueue else labels.alreadyInQueue,
-                MaterialSymbols.AddToQueue,
-                enabled = addToQueueEnabled,
-                onClick = callbacks.addToQueue,
-            ),
-        )
-    }
-    if (actions.trackInfo) add(ContextActionMenuEntry.Action(labels.trackInfo, MaterialSymbols.Info, onClick = callbacks.trackInfo))
-    // Desktop shows Refresh Lyrics for the current track (and, disabled for
-    // other rows, throughout the queue menu).
-    if (actions.refreshLyrics) {
-        add(
-            ContextActionMenuEntry.Action(
-                labels.refreshLyrics,
-                MaterialSymbols.Refresh,
-                enabled = refreshLyricsEnabled,
-                onClick = callbacks.refreshLyrics,
-            ),
-        )
-    }
-    if (actions.findLyrics) add(ContextActionMenuEntry.Action(labels.findLyrics, MaterialSymbols.Search, onClick = callbacks.findLyrics))
-    val hasInfoOrLyrics = actions.trackInfo || actions.refreshLyrics || actions.findLyrics
-    if (showMoodRadio && (showPlayNext || showAddToQueue || hasInfoOrLyrics)) add(ContextActionMenuEntry.Divider)
-    if (showMoodRadio) add(ContextActionMenuEntry.Action(labels.startMoodRadio, MaterialSymbols.Sensors, onClick = callbacks.startMoodRadio))
-    if (showMoodRadio && (actions.favorite || actions.addToPlaylist || hasNavigationActions || actions.removeFromPlaylist)) add(ContextActionMenuEntry.Divider)
-    if (!showMoodRadio && (showPlayNext || showAddToQueue || hasInfoOrLyrics)) add(ContextActionMenuEntry.Divider)
-    if (actions.favorite) {
-        add(
-            ContextActionMenuEntry.Action(
-                if (favorite) labels.removeFromFavorites else labels.addToFavorites,
-                trackContextFavoriteSymbol(favorite),
-                onClick = callbacks.toggleFavorite,
-            ),
-        )
-    }
-    if (actions.addToPlaylist) add(ContextActionMenuEntry.Action(labels.addToPlaylist, MaterialSymbols.PlaylistAdd, onClick = callbacks.addToPlaylist))
-    if ((actions.favorite || actions.addToPlaylist) && (hasNavigationActions || actions.removeFromPlaylist)) {
-        add(ContextActionMenuEntry.Divider)
-    }
-    if (actions.goToAlbum && hasAlbum) add(ContextActionMenuEntry.Action(labels.goToAlbum, MaterialSymbols.Album, onClick = callbacks.goToAlbum))
-    if (actions.goToArtists && hasArtists && artistCount == 1) {
-        add(ContextActionMenuEntry.Action(labels.goToArtist, MaterialSymbols.Person, onClick = callbacks.goToArtist))
-    }
-    if (actions.goToArtists && hasArtists && artistCount > 1) {
-        add(ContextActionMenuEntry.Action(labels.goToArtists, MaterialSymbols.People, onClick = callbacks.goToArtists))
-    }
-    if (actions.removeFromPlaylist) {
-        if (hasNavigationActions) add(ContextActionMenuEntry.Divider)
-        add(
-            ContextActionMenuEntry.Action(
-                labels.removeFromPlaylist,
-                MaterialSymbols.PlaylistRemove,
-                destructive = true,
-                onClick = callbacks.removeFromPlaylist,
-            ),
-        )
-    }
-}

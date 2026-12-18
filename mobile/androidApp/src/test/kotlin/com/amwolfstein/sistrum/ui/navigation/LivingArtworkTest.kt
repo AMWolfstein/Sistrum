@@ -9,7 +9,11 @@ import kotlin.math.sqrt
 
 /** Expected values come from the macOS `LivingArtworkTests` and `BlurredArtworkTests`. */
 class LivingArtworkTest {
-    private fun assertVertex(geometry: LivingArtworkMesh.Geometry, index: Int, vararg expected: Double) {
+    private fun assertVertex(
+        geometry: LivingArtworkMesh.Geometry,
+        index: Int,
+        vararg expected: Double,
+    ) {
         for (lane in 0 until 4) {
             assertEquals("vertex $index lane $lane", expected[lane], geometry.vertices[index * 4 + lane].toDouble(), 2e-5)
         }
@@ -40,17 +44,51 @@ class LivingArtworkTest {
 
     @Test fun generatedControlPointsForASeededSequence() {
         var draws = 0
-        val preset = LivingArtworkMesh.generateControlPoints(6, 6) {
-            draws += 1
-            (draws * 0.6180339887498949) % 1.0
-        }
+        val preset =
+            LivingArtworkMesh.generateControlPoints(6, 6) {
+                draws += 1
+                (draws * 0.6180339887498949) % 1.0
+            }
         assertEquals(36, preset.points.size)
-        val expected = listOf(
-            doubleArrayOf(7.0, -0.5163385254244, -0.6580093963299211, 39.277136458387844, 2.2282549799960947, 0.9118513107304201, 1.0833736551382147),
-            doubleArrayOf(14.0, -0.18243589857177178, -0.09331476857121591, -1.7211693953089433, -29.52329153450571, 1.0580740549103853, 0.9465939946022518),
-            doubleArrayOf(21.0, 0.37956018974291705, 0.16644678991611808, -38.63318671754765, 14.084197751743067, 0.9354672655310121, 1.0919522922230827),
-            doubleArrayOf(28.0, 0.583132782010731, 0.7112105831315269, 7.494761509120055, -26.60516875018961, 1.082838448573829, 0.9872622427042614),
-        )
+        val expected =
+            listOf(
+                doubleArrayOf(
+                    7.0,
+                    -0.5163385254244,
+                    -0.6580093963299211,
+                    39.277136458387844,
+                    2.2282549799960947,
+                    0.9118513107304201,
+                    1.0833736551382147,
+                ),
+                doubleArrayOf(
+                    14.0,
+                    -0.18243589857177178,
+                    -0.09331476857121591,
+                    -1.7211693953089433,
+                    -29.52329153450571,
+                    1.0580740549103853,
+                    0.9465939946022518,
+                ),
+                doubleArrayOf(
+                    21.0,
+                    0.37956018974291705,
+                    0.16644678991611808,
+                    -38.63318671754765,
+                    14.084197751743067,
+                    0.9354672655310121,
+                    1.0919522922230827,
+                ),
+                doubleArrayOf(
+                    28.0,
+                    0.583132782010731,
+                    0.7112105831315269,
+                    7.494761509120055,
+                    -26.60516875018961,
+                    1.082838448573829,
+                    0.9872622427042614,
+                ),
+            )
         for (values in expected) {
             val point = preset.points[values[0].toInt()]
             assertEquals(values[1], point.x, 1e-9)
@@ -74,10 +112,11 @@ class LivingArtworkTest {
         values = ArrayDeque(listOf(0.8, 0.0))
         assertEquals(LivingArtworkMesh.presets[0], LivingArtworkMesh.chooseControlPoints { values.removeFirst() })
         var draws = 0
-        val generated = LivingArtworkMesh.chooseControlPoints {
-            draws += 1
-            if (draws == 1) 0.81 else 0.5
-        }
+        val generated =
+            LivingArtworkMesh.chooseControlPoints {
+                draws += 1
+                if (draws == 1) 0.81 else 0.5
+            }
         assertEquals(6, generated.width)
         assertEquals(6, generated.height)
     }
@@ -93,10 +132,14 @@ class LivingArtworkTest {
             pixels.take(16).map { it.toInt() and 255 },
         )
         LivingArtworkImage.blur(pixels, 32, 32, radius = 2, quality = 4)
-        val samples = mapOf(
-            0 to listOf(72, 106, 119, 255), 4 to listOf(75, 105, 118, 255), 516 to listOf(85, 104, 116, 255),
-            2048 to listOf(95, 94, 115, 255), 4092 to listOf(94, 93, 107, 255),
-        )
+        val samples =
+            mapOf(
+                0 to listOf(72, 106, 119, 255),
+                4 to listOf(75, 105, 118, 255),
+                516 to listOf(85, 104, 116, 255),
+                2048 to listOf(95, 94, 115, 255),
+                4092 to listOf(94, 93, 107, 255),
+            )
         for ((offset, expected) in samples) {
             assertEquals("offset $offset", expected, (offset until offset + 4).map { pixels[it].toInt() and 255 })
         }

@@ -7,15 +7,18 @@ import kotlin.math.min
 
 /** TTML parser shared with the macOS app (`TTMLLyricsParser.swift`). Times are milliseconds. */
 object TtmlLyricsParser {
-    class ParseException(message: String) : Exception(message)
+    class ParseException(
+        message: String,
+    ) : Exception(message)
 
     fun parse(ttml: String): LyricParseResult {
         if (ttml.isEmpty()) throw ParseException("TTMLParser: Input must be a valid XML string.")
-        val root = try {
-            LyricsXmlReader.parse(ttml)
-        } catch (error: LyricsXmlException) {
-            throw ParseException("TTMLParser: XML parsing error: ${error.message}")
-        }
+        val root =
+            try {
+                LyricsXmlReader.parse(ttml)
+            } catch (error: LyricsXmlException) {
+                throw ParseException("TTMLParser: XML parsing error: ${error.message}")
+            }
         return TtmlConverter.lyrics(TtmlReader.read(root))
     }
 
@@ -43,7 +46,11 @@ private data class Syllable(
     val emptyBeat: Int? = null,
 )
 
-private data class SubContent(val language: String?, val text: String, val words: List<Syllable>? = null)
+private data class SubContent(
+    val language: String?,
+    val text: String,
+    val words: List<Syllable>? = null,
+)
 
 /** A class so background vocals nest and sidecar entries can be appended later. */
 private class Content(
@@ -58,7 +65,9 @@ private class Content(
     var agentID: String? = null
 }
 
-private class Agent(val type: String?)
+private class Agent(
+    val type: String?,
+)
 
 private class Metadata {
     var language: String? = null
@@ -122,7 +131,10 @@ private object TtmlReader {
 
     // Head
 
-    private fun parseTtmElements(head: Node, metadata: Metadata) {
+    private fun parseTtmElements(
+        head: Node,
+        metadata: Metadata,
+    ) {
         elements(head, NS.TTM, "title").firstOrNull()?.textContent?.takeIf(String::isNotEmpty)?.let {
             metadata.title += LyricsParsingText.trim(it)
         }
@@ -133,20 +145,44 @@ private object TtmlReader {
         }
     }
 
-    private fun parseAmllMeta(head: Node, metadata: Metadata) {
+    private fun parseAmllMeta(
+        head: Node,
+        metadata: Metadata,
+    ) {
         for (meta in elements(head, NS.AMLL, "meta")) {
             val key = attribute(meta, NS.AMLL, "key")?.takeIf(String::isNotEmpty) ?: continue
             val rawValue = attribute(meta, NS.AMLL, "value")?.takeIf(String::isNotEmpty) ?: continue
             val value = LyricsParsingText.trim(rawValue)
             if (value.isEmpty()) continue
             when (key) {
-                "musicName" -> metadata.title += value
-                "artists" -> metadata.artist += value
-                "album" -> metadata.album += value
-                "isrc" -> metadata.isrc += value
-                "ttmlAuthorGithub" -> metadata.authorIDs += value
-                "ttmlAuthorGithubLogin" -> metadata.authorNames += value
-                "ncmMusicId", "qqMusicId", "spotifyId", "appleMusicId" -> metadata.platformIDs.getOrPut(key) { mutableListOf() } += value
+                "musicName" -> {
+                    metadata.title += value
+                }
+
+                "artists" -> {
+                    metadata.artist += value
+                }
+
+                "album" -> {
+                    metadata.album += value
+                }
+
+                "isrc" -> {
+                    metadata.isrc += value
+                }
+
+                "ttmlAuthorGithub" -> {
+                    metadata.authorIDs += value
+                }
+
+                "ttmlAuthorGithubLogin" -> {
+                    metadata.authorNames += value
+                }
+
+                "ncmMusicId", "qqMusicId", "spotifyId", "appleMusicId" -> {
+                    metadata.platformIDs.getOrPut(key) { mutableListOf() } += value
+                }
+
                 else -> {
                     val existing = metadata.rawProperties.firstOrNull { it.first == key }
                     if (existing != null) existing.second += value else metadata.rawProperties += key to mutableListOf(value)
@@ -155,7 +191,11 @@ private object TtmlReader {
         }
     }
 
-    private fun parseITunesExtensions(head: Node, metadata: Metadata, sidecar: MutableMap<String, Sidecar>) {
+    private fun parseITunesExtensions(
+        head: Node,
+        metadata: Metadata,
+        sidecar: MutableMap<String, Sidecar>,
+    ) {
         for (iTunesMetadata in elements(head, "iTunesMetadata")) {
             elements(iTunesMetadata, "songwriters").firstOrNull()?.let { container ->
                 for (writer in elements(container, "songwriter")) {
@@ -171,7 +211,11 @@ private object TtmlReader {
                 for (item in elements(container, itemName)) {
                     val language = attribute(item, NS.XML, "lang")
                     for (textElement in elements(item, "text")) {
-                        val id = textElement.attributes.firstOrNull { it.name == "for" }?.value?.takeIf(String::isNotEmpty) ?: continue
+                        val id =
+                            textElement.attributes
+                                .firstOrNull { it.name == "for" }
+                                ?.value
+                                ?.takeIf(String::isNotEmpty) ?: continue
                         val (main, background) = extractSubContent(parseCommonContent(textElement), language, ignoreWords = false)
                         val entry = sidecar.getOrPut(id, ::Sidecar)
                         if (main != null) (if (isTranslation) entry.translations else entry.romanizations) += main
@@ -195,8 +239,13 @@ private object TtmlReader {
         metadata.rawProperties = metadata.rawProperties.map { it.first to it.second.unique() }.toMutableList()
     }
 
-    private fun extractSubContent(base: Content, language: String?, ignoreWords: Boolean): Pair<SubContent?, SubContent?> {
+    private fun extractSubContent(
+        base: Content,
+        language: String?,
+        ignoreWords: Boolean,
+    ): Pair<SubContent?, SubContent?> {
         val lang = language?.takeIf(String::isNotEmpty)
+
         fun subContent(content: Content): SubContent? {
             val text = LyricsParsingText.collapsingWhitespace(content.text, trim = true)
             val words = if (ignoreWords) null else content.words?.takeIf(List<Syllable>::isNotEmpty)
@@ -210,7 +259,10 @@ private object TtmlReader {
 
     // Body
 
-    private fun parseBody(body: Node, sidecar: Map<String, Sidecar>): List<Content> {
+    private fun parseBody(
+        body: Node,
+        sidecar: Map<String, Sidecar>,
+    ): List<Content> {
         val lines = mutableListOf<Content>()
         for (element in body.childElements) {
             when (element.localName) {
@@ -218,13 +270,19 @@ private object TtmlReader {
                     val paragraphs = elements(element, NS.TT, "p").ifEmpty { elements(element, "p") }
                     for (paragraph in paragraphs) processLineElement(paragraph, sidecar)?.let(lines::add)
                 }
-                "p" -> processLineElement(element, sidecar)?.let(lines::add)
+
+                "p" -> {
+                    processLineElement(element, sidecar)?.let(lines::add)
+                }
             }
         }
         return lines
     }
 
-    private fun processLineElement(paragraph: Node, sidecar: Map<String, Sidecar>): Content? {
+    private fun processLineElement(
+        paragraph: Node,
+        sidecar: Map<String, Sidecar>,
+    ): Content? {
         // `itunes:key` only links Apple's head translations; generic TTML lines carry timing alone.
         val id = attribute(paragraph, NS.ITUNES, "key")?.takeIf(String::isNotEmpty)
         val line = parseCommonContent(paragraph)
@@ -235,7 +293,10 @@ private object TtmlReader {
         if (external.romanizations.isNotEmpty()) line.romanizations = line.romanizations.orEmpty() + external.romanizations
         line.backgroundVocal?.let { background ->
             if (external.bgTranslations.isNotEmpty()) background.translations = background.translations.orEmpty() + external.bgTranslations
-            if (external.bgRomanizations.isNotEmpty()) background.romanizations = background.romanizations.orEmpty() + external.bgRomanizations
+            if (external.bgRomanizations.isNotEmpty()) {
+                background.romanizations =
+                    background.romanizations.orEmpty() + external.bgRomanizations
+            }
         }
         return line
     }
@@ -281,15 +342,18 @@ private object TtmlReader {
 
         val text = LyricsParsingText.collapsingWhitespace(state.fullText.toString(), trim = true)
         if (state.words.isEmpty() && text.isNotEmpty() && (begin != null || end != null)) {
-            state.words += Syllable(
-                text,
-                if (originalStart > 0) originalStart else startTime,
-                if (originalEnd > 0) originalEnd else endTime,
-            )
+            state.words +=
+                Syllable(
+                    text,
+                    if (originalStart > 0) originalStart else startTime,
+                    if (originalEnd > 0) originalEnd else endTime,
+                )
         }
 
         return Content(
-            text, startTime, endTime,
+            text,
+            startTime,
+            endTime,
             words = state.words.takeIf { it.isNotEmpty() }?.toList(),
             translations = state.translations.takeIf { it.isNotEmpty() }?.toList(),
             romanizations = state.romanizations.takeIf { it.isNotEmpty() }?.toList(),
@@ -297,7 +361,10 @@ private object TtmlReader {
         )
     }
 
-    private fun processTextNode(node: Node, state: NodeState) {
+    private fun processTextNode(
+        node: Node,
+        state: NodeState,
+    ) {
         val raw = node.text
         val isFormatting = '\n' in raw
         if (isFormatting && LyricsParsingText.isBlank(raw)) return
@@ -308,41 +375,59 @@ private object TtmlReader {
         }
     }
 
-    private fun processElementNode(element: Node, state: NodeState) {
+    private fun processElementNode(
+        element: Node,
+        state: NodeState,
+    ) {
         if (attribute(element, NS.TTS, "ruby", fallback = "tts:ruby") == "container") {
             processRubyElement(element, state)
             return
         }
         when (attribute(element, NS.TTM, "role")) {
-            "x-bg" -> state.backgroundVocal = parseBackgroundVocal(element)
+            "x-bg" -> {
+                state.backgroundVocal = parseBackgroundVocal(element)
+            }
+
             "x-translation" -> {
                 val (main, background) = parseInlineSubContent(element)
                 main?.let(state.translations::add)
                 background?.let(state.bgTranslations::add)
             }
+
             "x-roman" -> {
                 val (main, background) = parseInlineSubContent(element)
                 main?.let(state.romanizations::add)
                 background?.let(state.bgRomanizations::add)
             }
-            else -> processWordElement(element, state)
+
+            else -> {
+                processWordElement(element, state)
+            }
         }
     }
 
-    private fun processRubyElement(container: Node, state: NodeState) {
+    private fun processRubyElement(
+        container: Node,
+        state: NodeState,
+    ) {
         val (obscene, emptyBeat) = wordFlags(container)
         var baseText = ""
         val rubyTags = mutableListOf<LyricRuby>()
         for (child in container.childElements) {
             when (attribute(child, NS.TTS, "ruby", fallback = "tts:ruby")) {
-                "base" -> baseText = LyricsParsingText.collapsingWhitespace(child.textContent, trim = false)
-                "textContainer" -> for (tag in child.childElements) {
-                    if (attribute(tag, NS.TTS, "ruby", fallback = "tts:ruby") != "text") continue
-                    val begin = attribute(tag, NS.XML, "begin", fallback = "begin")
-                    val end = attribute(tag, NS.XML, "end", fallback = "end")
-                    val text = LyricsParsingText.collapsingWhitespace(tag.textContent, trim = true)
-                    if (text.isNotEmpty() && !begin.isNullOrEmpty() && !end.isNullOrEmpty()) {
-                        rubyTags += LyricRuby(parseTime(begin), parseTime(end), text)
+                "base" -> {
+                    baseText = LyricsParsingText.collapsingWhitespace(child.textContent, trim = false)
+                }
+
+                "textContainer" -> {
+                    for (tag in child.childElements) {
+                        if (attribute(tag, NS.TTS, "ruby", fallback = "tts:ruby") != "text") continue
+                        val begin = attribute(tag, NS.XML, "begin", fallback = "begin")
+                        val end = attribute(tag, NS.XML, "end", fallback = "end")
+                        val text = LyricsParsingText.collapsingWhitespace(tag.textContent, trim = true)
+                        if (text.isNotEmpty() && !begin.isNullOrEmpty() && !end.isNullOrEmpty()) {
+                            rubyTags += LyricRuby(parseTime(begin), parseTime(end), text)
+                        }
                     }
                 }
             }
@@ -353,18 +438,22 @@ private object TtmlReader {
         val text = LyricsParsingText.trim(baseText)
         if (text.isEmpty()) return
         if (LyricsParsingText.isWhitespace(baseText.first()) && state.words.isNotEmpty()) state.words.last().endsWithSpace = true
-        state.words += Syllable(
-            text = text,
-            startTime = rubyTags.minOfOrNull { it.startTime } ?: 0,
-            endTime = rubyTags.maxOfOrNull { it.endTime } ?: 0,
-            endsWithSpace = LyricsParsingText.isWhitespace(baseText.last()),
-            ruby = rubyTags.takeIf { it.isNotEmpty() },
-            obscene = obscene,
-            emptyBeat = emptyBeat,
-        )
+        state.words +=
+            Syllable(
+                text = text,
+                startTime = rubyTags.minOfOrNull { it.startTime } ?: 0,
+                endTime = rubyTags.maxOfOrNull { it.endTime } ?: 0,
+                endsWithSpace = LyricsParsingText.isWhitespace(baseText.last()),
+                ruby = rubyTags.takeIf { it.isNotEmpty() },
+                obscene = obscene,
+                emptyBeat = emptyBeat,
+            )
     }
 
-    private fun processWordElement(element: Node, state: NodeState) {
+    private fun processWordElement(
+        element: Node,
+        state: NodeState,
+    ) {
         val begin = attribute(element, NS.XML, "begin", fallback = "begin")
         val end = attribute(element, NS.XML, "end", fallback = "end")
         val (obscene, emptyBeat) = wordFlags(element)
@@ -406,12 +495,18 @@ private object TtmlReader {
 
     private fun wordFlags(element: Node): Pair<Boolean, Int?> {
         val obscene = attribute(element, NS.AMLL, "obscene", fallback = "amll:obscene") == "true"
-        val emptyBeat = attribute(element, NS.AMLL, "empty-beat", fallback = "amll:empty-beat")
-            ?.takeIf(String::isNotEmpty)?.let(LyricsParsingText::parseInt)
+        val emptyBeat =
+            attribute(element, NS.AMLL, "empty-beat", fallback = "amll:empty-beat")
+                ?.takeIf(String::isNotEmpty)
+                ?.let(LyricsParsingText::parseInt)
         return obscene to emptyBeat
     }
 
-    private fun trimParentheses(text: String, leading: Boolean, trailing: Boolean): String {
+    private fun trimParentheses(
+        text: String,
+        leading: Boolean,
+        trailing: Boolean,
+    ): String {
         var result = text
         if (leading) result = result.trimStart('(', '（')
         if (trailing) result = result.trimEnd(')', '）')
@@ -434,8 +529,7 @@ private object TtmlReader {
     }
 
     /** Swift `Double(String)`: decimal or exponent notation only (no Kotlin suffixes such as `f`/`d`). */
-    private fun swiftDouble(text: String): Double? =
-        if (SwiftDecimal.matches(text)) text.toDoubleOrNull() else null
+    private fun swiftDouble(text: String): Double? = if (SwiftDecimal.matches(text)) text.toDoubleOrNull() else null
 
     private val SwiftDecimal = Regex("^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$")
 
@@ -450,13 +544,23 @@ private object TtmlReader {
     // DOM helpers (xmldom `getElementsByTagName*` / `getAttr` semantics)
 
     /** Descendants (and the element itself) whose qualified name is `name`, in document order. */
-    private fun elements(element: Node, name: String): List<Node> = elements(element) { it.name == name }
+    private fun elements(
+        element: Node,
+        name: String,
+    ): List<Node> = elements(element) { it.name == name }
 
-    private fun elements(element: Node, namespace: String, localName: String): List<Node> =
-        elements(element) { it.uri == namespace && it.localName == localName }
+    private fun elements(
+        element: Node,
+        namespace: String,
+        localName: String,
+    ): List<Node> = elements(element) { it.uri == namespace && it.localName == localName }
 
-    private fun elements(element: Node, matches: (Node) -> Boolean): List<Node> {
+    private fun elements(
+        element: Node,
+        matches: (Node) -> Boolean,
+    ): List<Node> {
         val result = mutableListOf<Node>()
+
         fun visit(node: Node) {
             if (matches(node)) result += node
             for (child in node.childElements) visit(child)
@@ -469,10 +573,25 @@ private object TtmlReader {
      * Namespaced attribute, then the literal fallback name, then any attribute with that local name
      * (lenient toward prefix and namespace mistakes).
      */
-    fun attribute(element: Node, namespace: String, name: String, fallback: String? = null): String? {
+    fun attribute(
+        element: Node,
+        namespace: String,
+        name: String,
+        fallback: String? = null,
+    ): String? {
         val attributes = element.attributes
-        attributes.firstOrNull { it.uri == namespace && it.localName == name }?.value?.takeIf(String::isNotEmpty)?.let { return it }
-        if (fallback != null) attributes.firstOrNull { it.name == fallback }?.value?.takeIf(String::isNotEmpty)?.let { return it }
+        attributes
+            .firstOrNull { it.uri == namespace && it.localName == name }
+            ?.value
+            ?.takeIf(String::isNotEmpty)
+            ?.let { return it }
+        if (fallback != null) {
+            attributes
+                .firstOrNull { it.name == fallback }
+                ?.value
+                ?.takeIf(String::isNotEmpty)
+                ?.let { return it }
+        }
         return attributes.firstOrNull { it.localName == name }?.value
     }
 }
@@ -496,7 +615,11 @@ private object TtmlConverter {
                         lastPersonAgentID = agentID
                         lastPersonIsDuet = isDuet
                     }
-                    agentID -> isDuet = lastPersonIsDuet
+
+                    agentID -> {
+                        isDuet = lastPersonIsDuet
+                    }
+
                     else -> {
                         isDuet = !lastPersonIsDuet
                         lastPersonAgentID = agentID
@@ -510,19 +633,27 @@ private object TtmlConverter {
         return LyricParseResult(lines, metadata(metadata))
     }
 
-    private fun convert(source: Content, isBG: Boolean, isDuet: Boolean): LyricLine {
+    private fun convert(
+        source: Content,
+        isBG: Boolean,
+        isDuet: Boolean,
+    ): LyricLine {
         var words = source.words?.map(::word).orEmpty()
         if (words.isEmpty()) words = listOf(LyricWord(source.startTime, source.endTime, source.text))
-        val translations = source.translations.orEmpty().map {
-            LyricAuxiliaryText(it.language, it.text, it.words.orEmpty().map(::word))
-        }
-        val romanizations = source.romanizations.orEmpty().map { romanization ->
-            val romanWords = romanization.words.orEmpty()
-            LyricAuxiliaryText(
-                romanization.language, romanization.text, romanWords.map(::word),
-                alignedWords = if (romanWords.isEmpty()) emptyList() else align(words, romanWords),
-            )
-        }
+        val translations =
+            source.translations.orEmpty().map {
+                LyricAuxiliaryText(it.language, it.text, it.words.orEmpty().map(::word))
+            }
+        val romanizations =
+            source.romanizations.orEmpty().map { romanization ->
+                val romanWords = romanization.words.orEmpty()
+                LyricAuxiliaryText(
+                    romanization.language,
+                    romanization.text,
+                    romanWords.map(::word),
+                    alignedWords = if (romanWords.isEmpty()) emptyList() else align(words, romanWords),
+                )
+            }
         romanizations.firstOrNull()?.alignedWords?.takeIf(List<String>::isNotEmpty)?.let { aligned ->
             words = words.mapIndexed { index, word -> word.copy(romanWord = aligned[index]) }
         }
@@ -540,20 +671,24 @@ private object TtmlConverter {
         )
     }
 
-    private fun word(syllable: Syllable) = LyricWord(
-        startTime = syllable.startTime,
-        endTime = syllable.endTime,
-        word = syllable.text + if (syllable.endsWithSpace) " " else "",
-        obscene = syllable.obscene,
-        emptyBeat = syllable.emptyBeat,
-        ruby = syllable.ruby.orEmpty(),
-    )
+    private fun word(syllable: Syllable) =
+        LyricWord(
+            startTime = syllable.startTime,
+            endTime = syllable.endTime,
+            word = syllable.text + if (syllable.endsWithSpace) " " else "",
+            obscene = syllable.obscene,
+            emptyBeat = syllable.emptyBeat,
+            ruby = syllable.ruby.orEmpty(),
+        )
 
     /**
      * Matches each main word to a romanization syllable: an equal start (±2 ms) wins at once, otherwise
      * the best time overlap (IoU ≥ 0.1). Search moves forward only.
      */
-    private fun align(words: List<LyricWord>, romanWords: List<Syllable>): List<String> {
+    private fun align(
+        words: List<LyricWord>,
+        romanWords: List<Syllable>,
+    ): List<String> {
         val fastTrackTolerance = 2
         val minimumIoU = 0.1
         val aligned = MutableList(words.size) { "" }
@@ -593,14 +728,15 @@ private object TtmlConverter {
 
     private fun metadata(source: Metadata): List<LyricMetadataEntry> {
         // The always-present arrays are emitted even when empty.
-        val entries = mutableListOf(
-            LyricMetadataEntry("musicName", source.title),
-            LyricMetadataEntry("artists", source.artist),
-            LyricMetadataEntry("album", source.album),
-            LyricMetadataEntry("isrc", source.isrc),
-            LyricMetadataEntry("ttmlAuthorGithub", source.authorIDs),
-            LyricMetadataEntry("ttmlAuthorGithubLogin", source.authorNames),
-        )
+        val entries =
+            mutableListOf(
+                LyricMetadataEntry("musicName", source.title),
+                LyricMetadataEntry("artists", source.artist),
+                LyricMetadataEntry("album", source.album),
+                LyricMetadataEntry("isrc", source.isrc),
+                LyricMetadataEntry("ttmlAuthorGithub", source.authorIDs),
+                LyricMetadataEntry("ttmlAuthorGithubLogin", source.authorNames),
+            )
         source.language?.let { entries += LyricMetadataEntry("language", listOf(it)) }
         source.timingMode?.let { entries += LyricMetadataEntry("timingMode", listOf(it)) }
         entries += LyricMetadataEntry("songwriters", source.songwriters)

@@ -1,20 +1,20 @@
 package com.amwolfstein.sistrum.parity.playback
 
-import kotlin.random.Random
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import com.amwolfstein.sistrum.parity.domain.readVector
 import com.amwolfstein.sistrum.player.PlaybackQueue
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackRequest
 import com.amwolfstein.sistrum.player.QueueTransition
 import com.amwolfstein.sistrum.player.RepeatMode
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Port of `AirmedyTests/PlaybackQueueTests.swift` plus the desktop restore and
@@ -57,7 +57,14 @@ class PlaybackQueueParityTest {
         queue.setShuffle(true)
 
         assertEquals(listOf("a", "b"), queue.snapshot().activeTrackIds.take(2))
-        assertEquals(setOf("c", "d"), queue.snapshot().activeTrackIds.drop(2).toSet())
+        assertEquals(
+            setOf("c", "d"),
+            queue
+                .snapshot()
+                .activeTrackIds
+                .drop(2)
+                .toSet(),
+        )
         assertEquals("b", queue.snapshot().currentTrackId)
 
         queue.setShuffle(false)
@@ -229,9 +236,13 @@ class PlaybackQueueParityTest {
 
     @Test
     fun D_TST_16_queue_vectors_match_the_pinned_playback_queue_tests() {
-        val vector = Json.parseToJsonElement(readVector("queue"))
-            .jsonObject.getValue("PlaybackQueueTests").jsonArray
-            .map { it.jsonPrimitive.content.trim('"') }
+        val vector =
+            Json
+                .parseToJsonElement(readVector("queue"))
+                .jsonObject
+                .getValue("PlaybackQueueTests")
+                .jsonArray
+                .map { it.jsonPrimitive.content.trim('"') }
         listOf("a", "b", "c", "d", "current", "future", "history", "last", "new", "extra")
             .forEach { assertTrue(it in vector, "$it is missing from the T001 queue vector") }
 
@@ -244,7 +255,14 @@ class PlaybackQueueParityTest {
 
         queue.setShuffle(true)
         assertEquals("b", queue.snapshot().activeTrackIds.first())
-        assertEquals(setOf("a", "c", "d"), queue.snapshot().activeTrackIds.drop(1).toSet())
+        assertEquals(
+            setOf("a", "c", "d"),
+            queue
+                .snapshot()
+                .activeTrackIds
+                .drop(1)
+                .toSet(),
+        )
         queue.setShuffle(false)
         assertEquals(listOf("b", "a", "c", "d"), queue.snapshot().activeTrackIds)
     }

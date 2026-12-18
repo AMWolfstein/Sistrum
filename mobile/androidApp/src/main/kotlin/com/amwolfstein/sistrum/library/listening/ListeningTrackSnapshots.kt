@@ -8,7 +8,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * instead of joining `tracks`.
  */
 internal object ListeningTrackSnapshots {
-    fun refresh(db: SupportSQLiteDatabase, trackIds: Collection<String>) {
+    fun refresh(
+        db: SupportSQLiteDatabase,
+        trackIds: Collection<String>,
+    ) {
         for (batch in trackIds.filter(String::isNotBlank).distinct().chunked(MaxBatch)) {
             val placeholders = batch.joinToString(",") { "?" }
             val args = batch.toTypedArray()
@@ -53,10 +56,15 @@ internal object ListeningTrackSnapshots {
     }
 
     /** Fill metadata for the track IDs named by the listening tables. */
-    fun refreshForHistory(db: SupportSQLiteDatabase, force: Boolean = false) {
+    fun refreshForHistory(
+        db: SupportSQLiteDatabase,
+        force: Boolean = false,
+    ) {
         if (!tableExists(db, "tracks")) return
-        val ids = db.query(
-            """
+        val ids =
+            db
+                .query(
+                    """
             SELECT h.trackId FROM (
                 SELECT trackId FROM daily_track_listening_stats
                 UNION SELECT trackId FROM listening_sessions
@@ -65,14 +73,18 @@ internal object ListeningTrackSnapshots {
             WHERE EXISTS (SELECT 1 FROM tracks t WHERE t.id = h.trackId)
             ${if (force) "" else "AND NOT EXISTS (SELECT 1 FROM listening_track_snapshots s WHERE s.track_id = h.trackId)"}
             """.trimIndent(),
-        ).use { cursor ->
-            buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
-        }
+                ).use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+                }
         refresh(db, ids)
     }
 
-    private fun tableExists(db: SupportSQLiteDatabase, name: String): Boolean =
-        db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1", arrayOf<Any?>(name))
+    private fun tableExists(
+        db: SupportSQLiteDatabase,
+        name: String,
+    ): Boolean =
+        db
+            .query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1", arrayOf<Any?>(name))
             .use { it.moveToFirst() }
 
     private const val MaxBatch = 500

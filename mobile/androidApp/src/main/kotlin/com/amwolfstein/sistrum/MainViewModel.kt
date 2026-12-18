@@ -3,19 +3,19 @@ package com.amwolfstein.sistrum
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import com.amwolfstein.sistrum.settings.AppLanguage
 import com.amwolfstein.sistrum.settings.SettingsDefaults
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.settings.ThemeModeStore
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class PageStateKey(
     val destination: AppDestination,
@@ -43,8 +43,10 @@ data class AppUiState(
     val currentPage: AppStackPage
         get() = stackFor(selectedDestination).last()
 
-    fun pageStateGenerationFor(destination: AppDestination, page: AppStackPage): Int =
-        pageStateGenerations[PageStateKey(destination, page)] ?: 0
+    fun pageStateGenerationFor(
+        destination: AppDestination,
+        page: AppStackPage,
+    ): Int = pageStateGenerations[PageStateKey(destination, page)] ?: 0
 }
 
 class MainViewModel(
@@ -69,46 +71,48 @@ class MainViewModel(
         val language: AppLanguage,
     )
 
-    private val appearance = combine(
-        themeModeStore.themeMode,
-        themeModeStore.reduceTransparency,
-        themeModeStore.accentColor,
-        themeModeStore.language,
-    ) { themeMode, reduceTransparency, accentColor, language ->
-        AppearancePreferences(themeMode, reduceTransparency, accentColor, language)
-    }
+    private val appearance =
+        combine(
+            themeModeStore.themeMode,
+            themeModeStore.reduceTransparency,
+            themeModeStore.accentColor,
+            themeModeStore.language,
+        ) { themeMode, reduceTransparency, accentColor, language ->
+            AppearancePreferences(themeMode, reduceTransparency, accentColor, language)
+        }
 
-    val uiState: StateFlow<AppUiState> = combine(
-        appearance,
-        selectedDestination,
-        destinationStacks,
-        selectedAlbumId,
-    ) { appearance, destination, pages, albumId ->
-        AppUiState(
-            selectedDestination = destination,
-            themeMode = appearance.themeMode,
-            reduceTransparency = appearance.reduceTransparency,
-            accentColor = appearance.accentColor,
-            language = appearance.language,
-            languageLoaded = true,
-            selectedAlbumId = albumId,
-            destinationStacks = pages,
+    val uiState: StateFlow<AppUiState> =
+        combine(
+            appearance,
+            selectedDestination,
+            destinationStacks,
+            selectedAlbumId,
+        ) { appearance, destination, pages, albumId ->
+            AppUiState(
+                selectedDestination = destination,
+                themeMode = appearance.themeMode,
+                reduceTransparency = appearance.reduceTransparency,
+                accentColor = appearance.accentColor,
+                language = appearance.language,
+                languageLoaded = true,
+                selectedAlbumId = albumId,
+                destinationStacks = pages,
+            )
+        }.combine(selectedArtistId) { state, artistId ->
+            state.copy(selectedArtistId = artistId)
+        }.combine(selectedGenreId) { state, genreId ->
+            state.copy(selectedGenreId = genreId)
+        }.combine(selectedComposerId) { state, composerId ->
+            state.copy(selectedComposerId = composerId)
+        }.combine(selectedPlaylistId) { state, playlistId ->
+            state.copy(selectedPlaylistId = playlistId)
+        }.combine(pageStateGenerations) { state, generations ->
+            state.copy(pageStateGenerations = generations)
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
+            initialValue = AppUiState(),
         )
-    }.combine(selectedArtistId) { state, artistId ->
-        state.copy(selectedArtistId = artistId)
-    }.combine(selectedGenreId) { state, genreId ->
-        state.copy(selectedGenreId = genreId)
-    }.combine(selectedComposerId) { state, composerId ->
-        state.copy(selectedComposerId = composerId)
-    }.combine(selectedPlaylistId) { state, playlistId ->
-        state.copy(selectedPlaylistId = playlistId)
-    }.combine(pageStateGenerations) { state, generations ->
-        state.copy(pageStateGenerations = generations)
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
-        initialValue = AppUiState(),
-    )
 
     fun dispatch(intent: AppIntent) {
         when (intent) {
@@ -156,7 +160,11 @@ class MainViewModel(
 
     private fun showPageFromRoot(page: AppStackPage) {
         val destination = page.destination
-        val discardedPages = destinationStacks.value.getValue(destination).drop(1).filter { it != page }
+        val discardedPages =
+            destinationStacks.value
+                .getValue(destination)
+                .drop(1)
+                .filter { it != page }
         selectedDestination.value = destination
         destinationStacks.update { stacks -> stacks + (destination to listOf(AppStackPage.Root, page)) }
         discardedPages.forEach { discarded -> invalidatePoppedPageState(destination, discarded) }
@@ -189,7 +197,11 @@ class MainViewModel(
 
     private fun navigateBack() {
         val destination = selectedDestination.value
-        val poppedPage = destinationStacks.value.getValue(destination).takeIf { it.size > 1 }?.last()
+        val poppedPage =
+            destinationStacks.value
+                .getValue(destination)
+                .takeIf { it.size > 1 }
+                ?.last()
         destinationStacks.update { stacks ->
             val stack = stacks.getValue(destination)
             if (stack.size > 1) stacks + (destination to stack.dropLast(1)) else stacks
@@ -197,7 +209,10 @@ class MainViewModel(
         poppedPage?.let { page -> invalidatePoppedPageState(destination, page) }
     }
 
-    private fun invalidatePoppedPageState(destination: AppDestination, page: AppStackPage) {
+    private fun invalidatePoppedPageState(
+        destination: AppDestination,
+        page: AppStackPage,
+    ) {
         val key = PageStateKey(destination, page)
         pageStateGenerations.update { generations ->
             generations + (key to (generations[key] ?: 0) + 1)

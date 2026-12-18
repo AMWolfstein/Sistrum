@@ -37,11 +37,12 @@ class StackPageTransitionTest {
 
     @Test
     fun albumDetailsPushesForwardFromTheAlbumList() {
-        val stack = listOf(
-            AppStackPage.Root,
-            AppStackPage.LibraryAlbums,
-            AppStackPage.AlbumDetails,
-        )
+        val stack =
+            listOf(
+                AppStackPage.Root,
+                AppStackPage.LibraryAlbums,
+                AppStackPage.AlbumDetails,
+            )
         val albumsKey = stack.dropLast(1).currentStackPage(AppDestination.Library)
         val albumDetailsKey = stack.currentStackPage(AppDestination.Library)
 

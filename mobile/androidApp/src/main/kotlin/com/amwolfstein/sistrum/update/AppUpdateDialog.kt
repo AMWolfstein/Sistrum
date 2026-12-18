@@ -6,7 +6,11 @@ import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.ui.components.SistrumDialog
 
 @Composable
-internal fun AppUpdateDialog(update: AppUpdate, onDismiss: () -> Unit, onUpdate: (String) -> Unit) {
+internal fun AppUpdateDialog(
+    update: AppUpdate,
+    onDismiss: () -> Unit,
+    onUpdate: (String) -> Unit,
+) {
     SistrumDialog(
         title = stringResource(R.string.app_update_title),
         description = stringResource(R.string.app_update_version, update.version),

@@ -1,12 +1,12 @@
 package com.amwolfstein.sistrum.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,14 +17,16 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Stable
-internal class SistrumBottomSheetStack<T>(root: T) {
+internal class SistrumBottomSheetStack<T>(
+    root: T,
+) {
     private val entries = mutableStateListOf(root)
     private var lastNavigationWasPush by mutableStateOf(true)
 
@@ -45,11 +47,13 @@ internal class SistrumBottomSheetStack<T>(root: T) {
     }
 }
 
-private data class BottomSheetStackPage<T>(val value: T, val canPop: Boolean)
+private data class BottomSheetStackPage<T>(
+    val value: T,
+    val canPop: Boolean,
+)
 
 @Composable
-internal fun <T> rememberSistrumBottomSheetStack(root: T): SistrumBottomSheetStack<T> =
-    remember(root) { SistrumBottomSheetStack(root) }
+internal fun <T> rememberSistrumBottomSheetStack(root: T): SistrumBottomSheetStack<T> = remember(root) { SistrumBottomSheetStack(root) }
 
 @Composable
 internal fun <T> SistrumBottomSheetStack(
@@ -111,13 +115,17 @@ internal fun <T> SistrumBottomSheetStack(
             targetState = page,
             transitionSpec = {
                 if (stack.pushedLast) {
-                    (slideInHorizontally { it } togetherWith
-                        slideOutHorizontally { -it / 4 }).apply {
+                    (
+                        slideInHorizontally { it } togetherWith
+                            slideOutHorizontally { -it / 4 }
+                    ).apply {
                         targetContentZIndex = 1f
                     }.using(null)
                 } else {
-                    (slideInHorizontally { -it / 4 } togetherWith
-                        slideOutHorizontally { it }).apply {
+                    (
+                        slideInHorizontally { -it / 4 } togetherWith
+                            slideOutHorizontally { it }
+                    ).apply {
                         targetContentZIndex = 0f
                     }.using(null)
                 }

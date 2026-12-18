@@ -3,40 +3,40 @@ package com.amwolfstein.sistrum.parity.audio
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Looper
-import com.amwolfstein.sistrum.mood.MoodRadioTrack
-import java.io.File
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import androidx.datastore.preferences.core.edit
+import com.amwolfstein.sistrum.library.storage.BootstrapStatus
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.lyrics.Lyric
+import com.amwolfstein.sistrum.mood.MoodRadioTrack
+import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
+import com.amwolfstein.sistrum.parity.support.awaitCondition
+import com.amwolfstein.sistrum.parity.support.joinBounded
+import com.amwolfstein.sistrum.player.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import com.amwolfstein.sistrum.library.storage.BootstrapStatus
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.lyrics.Lyric
-import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
-import com.amwolfstein.sistrum.player.*
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
-import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
-import com.amwolfstein.sistrum.parity.support.joinBounded
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowSystemClock
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
-import com.amwolfstein.sistrum.parity.support.awaitCondition
+import org.robolectric.shadows.ShadowSystemClock
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Real service, DataStore, FFmpeg and JNI. Only AAudio's clock is driven by the test. */
 @RunWith(RobolectricTestRunner::class)
@@ -54,6 +54,7 @@ class PlaybackCrossfadeTest {
     private val sample = mutableListOf<PlaybackItem>()
     private val emptyLookup = CountDownLatch(1)
     private var blocked: String? = null
+
     @Volatile private var blockQueueMetadata = false
     private val entered = CountDownLatch(1)
     private val release = CountDownLatch(1)
@@ -70,41 +71,55 @@ class PlaybackCrossfadeTest {
             app.playbackPreferencesDataStore.edit { it.clear() }
             preferences.setAutoAdvanceNotifications(true)
         }
-        for ((i,id) in listOf("a","b","c","d","e","f").withIndex()) {
-            val file = File(app.filesDir,"$id.wav")
-            wav(file,96000,4096*(i+1),0)
-            tracks[id] = PlaybackItem(id,id,id,file.absolutePath)
+        for ((i, id) in listOf("a", "b", "c", "d", "e", "f").withIndex()) {
+            val file = File(app.filesDir, "$id.wav")
+            wav(file, 96000, 4096 * (i + 1), 0)
+            tracks[id] = PlaybackItem(id, id, id, file.absolutePath)
         }
-        AndroidPlaybackRuntime.initialize(app, object : PlaybackLibrary {
-            override suspend fun libraryItems(offset: Int, limit: Int): List<PlaybackItem> = emptyList()
-            override suspend fun artistItems(artistId: String): List<PlaybackItem> = emptyList()
-            override suspend fun genreItems(genreId: String): List<PlaybackItem> = emptyList()
-            override suspend fun composerItems(composerId: String): List<PlaybackItem> = emptyList()
-            override suspend fun albumItems(albumId: String): List<PlaybackItem> {
-                if (albumId == "album") return album.toList()
-                emptyLookup.countDown()
-                return emptyList()
-            }
-            override suspend fun sampleItems(limit: Int): List<PlaybackItem> {
-                val result = sample.take(limit)
-                if (result.isEmpty()) emptyLookup.countDown()
-                return result
-            }
-            override suspend fun item(trackId: String): PlaybackItem? {
-                val item = tracks[trackId]
-                if (blocked == trackId) {
-                    entered.countDown()
-                    release.await(10,TimeUnit.SECONDS)
-                    exited.countDown()
+        AndroidPlaybackRuntime.initialize(
+            app,
+            object : PlaybackLibrary {
+                override suspend fun libraryItems(
+                    offset: Int,
+                    limit: Int,
+                ): List<PlaybackItem> = emptyList()
+
+                override suspend fun artistItems(artistId: String): List<PlaybackItem> = emptyList()
+
+                override suspend fun genreItems(genreId: String): List<PlaybackItem> = emptyList()
+
+                override suspend fun composerItems(composerId: String): List<PlaybackItem> = emptyList()
+
+                override suspend fun albumItems(albumId: String): List<PlaybackItem> {
+                    if (albumId == "album") return album.toList()
+                    emptyLookup.countDown()
+                    return emptyList()
                 }
-                return item
-            }
-            override suspend fun items(trackIds: List<String>): List<PlaybackItem> {
-                if (blockQueueMetadata) release.await(30,TimeUnit.SECONDS)
-                return trackIds.mapNotNull(tracks::get)
-            }
-            override suspend fun availableTrackIds(trackIds: Collection<String>) = trackIds.filter(tracks::containsKey).toSet()
-        })
+
+                override suspend fun sampleItems(limit: Int): List<PlaybackItem> {
+                    val result = sample.take(limit)
+                    if (result.isEmpty()) emptyLookup.countDown()
+                    return result
+                }
+
+                override suspend fun item(trackId: String): PlaybackItem? {
+                    val item = tracks[trackId]
+                    if (blocked == trackId) {
+                        entered.countDown()
+                        release.await(10, TimeUnit.SECONDS)
+                        exited.countDown()
+                    }
+                    return item
+                }
+
+                override suspend fun items(trackIds: List<String>): List<PlaybackItem> {
+                    if (blockQueueMetadata) release.await(30, TimeUnit.SECONDS)
+                    return trackIds.mapNotNull(tracks::get)
+                }
+
+                override suspend fun availableTrackIds(trackIds: Collection<String>) = trackIds.filter(tracks::containsKey).toSet()
+            },
+        )
     }
 
     @After
@@ -126,7 +141,10 @@ class PlaybackCrossfadeTest {
 
     private fun serviceField(name: String): Any? {
         val owner = service!!.get()
-        return owner.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(owner)
+        return owner.javaClass
+            .getDeclaredField(name)
+            .apply { isAccessible = true }
+            .get(owner)
     }
 
     private fun serviceScopeJob(): Job {
@@ -135,16 +153,24 @@ class PlaybackCrossfadeTest {
     }
 
     /** Returns the job launched for this command when it is still visible (held commands), else null. */
-    private fun command(action: String, edit: Intent.() -> Unit = {}): Job? {
+    private fun command(
+        action: String,
+        edit: Intent.() -> Unit = {},
+    ): Job? {
         val before = serviceScopeJob().children.toSet()
-        service!!.get().onStartCommand(PlaybackService.intent(app,action).apply(edit),0,++startId)
+        service!!.get().onStartCommand(PlaybackService.intent(app, action).apply(edit), 0, ++startId)
         return serviceScopeJob().children.firstOrNull { it !in before }
     }
 
-    private fun commandJob(action: String, edit: Intent.() -> Unit = {}): Job =
-        checkNotNull(command(action, edit)) { "no command job was created for $action" }
+    private fun commandJob(
+        action: String,
+        edit: Intent.() -> Unit = {},
+    ): Job = checkNotNull(command(action, edit)) { "no command job was created for $action" }
 
-    private fun join(job: Job, what: String = "job") {
+    private fun join(
+        job: Job,
+        what: String = "job",
+    ) {
         joinBounded(job, timeoutMs = 10_000, message = "Timed out waiting for $what")
         shadowOf(Looper.getMainLooper()).idle()
     }
@@ -152,9 +178,15 @@ class PlaybackCrossfadeTest {
     /** Runs one poll tick under the command lock instead of waiting for the real-time ticker. */
     private fun pollAudioForTest() {
         val owner = service!!.get()
-        val mutex = owner.javaClass.getDeclaredField("commandMutex").apply { isAccessible = true }.get(owner) as Mutex
-        val poll = owner.javaClass.getDeclaredMethod("pollAudio", kotlin.coroutines.Continuation::class.java)
-            .apply { isAccessible = true }
+        val mutex =
+            owner.javaClass
+                .getDeclaredField("commandMutex")
+                .apply { isAccessible = true }
+                .get(owner) as Mutex
+        val poll =
+            owner.javaClass
+                .getDeclaredMethod("pollAudio", kotlin.coroutines.Continuation::class.java)
+                .apply { isAccessible = true }
         runBlocking {
             mutex.withLock {
                 kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn<Unit> { continuation ->
@@ -172,7 +204,7 @@ class PlaybackCrossfadeTest {
     private fun play(seconds: Int = 1) {
         runBlocking { preferences.setCrossfadeSeconds(seconds) }
         service = Robolectric.buildService(PlaybackService::class.java).create()
-        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra,arrayOf("a","b","c")) }
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b", "c")) }
         await { playing("a") }
         if (blocked == null) await { withPlayer { hasPreloaded() } }
     }
@@ -204,31 +236,44 @@ class PlaybackCrossfadeTest {
     }
 
     private fun playCount(trackId: String): Int =
-        app.storage.database.openHelper.writableDatabase.query(
-            "SELECT COALESCE(play_count,0) FROM tracks WHERE id = ?",
-            arrayOf<Any?>(trackId),
-        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+        app.storage.database.openHelper.writableDatabase
+            .query(
+                "SELECT COALESCE(play_count,0) FROM tracks WHERE id = ?",
+                arrayOf<Any?>(trackId),
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
 
     private fun attemptRows(trackId: String): List<Pair<String?, Int>> =
-        app.storage.database.openHelper.writableDatabase.query(
-            "SELECT endReason,listenedSeconds FROM playback_attempts WHERE trackId = ? ORDER BY startedAt",
-            arrayOf<Any?>(trackId),
-        ).use { cursor ->
-            buildList {
-                while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getInt(1))
+        app.storage.database.openHelper.writableDatabase
+            .query(
+                "SELECT endReason,listenedSeconds FROM playback_attempts WHERE trackId = ? ORDER BY startedAt",
+                arrayOf<Any?>(trackId),
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getInt(1))
+                }
             }
-        }
 
-    private fun listeningCount(table: String, trackId: String): Int =
-        app.storage.database.openHelper.writableDatabase.query(
-            "SELECT count(*) FROM $table WHERE trackId = ?",
-            arrayOf<Any?>(trackId),
-        ).use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
+    private fun listeningCount(
+        table: String,
+        trackId: String,
+    ): Int =
+        app.storage.database.openHelper.writableDatabase
+            .query(
+                "SELECT count(*) FROM $table WHERE trackId = ?",
+                arrayOf<Any?>(trackId),
+            ).use { cursor ->
+                cursor.moveToFirst()
+                cursor.getInt(0)
+            }
 
     private fun dailyAttempts(): Int =
-        app.storage.database.openHelper.writableDatabase.query(
-            "SELECT COALESCE(SUM(attempts),0) FROM daily_playback_attempt_stats",
-        ).use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
+        app.storage.database.openHelper.writableDatabase
+            .query(
+                "SELECT COALESCE(SUM(attempts),0) FROM daily_playback_attempt_stats",
+            ).use { cursor ->
+                cursor.moveToFirst()
+                cursor.getInt(0)
+            }
 
     private fun awaitListening(condition: () -> Boolean) =
         awaitCondition(timeoutMs = 10_000, message = "Timed out waiting for listening history; state=$state", condition = condition)
@@ -237,8 +282,12 @@ class PlaybackCrossfadeTest {
     fun D_LYR_02_D_LYR_06_every_new_play_of_the_same_track_rereads_local_lyrics() {
         longTrack("g")
         val library = LocalLibraryRepository(app.storage.database)
+
         fun write(text: String) = runBlocking { library.saveLyrics(Lyric(text, "manual"), "g") }
-        fun shown() = PlaybackService.lyricsState.value.lyric?.content
+
+        fun shown() =
+            PlaybackService.lyricsState.value.lyric
+                ?.content
         write("first")
         runBlocking { preferences.setCrossfadeSeconds(0) }
         service = Robolectric.buildService(PlaybackService::class.java).create()
@@ -269,14 +318,20 @@ class PlaybackCrossfadeTest {
     fun D_LYR_02_D_LYR_06_replay_after_the_queue_ends_rereads_but_resume_after_pause_does_not() {
         longTrack("g")
         val library = LocalLibraryRepository(app.storage.database)
+
         fun write(text: String) = runBlocking { library.saveLyrics(Lyric(text, "manual"), "g") }
-        fun writeStored(text: String) = runBlocking {
-            app.storage.database.openHelper.writableDatabase.execSQL(
-                "UPDATE lyrics SET content = ? WHERE track_id = ?",
-                arrayOf<Any?>(text, "g"),
-            )
-        }
-        fun shown() = PlaybackService.lyricsState.value.lyric?.content
+
+        fun writeStored(text: String) =
+            runBlocking {
+                app.storage.database.openHelper.writableDatabase.execSQL(
+                    "UPDATE lyrics SET content = ? WHERE track_id = ?",
+                    arrayOf<Any?>(text, "g"),
+                )
+            }
+
+        fun shown() =
+            PlaybackService.lyricsState.value.lyric
+                ?.content
         write("first")
         runBlocking { preferences.setCrossfadeSeconds(0) }
         service = Robolectric.buildService(PlaybackService::class.java).create()
@@ -300,41 +355,52 @@ class PlaybackCrossfadeTest {
 
     private fun <T> withPlayer(block: FfmpegDecoder.() -> T): T {
         val owner = service!!.get()
-        fun field(name: String) = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(owner)
+
+        fun field(name: String) =
+            owner.javaClass
+                .getDeclaredField(name)
+                .apply { isAccessible = true }
+                .get(owner)
         return runBlocking {
             (field("commandMutex") as Mutex).withLock { (field("decoder") as FfmpegDecoder).block() }
         }
     }
 
-    private fun notices() = app.getSystemService(NotificationManager::class.java).activeNotifications
-        .filter { it.tag?.startsWith("track-advance-") == true }
-        .map { it.notification.extras.getString("android.title") }
+    private fun notices() =
+        app
+            .getSystemService(NotificationManager::class.java)
+            .activeNotifications
+            .filter { it.tag?.startsWith("track-advance-") == true }
+            .map { it.notification.extras.getString("android.title") }
 
     @Test
     fun D_PLAY_17_D_PLAY_18_D_AUD_12_completed_fade_preloads_c_without_self_cancellation() {
         play(99)
-        assertEquals(12,PlaybackService.crossfadeSeconds.value)
+        assertEquals(12, PlaybackService.crossfadeSeconds.value)
         withPlayer { render(47000) }
         pollAudioForTest()
         pollAudioForTest()
         assertTrue(playing("a"))
         withPlayer { render(25000) }
         await { playing("b") }
-        assertEquals(1000L,PlaybackService.artworkCrossfade.value!!.durationMs)
-        assertEquals(listOf("b"),notices())
+        assertEquals(1000L, PlaybackService.artworkCrossfade.value!!.durationMs)
+        assertEquals(listOf("b"), notices())
         withPlayer {
             assertTrue(isCrossfading())
             assertFalse(hasPreloaded())
             val halfway = render(12001)
-            assertEquals(.25f * kotlin.math.sin(Math.PI/8).toFloat() + .125f * kotlin.math.cos(Math.PI/8).toFloat(),
-                halfway[24000], 1e-6f)
+            assertEquals(
+                .25f * kotlin.math.sin(Math.PI / 8).toFloat() + .125f * kotlin.math.cos(Math.PI / 8).toFloat(),
+                halfway[24000],
+                1e-6f,
+            )
             assertTrue(isCrossfading())
             render(35999)
             assertFalse(isCrossfading())
         }
         await { withPlayer { hasPreloaded() } }
         assertTrue(playing("b"))
-        assertEquals(listOf("b"),notices())
+        assertEquals(listOf("b"), notices())
     }
 
     @Test
@@ -347,8 +413,8 @@ class PlaybackCrossfadeTest {
             render(96100)
         }
         await { playing("b") && withPlayer { hasPreloaded() } }
-        assertEquals(.25f,withPlayer { render(1)[0] },0f)
-        assertEquals(listOf("b"),notices())
+        assertEquals(.25f, withPlayer { render(1)[0] }, 0f)
+        assertEquals(listOf("b"), notices())
         awaitListening { attemptRows("a").singleOrNull()?.first != null && attemptRows("b").size == 1 }
         assertEquals("the hard-load fallback completes the outgoing attempt once", "completed", attemptRows("a").single().first)
     }
@@ -512,9 +578,10 @@ class PlaybackCrossfadeTest {
     fun D_PLAY_25_repeat_all_with_broken_files_stops_after_one_pass() {
         listOf("bad1", "bad2", "bad3").forEach(::brokenTrack)
         service = Robolectric.buildService(PlaybackService::class.java).create()
-        val playJob = commandJob(PlaybackService.ActionPlay) {
-            putExtra(PlaybackService.TrackIdsExtra, arrayOf("bad1", "bad2", "bad3"))
-        }
+        val playJob =
+            commandJob(PlaybackService.ActionPlay) {
+                putExtra(PlaybackService.TrackIdsExtra, arrayOf("bad1", "bad2", "bad3"))
+            }
         command(PlaybackService.ActionSetRepeat) { putExtra(PlaybackService.RepeatModeExtra, RepeatMode.All.name) }
         await { state is PlaybackState.Failed }
         awaitListening { listOf("bad1", "bad2", "bad3").all { attemptRows(it).size == 1 } }
@@ -609,9 +676,13 @@ class PlaybackCrossfadeTest {
         awaitListening { attemptRows("sync").size == 1 }
         assertEquals(
             "Sync Song",
-            app.storage.database.openHelper.writableDatabase.query(
-                "SELECT title FROM listening_track_snapshots WHERE track_id = 'sync'",
-            ).use { cursor -> cursor.moveToFirst(); cursor.getString(0) },
+            app.storage.database.openHelper.writableDatabase
+                .query(
+                    "SELECT title FROM listening_track_snapshots WHERE track_id = 'sync'",
+                ).use { cursor ->
+                    cursor.moveToFirst()
+                    cursor.getString(0)
+                },
         )
         command(PlaybackService.ActionStop)
         awaitListening { attemptRows("sync").single().first == "stopped" }
@@ -623,9 +694,13 @@ class PlaybackCrossfadeTest {
         runBlocking { app.listening.repository.recoverOpenAttempts() }
         assertEquals(
             "stopped",
-            app.storage.database.openHelper.writableDatabase.query(
-                "SELECT endReason FROM playback_attempts WHERE id = 'open-sync'",
-            ).use { cursor -> cursor.moveToFirst(); cursor.getString(0) },
+            app.storage.database.openHelper.writableDatabase
+                .query(
+                    "SELECT endReason FROM playback_attempts WHERE id = 'open-sync'",
+                ).use { cursor ->
+                    cursor.moveToFirst()
+                    cursor.getString(0)
+                },
         )
     }
 
@@ -637,7 +712,8 @@ class PlaybackCrossfadeTest {
         await { playing("a") }
         awaitListening { listeningCount("playback_attempts", "a") == 1 }
         val attemptsBefore = dailyAttempts()
-        app.storage.database.openHelper.writableDatabase.execSQL("DELETE FROM tracks WHERE id = 'a'")
+        app.storage.database.openHelper.writableDatabase
+            .execSQL("DELETE FROM tracks WHERE id = 'a'")
         tracks.remove("a")
         PlaybackLibraryEvents.tracksDeleted(setOf("a"))
         await { playing("b") }
@@ -650,12 +726,12 @@ class PlaybackCrossfadeTest {
     @Test
     fun D_AUD_11_repeat_and_disabled_notifications_still_update_transport() {
         play(0)
-        command(PlaybackService.ActionSetRepeat) { putExtra(PlaybackService.RepeatModeExtra,RepeatMode.One.name) }
+        command(PlaybackService.ActionSetRepeat) { putExtra(PlaybackService.RepeatModeExtra, RepeatMode.One.name) }
         await { queue.repeatMode == RepeatMode.One && withPlayer { hasPreloaded() } }
-        assertEquals(.125f,withPlayer { render(96100).last { it != 0f } },0f)
+        assertEquals(.125f, withPlayer { render(96100).last { it != 0f } }, 0f)
         await { playing("a") && withPlayer { hasPreloaded() } }
         assertTrue(notices().isEmpty())
-        command(PlaybackService.ActionSetRepeat) { putExtra(PlaybackService.RepeatModeExtra,RepeatMode.Off.name) }
+        command(PlaybackService.ActionSetRepeat) { putExtra(PlaybackService.RepeatModeExtra, RepeatMode.Off.name) }
         await { queue.repeatMode == RepeatMode.Off }
         command(PlaybackService.ActionNext)
         await { playing("b") && withPlayer { hasPreloaded() } }
@@ -664,21 +740,26 @@ class PlaybackCrossfadeTest {
         await { playing("c") }
         assertTrue(notices().isEmpty())
         runBlocking { preferences.setAutoAdvanceNotifications(true) }
-        command(PlaybackService.ActionSetRepeat) { putExtra(PlaybackService.RepeatModeExtra,RepeatMode.All.name) }
+        command(PlaybackService.ActionSetRepeat) { putExtra(PlaybackService.RepeatModeExtra, RepeatMode.All.name) }
         await { queue.repeatMode == RepeatMode.All && withPlayer { hasPreloaded() } }
         withPlayer { render(96100) }
         await { playing("a") }
-        assertEquals(listOf("a"),notices())
+        assertEquals(listOf("a"), notices())
     }
-
 
     @Test
     fun G_17_D_TST_07_mood_radio_starts_with_the_seed_and_survives_queue_edits() {
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>) = emptyList<MoodRadioTrack>()
-        }
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ) = emptyList<MoodRadioTrack>()
+            }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
         await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a") }
@@ -700,18 +781,26 @@ class PlaybackCrossfadeTest {
     fun G_17_D_TST_07_mood_radio_refill_runs_outside_the_command_lock_and_rechecks() {
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
-        val rankCalls = java.util.concurrent.atomic.AtomicInteger()
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                if (excluding.isEmpty()) return listOf(track("b"))
-                rankCalls.incrementAndGet()
-                entered.countDown()
-                releaseRank.await(10, TimeUnit.SECONDS)
-                return listOf(track("d"))
+        val rankCalls =
+            java.util.concurrent.atomic
+                .AtomicInteger()
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    if (excluding.isEmpty()) return listOf(track("b"))
+                    rankCalls.incrementAndGet()
+                    entered.countDown()
+                    releaseRank.await(10, TimeUnit.SECONDS)
+                    return listOf(track("d"))
+                }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
         await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a", "b") }
@@ -732,17 +821,25 @@ class PlaybackCrossfadeTest {
     @Test
     fun G_17_D_TST_07_mood_radio_refill_error_does_not_fail_playback() {
         val attempted = CountDownLatch(1)
-        val rankCalls = java.util.concurrent.atomic.AtomicInteger()
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                if (excluding.isEmpty()) return listOf(track("b"))
-                rankCalls.incrementAndGet()
-                attempted.countDown()
-                error("rank query failed")
+        val rankCalls =
+            java.util.concurrent.atomic
+                .AtomicInteger()
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    if (excluding.isEmpty()) return listOf(track("b"))
+                    rankCalls.incrementAndGet()
+                    attempted.countDown()
+                    error("rank query failed")
+                }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
         await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a", "b") }
@@ -763,16 +860,22 @@ class PlaybackCrossfadeTest {
     fun G_17_D_TST_07_mood_radio_cancel_drops_a_late_refill() {
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                if (excluding.isEmpty()) return listOf(track("b"))
-                entered.countDown()
-                releaseRank.await(10, TimeUnit.SECONDS)
-                return listOf(track("d"), track("e"), track("f"))
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    if (excluding.isEmpty()) return listOf(track("b"))
+                    entered.countDown()
+                    releaseRank.await(10, TimeUnit.SECONDS)
+                    return listOf(track("d"), track("e"), track("f"))
+                }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
         await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a", "b") }
@@ -788,22 +891,27 @@ class PlaybackCrossfadeTest {
         assertFalse(PlaybackService.moodRadioActive.value)
     }
 
-
     @Test
     fun G_17_D_TST_07_mood_radio_refill_rechecks_analysis_before_appending() {
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
         var analysisOff = false
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = !analysisOff
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                if (excluding.isEmpty()) return emptyList()
-                entered.countDown()
-                releaseRank.await(10, TimeUnit.SECONDS)
-                return listOf(track("d"))
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = !analysisOff
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    if (excluding.isEmpty()) return emptyList()
+                    entered.countDown()
+                    releaseRank.await(10, TimeUnit.SECONDS)
+                    return listOf(track("d"))
+                }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
         await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a") }
@@ -819,18 +927,26 @@ class PlaybackCrossfadeTest {
     fun G_17_D_TST_07_mood_radio_refill_drops_when_the_library_revision_changes() {
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
-        val rankCalls = java.util.concurrent.atomic.AtomicInteger()
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                if (excluding.isEmpty()) return listOf(track("b"))
-                if (rankCalls.incrementAndGet() > 1) return emptyList()
-                entered.countDown()
-                releaseRank.await(10, TimeUnit.SECONDS)
-                return listOf(track("d"))
+        val rankCalls =
+            java.util.concurrent.atomic
+                .AtomicInteger()
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    if (excluding.isEmpty()) return listOf(track("b"))
+                    if (rankCalls.incrementAndGet() > 1) return emptyList()
+                    entered.countDown()
+                    releaseRank.await(10, TimeUnit.SECONDS)
+                    return listOf(track("d"))
+                }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
         await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a", "b") }
@@ -849,16 +965,22 @@ class PlaybackCrossfadeTest {
     fun G_17_mood_radio_start_searches_outside_the_command_lock_and_a_newer_play_wins() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                if (excluding.isNotEmpty()) return emptyList()
-                entered.countDown()
-                release.await(10, TimeUnit.SECONDS)
-                return listOf(track("b"))
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    if (excluding.isNotEmpty()) return emptyList()
+                    entered.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                    return listOf(track("b"))
+                }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         val startJob = commandJob(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
         assertTrue("start search entered", entered.await(5, TimeUnit.SECONDS))
@@ -877,16 +999,22 @@ class PlaybackCrossfadeTest {
     fun G_17_mood_radio_start_failure_leaves_the_queue_and_station_alone() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                entered.countDown()
-                release.await(10, TimeUnit.SECONDS)
-                if (excluding.isEmpty()) error("rank query failed")
-                return emptyList()
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    entered.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                    if (excluding.isEmpty()) error("rank query failed")
+                    return emptyList()
+                }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b")) }
         await { playing("a") && queue.activeTrackIds == listOf("a", "b") }
@@ -904,16 +1032,22 @@ class PlaybackCrossfadeTest {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
         var analysisOff = false
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = !analysisOff
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                if (excluding.isNotEmpty()) return emptyList()
-                entered.countDown()
-                release.await(10, TimeUnit.SECONDS)
-                return listOf(track("b"))
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = !analysisOff
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    if (excluding.isNotEmpty()) return emptyList()
+                    entered.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                    return listOf(track("b"))
+                }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b")) }
         await { playing("a") && queue.activeTrackIds == listOf("a", "b") }
@@ -931,16 +1065,22 @@ class PlaybackCrossfadeTest {
     fun G_17_mood_radio_start_is_dropped_when_the_library_changes_during_the_search() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                if (excluding.isNotEmpty()) return emptyList()
-                entered.countDown()
-                release.await(10, TimeUnit.SECONDS)
-                return listOf(track("b"))
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    if (excluding.isNotEmpty()) return emptyList()
+                    entered.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                    return listOf(track("b"))
+                }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b")) }
         await { playing("a") && queue.activeTrackIds == listOf("a", "b") }
@@ -958,21 +1098,28 @@ class PlaybackCrossfadeTest {
     fun G_17_mood_radio_refill_analysis_check_does_not_hold_the_command_lock() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
-        val calls = java.util.concurrent.atomic.AtomicInteger()
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled(): Boolean {
-                // Start reads the switch before and after its search; the refill
-                // check is the third call and blocks here.
-                if (calls.incrementAndGet() > 2) {
-                    entered.countDown()
-                    release.await(10, TimeUnit.SECONDS)
+        val calls =
+            java.util.concurrent.atomic
+                .AtomicInteger()
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled(): Boolean {
+                    // Start reads the switch before and after its search; the refill
+                    // check is the third call and blocks here.
+                    if (calls.incrementAndGet() > 2) {
+                        entered.countDown()
+                        release.await(10, TimeUnit.SECONDS)
+                    }
+                    return true
                 }
-                return true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> = if (excluding.isEmpty()) listOf(track("b")) else listOf(track("d"))
             }
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> =
-                if (excluding.isEmpty()) listOf(track("b")) else listOf(track("d"))
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
         await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a", "b") }
@@ -1004,12 +1151,17 @@ class PlaybackCrossfadeTest {
 
     @Test
     fun G_17_mood_radio_does_not_keep_current_while_a_crossfade_is_running() {
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> =
-                if (excluding.isEmpty()) listOf(track("c")) else emptyList()
-        }
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> = if (excluding.isEmpty()) listOf(track("c")) else emptyList()
+            }
         play(99)
         withPlayer { render(47000) }
         pollAudioForTest()
@@ -1036,25 +1188,38 @@ class PlaybackCrossfadeTest {
     private fun startStationWithRefillHook(atCommit: suspend () -> Unit) {
         val committed = CountDownLatch(1)
         val releaseCommit = CompletableDeferred<Unit>()
-        val refillJob = java.util.concurrent.atomic.AtomicReference<Job?>()
-        val hookRan = java.util.concurrent.atomic.AtomicBoolean()
-        val rankCalls = java.util.concurrent.atomic.AtomicInteger()
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                if (excluding.isEmpty()) return listOf(track("b"))
-                return if (rankCalls.incrementAndGet() == 1) listOf(track("d")) else emptyList()
-            }
-            override suspend fun beforeRefillCommit() {
-                if (hookRan.compareAndSet(false, true)) {
-                    refillJob.set(kotlin.coroutines.coroutineContext[Job])
-                    atCommit()
-                    committed.countDown()
-                    releaseCommit.await()
+        val refillJob =
+            java.util.concurrent.atomic
+                .AtomicReference<Job?>()
+        val hookRan =
+            java.util.concurrent.atomic
+                .AtomicBoolean()
+        val rankCalls =
+            java.util.concurrent.atomic
+                .AtomicInteger()
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    if (excluding.isEmpty()) return listOf(track("b"))
+                    return if (rankCalls.incrementAndGet() == 1) listOf(track("d")) else emptyList()
+                }
+
+                override suspend fun beforeRefillCommit() {
+                    if (hookRan.compareAndSet(false, true)) {
+                        refillJob.set(kotlin.coroutines.coroutineContext[Job])
+                        atCommit()
+                        committed.countDown()
+                        releaseCommit.await()
+                    }
                 }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
         assertTrue("refill reached its commit", committed.await(10, TimeUnit.SECONDS))
@@ -1086,16 +1251,22 @@ class PlaybackCrossfadeTest {
         analysisSwitchOn()
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                if (excluding.isNotEmpty()) return emptyList()
-                entered.countDown()
-                releaseRank.await(10, TimeUnit.SECONDS)
-                return listOf(track("b"))
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    if (excluding.isNotEmpty()) return emptyList()
+                    entered.countDown()
+                    releaseRank.await(10, TimeUnit.SECONDS)
+                    return listOf(track("b"))
+                }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "c")) }
         await { playing("a") }
@@ -1114,16 +1285,21 @@ class PlaybackCrossfadeTest {
         tracks["g"] = PlaybackItem("g", "g", "g", File(app.filesDir, "missing.wav").absolutePath)
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String): Boolean {
-                entered.countDown()
-                release.await(10, TimeUnit.SECONDS)
-                return true
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String): Boolean {
+                    entered.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                    return true
+                }
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ) = if (excluding.isEmpty()) listOf(track("b")) else emptyList()
             }
-            override suspend fun similarTracks(seedId: String, excluding: List<String>) =
-                if (excluding.isEmpty()) listOf(track("b")) else emptyList()
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         val startJob = commandJob(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "g") }
         assertTrue("seed check entered", entered.await(5, TimeUnit.SECONDS))
@@ -1137,16 +1313,22 @@ class PlaybackCrossfadeTest {
     fun G_17_mood_radio_queue_titles_are_read_outside_the_command_lock() {
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                if (excluding.isEmpty()) return listOf(track("b"))
-                entered.countDown()
-                releaseRank.await(10, TimeUnit.SECONDS)
-                return listOf(track("d"))
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    if (excluding.isEmpty()) return listOf(track("b"))
+                    entered.countDown()
+                    releaseRank.await(10, TimeUnit.SECONDS)
+                    return listOf(track("d"))
+                }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
         assertTrue(entered.await(5, TimeUnit.SECONDS))
@@ -1165,31 +1347,46 @@ class PlaybackCrossfadeTest {
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
         val laterSeeds = java.util.concurrent.CopyOnWriteArrayList<String>()
-        val rankCalls = java.util.concurrent.atomic.AtomicInteger()
-        val hookRan = java.util.concurrent.atomic.AtomicBoolean()
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String) = true
-            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
-                if (excluding.isEmpty()) return listOf(track("b"))
-                if (rankCalls.incrementAndGet() == 1) {
-                    entered.countDown()
-                    releaseRank.await(10, TimeUnit.SECONDS)
-                    return listOf(track("d"))
+        val rankCalls =
+            java.util.concurrent.atomic
+                .AtomicInteger()
+        val hookRan =
+            java.util.concurrent.atomic
+                .AtomicBoolean()
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String) = true
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ): List<MoodRadioTrack> {
+                    if (excluding.isEmpty()) return listOf(track("b"))
+                    if (rankCalls.incrementAndGet() == 1) {
+                        entered.countDown()
+                        releaseRank.await(10, TimeUnit.SECONDS)
+                        return listOf(track("d"))
+                    }
+                    laterSeeds += seedId
+                    return listOf(track("e"))
                 }
-                laterSeeds += seedId
-                return listOf(track("e"))
-            }
-            override suspend fun beforeRefillCommit() {
-                // The command lock is held here, so the ticker cannot consume
-                // the promotion first: the refill itself has to.
-                if (hookRan.compareAndSet(false, true)) {
-                    val owner = service!!.get()
-                    val decoder = owner.javaClass.getDeclaredField("decoder").apply { isAccessible = true }.get(owner)
-                    (decoder as FfmpegDecoder).render(96100)
+
+                override suspend fun beforeRefillCommit() {
+                    // The command lock is held here, so the ticker cannot consume
+                    // the promotion first: the refill itself has to.
+                    if (hookRan.compareAndSet(false, true)) {
+                        val owner = service!!.get()
+                        val decoder =
+                            owner.javaClass
+                                .getDeclaredField("decoder")
+                                .apply { isAccessible = true }
+                                .get(owner)
+                        (decoder as FfmpegDecoder).render(96100)
+                    }
                 }
             }
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
         assertTrue(entered.await(5, TimeUnit.SECONDS))
@@ -1204,16 +1401,21 @@ class PlaybackCrossfadeTest {
         analysisSwitchOn()
         val entered = CountDownLatch(1)
         val releaseSeed = CountDownLatch(1)
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String): Boolean {
-                entered.countDown()
-                releaseSeed.await(10, TimeUnit.SECONDS)
-                return true
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String): Boolean {
+                    entered.countDown()
+                    releaseSeed.await(10, TimeUnit.SECONDS)
+                    return true
+                }
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ) = if (excluding.isEmpty()) listOf(track("b")) else emptyList()
             }
-            override suspend fun similarTracks(seedId: String, excluding: List<String>) =
-                if (excluding.isEmpty()) listOf(track("b")) else emptyList()
-        }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "c")) }
         await { playing("a") }
@@ -1228,29 +1430,36 @@ class PlaybackCrossfadeTest {
     }
 
     @Test
-    fun G_17_analysis_off_is_published_before_the_linked_preference_is_saved() = runBlocking {
-        analysisSwitchOn()
-        val offs = libraryRuntime.analysisOffCount.value
-        var seen: Pair<Boolean?, Int>? = null
-        libraryRuntime.analysisCommittedOff {
-            seen = libraryRuntime.analysisEnabled.value to libraryRuntime.analysisOffCount.value
+    fun G_17_analysis_off_is_published_before_the_linked_preference_is_saved() =
+        runBlocking {
+            analysisSwitchOn()
+            val offs = libraryRuntime.analysisOffCount.value
+            var seen: Pair<Boolean?, Int>? = null
+            libraryRuntime.analysisCommittedOff {
+                seen = libraryRuntime.analysisEnabled.value to libraryRuntime.analysisOffCount.value
+            }
+            assertEquals(false to offs + 1, seen)
         }
-        assertEquals(false to offs + 1, seen)
-    }
 
     @Test
     fun G_17_mood_radio_from_a_finished_queue_reopens_the_seed_file() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
-        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
-            override suspend fun analysisEnabled() = true
-            override suspend fun seedExists(trackId: String): Boolean {
-                entered.countDown()
-                release.await(10, TimeUnit.SECONDS)
-                return true
+        app.playbackDependencies.moodRadioBackend =
+            object : PlaybackService.MoodRadioBackend {
+                override suspend fun analysisEnabled() = true
+
+                override suspend fun seedExists(trackId: String): Boolean {
+                    entered.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                    return true
+                }
+
+                override suspend fun similarTracks(
+                    seedId: String,
+                    excluding: List<String>,
+                ) = emptyList<MoodRadioTrack>()
             }
-            override suspend fun similarTracks(seedId: String, excluding: List<String>) = emptyList<MoodRadioTrack>()
-        }
         runBlocking { preferences.setCrossfadeSeconds(0) }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a")) }
@@ -1274,16 +1483,18 @@ class PlaybackCrossfadeTest {
         play()
         withPlayer { render(60000) }
         await { playing("b") }
+
         fun seek(id: String): Job {
             val mutex = serviceField("commandMutex") as Mutex
             lateinit var job: Job
             runBlocking {
                 // Hold the lock so the launched seek job cannot finish before it is captured.
                 mutex.withLock {
-                    job = commandJob(PlaybackService.ActionSeek) {
-                        putExtra(PlaybackService.TrackIdExtra, id)
-                        putExtra(PlaybackService.PositionMsExtra, 500L)
-                    }
+                    job =
+                        commandJob(PlaybackService.ActionSeek) {
+                            putExtra(PlaybackService.TrackIdExtra, id)
+                            putExtra(PlaybackService.PositionMsExtra, 500L)
+                        }
                 }
             }
             return job
@@ -1310,39 +1521,39 @@ class PlaybackCrossfadeTest {
         await { state is PlaybackState.Idle && PlaybackService.artworkCrossfade.value == null }
         command(PlaybackService.ActionResume)
         await { playing("b") && withPlayer { hasPreloaded() } }
-        assertEquals(.25f,withPlayer { render(1)[0] },0f)
+        assertEquals(.25f, withPlayer { render(1)[0] }, 0f)
     }
 
     @Test
     fun D_PLAY_18_deletion_during_preload_prunes_b_before_lookup_returns() {
         blocked = "b"
         play()
-        assertTrue(entered.await(5,TimeUnit.SECONDS))
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
         tracks.remove("b")
         PlaybackLibraryEvents.tracksDeleted(setOf("b"))
-        await { queue.activeTrackIds == listOf("a","c") && withPlayer { hasPreloaded() } }
+        await { queue.activeTrackIds == listOf("a", "c") && withPlayer { hasPreloaded() } }
         release.countDown()
-        assertTrue(exited.await(5,TimeUnit.SECONDS))
+        assertTrue(exited.await(5, TimeUnit.SECONDS))
         withPlayer { render(60000) }
         await { playing("c") }
-        assertEquals(.375f,withPlayer { render(48002)[96000] },0f)
+        assertEquals(.375f, withPlayer { render(48002)[96000] }, 0f)
     }
 
     @Test
     fun D_PLAY_18_new_selection_during_preload_does_not_wait_or_adopt_stale_deck() {
         blocked = "b"
         play()
-        assertTrue(entered.await(5,TimeUnit.SECONDS))
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
         await { preloadJobForTest() != null }
         val stalePreload = checkNotNull(preloadJobForTest()) { "blocked b preload job was not captured" }
-        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra,arrayOf("c")) }
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("c")) }
         await { playing("c") }
         release.countDown()
-        assertTrue(exited.await(5,TimeUnit.SECONDS))
+        assertTrue(exited.await(5, TimeUnit.SECONDS))
         join(stalePreload, "superseded preload")
         withPlayer {
             assertFalse(hasPreloaded())
-            assertEquals(.375f,render(1)[0],0f)
+            assertEquals(.375f, render(1)[0], 0f)
         }
     }
 
@@ -1350,25 +1561,32 @@ class PlaybackCrossfadeTest {
     fun D_PLAY_31_settings_changed_during_restore_apply_from_first_sample() {
         blocked = "a"
         runBlocking {
-            PlaybackSessionStore(app).save(PlaybackSession(
-                queue = PlaybackQueueSnapshot(listOf("a","b"),listOf("a","b"),0),
-                trackId = "a", positionMs = 500, volume = .5f,
-            ))
+            PlaybackSessionStore(app).save(
+                PlaybackSession(
+                    queue = PlaybackQueueSnapshot(listOf("a", "b"), listOf("a", "b"), 0),
+                    trackId = "a",
+                    positionMs = 500,
+                    volume = .5f,
+                ),
+            )
         }
         service = Robolectric.buildService(PlaybackService::class.java).create()
-        assertTrue(entered.await(5,TimeUnit.SECONDS))
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
         runBlocking {
-            EqualizerPreferences(app).apply { setEnabled(true); setWidth(0f) }
+            EqualizerPreferences(app).apply {
+                setEnabled(true)
+                setWidth(0f)
+            }
             preferences.setCrossfadeSeconds(9)
         }
         release.countDown()
         await { state is PlaybackState.Paused && queue.currentTrackId == "a" }
         command(PlaybackService.ActionResume)
         await { playing("a") }
-        assertEquals(9,PlaybackService.crossfadeSeconds.value)
+        assertEquals(9, PlaybackService.crossfadeSeconds.value)
         withPlayer {
             assertEquals(500L, positionMs())
-            assertArrayEquals(floatArrayOf(.03125f,.03125f),render(1),0f)
+            assertArrayEquals(floatArrayOf(.03125f, .03125f), render(1), 0f)
         }
     }
 
@@ -1400,8 +1618,8 @@ class PlaybackCrossfadeTest {
         assertTrue(playing("a"))
         withPlayer { seekTo(1500) }
         await { playing("b") }
-        command(PlaybackService.ActionRemove) { putExtra(PlaybackService.TrackIdExtra,"c") }
-        await { queue.activeTrackIds == listOf("a","b") }
+        command(PlaybackService.ActionRemove) { putExtra(PlaybackService.TrackIdExtra, "c") }
+        await { queue.activeTrackIds == listOf("a", "b") }
         withPlayer { assertTrue(isCrossfading()) }
     }
 
@@ -1409,21 +1627,24 @@ class PlaybackCrossfadeTest {
     fun D_PLAY_18_a_selection_after_native_promotion_survives_the_pending_event() {
         play(0)
         withPlayer { render(96100) }
-        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra,arrayOf("c")) }
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("c")) }
         await { playing("c") }
-        assertEquals(listOf("c"),queue.activeTrackIds)
+        assertEquals(listOf("c"), queue.activeTrackIds)
     }
 
     @Test
     fun D_PLAY_28_corrupt_custom_profile_cannot_start_the_output() {
         runBlocking {
             app.playbackPreferencesDataStore.edit {
-                it[androidx.datastore.preferences.core.stringPreferencesKey("equalizer_user_profiles")] =
+                it[
+                    androidx.datastore.preferences.core
+                        .stringPreferencesKey("equalizer_user_profiles"),
+                ] =
                     """[{"key":"user_x","name":"X","gains":[0]}]"""
             }
         }
         service = Robolectric.buildService(PlaybackService::class.java).create()
-        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra,arrayOf("a")) }
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a")) }
         await { state is PlaybackState.Failed }
         assertEquals("Invalid saved equalizer profile", (state as PlaybackState.Failed).reason)
     }
@@ -1436,17 +1657,17 @@ class PlaybackCrossfadeTest {
         await { state is PlaybackState.Paused }
         withPlayer {
             AudioHost.disconnect(handle())
-            assertEquals(250L,positionMs())
+            assertEquals(250L, positionMs())
         }
         command(PlaybackService.ActionResume)
         await { playing("a") }
         withPlayer {
-            assertEquals(250L,positionMs())
-            assertEquals(.125f,render(1)[0],0f)
+            assertEquals(250L, positionMs())
+            assertEquals(.125f, render(1)[0], 0f)
             AudioHost.disconnect(handle())
         }
         await { playing("a") && withPlayer { !isOutputDisconnected() && hasPreloaded() } }
-        assertEquals(250L,withPlayer { positionMs() })
+        assertEquals(250L, withPlayer { positionMs() })
     }
 
     @Test
@@ -1469,21 +1690,21 @@ class PlaybackCrossfadeTest {
     // PlaybackCrossfadeTests selections through the service and decoder here.
     @Test
     fun D_PLAY_20_album_keeps_disc_order_empty_lookup_and_filtered_unshuffle() {
-        val ids = (listOf(120) + (1..119)).map { it.toString().padStart(3,'0') }
+        val ids = (listOf(120) + (1..119)).map { it.toString().padStart(3, '0') }
         album.addAll(ids.map { tracks.getValue("a").copy(trackId = it).also { row -> tracks[it] = row } })
         service = Robolectric.buildService(PlaybackService::class.java).create()
-        command(PlaybackService.ActionPlayAlbum) { putExtra(PlaybackService.AlbumIdExtra,"album") }
+        command(PlaybackService.ActionPlayAlbum) { putExtra(PlaybackService.AlbumIdExtra, "album") }
         await { playing("120") }
-        assertEquals(ids,queue.activeTrackIds)
-        command(PlaybackService.ActionPlayAlbum) { putExtra(PlaybackService.AlbumIdExtra,"missing") }
-        assertTrue(emptyLookup.await(5,TimeUnit.SECONDS))
-        assertEquals(ids,queue.activeTrackIds)
-        val filtered = listOf("120","003","055")
-        command(PlaybackService.ActionShuffle) { putExtra(PlaybackService.TrackIdsExtra,filtered.toTypedArray()) }
+        assertEquals(ids, queue.activeTrackIds)
+        command(PlaybackService.ActionPlayAlbum) { putExtra(PlaybackService.AlbumIdExtra, "missing") }
+        assertTrue(emptyLookup.await(5, TimeUnit.SECONDS))
+        assertEquals(ids, queue.activeTrackIds)
+        val filtered = listOf("120", "003", "055")
+        command(PlaybackService.ActionShuffle) { putExtra(PlaybackService.TrackIdsExtra, filtered.toTypedArray()) }
         await { queue.shuffle && queue.activeTrackIds.toSet() == filtered.toSet() }
-        command(PlaybackService.ActionSetShuffle) { putExtra(PlaybackService.EnabledExtra,false) }
+        command(PlaybackService.ActionSetShuffle) { putExtra(PlaybackService.EnabledExtra, false) }
         await { !queue.shuffle }
-        assertEquals(filtered,queue.activeTrackIds)
+        assertEquals(filtered, queue.activeTrackIds)
     }
 
     @Test
@@ -1491,19 +1712,19 @@ class PlaybackCrossfadeTest {
         runBlocking { PlaybackSessionStore(app).save(PlaybackSession(maxQueueSize = 100)) }
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionShuffleLibrary)
-        assertTrue(emptyLookup.await(5,TimeUnit.SECONDS))
+        assertTrue(emptyLookup.await(5, TimeUnit.SECONDS))
         assertTrue(queue.activeTrackIds.isEmpty())
         assertFalse(queue.shuffle)
-        val ids = (1..200).map { it.toString().padStart(3,'0') }
+        val ids = (1..200).map { it.toString().padStart(3, '0') }
         sample.addAll(ids.map { tracks.getValue("b").copy(trackId = it).also { row -> tracks[it] = row } })
         sample.removeAll { it.trackId.toInt() % 2 == 1 }
         command(PlaybackService.ActionShuffleLibrary)
         await { queue.shuffle && queue.activeTrackIds.size == 100 && playing(queue.activeTrackIds.first()) }
         val selected = queue.currentTrackId
-        assertEquals(.25f,withPlayer { render(1)[0] },0f)
-        command(PlaybackService.ActionSetShuffle) { putExtra(PlaybackService.EnabledExtra,false) }
+        assertEquals(.25f, withPlayer { render(1)[0] }, 0f)
+        command(PlaybackService.ActionSetShuffle) { putExtra(PlaybackService.EnabledExtra, false) }
         await { !queue.shuffle }
-        assertEquals(sample.map { it.trackId },queue.activeTrackIds)
-        assertEquals(selected,queue.currentTrackId)
+        assertEquals(sample.map { it.trackId }, queue.activeTrackIds)
+        assertEquals(selected, queue.currentTrackId)
     }
 }

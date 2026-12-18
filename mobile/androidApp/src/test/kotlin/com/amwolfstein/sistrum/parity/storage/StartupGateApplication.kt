@@ -1,10 +1,10 @@
 package com.amwolfstein.sistrum.parity.storage
 
-import kotlinx.coroutines.CompletableDeferred
 import com.amwolfstein.sistrum.SistrumApplication
-import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LibraryBootstrap
 import com.amwolfstein.sistrum.library.storage.LibraryStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
+import kotlinx.coroutines.CompletableDeferred
 
 /**
  * Production application with one controllable step: the database open can be

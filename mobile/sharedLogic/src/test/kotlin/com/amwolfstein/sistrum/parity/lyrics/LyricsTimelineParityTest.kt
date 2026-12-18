@@ -1,9 +1,5 @@
 package com.amwolfstein.sistrum.parity.lyrics
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import com.amwolfstein.sistrum.lyrics.LyricAuxiliaryText
 import com.amwolfstein.sistrum.lyrics.LyricLine
 import com.amwolfstein.sistrum.lyrics.LyricWord
@@ -13,6 +9,10 @@ import com.amwolfstein.sistrum.lyrics.LyricsAuxiliaryTracks
 import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.lyrics.LyricsInterlude
 import com.amwolfstein.sistrum.lyrics.LyricsTimeline
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** Ports of the pinned desktop `LyricsTimelineTests`, `KaraokeLyricsTextTests` and auxiliary tests. */
 class LyricsTimelineParityTest {
@@ -60,17 +60,18 @@ class LyricsTimelineParityTest {
 
     @Test
     fun D_LYR_24_backward_seek_updates_line_and_word_without_animation_state() {
-        val timeline = LyricsTimeline(
-            listOf(
-                line(1_000, 2_000),
-                LyricLine(
-                    words = listOf(LyricWord(2_000, 2_500, "a "), LyricWord(2_500, 3_000, "b")),
-                    startTime = 2_000,
-                    endTime = 3_000,
+        val timeline =
+            LyricsTimeline(
+                listOf(
+                    line(1_000, 2_000),
+                    LyricLine(
+                        words = listOf(LyricWord(2_000, 2_500, "a "), LyricWord(2_500, 3_000, "b")),
+                        startTime = 2_000,
+                        endTime = 3_000,
+                    ),
                 ),
-            ),
-            LyricsFormat.LRC,
-        )
+                LyricsFormat.LRC,
+            )
         assertEquals(LyricsTimeline.Row.Group(1), timeline.frame(2_750.0).focus)
         assertEquals(LyricsTimeline.Row.Group(0), timeline.frame(1_500.0).focus)
         assertEquals(0.0, LyricsTimeline.wordProgress(2_000, 2_500, 1_500.0))
@@ -81,18 +82,19 @@ class LyricsTimelineParityTest {
 
     @Test
     fun D_LYR_25_auxiliary_tracks_are_matched_by_language_and_index_not_merged() {
-        val timeline = LyricsTimeline(
-            listOf(
-                line(1_000, 2_000).copy(
-                    translations = listOf(LyricAuxiliaryText(null, " One "), LyricAuxiliaryText(null, "Two")),
-                    romanizations = listOf(LyricAuxiliaryText("ja-Latn", "kon")),
+        val timeline =
+            LyricsTimeline(
+                listOf(
+                    line(1_000, 2_000).copy(
+                        translations = listOf(LyricAuxiliaryText(null, " One "), LyricAuxiliaryText(null, "Two")),
+                        romanizations = listOf(LyricAuxiliaryText("ja-Latn", "kon")),
+                    ),
+                    line(2_000, 3_000).copy(
+                        translations = listOf(LyricAuxiliaryText("en", "Hi"), LyricAuxiliaryText("en", "Dup")),
+                    ),
                 ),
-                line(2_000, 3_000).copy(
-                    translations = listOf(LyricAuxiliaryText("en", "Hi"), LyricAuxiliaryText("en", "Dup")),
-                ),
-            ),
-            LyricsFormat.TTML,
-        )
+                LyricsFormat.TTML,
+            )
         val tracks = LyricsAuxiliaryTracks(timeline)
         assertEquals(
             listOf(
@@ -117,15 +119,16 @@ class LyricsTimelineParityTest {
 
     @Test
     fun D_LYR_23_D_LYR_26_render_time_pins_inactive_rows_without_changing_word_progress_or_dots() {
-        val group = LyricsTimeline.Group(
-            listOf(
-                LyricLine(
-                    words = listOf(LyricWord(900, 1_500, "a "), LyricWord(1_500, 2_300, "b")),
-                    startTime = 1_000,
-                    endTime = 2_000,
+        val group =
+            LyricsTimeline.Group(
+                listOf(
+                    LyricLine(
+                        words = listOf(LyricWord(900, 1_500, "a "), LyricWord(1_500, 2_300, "b")),
+                        startTime = 1_000,
+                        endTime = 2_000,
+                    ),
                 ),
-            ),
-        )
+            )
         assertEquals(group.renderTime(0.0), group.renderTime(899.0))
         assertEquals(group.renderTime(2_300.0), group.renderTime(60_000.0))
         assertEquals(1_200.0, group.renderTime(1_200.0))
@@ -154,6 +157,7 @@ class LyricsTimelineParityTest {
     @Test
     fun D_LYR_22_interlude_lights_dots_in_the_last_three_seconds() {
         val gap = LyricsInterlude(2_000.0, 10_000.0, 0)
+
         fun dots(time: Double) = (0 until LyricsInterlude.DOT_COUNT).map { gap.isDotLit(it, time) }
         assertEquals(listOf(false, false, false), dots(6_999.0))
         assertEquals(listOf(true, false, false), dots(7_000.0))
@@ -164,6 +168,8 @@ class LyricsTimelineParityTest {
         assertEquals(listOf(false, false, false), dots(10_001.0))
     }
 
-    private fun line(start: Int, end: Int) =
-        LyricLine(words = listOf(LyricWord(start, end, "Lyrics")), startTime = start, endTime = end)
+    private fun line(
+        start: Int,
+        end: Int,
+    ) = LyricLine(words = listOf(LyricWord(start, end, "Lyrics")), startTime = start, endTime = end)
 }

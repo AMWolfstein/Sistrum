@@ -23,14 +23,32 @@ internal enum class LyricsPluginSettingsFailure { Load, Save, Install }
 
 internal sealed interface LyricsPluginSettingsAction {
     data object Reload : LyricsPluginSettingsAction
+
     data object DismissInstallError : LyricsPluginSettingsAction
-    data class ToggleProvider(val id: String, val enabled: Boolean) : LyricsPluginSettingsAction
-    data class MoveProvider(val id: String, val to: Int) : LyricsPluginSettingsAction
-    data class MoveFormat(val format: LyricsFormat, val to: Int) : LyricsPluginSettingsAction
-    data class RemoveProvider(val id: String) : LyricsPluginSettingsAction
+
+    data class ToggleProvider(
+        val id: String,
+        val enabled: Boolean,
+    ) : LyricsPluginSettingsAction
+
+    data class MoveProvider(
+        val id: String,
+        val to: Int,
+    ) : LyricsPluginSettingsAction
+
+    data class MoveFormat(
+        val format: LyricsFormat,
+        val to: Int,
+    ) : LyricsPluginSettingsAction
+
+    data class RemoveProvider(
+        val id: String,
+    ) : LyricsPluginSettingsAction
 }
 
-internal class LyricsPluginSettingsViewModel(private val service: LyricsPluginService) : ViewModel() {
+internal class LyricsPluginSettingsViewModel(
+    private val service: LyricsPluginService,
+) : ViewModel() {
     private val state = MutableStateFlow(LyricsPluginSettingsState())
     val uiState = state.asStateFlow()
 
@@ -54,10 +72,11 @@ internal class LyricsPluginSettingsViewModel(private val service: LyricsPluginSe
             if (id in LyricsPluginPreferences.bundledIds || preferences.providers.none { it.id == id }) return
             state.value = previous.copy(busy = true, failure = null)
             viewModelScope.launch {
-                state.value = recover(previous, LyricsPluginSettingsFailure.Save) {
-                    service.remove(id)
-                    load(previous)
-                }
+                state.value =
+                    recover(previous, LyricsPluginSettingsFailure.Save) {
+                        service.remove(id)
+                        load(previous)
+                    }
             }
             return
         }
@@ -65,9 +84,10 @@ internal class LyricsPluginSettingsViewModel(private val service: LyricsPluginSe
         if (preview == preferences) return
         state.value = previous.copy(preferences = preview, busy = true, saving = true, failure = null)
         viewModelScope.launch {
-            state.value = recover(previous, LyricsPluginSettingsFailure.Save) {
-                previous.copy(preferences = service.updatePreferences { it.applying(action) }, failure = null)
-            }
+            state.value =
+                recover(previous, LyricsPluginSettingsFailure.Save) {
+                    previous.copy(preferences = service.updatePreferences { it.applying(action) }, failure = null)
+                }
         }
     }
 
@@ -75,10 +95,11 @@ internal class LyricsPluginSettingsViewModel(private val service: LyricsPluginSe
         viewModelScope.launch {
             val previous = uiState.first { !it.busy }
             state.value = previous.copy(busy = true, failure = null)
-            state.value = recover(previous, LyricsPluginSettingsFailure.Install) {
-                service.install(readArchive())
-                load(previous)
-            }
+            state.value =
+                recover(previous, LyricsPluginSettingsFailure.Install) {
+                    service.install(readArchive())
+                    load(previous)
+                }
         }
     }
 
@@ -92,35 +113,52 @@ internal class LyricsPluginSettingsViewModel(private val service: LyricsPluginSe
         previous: LyricsPluginSettingsState,
         failure: LyricsPluginSettingsFailure,
         update: suspend () -> LyricsPluginSettingsState,
-    ): LyricsPluginSettingsState = try {
-        update()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        previous.copy(failure = failure)
-    }
+    ): LyricsPluginSettingsState =
+        try {
+            update()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            previous.copy(failure = failure)
+        }
 
     companion object {
-        fun factory(service: LyricsPluginService) = viewModelFactory {
-            initializer { LyricsPluginSettingsViewModel(service) }
-        }
+        fun factory(service: LyricsPluginService) =
+            viewModelFactory {
+                initializer { LyricsPluginSettingsViewModel(service) }
+            }
     }
 }
 
 private fun LyricsPluginPreferences.applying(action: LyricsPluginSettingsAction): LyricsPluginPreferences =
     when (action) {
         LyricsPluginSettingsAction.Reload, LyricsPluginSettingsAction.DismissInstallError,
-        is LyricsPluginSettingsAction.RemoveProvider -> this
-        is LyricsPluginSettingsAction.ToggleProvider -> copy(
-            providers = providers.map { if (it.id == action.id) it.copy(enabled = action.enabled) else it },
-        )
-        is LyricsPluginSettingsAction.MoveProvider -> copy(
-            providers = providers.moved(providers.indexOfFirst { it.id == action.id }, action.to),
-        )
-        is LyricsPluginSettingsAction.MoveFormat -> copy(formats = formats.moved(formats.indexOf(action.format), action.to))
+        is LyricsPluginSettingsAction.RemoveProvider,
+        -> {
+            this
+        }
+
+        is LyricsPluginSettingsAction.ToggleProvider -> {
+            copy(
+                providers = providers.map { if (it.id == action.id) it.copy(enabled = action.enabled) else it },
+            )
+        }
+
+        is LyricsPluginSettingsAction.MoveProvider -> {
+            copy(
+                providers = providers.moved(providers.indexOfFirst { it.id == action.id }, action.to),
+            )
+        }
+
+        is LyricsPluginSettingsAction.MoveFormat -> {
+            copy(formats = formats.moved(formats.indexOf(action.format), action.to))
+        }
     }
 
-private fun <T> List<T>.moved(from: Int, to: Int): List<T> {
+private fun <T> List<T>.moved(
+    from: Int,
+    to: Int,
+): List<T> {
     if (from !in indices || to !in indices || from == to) return this
     return toMutableList().apply { add(to, removeAt(from)) }
 }

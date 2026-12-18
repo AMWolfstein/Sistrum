@@ -1,18 +1,23 @@
 package com.amwolfstein.sistrum
 
 import android.content.pm.ActivityInfo
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 class PlayerOrientationTest {
     @Test fun manifestUsesConfigurationIndependentOrientation() {
-        val manifest = DocumentBuilderFactory.newInstance()
-            .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+        val manifest =
+            DocumentBuilderFactory
+                .newInstance()
+                .newDocumentBuilder()
+                .parse(File("src/main/AndroidManifest.xml"))
         val activities = manifest.getElementsByTagName("activity")
-        val mainActivity = (0 until activities.length).map { activities.item(it) }
-            .single { it.attributes.getNamedItem("android:name").nodeValue == ".MainActivity" }
+        val mainActivity =
+            (0 until activities.length)
+                .map { activities.item(it) }
+                .single { it.attributes.getNamedItem("android:name").nodeValue == ".MainActivity" }
         assertEquals("user", mainActivity.attributes.getNamedItem("android:screenOrientation").nodeValue)
     }
 

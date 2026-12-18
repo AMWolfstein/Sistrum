@@ -2,8 +2,8 @@ package com.amwolfstein.sistrum.library.storage
 
 import android.content.Context
 import androidx.sqlite.db.SupportSQLiteDatabase
-import java.io.File
-import kotlin.coroutines.coroutineContext
+import com.amwolfstein.sistrum.library.listening.ListeningTrackSnapshots
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -15,13 +15,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.library.listening.ListeningTrackSnapshots
-import com.amwolfstein.sistrum.library.storage.SistrumDatabase
+import java.io.File
+import kotlin.coroutines.coroutineContext
 
 internal sealed interface StorageStatus {
     data object Loading : StorageStatus
+
     data object Ready : StorageStatus
-    data class Failed(val message: String, val cause: Throwable? = null) : StorageStatus
+
+    data class Failed(
+        val message: String,
+        val cause: Throwable? = null,
+    ) : StorageStatus
 }
 
 /**
@@ -32,7 +37,9 @@ internal sealed interface StorageStatus {
 internal interface LibraryStorage {
     val status: StateFlow<StorageStatus>
     val database: SistrumDatabase
+
     suspend fun start()
+
     fun close()
 }
 
@@ -45,6 +52,7 @@ internal interface LibraryStorage {
  */
 internal class StorageOpenAttempt {
     @Volatile internal var job: Job? = null
+
     @Volatile internal var beforeCommit: ((SupportSQLiteDatabase) -> Unit)? = null
 
     fun check() {
@@ -82,15 +90,16 @@ internal class SistrumStorage(
     private val _status = MutableStateFlow<StorageStatus>(StorageStatus.Loading)
     private val startMutex = Mutex()
 
-    private val databaseInstance = SistrumDatabase.create(
-        context = appContext,
-        databaseFile = file,
-        beforeOpen = { prepareDatabase(openAttempt) },
-        checkCancelled = openAttempt::check,
-        beforeCommit = openAttempt::checkBeforeCommit,
-        admit = ::admit,
-        onRejected = { failure -> _status.value = StorageStatus.Failed(failure.storageMessage(), failure) },
-    )
+    private val databaseInstance =
+        SistrumDatabase.create(
+            context = appContext,
+            databaseFile = file,
+            beforeOpen = { prepareDatabase(openAttempt) },
+            checkCancelled = openAttempt::check,
+            beforeCommit = openAttempt::checkBeforeCommit,
+            admit = ::admit,
+            onRejected = { failure -> _status.value = StorageStatus.Failed(failure.storageMessage(), failure) },
+        )
 
     override val status: StateFlow<StorageStatus> = _status.asStateFlow()
     override val database: SistrumDatabase get() = databaseInstance
@@ -148,12 +157,21 @@ internal class SistrumStorage(
         attempt.check()
         val inspection = SistrumDatabaseIdentity.inspect(file)
         when (inspection.kind) {
-            SistrumDatabaseIdentity.Kind.Foreign -> throw SchemaHistoryException(
-                "This is not a Sistrum native database; desktop import is not supported",
-            )
-            SistrumDatabaseIdentity.Kind.Unreadable -> throw inspection.failure
-                ?: SchemaHistoryException("The database file cannot be read")
-            SistrumDatabaseIdentity.Kind.New -> Unit
+            SistrumDatabaseIdentity.Kind.Foreign -> {
+                throw SchemaHistoryException(
+                    "This is not a Sistrum native database; desktop import is not supported",
+                )
+            }
+
+            SistrumDatabaseIdentity.Kind.Unreadable -> {
+                throw inspection.failure
+                    ?: SchemaHistoryException("The database file cannot be read")
+            }
+
+            SistrumDatabaseIdentity.Kind.New -> {
+                Unit
+            }
+
             SistrumDatabaseIdentity.Kind.Native,
             SistrumDatabaseIdentity.Kind.LegacyAndroid,
             -> {
@@ -178,25 +196,34 @@ internal class SistrumStorage(
      * migration on an existing file. A valid shorter prefix is allowed: the
      * native migrator applies its remaining versions after Room opens.
      */
-    private fun validateExistingNativeLedger(file: File, inspection: SistrumDatabaseIdentity.Inspection) {
+    private fun validateExistingNativeLedger(
+        file: File,
+        inspection: SistrumDatabaseIdentity.Inspection,
+    ) {
         if (inspection.kind != SistrumDatabaseIdentity.Kind.Native &&
             inspection.kind != SistrumDatabaseIdentity.Kind.LegacyAndroid
-        ) return
-        val database = android.database.sqlite.SQLiteDatabase.openDatabase(
-            file.path,
-            null,
-            android.database.sqlite.SQLiteDatabase.OPEN_READONLY,
-            SistrumDatabaseIdentity.NoDeleteOnCorruption,
-        )
-        try {
-            val hasLedger = database.rawQuery(
-                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations' LIMIT 1",
+        ) {
+            return
+        }
+        val database =
+            android.database.sqlite.SQLiteDatabase.openDatabase(
+                file.path,
                 null,
-            ).use { it.moveToFirst() }
+                android.database.sqlite.SQLiteDatabase.OPEN_READONLY,
+                SistrumDatabaseIdentity.NoDeleteOnCorruption,
+            )
+        try {
+            val hasLedger =
+                database
+                    .rawQuery(
+                        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations' LIMIT 1",
+                        null,
+                    ).use { it.moveToFirst() }
             if (!hasLedger) return
-            val applied = database.rawQuery("SELECT version FROM schema_migrations ORDER BY version", null).use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
-            }
+            val applied =
+                database.rawQuery("SELECT version FROM schema_migrations ORDER BY version", null).use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+                }
             val migrations = SistrumLocalSchema.migrations
             val expected = migrations.take(applied.size).map { it.version }
             if (applied != expected) {
@@ -234,11 +261,15 @@ internal class SistrumStorage(
         }
     }
 
-    private fun intPragma(db: SupportSQLiteDatabase, sql: String): Int =
-        db.query(sql).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else -1 }
+    private fun intPragma(
+        db: SupportSQLiteDatabase,
+        sql: String,
+    ): Int = db.query(sql).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else -1 }
 
-    private fun textPragma(db: SupportSQLiteDatabase, sql: String): String =
-        db.query(sql).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else "" }
+    private fun textPragma(
+        db: SupportSQLiteDatabase,
+        sql: String,
+    ): String = db.query(sql).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else "" }
 }
 
 private fun Throwable.storageMessage(): String {

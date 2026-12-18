@@ -5,18 +5,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -35,10 +35,11 @@ data class SistrumDialogDismissPolicy(
 ) {
     companion object {
         val Default = SistrumDialogDismissPolicy(dismissOnBackPress = true, dismissOnClickOutside = true)
-        val NonDismissable = SistrumDialogDismissPolicy(
-            dismissOnBackPress = false,
-            dismissOnClickOutside = false,
-        )
+        val NonDismissable =
+            SistrumDialogDismissPolicy(
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false,
+            )
     }
 }
 
@@ -60,24 +61,27 @@ fun SistrumDialog(
     val colors = LocalSistrumColors.current
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            dismissOnBackPress = dismissPolicy.dismissOnBackPress,
-            dismissOnClickOutside = dismissPolicy.dismissOnClickOutside,
-        ),
+        properties =
+            DialogProperties(
+                dismissOnBackPress = dismissPolicy.dismissOnBackPress,
+                dismissOnClickOutside = dismissPolicy.dismissOnClickOutside,
+            ),
     ) {
         Column(
-            modifier = Modifier
-                .widthIn(max = 420.dp)
-                .fillMaxWidth()
-                .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.85f)
-                .clip(RoundedCornerShape(36.dp))
-                .background(colors.card),
+            modifier =
+                Modifier
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.85f)
+                    .clip(RoundedCornerShape(36.dp))
+                    .background(colors.card),
         ) {
             Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, top = 28.dp, end = 20.dp),
+                modifier =
+                    Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 20.dp, top = 28.dp, end = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
@@ -94,28 +98,35 @@ fun SistrumDialog(
                 content?.invoke()
             }
             when (actionLayout) {
-                SistrumDialogActionLayout.Horizontal -> Row(
-                    modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (showDismissButton) {
-                        SistrumPillButton(
-                            label = dismissLabel,
-                            onClick = onDismiss,
-                            variant = SistrumPillButtonVariant.Secondary,
-                            modifier = Modifier.weight(1f),
-                        )
+                SistrumDialogActionLayout.Horizontal -> {
+                    Row(
+                        modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (showDismissButton) {
+                            SistrumPillButton(
+                                label = dismissLabel,
+                                onClick = onDismiss,
+                                variant = SistrumPillButtonVariant.Secondary,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        confirmLabel?.let {
+                            SistrumPillButton(label = it, onClick = onConfirm, variant = confirmVariant, modifier = Modifier.weight(1f))
+                        }
                     }
-                    confirmLabel?.let { SistrumPillButton(label = it, onClick = onConfirm, variant = confirmVariant, modifier = Modifier.weight(1f)) }
                 }
-                SistrumDialogActionLayout.Vertical -> Column(
-                    modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (showDismissButton) {
-                        SistrumPillButton(label = dismissLabel, onClick = onDismiss, variant = SistrumPillButtonVariant.Secondary)
+
+                SistrumDialogActionLayout.Vertical -> {
+                    Column(
+                        modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (showDismissButton) {
+                            SistrumPillButton(label = dismissLabel, onClick = onDismiss, variant = SistrumPillButtonVariant.Secondary)
+                        }
+                        confirmLabel?.let { SistrumPillButton(label = it, onClick = onConfirm, variant = confirmVariant) }
                     }
-                    confirmLabel?.let { SistrumPillButton(label = it, onClick = onConfirm, variant = confirmVariant) }
                 }
             }
         }

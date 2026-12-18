@@ -22,8 +22,13 @@ internal class ListeningRecorder(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     private sealed interface Work {
-        data class Effect(val value: ListeningEffect) : Work
-        data class Maintenance(val cutoff: Long) : Work
+        data class Effect(
+            val value: ListeningEffect,
+        ) : Work
+
+        data class Maintenance(
+            val cutoff: Long,
+        ) : Work
     }
 
     private val jobs = Channel<Work>(QueueSize)
@@ -34,9 +39,10 @@ internal class ListeningRecorder(
     fun start() {
         if (worker != null) return
         jobs.trySend(Work.Maintenance(now() - RetentionMillis))
-        worker = scope.launch {
-            for (job in jobs) run(job)
-        }
+        worker =
+            scope.launch {
+                for (job in jobs) run(job)
+            }
     }
 
     /** Never blocks; a full queue drops this write. */
@@ -64,11 +70,14 @@ internal class ListeningRecorder(
                     repository.recoverOpenAttempts()
                     repository.cleanupListening(work.cutoff)
                 }
-                is Work.Effect -> when (val effect = work.value) {
-                    is ListeningEffect.Session -> repository.recordSession(effect.value)
-                    is ListeningEffect.AttemptStarted -> repository.recordAttemptStart(effect.value)
-                    is ListeningEffect.AttemptFinished -> repository.finalizeAttempt(effect.value)
-                    is ListeningEffect.PlayCounted -> repository.incrementPlayCount(effect.trackId)
+
+                is Work.Effect -> {
+                    when (val effect = work.value) {
+                        is ListeningEffect.Session -> repository.recordSession(effect.value)
+                        is ListeningEffect.AttemptStarted -> repository.recordAttemptStart(effect.value)
+                        is ListeningEffect.AttemptFinished -> repository.finalizeAttempt(effect.value)
+                        is ListeningEffect.PlayCounted -> repository.incrementPlayCount(effect.trackId)
+                    }
                 }
             }
         } catch (cancelled: CancellationException) {

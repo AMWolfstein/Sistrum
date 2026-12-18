@@ -1,6 +1,5 @@
 package com.amwolfstein.sistrum.ui.navigation
 
-import com.amwolfstein.sistrum.ui.components.SelectableTrackList
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -14,8 +13,8 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,21 +30,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -60,24 +59,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.RepeatMode
-import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
+import com.amwolfstein.sistrum.ui.components.SelectableTrackList
 import com.amwolfstein.sistrum.ui.components.SistrumPlayingIndicator
+import com.amwolfstein.sistrum.ui.components.TrackContextArtist
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.TrackContextMenu
 import com.amwolfstein.sistrum.ui.components.TrackContextMenuActions
-import com.amwolfstein.sistrum.ui.components.TrackContextArtist
 import com.amwolfstein.sistrum.ui.components.rememberArtworkThumbnail
 import com.amwolfstein.sistrum.ui.components.sliderFilledTrackColor
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
-import sh.calvin.reorderable.ReorderableItem
+import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableCollectionItemScope
+import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /** Queue-specific state and drag handling are isolated from the player shell. */
@@ -115,12 +115,14 @@ internal fun FullScreenQueuePanel(
         scope.launch {
             val info = listState.layoutInfo
             val row = info.visibleItemsInfo.firstOrNull { it.key == trackId } ?: return@launch
-            val delta = queueDropRevealDelta(
-                rowStart = row.offset, rowEnd = row.offset + row.size,
-                viewportStart = info.viewportStartOffset,
-                // The reserved space is the list's end padding in the same layout pass.
-                restingViewportEnd = (info.viewportEndOffset - info.afterContentPadding).toFloat(),
-            )
+            val delta =
+                queueDropRevealDelta(
+                    rowStart = row.offset,
+                    rowEnd = row.offset + row.size,
+                    viewportStart = info.viewportStartOffset,
+                    // The reserved space is the list's end padding in the same layout pass.
+                    restingViewportEnd = (info.viewportEndOffset - info.afterContentPadding).toFloat(),
+                )
             if (delta != 0f) listState.animateScrollBy(delta)
         }
     }
@@ -133,19 +135,21 @@ internal fun FullScreenQueuePanel(
     val latestOnReorder = rememberUpdatedState(onReorder)
     var contextTrackId by remember { mutableStateOf<String?>(null) }
     val haptics = LocalHapticFeedback.current
-    val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
-        if (from.index != to.index) {
-            orderedIds = moveQueueTrack(orderedIds, from.index, to.index)
-            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+    val reorderableState =
+        rememberReorderableLazyListState(listState) { from, to ->
+            if (from.index != to.index) {
+                orderedIds = moveQueueTrack(orderedIds, from.index, to.index)
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            }
         }
-    }
-    val repeatLabel = stringResource(
-        when (queue.repeatMode) {
-            RepeatMode.Off -> R.string.player_repeat_off
-            RepeatMode.All -> R.string.player_repeat_all
-            RepeatMode.One -> R.string.player_repeat_one
-        },
-    )
+    val repeatLabel =
+        stringResource(
+            when (queue.repeatMode) {
+                RepeatMode.Off -> R.string.player_repeat_off
+                RepeatMode.All -> R.string.player_repeat_all
+                RepeatMode.One -> R.string.player_repeat_one
+            },
+        )
 
     // The panel enters composition only while open; position it once without
     // interrupting a listener who scrolls the queue afterward.
@@ -159,10 +163,11 @@ internal fun FullScreenQueuePanel(
 
     Column(modifier = modifier) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = QueuePanelRowHorizontalPadding)
-                .semantics { testTag = QueuePanelHeaderTestTag },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = QueuePanelRowHorizontalPadding)
+                    .semantics { testTag = QueuePanelHeaderTestTag },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f, fill = false)) {
@@ -186,14 +191,16 @@ internal fun FullScreenQueuePanel(
                     contentDescription = null,
                     tint = colors.onPrimary,
                     size = 18.dp,
-                    modifier = Modifier.padding(top = 2.dp)
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
             Spacer(Modifier.weight(1f))
             val currentIndex = orderedIds.indexOf(currentTrackId)
             val scrollLabel = stringResource(R.string.player_queue_scroll_to_current)
             Box(
-                Modifier.size(48.dp).semantics { contentDescription = scrollLabel }
+                Modifier
+                    .size(48.dp)
+                    .semantics { contentDescription = scrollLabel }
                     .clickable(enabled = currentIndex >= 0, role = Role.Button) {
                         scope.launch { listState.animateScrollToItem(currentIndex) }
                     },
@@ -209,7 +216,7 @@ internal fun FullScreenQueuePanel(
             PlayerModeButton(
                 MaterialSymbols.Shuffle,
                 stringResource(if (queue.shuffle) R.string.player_shuffle_on else R.string.player_shuffle),
-                queue.shuffle
+                queue.shuffle,
             ) {
                 onShuffleChange(!queue.shuffle)
             }
@@ -217,7 +224,7 @@ internal fun FullScreenQueuePanel(
             PlayerModeButton(
                 if (queue.repeatMode == RepeatMode.One) MaterialSymbols.RepeatOne else MaterialSymbols.Repeat,
                 repeatLabel,
-                queue.repeatMode != RepeatMode.Off
+                queue.repeatMode != RepeatMode.Off,
             ) {
                 onRepeatModeChange(queue.repeatMode.next())
             }
@@ -248,17 +255,18 @@ internal fun FullScreenQueuePanel(
                                 isPlaying = isPlaying,
                                 isDragged = isDragging,
                                 modifier = Modifier,
-                                dragHandleModifier = queueDragHandleModifier(
-                                    haptics,
-                                    onReorderDragStateChange,
-                                    onReorder = {
-                                        commitQueueReorder(
-                                            latestOrderedIds,
-                                            latestOnReorder
-                                        )
-                                        revealDroppedTrack(trackId)
-                                    },
-                                ),
+                                dragHandleModifier =
+                                    queueDragHandleModifier(
+                                        haptics,
+                                        onReorderDragStateChange,
+                                        onReorder = {
+                                            commitQueueReorder(
+                                                latestOrderedIds,
+                                                latestOnReorder,
+                                            )
+                                            revealDroppedTrack(trackId)
+                                        },
+                                    ),
                                 onClick = {
                                     onTrackSelected(trackId)
                                 },
@@ -276,7 +284,7 @@ internal fun FullScreenQueuePanel(
                                 onFavoriteChange = { contextTrack, favorite ->
                                     onFavoriteChange(
                                         contextTrack.id,
-                                        favorite
+                                        favorite,
                                     )
                                 },
                                 onGoToAlbum = { onTrackGoToAlbum(it.albumId) },
@@ -295,17 +303,18 @@ internal fun FullScreenQueuePanel(
                                     isPlaying = isPlaying,
                                     isDragged = isDragging,
                                     modifier = Modifier,
-                                    dragHandleModifier = queueDragHandleModifier(
-                                        haptics,
-                                        onReorderDragStateChange,
-                                        onReorder = {
-                                            commitQueueReorder(
-                                                latestOrderedIds,
-                                                latestOnReorder
-                                            )
-                                            revealDroppedTrack(trackId)
-                                        },
-                                    ),
+                                    dragHandleModifier =
+                                        queueDragHandleModifier(
+                                            haptics,
+                                            onReorderDragStateChange,
+                                            onReorder = {
+                                                commitQueueReorder(
+                                                    latestOrderedIds,
+                                                    latestOnReorder,
+                                                )
+                                                revealDroppedTrack(trackId)
+                                            },
+                                        ),
                                     onClick = {
                                         onTrackSelected(trackId)
                                     },
@@ -340,33 +349,42 @@ private fun ReorderableCollectionItemScope.queueDragHandleModifier(
 )
 
 @Composable
-internal fun PlayerModeButton(symbol: String, label: String, active: Boolean, onClick: () -> Unit) {
+internal fun PlayerModeButton(
+    symbol: String,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
     val colors = LocalSistrumColors.current
     val backgroundColor by animateColorAsState(
-        targetValue = if (active) {
-            sliderFilledTrackColor(colors, isInteracting = false)
-        } else {
-            fullScreenSecondaryControlBackground(colors)
-        },
+        targetValue =
+            if (active) {
+                sliderFilledTrackColor(colors, isInteracting = false)
+            } else {
+                fullScreenSecondaryControlBackground(colors)
+            },
         animationSpec = tween(220, easing = FastOutSlowInEasing),
         label = "queue-mode-background",
     )
     val iconColor by animateColorAsState(
         if (active) colors.playerBackdrop.copy(alpha = 0.72f) else colors.onPrimary,
         tween(220, easing = FastOutSlowInEasing),
-        label = "queue-mode-icon"
+        label = "queue-mode-icon",
     )
     Box(
         Modifier
             .width(72.dp)
             .height(48.dp)
-            .semantics { contentDescription = label; selected = active }
-            .clickable(
+            .semantics {
+                contentDescription = label
+                selected = active
+            }.clickable(
                 onClick = onClick,
                 role = Role.Button,
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ), contentAlignment = Alignment.Center
+                indication = null,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
@@ -374,13 +392,14 @@ internal fun PlayerModeButton(symbol: String, label: String, active: Boolean, on
                 .height(36.dp)
                 .clip(CircleShape)
                 .background(backgroundColor)
-                .border(1.dp, colors.borderGlass, CircleShape), contentAlignment = Alignment.Center
+                .border(1.dp, colors.borderGlass, CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
             MaterialSymbol(
                 symbol = symbol,
                 contentDescription = null,
                 tint = iconColor,
-                size = 22.dp
+                size = 22.dp,
             )
         }
     }
@@ -410,11 +429,12 @@ private fun FullScreenQueueTrackRow(
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
     val hoverBackground by animateColorAsState(
-        targetValue = if (isHovered) {
-            fullScreenSecondaryControlBackground(colors)
-        } else {
-            colors.sliderInactive.copy(alpha = 0f)
-        },
+        targetValue =
+            if (isHovered) {
+                fullScreenSecondaryControlBackground(colors)
+            } else {
+                colors.sliderInactive.copy(alpha = 0f)
+            },
         animationSpec = tween(220, easing = FastOutSlowInEasing),
         label = "queue-row-hover-background",
     )
@@ -435,8 +455,7 @@ private fun FullScreenQueueTrackRow(
                 } else {
                     Modifier.background(hoverBackground)
                 },
-            )
-            .semantics { if (isCurrent) contentDescription = currentLabel }
+            ).semantics { if (isCurrent) contentDescription = currentLabel }
             .semantics { testTag = "$QueuePanelRowTestTag-$trackId" }
             .hoverable(interactionSource)
             // Keep the gesture detector alive while LazyColumn recomposes during
@@ -450,24 +469,27 @@ private fun FullScreenQueueTrackRow(
                         if (shouldOpenQueueTrackContextMenu(
                                 position.x,
                                 size.width,
-                                dragHandleWidthPx
+                                dragHandleWidthPx,
                             )
                         ) {
                             latestOnLongClick.value?.invoke()
                         }
                     },
                 )
-            }
-            .semantics {
+            }.semantics {
                 role = Role.Button
-                onClick { onClick(); true }
+                onClick {
+                    onClick()
+                    true
+                }
             },
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = QueuePanelRowHorizontalPadding)
-                .semantics { testTag = "$QueuePanelRowContentTestTag-$trackId" },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = QueuePanelRowHorizontalPadding)
+                    .semantics { testTag = "$QueuePanelRowContentTestTag-$trackId" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -476,25 +498,28 @@ private fun FullScreenQueueTrackRow(
                     .clip(RoundedCornerShape(8.dp))
                     .background(colors.glassElevated)
                     .border(1.dp, colors.borderGlass, RoundedCornerShape(8.dp)),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
-                if (artwork != null) Image(
-                    artwork,
-                    null,
-                    Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-                else MaterialSymbol(
-                    MaterialSymbols.MusicNote,
-                    tint = colors.textMuted,
-                    size = 20.dp
-                )
+                if (artwork != null) {
+                    Image(
+                        artwork,
+                        null,
+                        Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    MaterialSymbol(
+                        MaterialSymbols.MusicNote,
+                        tint = colors.textMuted,
+                        size = 20.dp,
+                    )
+                }
                 if (isCurrent) {
                     Box(
                         Modifier
                             .fillMaxSize()
                             .background(colors.playerBackdrop.copy(alpha = 0.64f)),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         SistrumPlayingIndicator(isPlaying = isPlaying)
                     }
@@ -504,21 +529,21 @@ private fun FullScreenQueueTrackRow(
                 Modifier
                     .weight(1f)
                     .padding(horizontal = 12.dp),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
             ) {
                 Text(
                     text = title,
                     color = colors.onPrimary,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = artist,
                     color = colors.foregroundSubtle,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Box(
@@ -542,11 +567,12 @@ private const val QueuePanelHeaderTestTag = "full_screen_queue_panel_header"
 private const val QueuePanelRowTestTag = "full_screen_queue_row"
 private const val QueuePanelRowContentTestTag = "full_screen_queue_row_content"
 
-internal fun queueTrackContextMenuActions(isCurrent: Boolean) = TrackContextMenuActions(
-    removeFromQueue = !isCurrent,
-    addToQueue = false,
-    refreshLyrics = true,
-)
+internal fun queueTrackContextMenuActions(isCurrent: Boolean) =
+    TrackContextMenuActions(
+        removeFromQueue = !isCurrent,
+        addToQueue = false,
+        refreshLyrics = true,
+    )
 
 internal fun shouldOpenQueueTrackContextMenu(
     longPressX: Float,
@@ -554,10 +580,13 @@ internal fun shouldOpenQueueTrackContextMenu(
     dragHandleWidthPx: Float,
 ): Boolean = longPressX < rowWidthPx - dragHandleWidthPx
 
-private fun queueDraggedRowBackground(colors: com.amwolfstein.sistrum.ui.theme.SistrumColors) =
-    colors.sliderInactive.copy(alpha = 0.20f)
+private fun queueDraggedRowBackground(colors: com.amwolfstein.sistrum.ui.theme.SistrumColors) = colors.sliderInactive.copy(alpha = 0.20f)
 
-internal fun moveQueueTrack(trackIds: List<String>, fromIndex: Int, toIndex: Int): List<String> =
+internal fun moveQueueTrack(
+    trackIds: List<String>,
+    fromIndex: Int,
+    toIndex: Int,
+): List<String> =
     trackIds.toMutableList().apply {
         if (fromIndex in indices && toIndex in indices && fromIndex != toIndex) {
             add(toIndex, removeAt(fromIndex))
@@ -570,13 +599,17 @@ internal fun commitQueueReorder(
     latestOnReorder: androidx.compose.runtime.State<(List<String>) -> Unit>,
 ) = latestOnReorder.value(latestOrderedIds.value)
 
-
 /**
  * The scroll that brings a dropped row back into the list's resting viewport, or 0 when any of it
  * stays visible. The viewport ends at [restingViewportEnd] once the controls return. A partly
  * visible row keeps the list still; a row the controls would hide completely is revealed.
  */
-internal fun queueDropRevealDelta(rowStart: Int, rowEnd: Int, viewportStart: Int, restingViewportEnd: Float): Float {
+internal fun queueDropRevealDelta(
+    rowStart: Int,
+    rowEnd: Int,
+    viewportStart: Int,
+    restingViewportEnd: Float,
+): Float {
     if (rowStart >= restingViewportEnd) return rowEnd - restingViewportEnd
     if (rowEnd <= viewportStart) return (rowStart - viewportStart).toFloat()
     return 0f

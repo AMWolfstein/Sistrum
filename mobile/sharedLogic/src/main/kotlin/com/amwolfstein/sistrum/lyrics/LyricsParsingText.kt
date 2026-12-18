@@ -3,10 +3,11 @@ package com.amwolfstein.sistrum.lyrics
 /** JavaScript string semantics the lyrics parsers depend on (`\s`, `trim()`, `parseInt`). */
 internal object LyricsParsingText {
     /** ECMAScript WhiteSpace and LineTerminator code points (`\s` and `String.prototype.trim`). */
-    fun isWhitespace(c: Char): Boolean = when (c.code) {
-        in 0x09..0x0D, 0x20, 0xA0, 0x1680, in 0x2000..0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF -> true
-        else -> false
-    }
+    fun isWhitespace(c: Char): Boolean =
+        when (c.code) {
+            in 0x09..0x0D, 0x20, 0xA0, 0x1680, in 0x2000..0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF -> true
+            else -> false
+        }
 
     fun trim(text: CharSequence): String = trimEnd(trimStart(text))
 
@@ -25,7 +26,10 @@ internal object LyricsParsingText {
     fun isBlank(text: CharSequence): Boolean = text.all(::isWhitespace)
 
     /** `text.replace(/\s+/g, " ")`, optionally trimmed. */
-    fun collapsingWhitespace(text: String, trim: Boolean): String {
+    fun collapsingWhitespace(
+        text: String,
+        trim: Boolean,
+    ): String {
         val out = StringBuilder(text.length)
         var inRun = false
         for (c in text) {

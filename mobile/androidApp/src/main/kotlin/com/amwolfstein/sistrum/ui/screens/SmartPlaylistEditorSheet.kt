@@ -43,8 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import java.util.Locale
-import kotlinx.coroutines.launch
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.library.playlists.SmartPlaylistDraft
 import com.amwolfstein.sistrum.library.playlists.SmartPlaylistNumberInput
@@ -56,12 +54,14 @@ import com.amwolfstein.sistrum.smart.SmartPlaylistOrder
 import com.amwolfstein.sistrum.smart.SmartRuleField
 import com.amwolfstein.sistrum.smart.SmartRuleMatch
 import com.amwolfstein.sistrum.smart.SmartRuleOperator
+import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.SistrumBottomSheet
 import com.amwolfstein.sistrum.ui.components.SistrumGlassIconButton
 import com.amwolfstein.sistrum.ui.components.SistrumTextField
 import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
-import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
  * Smart playlist rule and mood editor. The same sheet creates a new smart
@@ -83,9 +83,10 @@ internal fun SmartPlaylistEditorSheet(
     val saveScope = rememberCoroutineScope()
     var name by remember(initialName) { mutableStateOf(initialName) }
     val initialMood = remember(initialConfig) { initialConfig?.let(MoodPlaylistSelection::from) }
-    val initialDraft = remember(initialConfig, locale) {
-        if (initialMood != null) null else initialConfig?.let { SmartPlaylistDraft.from(it.root, locale) }
-    }
+    val initialDraft =
+        remember(initialConfig, locale) {
+            if (initialMood != null) null else initialConfig?.let { SmartPlaylistDraft.from(it.root, locale) }
+        }
     var tab by remember(initialConfig) { mutableStateOf(if (initialMood != null) 1 else 0) }
     var draft by remember(initialConfig) {
         mutableStateOf(if (editing) initialDraft ?: SmartPlaylistDraft() else SmartPlaylistDraft.empty())
@@ -117,25 +118,41 @@ internal fun SmartPlaylistEditorSheet(
     }
 
     val parsedLimit = if (limitEnabled) SmartPlaylistNumberInput.limitCount(limitCount, locale) else null
-    val configuredLimit = SmartPlaylistLimit(
-        enabled = limitEnabled,
-        count = parsedLimit ?: 0,
-        by = limitBy,
-    )
+    val configuredLimit =
+        SmartPlaylistLimit(
+            enabled = limitEnabled,
+            count = parsedLimit ?: 0,
+            by = limitBy,
+        )
     // Desktop refuses trees the editor cannot represent instead of flattening
     // them into an empty form that would overwrite the saved rules.
     val canEditRules = !editing || (initialConfig != null && (initialDraft != null || initialMood != null))
-    val config = when {
-        !canEditRules -> null
-        name.trim().isEmpty() -> null
-        tab == 0 -> runCatching {
-            draft.config(locale, configuredLimit, liveUpdating)
-        }.getOrNull()
-        moodState == "ready" && moodAnalysisEnabled -> runCatching {
-            mood.config(configuredLimit, liveUpdating)
-        }.getOrNull()
-        else -> null
-    }
+    val config =
+        when {
+            !canEditRules -> {
+                null
+            }
+
+            name.trim().isEmpty() -> {
+                null
+            }
+
+            tab == 0 -> {
+                runCatching {
+                    draft.config(locale, configuredLimit, liveUpdating)
+                }.getOrNull()
+            }
+
+            moodState == "ready" && moodAnalysisEnabled -> {
+                runCatching {
+                    mood.config(configuredLimit, liveUpdating)
+                }.getOrNull()
+            }
+
+            else -> {
+                null
+            }
+        }
     val latestConfig by rememberUpdatedState(config)
     val latestName by rememberUpdatedState(name)
     val latestTab by rememberUpdatedState(tab)
@@ -193,7 +210,10 @@ internal fun SmartPlaylistEditorSheet(
         },
     ) {
         Column(
-            Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState())
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 620.dp)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -207,165 +227,206 @@ internal fun SmartPlaylistEditorSheet(
             if (!canEditRules) {
                 Text(stringResource(R.string.playlist_smart_unsupported_rules), color = colors.qualityHiRes)
             } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceChip(stringResource(R.string.playlist_smart_filters), tab == 0) { tab = 0 }
-                ChoiceChip(
-                    stringResource(R.string.playlist_smart_mood),
-                    tab == 1,
-                    Modifier.testTag("smart-mood-tab"),
-                ) { tab = 1 }
-            }
-            if (tab == 0) {
-                draft.groups.forEachIndexed { groupIndex, group ->
-                    Column(
-                        Modifier.fillMaxWidth().background(colors.glassElevated, RoundedCornerShape(10.dp))
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(groupMatchLabel(group.match), style = MaterialTheme.typography.labelMedium)
-                            MatchChoice(group.match) { value ->
-                                draft = draft.copy(
-                                    groups = draft.groups.toMutableList().also {
-                                        it[groupIndex] = it[groupIndex].copy(match = value)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceChip(stringResource(R.string.playlist_smart_filters), tab == 0) { tab = 0 }
+                    ChoiceChip(
+                        stringResource(R.string.playlist_smart_mood),
+                        tab == 1,
+                        Modifier.testTag("smart-mood-tab"),
+                    ) { tab = 1 }
+                }
+                if (tab == 0) {
+                    draft.groups.forEachIndexed { groupIndex, group ->
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(colors.glassElevated, RoundedCornerShape(10.dp))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(groupMatchLabel(group.match), style = MaterialTheme.typography.labelMedium)
+                                MatchChoice(group.match) { value ->
+                                    draft =
+                                        draft.copy(
+                                            groups =
+                                                draft.groups.toMutableList().also {
+                                                    it[groupIndex] = it[groupIndex].copy(match = value)
+                                                },
+                                        )
+                                }
+                                Text(
+                                    stringResource(R.string.playlist_smart_rule_count, draft.ruleCount),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textMuted,
+                                )
+                                Box(Modifier.weight(1f))
+                                Text(
+                                    stringResource(R.string.remove),
+                                    color = colors.textMuted,
+                                    modifier =
+                                        Modifier.clickable {
+                                            draft = draft.copy(groups = draft.groups.filterIndexed { index, _ -> index != groupIndex })
+                                        },
+                                )
+                            }
+                            group.rules.forEachIndexed { ruleIndex, rule ->
+                                RuleRow(
+                                    rule = rule,
+                                    onRule = { updated ->
+                                        draft =
+                                            draft.copy(
+                                                groups =
+                                                    draft.groups.toMutableList().also { groups ->
+                                                        groups[groupIndex] =
+                                                            groups[groupIndex].copy(
+                                                                rules =
+                                                                    groups[groupIndex].rules.toMutableList().also {
+                                                                        it[ruleIndex] = updated
+                                                                    },
+                                                            )
+                                                    },
+                                            )
+                                    },
+                                    onRemove = {
+                                        draft =
+                                            draft.copy(
+                                                groups =
+                                                    draft.groups.toMutableList().also { groups ->
+                                                        groups[groupIndex] =
+                                                            groups[groupIndex].copy(
+                                                                rules =
+                                                                    groups[groupIndex].rules.filterIndexed { index, _ ->
+                                                                        index != ruleIndex
+                                                                    },
+                                                            )
+                                                    },
+                                            )
                                     },
                                 )
                             }
-                            Text(
-                                stringResource(R.string.playlist_smart_rule_count, draft.ruleCount),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.textMuted,
-                            )
-                            Box(Modifier.weight(1f))
-                            Text(
-                                stringResource(R.string.remove),
-                                color = colors.textMuted,
-                                modifier = Modifier.clickable {
-                                    draft = draft.copy(groups = draft.groups.filterIndexed { index, _ -> index != groupIndex })
-                                },
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    stringResource(R.string.playlist_smart_add_rule),
+                                    color = colors.primary,
+                                    modifier =
+                                        Modifier.clickable {
+                                            draft =
+                                                draft.copy(
+                                                    groups =
+                                                        draft.groups.toMutableList().also { groups ->
+                                                            groups[groupIndex] =
+                                                                groups[groupIndex].copy(
+                                                                    rules = groups[groupIndex].rules + SmartPlaylistDraft.Rule(),
+                                                                )
+                                                        },
+                                                )
+                                        },
+                                )
+                            }
                         }
-                        group.rules.forEachIndexed { ruleIndex, rule ->
-                            RuleRow(
-                                rule = rule,
-                                onRule = { updated ->
-                                    draft = draft.copy(
-                                        groups = draft.groups.toMutableList().also { groups ->
-                                            groups[groupIndex] = groups[groupIndex].copy(
-                                                rules = groups[groupIndex].rules.toMutableList().also { it[ruleIndex] = updated },
-                                            )
-                                        },
-                                    )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(
+                            stringResource(R.string.playlist_smart_add_group),
+                            color = colors.primary,
+                            modifier =
+                                Modifier.clickable {
+                                    draft =
+                                        draft.copy(
+                                            groups = draft.groups + SmartPlaylistDraft.Group(rules = listOf(SmartPlaylistDraft.Rule())),
+                                        )
                                 },
-                                onRemove = {
-                                    draft = draft.copy(
-                                        groups = draft.groups.toMutableList().also { groups ->
-                                            groups[groupIndex] = groups[groupIndex].copy(
-                                                rules = groups[groupIndex].rules.filterIndexed { index, _ -> index != ruleIndex },
-                                            )
-                                        },
-                                    )
-                                },
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        )
+                        if (draft.groups.size > 1) {
                             Text(
-                                stringResource(R.string.playlist_smart_add_rule),
-                                color = colors.primary,
-                                modifier = Modifier.clickable {
-                                    draft = draft.copy(
-                                        groups = draft.groups.toMutableList().also { groups ->
-                                            groups[groupIndex] = groups[groupIndex].copy(
-                                                rules = groups[groupIndex].rules + SmartPlaylistDraft.Rule(),
+                                stringResource(R.string.playlist_smart_match_groups, matchLabel(draft.match)),
+                                modifier =
+                                    Modifier.clickable {
+                                        draft =
+                                            draft.copy(
+                                                match = if (draft.match == SmartRuleMatch.All) SmartRuleMatch.Any else SmartRuleMatch.All,
                                             )
-                                        },
-                                    )
-                                },
+                                    },
                             )
                         }
                     }
+                } else {
+                    when (moodState) {
+                        "disabled" -> {
+                            Text(stringResource(R.string.playlist_smart_mood_requires_analysis), color = colors.textMuted)
+                        }
+
+                        "failed" -> {
+                            Text(stringResource(R.string.playlist_smart_mood_failed), color = colors.textMuted)
+                        }
+
+                        "loading" -> {
+                            Text(stringResource(R.string.playlist_smart_mood_loading), color = colors.textMuted)
+                        }
+
+                        else -> {
+                            val density = grid
+                            if (density != null) {
+                                Text(
+                                    stringResource(R.string.playlist_smart_mood_coverage, density.analyzedCount, density.totalCount),
+                                    color = colors.textMuted,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                                MoodDensityMap(density, mood) { mood = it }
+                            }
+                            MoodRange(stringResource(R.string.playlist_smart_energy), mood.energy) { mood = mood.copy(energy = it) }
+                            MoodRange(stringResource(R.string.playlist_smart_danceability), mood.danceability) {
+                                mood = mood.copy(danceability = it)
+                            }
+                            MoodRange(stringResource(R.string.playlist_smart_brightness), mood.brightness) {
+                                mood = mood.copy(brightness = it)
+                            }
+                            if (!mood.isValid) {
+                                Text(stringResource(R.string.playlist_smart_mood_invalid), color = colors.qualityHiRes)
+                            }
+                        }
+                    }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(
-                        stringResource(R.string.playlist_smart_add_group),
-                        color = colors.primary,
-                        modifier = Modifier.clickable {
-                            draft = draft.copy(groups = draft.groups + SmartPlaylistDraft.Group(rules = listOf(SmartPlaylistDraft.Rule())))
-                        },
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.playlist_smart_limit), Modifier.weight(1f))
+                    Switch(
+                        checked = limitEnabled,
+                        onCheckedChange = { limitEnabled = it },
+                        modifier = Modifier.testTag("smart-limit-switch"),
                     )
-                    if (draft.groups.size > 1) {
+                }
+                if (limitEnabled) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SistrumTextField(
+                            value = limitCount,
+                            onValueChange = { limitCount = it },
+                            modifier = Modifier.size(width = 96.dp, height = 48.dp).testTag("smart-limit-count"),
+                            placeholder = "25",
+                            size = SistrumTextFieldSize.Medium,
+                        )
+                        OrderChoice(limitBy) { limitBy = it }
+                    }
+                    if (parsedLimit == null) {
+                        Text(stringResource(R.string.playlist_smart_limit_invalid), color = colors.qualityHiRes)
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.playlist_smart_live))
                         Text(
-                            stringResource(R.string.playlist_smart_match_groups, matchLabel(draft.match)),
-                            modifier = Modifier.clickable {
-                                draft = draft.copy(match = if (draft.match == SmartRuleMatch.All) SmartRuleMatch.Any else SmartRuleMatch.All)
-                            },
+                            stringResource(R.string.playlist_smart_live_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textMuted,
                         )
                     }
+                    Switch(checked = liveUpdating, onCheckedChange = { liveUpdating = it })
                 }
-            } else {
-                when (moodState) {
-                    "disabled" -> Text(stringResource(R.string.playlist_smart_mood_requires_analysis), color = colors.textMuted)
-                    "failed" -> Text(stringResource(R.string.playlist_smart_mood_failed), color = colors.textMuted)
-                    "loading" -> Text(stringResource(R.string.playlist_smart_mood_loading), color = colors.textMuted)
-                    else -> {
-                        val density = grid
-                        if (density != null) {
-                            Text(
-                                stringResource(R.string.playlist_smart_mood_coverage, density.analyzedCount, density.totalCount),
-                                color = colors.textMuted,
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                            MoodDensityMap(density, mood) { mood = it }
-                        }
-                        MoodRange(stringResource(R.string.playlist_smart_energy), mood.energy) { mood = mood.copy(energy = it) }
-                        MoodRange(stringResource(R.string.playlist_smart_danceability), mood.danceability) { mood = mood.copy(danceability = it) }
-                        MoodRange(stringResource(R.string.playlist_smart_brightness), mood.brightness) { mood = mood.copy(brightness = it) }
-                        if (!mood.isValid) {
-                            Text(stringResource(R.string.playlist_smart_mood_invalid), color = colors.qualityHiRes)
-                        }
-                    }
-                }
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.playlist_smart_limit), Modifier.weight(1f))
-                Switch(
-                    checked = limitEnabled,
-                    onCheckedChange = { limitEnabled = it },
-                    modifier = Modifier.testTag("smart-limit-switch"),
-                )
-            }
-            if (limitEnabled) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SistrumTextField(
-                        value = limitCount,
-                        onValueChange = { limitCount = it },
-                        modifier = Modifier.size(width = 96.dp, height = 48.dp).testTag("smart-limit-count"),
-                        placeholder = "25",
-                        size = SistrumTextFieldSize.Medium,
-                    )
-                    OrderChoice(limitBy) { limitBy = it }
-                }
-                if (parsedLimit == null) {
-                    Text(stringResource(R.string.playlist_smart_limit_invalid), color = colors.qualityHiRes)
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.playlist_smart_live))
-                    Text(
-                        stringResource(R.string.playlist_smart_live_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.textMuted,
-                    )
-                }
-                Switch(checked = liveUpdating, onCheckedChange = { liveUpdating = it })
-            }
             }
         }
     }
 }
-
 
 @Composable
 internal fun MoodDensityMap(
@@ -378,32 +439,38 @@ internal fun MoodDensityMap(
     val latestOnSelection by rememberUpdatedState(onSelection)
     val peak = grid.counts.maxOfOrNull { row -> row.maxOrNull() ?: 0 }?.coerceAtLeast(1) ?: 1
     Canvas(
-        Modifier.fillMaxWidth().aspectRatio(1f)
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
             .testTag("smart-mood-map")
             .semantics {
                 contentDescription = "Mood density map ${grid.analyzedCount} of ${grid.totalCount}"
-            }
-            .pointerInput(grid) {
+            }.pointerInput(grid) {
                 var mode: MoodMapDrag? = null
                 detectDragGestures(
                     onDragStart = { start ->
                         val current = latestSelection
                         val mapSize = size.toSize()
                         val rect = moodSelectionRect(current, mapSize)
-                        mode = when {
-                            rect == null -> MoodMapDrag.Draw(start)
-                            else -> {
-                                val corners = moodRectCorners(rect)
-                                val corner = corners.indexOfFirst { candidate ->
-                                    (candidate - start).getDistance() <= MoodMapCornerTouchPx
+                        mode =
+                            when {
+                                rect == null -> {
+                                    MoodMapDrag.Draw(start)
                                 }
-                                when {
-                                    corner >= 0 -> MoodMapDrag.Draw(corners[3 - corner])
-                                    rect.contains(start) -> MoodMapDrag.Move(current, start)
-                                    else -> MoodMapDrag.Draw(start)
+
+                                else -> {
+                                    val corners = moodRectCorners(rect)
+                                    val corner =
+                                        corners.indexOfFirst { candidate ->
+                                            (candidate - start).getDistance() <= MoodMapCornerTouchPx
+                                        }
+                                    when {
+                                        corner >= 0 -> MoodMapDrag.Draw(corners[3 - corner])
+                                        rect.contains(start) -> MoodMapDrag.Move(current, start)
+                                        else -> MoodMapDrag.Draw(start)
+                                    }
                                 }
                             }
-                        }
                     },
                     onDragEnd = { mode = null },
                     onDragCancel = { mode = null },
@@ -411,18 +478,26 @@ internal fun MoodDensityMap(
                     val mapSize = size.toSize()
                     val current = latestSelection
                     when (val active = mode) {
-                        is MoodMapDrag.Draw -> latestOnSelection(
-                            moodSelectionFromPoints(
-                                active.anchor,
-                                change.position,
-                                mapSize,
-                                brightness = current.brightness,
-                            ),
-                        )
-                        is MoodMapDrag.Move -> latestOnSelection(
-                            moodSelectionMoved(active.original, change.position - active.start, mapSize),
-                        )
-                        null -> Unit
+                        is MoodMapDrag.Draw -> {
+                            latestOnSelection(
+                                moodSelectionFromPoints(
+                                    active.anchor,
+                                    change.position,
+                                    mapSize,
+                                    brightness = current.brightness,
+                                ),
+                            )
+                        }
+
+                        is MoodMapDrag.Move -> {
+                            latestOnSelection(
+                                moodSelectionMoved(active.original, change.position - active.start, mapSize),
+                            )
+                        }
+
+                        null -> {
+                            Unit
+                        }
                     }
                 }
             },
@@ -452,30 +527,42 @@ internal fun MoodDensityMap(
                 color = colors.textMain,
                 topLeft = rect.topLeft,
                 size = rect.size,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f),
+                style =
+                    androidx.compose.ui.graphics.drawscope
+                        .Stroke(width = 2f),
             )
         }
     }
 }
 
 private sealed interface MoodMapDrag {
-    data class Draw(val anchor: Offset) : MoodMapDrag
-    data class Move(val original: MoodPlaylistSelection, val start: Offset) : MoodMapDrag
+    data class Draw(
+        val anchor: Offset,
+    ) : MoodMapDrag
+
+    data class Move(
+        val original: MoodPlaylistSelection,
+        val start: Offset,
+    ) : MoodMapDrag
 }
 
 /** Desktop's 10-point corner handle; Compose maps the same radius to pixels. */
 private const val MoodMapCornerTouchPx = 24f
 
-private fun moodRectCorners(rect: Rect): List<Offset> = listOf(
-    Offset(rect.left, rect.top),
-    Offset(rect.right, rect.top),
-    Offset(rect.left, rect.bottom),
-    Offset(rect.right, rect.bottom),
-)
+private fun moodRectCorners(rect: Rect): List<Offset> =
+    listOf(
+        Offset(rect.left, rect.top),
+        Offset(rect.right, rect.top),
+        Offset(rect.left, rect.bottom),
+        Offset(rect.right, rect.bottom),
+    )
 
 private fun androidx.compose.ui.unit.IntSize.toSize(): Size = Size(width.toFloat(), height.toFloat())
 
-internal fun moodSelectionRect(selection: MoodPlaylistSelection, size: Size): Rect? {
+internal fun moodSelectionRect(
+    selection: MoodPlaylistSelection,
+    size: Size,
+): Rect? {
     if (!selection.isValid || size.width <= 0f || size.height <= 0f) return null
     val left = (selection.danceability.lower.coerceIn(0.0, 1.0) * size.width).toFloat()
     val right = (selection.danceability.upper.coerceIn(0.0, 1.0) * size.width).toFloat()
@@ -494,21 +581,27 @@ internal fun moodSelectionFromPoints(
     val right = maxOf(first.x, second.x).coerceIn(0f, size.width)
     val top = minOf(first.y, second.y).coerceIn(0f, size.height)
     val bottom = maxOf(first.y, second.y).coerceIn(0f, size.height)
-    fun axis(lower: Double, upper: Double): MoodPlaylistSelection.Bounds {
+
+    fun axis(
+        lower: Double,
+        upper: Double,
+    ): MoodPlaylistSelection.Bounds {
         val span = upper - lower
         if (span >= 0.02) return MoodPlaylistSelection.Bounds(lower, upper)
         val center = ((lower + upper) / 2.0).coerceIn(0.01, 0.99)
         return MoodPlaylistSelection.Bounds(center - 0.01, center + 0.01)
     }
     return MoodPlaylistSelection(
-        energy = axis(
-            1.0 - (bottom / size.height).toDouble(),
-            1.0 - (top / size.height).toDouble(),
-        ),
-        danceability = axis(
-            (left / size.width).toDouble(),
-            (right / size.width).toDouble(),
-        ),
+        energy =
+            axis(
+                1.0 - (bottom / size.height).toDouble(),
+                1.0 - (top / size.height).toDouble(),
+            ),
+        danceability =
+            axis(
+                (left / size.width).toDouble(),
+                (right / size.width).toDouble(),
+            ),
         // Drawing a new rectangle changes only the two mapped axes.
         brightness = brightness,
     )
@@ -521,7 +614,11 @@ internal fun moodSelectionMoved(
 ): MoodPlaylistSelection {
     val dx = (delta.x / size.width).toDouble()
     val dy = (delta.y / size.height).toDouble()
-    fun move(bounds: MoodPlaylistSelection.Bounds, by: Double): MoodPlaylistSelection.Bounds {
+
+    fun move(
+        bounds: MoodPlaylistSelection.Bounds,
+        by: Double,
+    ): MoodPlaylistSelection.Bounds {
         val width = bounds.upper - bounds.lower
         val lower = (bounds.lower + by).coerceIn(0.0, 1.0 - width)
         return MoodPlaylistSelection.Bounds(lower, lower + width)
@@ -577,7 +674,11 @@ private fun RuleRow(
 }
 
 @Composable
-private fun MoodRange(label: String, bounds: MoodPlaylistSelection.Bounds, onChange: (MoodPlaylistSelection.Bounds) -> Unit) {
+private fun MoodRange(
+    label: String,
+    bounds: MoodPlaylistSelection.Bounds,
+    onChange: (MoodPlaylistSelection.Bounds) -> Unit,
+) {
     Column {
         Row {
             Text(label, Modifier.weight(1f))
@@ -605,23 +706,31 @@ private fun ChoiceChip(
 ) {
     val colors = LocalSistrumColors.current
     Box(
-        modifier.border(1.dp, if (selected) colors.primary else colors.borderGlass, RoundedCornerShape(18.dp))
+        modifier
+            .border(1.dp, if (selected) colors.primary else colors.borderGlass, RoundedCornerShape(18.dp))
             .background(if (selected) colors.primary.copy(alpha = 0.18f) else colors.glassElevated, RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text(label, color = if (selected) colors.primary else colors.textMain)
     }
 }
 
 @Composable
-private fun MatchChoice(match: SmartRuleMatch, onChange: (SmartRuleMatch) -> Unit) {
+private fun MatchChoice(
+    match: SmartRuleMatch,
+    onChange: (SmartRuleMatch) -> Unit,
+) {
     DropdownChoice(matchLabel(match), listOf("all" to "All", "any" to "Any")) { raw ->
         onChange(if (raw == "any") SmartRuleMatch.Any else SmartRuleMatch.All)
     }
 }
 
 @Composable
-private fun OrderChoice(order: SmartPlaylistOrder, onChange: (SmartPlaylistOrder) -> Unit) {
+private fun OrderChoice(
+    order: SmartPlaylistOrder,
+    onChange: (SmartPlaylistOrder) -> Unit,
+) {
     DropdownChoice(order.raw, SmartPlaylistOrder.entries.map { it.raw to it.raw }) { raw ->
         SmartPlaylistOrder.fromRaw(raw)?.let(onChange)
     }
@@ -637,8 +746,10 @@ private fun DropdownChoice(
     val colors = LocalSistrumColors.current
     Box {
         Box(
-            Modifier.border(1.dp, colors.borderGlass, RoundedCornerShape(10.dp))
-                .clickable { expanded = true }.padding(horizontal = 10.dp, vertical = 7.dp)
+            Modifier
+                .border(1.dp, colors.borderGlass, RoundedCornerShape(10.dp))
+                .clickable { expanded = true }
+                .padding(horizontal = 10.dp, vertical = 7.dp)
                 .semantics { contentDescription = label },
         ) { Text(label, style = MaterialTheme.typography.labelMedium) }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

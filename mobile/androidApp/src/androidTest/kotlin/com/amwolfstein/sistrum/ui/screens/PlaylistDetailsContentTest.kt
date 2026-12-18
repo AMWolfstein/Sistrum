@@ -2,23 +2,23 @@ package com.amwolfstein.sistrum.ui.screens
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.performClick
-import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
-import com.amwolfstein.sistrum.ui.components.trackInfoArtworkSize
-import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryPlaylist
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
+import com.amwolfstein.sistrum.ui.components.trackInfoArtworkSize
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
-import org.junit.Assert.assertEquals
 
 class PlaylistDetailsContentTest {
     @get:Rule val composeTestRule = createComposeRule()
@@ -26,14 +26,16 @@ class PlaylistDetailsContentTest {
     @Test
     fun heroArtworkMatchesAlbumDetailsSize() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                PlaylistDetailsContent(
-                    PlaylistDetailsUiState(
-                        playlist = LibraryPlaylist("mix", "Night drive", emptyList(), "{}"),
-                        artworkPaths = listOf("one", "two", "three", "four"),
-                    ),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    PlaylistDetailsContent(
+                        PlaylistDetailsUiState(
+                            playlist = LibraryPlaylist("mix", "Night drive", emptyList(), "{}"),
+                            artworkPaths = listOf("one", "two", "three", "four"),
+                        ),
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithTag("playlist-artwork-mosaic").assertHeightIsEqualTo(trackInfoArtworkSize)
@@ -42,17 +44,20 @@ class PlaylistDetailsContentTest {
     @Test
     fun displaysTrackCountAndDesktopStyleDurationWithoutArtistOrCopyright() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                PlaylistDetailsContent(
-                    PlaylistDetailsUiState(
-                        playlist = LibraryPlaylist("mix", "Night drive", listOf("one", "two"), "{}"),
-                        tracks = listOf(
-                            LibraryTrack("one", "One", "Artist", metadataJson = """{"duration":60}"""),
-                            LibraryTrack("two", "Two", "Artist", metadataJson = """{"duration":120}"""),
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    PlaylistDetailsContent(
+                        PlaylistDetailsUiState(
+                            playlist = LibraryPlaylist("mix", "Night drive", listOf("one", "two"), "{}"),
+                            tracks =
+                                listOf(
+                                    LibraryTrack("one", "One", "Artist", metadataJson = """{"duration":60}"""),
+                                    LibraryTrack("two", "Two", "Artist", metadataJson = """{"duration":120}"""),
+                                ),
                         ),
-                    ),
-                )
-} }
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Night drive").assertExists()
@@ -115,7 +120,9 @@ class PlaylistDetailsContentTest {
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
-                    PlaylistDetailsContent(PlaylistDetailsUiState(LibraryPlaylist("mix", "Night drive", tracks.map { it.id }, "{}"), tracks))
+                    PlaylistDetailsContent(
+                        PlaylistDetailsUiState(LibraryPlaylist("mix", "Night drive", tracks.map { it.id }, "{}"), tracks),
+                    )
                 }
             }
         }

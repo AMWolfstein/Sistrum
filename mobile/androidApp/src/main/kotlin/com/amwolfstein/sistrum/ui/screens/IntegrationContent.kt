@@ -28,13 +28,13 @@ import com.amwolfstein.sistrum.ui.components.ActionList
 import com.amwolfstein.sistrum.ui.components.ActionListContainerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListDividerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListItem
-import com.amwolfstein.sistrum.ui.components.SistrumTextField
-import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
 import com.amwolfstein.sistrum.ui.components.LabeledCard
 import com.amwolfstein.sistrum.ui.components.Selection
 import com.amwolfstein.sistrum.ui.components.SelectionOption
 import com.amwolfstein.sistrum.ui.components.SistrumPillButton
 import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
+import com.amwolfstein.sistrum.ui.components.SistrumTextField
+import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
@@ -45,10 +45,11 @@ internal fun IntegrationContent(
 ) {
     Column(modifier = modifier) {
         ActionList(
-            items = listOf(
-                ActionListItem(R.string.lyrics_title, onClick = onLyricsSelected),
-                ActionListItem(R.string.artist_artwork_title, onClick = onArtistArtworkSelected),
-            ),
+            items =
+                listOf(
+                    ActionListItem(R.string.lyrics_title, onClick = onLyricsSelected),
+                    ActionListItem(R.string.artist_artwork_title, onClick = onArtistArtworkSelected),
+                ),
             containerStyle = ActionListContainerStyle.Card,
             dividerStyle = ActionListDividerStyle.FullWidth,
         )
@@ -140,8 +141,9 @@ internal fun LyricsContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = settings.folder?.path?.takeIf(String::isNotEmpty)
-                            ?: stringResource(R.string.lyrics_selected_folder),
+                        text =
+                            settings.folder?.path?.takeIf(String::isNotEmpty)
+                                ?: stringResource(R.string.lyrics_selected_folder),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textMuted,
                         maxLines = 2,

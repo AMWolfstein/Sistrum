@@ -9,16 +9,16 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
-import java.util.WeakHashMap
+import com.amwolfstein.sistrum.player.RepeatMode
+import com.amwolfstein.sistrum.settings.emptyOnReadFailure
+import com.amwolfstein.sistrum.settings.savePreference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import com.amwolfstein.sistrum.player.RepeatMode
-import com.amwolfstein.sistrum.settings.emptyOnReadFailure
-import com.amwolfstein.sistrum.settings.savePreference
+import java.util.WeakHashMap
 
 private val widgetDataStores = WeakHashMap<Context, DataStore<Preferences>>()
 
@@ -65,44 +65,47 @@ internal class PlayerWidgetStore(
 ) {
     private val data = store.data.emptyOnReadFailure()
 
-    val settings: Flow<PlayerWidgetSettings> = data.map {
-        PlayerWidgetSettings(it[EnabledKey] ?: true, PlayerWidgetTheme.fromStorage(it[ThemeKey]))
-    }.distinctUntilChanged()
+    val settings: Flow<PlayerWidgetSettings> =
+        data
+            .map {
+                PlayerWidgetSettings(it[EnabledKey] ?: true, PlayerWidgetTheme.fromStorage(it[ThemeKey]))
+            }.distinctUntilChanged()
 
-    val snapshot: Flow<PlayerWidgetSnapshot> = data.map {
-        PlayerWidgetSnapshot(
-            trackId = it[TrackIdKey],
-            title = it[TitleKey].orEmpty(),
-            artist = it[ArtistKey].orEmpty(),
-            artworkPath = it[ArtworkKey],
-            favorite = it[FavoriteKey] ?: false,
-            playing = it[PlayingKey] ?: false,
-            positionMs = it[PositionKey] ?: 0L,
-            durationMs = it[DurationKey] ?: 0L,
-            shuffle = it[ShuffleKey] ?: false,
-            repeat = RepeatMode.entries.firstOrNull { mode -> mode.name == it[RepeatKey] } ?: RepeatMode.Off,
-        )
-    }
+    val snapshot: Flow<PlayerWidgetSnapshot> =
+        data.map {
+            PlayerWidgetSnapshot(
+                trackId = it[TrackIdKey],
+                title = it[TitleKey].orEmpty(),
+                artist = it[ArtistKey].orEmpty(),
+                artworkPath = it[ArtworkKey],
+                favorite = it[FavoriteKey] ?: false,
+                playing = it[PlayingKey] ?: false,
+                positionMs = it[PositionKey] ?: 0L,
+                durationMs = it[DurationKey] ?: 0L,
+                shuffle = it[ShuffleKey] ?: false,
+                repeat = RepeatMode.entries.firstOrNull { mode -> mode.name == it[RepeatKey] } ?: RepeatMode.Off,
+            )
+        }
 
     suspend fun setEnabled(enabled: Boolean): Boolean = savePreference { store.edit { it[EnabledKey] = enabled } }
 
-    suspend fun setTheme(theme: PlayerWidgetTheme): Boolean =
-        savePreference { store.edit { it[ThemeKey] = theme.storageValue } }
+    suspend fun setTheme(theme: PlayerWidgetTheme): Boolean = savePreference { store.edit { it[ThemeKey] = theme.storageValue } }
 
-    suspend fun save(snapshot: PlayerWidgetSnapshot): Boolean = savePreference {
-        store.edit {
-            val trackId = snapshot.trackId
-            if (trackId == null) it.remove(TrackIdKey) else it[TrackIdKey] = trackId
-            val artwork = snapshot.artworkPath
-            if (artwork == null) it.remove(ArtworkKey) else it[ArtworkKey] = artwork
-            it[TitleKey] = snapshot.title
-            it[ArtistKey] = snapshot.artist
-            it[FavoriteKey] = snapshot.favorite
-            it[PlayingKey] = snapshot.playing
-            it[PositionKey] = snapshot.positionMs
-            it[DurationKey] = snapshot.durationMs
-            it[ShuffleKey] = snapshot.shuffle
-            it[RepeatKey] = snapshot.repeat.name
+    suspend fun save(snapshot: PlayerWidgetSnapshot): Boolean =
+        savePreference {
+            store.edit {
+                val trackId = snapshot.trackId
+                if (trackId == null) it.remove(TrackIdKey) else it[TrackIdKey] = trackId
+                val artwork = snapshot.artworkPath
+                if (artwork == null) it.remove(ArtworkKey) else it[ArtworkKey] = artwork
+                it[TitleKey] = snapshot.title
+                it[ArtistKey] = snapshot.artist
+                it[FavoriteKey] = snapshot.favorite
+                it[PlayingKey] = snapshot.playing
+                it[PositionKey] = snapshot.positionMs
+                it[DurationKey] = snapshot.durationMs
+                it[ShuffleKey] = snapshot.shuffle
+                it[RepeatKey] = snapshot.repeat.name
+            }
         }
-    }
 }

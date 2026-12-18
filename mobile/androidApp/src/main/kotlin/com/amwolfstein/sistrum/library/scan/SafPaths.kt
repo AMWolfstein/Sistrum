@@ -18,30 +18,42 @@ internal object SafPaths {
     const val ExternalStorageAuthority = "com.android.externalstorage.documents"
 
     fun externalStorageRoot(): String =
-        Environment.getExternalStorageDirectory().absolutePath.trimEnd('/').ifEmpty { "/" }
+        Environment
+            .getExternalStorageDirectory()
+            .absolutePath
+            .trimEnd('/')
+            .ifEmpty { "/" }
 
-    fun canonicalPath(treeUri: Uri, primaryRoot: String = externalStorageRoot()): String {
+    fun canonicalPath(
+        treeUri: Uri,
+        primaryRoot: String = externalStorageRoot(),
+    ): String {
         if (treeUri.authority != ExternalStorageAuthority || !treeUri.isHierarchical) unavailableFolder()
-        val documentId = try {
-            DocumentsContract.getTreeDocumentId(treeUri)
-        } catch (_: IllegalArgumentException) {
-            unavailableFolder()
-        }
+        val documentId =
+            try {
+                DocumentsContract.getTreeDocumentId(treeUri)
+            } catch (_: IllegalArgumentException) {
+                unavailableFolder()
+            }
         return documentPath(documentId, primaryRoot)
     }
 
-    fun documentPath(documentId: String, primaryRoot: String): String {
+    fun documentPath(
+        documentId: String,
+        primaryRoot: String,
+    ): String {
         if (documentId.isEmpty() || documentId.contains('\u0000')) unavailableFolder()
         val separator = documentId.indexOf(':')
         if (separator <= 0) unavailableFolder()
         val volume = documentId.substring(0, separator)
         val relative = documentId.substring(separator + 1)
         if (!volume.matches(Regex("[A-Za-z0-9_.-]+"))) unavailableFolder()
-        val base = if (volume.equals("primary", ignoreCase = true)) {
-            primaryRoot.trimEnd('/').ifEmpty { "/" }
-        } else {
-            "/storage/$volume"
-        }
+        val base =
+            if (volume.equals("primary", ignoreCase = true)) {
+                primaryRoot.trimEnd('/').ifEmpty { "/" }
+            } else {
+                "/storage/$volume"
+            }
         if (relative.isEmpty()) return base
         val segments = relative.split('/')
         if (segments.any { it.isEmpty() || it == "." || it == ".." || it.contains('\u0000') }) unavailableFolder()
@@ -51,7 +63,8 @@ internal object SafPaths {
         }
     }
 
-    fun volumeLabel(treeUri: Uri): String? = runCatching {
-        DocumentsContract.getTreeDocumentId(treeUri).substringBefore(':').lowercase(Locale.ROOT)
-    }.getOrNull()
+    fun volumeLabel(treeUri: Uri): String? =
+        runCatching {
+            DocumentsContract.getTreeDocumentId(treeUri).substringBefore(':').lowercase(Locale.ROOT)
+        }.getOrNull()
 }

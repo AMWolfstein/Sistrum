@@ -1,27 +1,27 @@
 package com.amwolfstein.sistrum.ui.screens
 
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
-import com.amwolfstein.sistrum.settings.ThemeMode
+import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.library.model.LibraryAlbum
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.theme.SistrumTheme
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -31,7 +31,9 @@ class LibraryAlbumsContentTest {
     @Test
     fun displaysEmptyStateWhenNoAlbums() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) { LibraryAlbumsContent(LibraryAlbumsUiState())} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) { LibraryAlbumsContent(LibraryAlbumsUiState()) }
+            }
         }
         composeTestRule.onNodeWithText("No albums in library").assertExists()
     }
@@ -39,16 +41,19 @@ class LibraryAlbumsContentTest {
     @Test
     fun displaysAlbumsInVirtualizedRowsAndUsesUnknownArtistFallback() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryAlbumsContent(
-                    LibraryAlbumsUiState(
-                        albums = listOf(
-                            LibraryAlbum(id = "a", title = "Album A", artist = "Artist A"),
-                            LibraryAlbum(id = "b", title = "Album B"),
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryAlbumsContent(
+                        LibraryAlbumsUiState(
+                            albums =
+                                listOf(
+                                    LibraryAlbum(id = "a", title = "Album A", artist = "Artist A"),
+                                    LibraryAlbum(id = "b", title = "Album B"),
+                                ),
                         ),
-                    ),
-                )
-} }
+                    )
+                }
+            }
         }
         composeTestRule.onNodeWithText("Album A").assertExists()
         composeTestRule.onNodeWithText("Artist A").assertExists()
@@ -60,12 +65,14 @@ class LibraryAlbumsContentTest {
     fun playbackActionsAppearForAlbumsAndDispatchTheirMode() {
         var playMode: Boolean? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryAlbumsContent(
-                    LibraryAlbumsUiState(albums = listOf(LibraryAlbum(id = "album", title = "Album"))),
-                    onPlayAll = { playMode = it },
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryAlbumsContent(
+                        LibraryAlbumsUiState(albums = listOf(LibraryAlbum(id = "album", title = "Album"))),
+                        onPlayAll = { playMode = it },
+                    )
+                }
+            }
         }
 
         composeTestRule.onNode(hasContentDescription("Play")).performClick()
@@ -105,17 +112,20 @@ class LibraryAlbumsContentTest {
     @Test
     fun displaysAlbumsInTwoColumnGridWithoutListDividers() {
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryAlbumsContent(
-                    LibraryAlbumsUiState(
-                        layoutMode = AlbumLayoutMode.Grid,
-                        albums = listOf(
-                            LibraryAlbum(id = "a", title = "Album A", artist = "Artist A"),
-                            LibraryAlbum(id = "b", title = "Album B"),
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryAlbumsContent(
+                        LibraryAlbumsUiState(
+                            layoutMode = AlbumLayoutMode.Grid,
+                            albums =
+                                listOf(
+                                    LibraryAlbum(id = "a", title = "Album A", artist = "Artist A"),
+                                    LibraryAlbum(id = "b", title = "Album B"),
+                                ),
                         ),
-                    ),
-                )
-} }
+                    )
+                }
+            }
         }
 
         composeTestRule.onNodeWithText("Album A").assertExists()
@@ -129,17 +139,21 @@ class LibraryAlbumsContentTest {
         val width = mutableStateOf(360.dp)
         var clicked: String? = null
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryAlbumsContent(
-                    uiState = LibraryAlbumsUiState(
-                        layoutMode = AlbumLayoutMode.Grid,
-                        albums = (1..5).map { LibraryAlbum(id = "$it", title = "Card $it", artist = "Artist") },
-                    ),
-                    onAlbumClick = { clicked = it.id },
-                    modifier = Modifier.requiredSize(width.value, 1000.dp),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryAlbumsContent(
+                        uiState =
+                            LibraryAlbumsUiState(
+                                layoutMode = AlbumLayoutMode.Grid,
+                                albums = (1..5).map { LibraryAlbum(id = "$it", title = "Card $it", artist = "Artist") },
+                            ),
+                        onAlbumClick = { clicked = it.id },
+                        modifier = Modifier.requiredSize(width.value, 1000.dp),
+                    )
+                }
+            }
         }
+
         fun bounds(index: Int) = composeTestRule.onNodeWithText("Card $index").getUnclippedBoundsInRoot()
 
         assertEquals(bounds(1).top.value, bounds(2).top.value, 1f)
@@ -159,16 +173,19 @@ class LibraryAlbumsContentTest {
         val width = mutableStateOf(360.dp)
         val listState = LazyListState()
         composeTestRule.setContent {
-            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
-                LibraryAlbumsContent(
-                    uiState = LibraryAlbumsUiState(
-                        layoutMode = AlbumLayoutMode.Grid,
-                        albums = ('A'..'Z').map { LibraryAlbum(id = "$it", title = "${it} Album", artist = "Artist") },
-                    ),
-                    listState = listState,
-                    modifier = Modifier.requiredSize(width.value, 300.dp),
-                )
-} }
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    LibraryAlbumsContent(
+                        uiState =
+                            LibraryAlbumsUiState(
+                                layoutMode = AlbumLayoutMode.Grid,
+                                albums = ('A'..'Z').map { LibraryAlbum(id = "$it", title = "${it} Album", artist = "Artist") },
+                            ),
+                        listState = listState,
+                        modifier = Modifier.requiredSize(width.value, 300.dp),
+                    )
+                }
+            }
         }
         composeTestRule.onNodeWithText("E").performClick()
         composeTestRule.runOnIdle { assertEquals(4, listState.firstVisibleItemIndex) }

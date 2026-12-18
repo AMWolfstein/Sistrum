@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -37,7 +37,10 @@ internal fun SquarePlayerLayout(
     val contentAlpha = remember(selectedPanel) { Animatable(0f) }
     LaunchedEffect(selectedPanel) { contentAlpha.animateTo(1f, tween(220)) }
     Column(
-        Modifier.fillMaxSize().systemBarsPadding().padding(bottom = 16.dp)
+        Modifier
+            .fillMaxSize()
+            .systemBarsPadding()
+            .padding(bottom = 16.dp)
             .testTag("square_player_layout"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -52,8 +55,12 @@ internal fun SquarePlayerLayout(
             key(selectedPanel) {
                 if (selectedPanel == null) {
                     Column(
-                        Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp).widthIn(max = 480.dp)
-                            .fillMaxWidth().fillMaxHeight().testTag("square_player_main"),
+                        Modifier
+                            .padding(start = 24.dp, end = 24.dp, top = 16.dp)
+                            .widthIn(max = 480.dp)
+                            .fillMaxWidth()
+                            .fillMaxHeight()
+                            .testTag("square_player_main"),
                     ) {
                         metadata()
                         Spacer(Modifier.weight(1f))
@@ -62,10 +69,15 @@ internal fun SquarePlayerLayout(
                         }
                     }
                 } else {
-                    Box(Modifier.fillMaxSize().then(
-                        if (selectedPanel == FullScreenPlayerPanel.Lyrics) Modifier.padding(horizontal = 24.dp)
-                        else Modifier,
-                    )) {
+                    Box(
+                        Modifier.fillMaxSize().then(
+                            if (selectedPanel == FullScreenPlayerPanel.Lyrics) {
+                                Modifier.padding(horizontal = 24.dp)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    ) {
                         panelContent(panelWidth)
                     }
                 }

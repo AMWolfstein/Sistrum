@@ -1,22 +1,26 @@
 package com.amwolfstein.sistrum.artistartwork
 
-import java.util.concurrent.FutureTask
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resumeWithException
+import com.amwolfstein.sistrum.lyrics.LuaPluginHost
+import com.amwolfstein.sistrum.lyrics.PluginCallControl
+import com.amwolfstein.sistrum.lyrics.PluginHttp
+import com.amwolfstein.sistrum.lyrics.PluginRateLimiter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import com.amwolfstein.sistrum.lyrics.LuaPluginHost
-import com.amwolfstein.sistrum.lyrics.PluginCallControl
-import com.amwolfstein.sistrum.lyrics.PluginHttp
-import com.amwolfstein.sistrum.lyrics.PluginRateLimiter
+import java.util.concurrent.FutureTask
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resumeWithException
 
 internal interface ArtistArtworkRuntime {
-    suspend fun validate(manifest: ArtistArtworkManifest, script: ByteArray)
+    suspend fun validate(
+        manifest: ArtistArtworkManifest,
+        script: ByteArray,
+    )
+
     suspend fun search(
         manifest: ArtistArtworkManifest,
         script: ByteArray,
@@ -50,14 +54,18 @@ internal class ArtistArtworkLuaProvider(
 internal class LuaArtistArtworkRuntime(
     private val http: PluginHttp,
 ) : ArtistArtworkRuntime {
-    private val workers = ThreadPoolExecutor(3, 3, 30, TimeUnit.SECONDS, LinkedBlockingQueue()) { work ->
-        Thread(null, work, "artist-artwork-plugin", 8L shl 20).apply { isDaemon = true }
-    }.apply { allowCoreThreadTimeOut(true) }
+    private val workers =
+        ThreadPoolExecutor(3, 3, 30, TimeUnit.SECONDS, LinkedBlockingQueue()) { work ->
+            Thread(null, work, "artist-artwork-plugin", 8L shl 20).apply { isDaemon = true }
+        }.apply { allowCoreThreadTimeOut(true) }
 
     /** Store-scoped, like the desktop `ArtistArtworkRequestLimiter` shared by provider loads. */
     private val rateLimiter = PluginRateLimiter()
 
-    override suspend fun validate(manifest: ArtistArtworkManifest, script: ByteArray) {
+    override suspend fun validate(
+        manifest: ArtistArtworkManifest,
+        script: ByteArray,
+    ) {
         execute(manifest, script, null, 1_000)
     }
 
@@ -75,10 +83,11 @@ internal class LuaArtistArtworkRuntime(
                 ensureActive()
                 val imageURL = httpsUrl(row[2])
                 val sourceURL = httpsUrl(row[3])
-                val mbid = row[4].decodeToString().ifEmpty { null }?.let {
-                    require(runCatching { java.util.UUID.fromString(it) }.isSuccess) { "Invalid MusicBrainz artist ID" }
-                    it
-                }
+                val mbid =
+                    row[4].decodeToString().ifEmpty { null }?.let {
+                        require(runCatching { java.util.UUID.fromString(it) }.isSuccess) { "Invalid MusicBrainz artist ID" }
+                        it
+                    }
                 ArtistArtworkCandidate(
                     artistName = field(row[0]),
                     externalID = field(row[1]),
@@ -102,36 +111,39 @@ internal class LuaArtistArtworkRuntime(
         val validation = input == null
         return withTimeoutOrNull(timeoutMillis) {
             suspendCancellableCoroutine { continuation ->
-                val future = FutureTask<Unit> {
-                    try {
-                        val host = LuaPluginHost(
-                            allowedHosts = manifest.allowedHosts.toSet(),
-                            http = http,
-                            control = control,
-                            requireHttps = true,
-                            rateLimits = manifest.rateLimits.orEmpty().mapValues { it.value.minIntervalMs.toLong() },
-                            rateLimiter = rateLimiter,
-                            providerID = manifest.id,
-                        )
-                        val query = input?.second
-                        val result = LuaArtistNative.run(
-                            host,
-                            script,
-                            (input?.first ?: "00000000-0000-4000-8000-000000000000").encodeToByteArray(),
-                            query?.artistName.orEmpty().encodeToByteArray(),
-                            query?.musicBrainzArtistID.orEmpty().encodeToByteArray(),
-                            query?.disambiguation.orEmpty().encodeToByteArray(),
-                            query?.wikidataID.orEmpty().encodeToByteArray(),
-                            validation,
-                        )
-                        if (control.shouldStop()) throw ArtistArtworkPluginException("Artist artwork plugin timed out")
-                        continuation.resumeWith(Result.success(result))
-                    } catch (failure: Exception) {
-                        continuation.resumeWithException(failure)
-                    } catch (failure: LinkageError) {
-                        continuation.resumeWithException(ArtistArtworkPluginException("Lua runtime unavailable", failure))
+                val future =
+                    FutureTask<Unit> {
+                        try {
+                            val host =
+                                LuaPluginHost(
+                                    allowedHosts = manifest.allowedHosts.toSet(),
+                                    http = http,
+                                    control = control,
+                                    requireHttps = true,
+                                    rateLimits = manifest.rateLimits.orEmpty().mapValues { it.value.minIntervalMs.toLong() },
+                                    rateLimiter = rateLimiter,
+                                    providerID = manifest.id,
+                                )
+                            val query = input?.second
+                            val result =
+                                LuaArtistNative.run(
+                                    host,
+                                    script,
+                                    (input?.first ?: "00000000-0000-4000-8000-000000000000").encodeToByteArray(),
+                                    query?.artistName.orEmpty().encodeToByteArray(),
+                                    query?.musicBrainzArtistID.orEmpty().encodeToByteArray(),
+                                    query?.disambiguation.orEmpty().encodeToByteArray(),
+                                    query?.wikidataID.orEmpty().encodeToByteArray(),
+                                    validation,
+                                )
+                            if (control.shouldStop()) throw ArtistArtworkPluginException("Artist artwork plugin timed out")
+                            continuation.resumeWith(Result.success(result))
+                        } catch (failure: Exception) {
+                            continuation.resumeWithException(failure)
+                        } catch (failure: LinkageError) {
+                            continuation.resumeWithException(ArtistArtworkPluginException("Lua runtime unavailable", failure))
+                        }
                     }
-                }
                 continuation.invokeOnCancellation {
                     control.cancel()
                     future.cancel(false)
@@ -151,8 +163,9 @@ internal class LuaArtistArtworkRuntime(
 
     private fun httpsUrl(bytes: ByteArray): String {
         val value = field(bytes)
-        val uri = runCatching { java.net.URI(value) }.getOrNull()
-            ?: throw ArtistArtworkPluginException("Artist image URLs must use HTTPS")
+        val uri =
+            runCatching { java.net.URI(value) }.getOrNull()
+                ?: throw ArtistArtworkPluginException("Artist image URLs must use HTTPS")
         require(uri.scheme == "https" && !uri.host.isNullOrEmpty() && uri.userInfo == null && uri.port == -1) {
             "Artist image URLs must use HTTPS"
         }

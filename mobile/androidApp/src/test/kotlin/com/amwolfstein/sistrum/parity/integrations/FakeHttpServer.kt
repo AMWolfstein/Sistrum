@@ -23,27 +23,31 @@ internal class FakeHttpServer : AutoCloseable {
     )
 
     val requests = CopyOnWriteArrayList<Request>()
+
     @Volatile var responder: (Request) -> Response = { Response() }
-    private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
-        executor = Executors.newCachedThreadPool()
-        createContext("/") { exchange -> handle(exchange) }
-        start()
-    }
+    private val server =
+        HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            executor = Executors.newCachedThreadPool()
+            createContext("/") { exchange -> handle(exchange) }
+            start()
+        }
 
     val baseUrl: String get() = "http://127.0.0.1:${server.address.port}"
 
     private fun handle(exchange: HttpExchange) {
-        val request = Request(
-            method = exchange.requestMethod,
-            path = exchange.requestURI.path,
-            query = exchange.requestURI.rawQuery.orEmpty(),
-            headers = exchange.requestHeaders.entries.associate { it.key.lowercase() to it.value.joinToString(",") },
-            body = exchange.requestBody.bufferedReader().use { it.readText() },
-        )
+        val request =
+            Request(
+                method = exchange.requestMethod,
+                path = exchange.requestURI.path,
+                query = exchange.requestURI.rawQuery.orEmpty(),
+                headers = exchange.requestHeaders.entries.associate { it.key.lowercase() to it.value.joinToString(",") },
+                body = exchange.requestBody.bufferedReader().use { it.readText() },
+            )
         requests += request
-        val response = runCatching { responder(request) }.getOrElse {
-            Response(500, """{"error":"fake server failure"}""")
-        }
+        val response =
+            runCatching { responder(request) }.getOrElse {
+                Response(500, """{"error":"fake server failure"}""")
+            }
         response.headers.forEach { (name, value) -> exchange.responseHeaders.add(name, value) }
         val bytes = response.body.toByteArray()
         val declared = if (response.truncate) bytes.size.toLong() + 64 else bytes.size.toLong()

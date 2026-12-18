@@ -30,8 +30,9 @@ fun LibraryTextFilter(
         size = SistrumTextFieldSize.Medium,
         leadingSymbol = MaterialSymbols.Search,
         showPlaceholderAndLeadingSymbol = showPlaceholderAndLeadingSymbol,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = 24.dp, top = 4.dp, end = 24.dp, bottom = 10.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, top = 4.dp, end = 24.dp, bottom = 10.dp),
     )
 }

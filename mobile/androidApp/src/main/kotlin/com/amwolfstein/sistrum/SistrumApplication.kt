@@ -1,25 +1,27 @@
 package com.amwolfstein.sistrum
 
 import android.app.Application
+import com.amwolfstein.sistrum.library.listening.ListeningRuntime
+import com.amwolfstein.sistrum.library.playlists.AndroidPlaylistRuntime
+import com.amwolfstein.sistrum.library.scan.AndroidLibraryRuntime
+import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
+import com.amwolfstein.sistrum.library.storage.LibraryBootstrap
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
+import com.amwolfstein.sistrum.lyrics.createLyricsPluginService
+import com.amwolfstein.sistrum.musicbrainz.LocalMusicBrainzCache
+import com.amwolfstein.sistrum.musicbrainz.MusicBrainzHttpClient
+import com.amwolfstein.sistrum.musicbrainz.MusicBrainzService
+import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
+import com.amwolfstein.sistrum.player.PlaybackLibraryEvents
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import com.amwolfstein.sistrum.library.listening.ListeningRuntime
-import com.amwolfstein.sistrum.musicbrainz.LocalMusicBrainzCache
-import com.amwolfstein.sistrum.musicbrainz.MusicBrainzHttpClient
-import com.amwolfstein.sistrum.musicbrainz.MusicBrainzService
-import com.amwolfstein.sistrum.library.scan.AndroidLibraryRuntime
-import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
-import com.amwolfstein.sistrum.library.playlists.AndroidPlaylistRuntime
-import com.amwolfstein.sistrum.library.storage.SistrumStorage
-import com.amwolfstein.sistrum.library.storage.LibraryBootstrap
-import com.amwolfstein.sistrum.lyrics.createLyricsPluginService
-import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
-import com.amwolfstein.sistrum.player.PlaybackLibraryEvents
 
-internal open class SistrumApplication : Application(), LibraryRuntimeHost,
+internal open class SistrumApplication :
+    Application(),
+    LibraryRuntimeHost,
     com.amwolfstein.sistrum.library.metadata.MetadataRecoveryGate {
     open override fun needsRecovery(path: String): Boolean = metadataEditTransaction.needsRecovery(path)
 
@@ -27,13 +29,18 @@ internal open class SistrumApplication : Application(), LibraryRuntimeHost,
 
     internal val lyricsPlugins by lazy { createLyricsPluginService(this) }
     internal val artistArtworkPlugins by lazy {
-        com.amwolfstein.sistrum.artistartwork.createArtistArtworkPluginService(this)
+        com.amwolfstein.sistrum.artistartwork
+            .createArtistArtworkPluginService(this)
     }
 
     /** Application-owned cleanup and session persistence for playback teardown. */
     internal val playbackCleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     @Volatile private var playbackCleanupJob: Job? = null
-    internal val playbackDependencies = com.amwolfstein.sistrum.player.PlaybackServiceDependencies()
+    internal val playbackDependencies =
+        com.amwolfstein.sistrum.player
+            .PlaybackServiceDependencies()
+
     @Volatile internal var activeMetadataPlayback: com.amwolfstein.sistrum.library.metadata.MetadataPlayback? = null
 
     internal fun launchPlaybackCleanup(block: suspend () -> Unit): Job {
@@ -46,7 +53,10 @@ internal open class SistrumApplication : Application(), LibraryRuntimeHost,
         playbackCleanupJob?.join()
     }
 
-    internal val libraryFiles by lazy { com.amwolfstein.sistrum.library.scan.SafFolderFiles(this) }
+    internal val libraryFiles by lazy {
+        com.amwolfstein.sistrum.library.scan
+            .SafFolderFiles(this)
+    }
 
     /** One metadata edit path shared by the track-info editor, playback and startup recovery. */
     internal val metadataEditTransaction by lazy {
@@ -58,7 +68,8 @@ internal open class SistrumApplication : Application(), LibraryRuntimeHost,
 
     /** The one app-scoped library repository, shared by every feature graph. */
     override val libraryRepository by lazy {
-        com.amwolfstein.sistrum.library.storage.LocalLibraryRepository(storage.database)
+        com.amwolfstein.sistrum.library.storage
+            .LocalLibraryRepository(storage.database)
     }
 
     internal val metadataEdits by lazy {
@@ -66,19 +77,25 @@ internal open class SistrumApplication : Application(), LibraryRuntimeHost,
             repository = libraryRepository,
             files = libraryFiles,
             artwork = libraryRuntime.artworkCache,
-            writer = com.amwolfstein.sistrum.library.metadata.TagLibMetadataWriter(libraryFiles, metadataEditTransaction),
-            playback = object : com.amwolfstein.sistrum.library.metadata.MetadataPlayback {
-                override suspend fun prepareMetadataEdit(trackId: String): Any =
-                    activeMetadataPlayback?.prepareMetadataEdit(trackId) ?: Unit
+            writer =
+                com.amwolfstein.sistrum.library.metadata
+                    .TagLibMetadataWriter(libraryFiles, metadataEditTransaction),
+            playback =
+                object : com.amwolfstein.sistrum.library.metadata.MetadataPlayback {
+                    override suspend fun prepareMetadataEdit(trackId: String): Any =
+                        activeMetadataPlayback?.prepareMetadataEdit(trackId) ?: Unit
 
-                override suspend fun finishMetadataEdit(trackId: String, session: Any) {
-                    activeMetadataPlayback?.finishMetadataEdit(trackId, session)
-                }
+                    override suspend fun finishMetadataEdit(
+                        trackId: String,
+                        session: Any,
+                    ) {
+                        activeMetadataPlayback?.finishMetadataEdit(trackId, session)
+                    }
 
-                override suspend fun refreshMetadataEdit(trackId: String) {
-                    activeMetadataPlayback?.refreshMetadataEdit(trackId)
-                }
-            },
+                    override suspend fun refreshMetadataEdit(trackId: String) {
+                        activeMetadataPlayback?.refreshMetadataEdit(trackId)
+                    }
+                },
             onChanged = { libraryRuntime.notifyMetadataChanged() },
             registry = libraryRuntime.metadataEditRegistry,
         )
@@ -122,7 +139,10 @@ internal open class SistrumApplication : Application(), LibraryRuntimeHost,
     }
 
     override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(com.amwolfstein.sistrum.settings.AppLocale.wrap(base))
+        super.attachBaseContext(
+            com.amwolfstein.sistrum.settings.AppLocale
+                .wrap(base),
+        )
     }
 
     override fun onCreate() {
@@ -131,13 +151,20 @@ internal open class SistrumApplication : Application(), LibraryRuntimeHost,
         // storage check or directory creation belongs on the main thread.
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
             // A 1.0.0 install may have left Last.fm session files or a Keystore key.
-            com.amwolfstein.sistrum.settings.LegacyLastFmCleanup.clear(filesDir)
+            com.amwolfstein.sistrum.settings.LegacyLastFmCleanup
+                .clear(filesDir)
             com.amwolfstein.sistrum.logging.SistrumLog.install(
-                com.amwolfstein.sistrum.logging.RotatingLogFile(java.io.File(filesDir, "logs")),
+                com.amwolfstein.sistrum.logging
+                    .RotatingLogFile(java.io.File(filesDir, "logs")),
             )
-            com.amwolfstein.sistrum.logging.SistrumLog.i("app", "app_launch")
+            com.amwolfstein.sistrum.logging.SistrumLog
+                .i("app", "app_launch")
             // A failed write leaves the flag unset, so the next launch retries.
-            runCatching { com.amwolfstein.sistrum.settings.ThemePreferences(this@SistrumApplication).initializePlatformLocale() }
+            runCatching {
+                com.amwolfstein.sistrum.settings
+                    .ThemePreferences(this@SistrumApplication)
+                    .initializePlatformLocale()
+            }
         }
         // Both runtimes wrap the app-scoped database object. They do no I/O and
         // are available before the first query opens the file on a worker.

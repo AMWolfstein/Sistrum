@@ -1,12 +1,12 @@
 package com.amwolfstein.sistrum.ui.components
 
 import android.graphics.Bitmap
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
@@ -45,7 +45,10 @@ class SistrumMarqueeTextTest {
         checkFade("Title", overflows = false)
     }
 
-    private fun checkFade(text: String, overflows: Boolean) {
+    private fun checkFade(
+        text: String,
+        overflows: Boolean,
+    ) {
         var fade by mutableStateOf(false)
         var theme by mutableStateOf(ThemeMode.Dark)
         var fadeWidth = 0
@@ -62,7 +65,10 @@ class SistrumMarqueeTextTest {
         }
 
         for (mode in listOf(ThemeMode.Dark, ThemeMode.Light)) {
-            composeTestRule.runOnIdle { theme = mode; fade = false }
+            composeTestRule.runOnIdle {
+                theme = mode
+                fade = false
+            }
             composeTestRule.mainClock.advanceTimeBy(300)
             val node = composeTestRule.onNodeWithText(text).assertIsDisplayed()
             val original = node.captureToImage().asAndroidBitmap()
@@ -71,15 +77,24 @@ class SistrumMarqueeTextTest {
             val faded = node.captureToImage().asAndroidBitmap()
             // The node is as wide as the whole text; the fade sits at the container edge.
             val unchangedWidth = containerWidth - fadeWidth
-            assertTrue("Fade must preserve text before the trailing edge in $mode",
-                Bitmap.createBitmap(original, 0, 0, unchangedWidth, original.height)
-                    .sameAs(Bitmap.createBitmap(faded, 0, 0, unchangedWidth, faded.height)))
-            if (overflows) assertFalse("Overflowing text must fade in $mode", original.sameAs(faded))
-            else assertTrue("Fitting text must not fade in $mode", original.sameAs(faded))
+            assertTrue(
+                "Fade must preserve text before the trailing edge in $mode",
+                Bitmap
+                    .createBitmap(original, 0, 0, unchangedWidth, original.height)
+                    .sameAs(Bitmap.createBitmap(faded, 0, 0, unchangedWidth, faded.height)),
+            )
+            if (overflows) {
+                assertFalse("Overflowing text must fade in $mode", original.sameAs(faded))
+            } else {
+                assertTrue("Fitting text must not fade in $mode", original.sameAs(faded))
+            }
         }
     }
 
-    private fun checkMotion(text: String, scrolls: Boolean) {
+    private fun checkMotion(
+        text: String,
+        scrolls: Boolean,
+    ) {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
             SistrumTheme(themeMode = ThemeMode.Dark) {
@@ -99,7 +114,10 @@ class SistrumMarqueeTextTest {
         assertTrue("Text must pause initially", initial.sameAs(node.captureToImage().asAndroidBitmap()))
         composeTestRule.mainClock.advanceTimeBy(2_000)
         val unchanged = initial.sameAs(node.captureToImage().asAndroidBitmap())
-        if (scrolls) assertFalse("Overflowing text must scroll after three seconds", unchanged)
-        else assertTrue("Fitting text must stay still", unchanged)
+        if (scrolls) {
+            assertFalse("Overflowing text must scroll after three seconds", unchanged)
+        } else {
+            assertTrue("Fitting text must stay still", unchanged)
+        }
     }
 }

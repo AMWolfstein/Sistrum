@@ -29,8 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
@@ -58,86 +58,101 @@ internal fun HomeContent(
     LazyColumn(
         modifier = modifier,
         state = listState,
-        contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding(),
-        ),
+        contentPadding =
+            PaddingValues(
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding(),
+            ),
         verticalArrangement = Arrangement.spacedBy(36.dp),
     ) {
         // A failed read is not an empty library: show the error and its Retry action instead.
-        if (failed) item {
-            HomeNotice(
-                title = stringResource(R.string.storage_recovery),
-                action = stringResource(R.string.insight_retry),
-                onAction = onRetry,
-            )
+        if (failed) {
+            item {
+                HomeNotice(
+                    title = stringResource(R.string.storage_recovery),
+                    action = stringResource(R.string.insight_retry),
+                    onAction = onRetry,
+                )
+            }
         }
         if (!isLoaded && keepListeningTracks.isEmpty() && mostPlayedTracks.isEmpty() && forgottenTracks.isEmpty()) {
             return@LazyColumn
         }
         if (keepListeningTracks.isEmpty() && mostPlayedTracks.isEmpty() && forgottenTracks.isEmpty()) {
-            if (!failed) item {
-                Box(modifier = Modifier.padding(horizontal = 24.dp)) {
-                    HeroCard(
-                        symbol = MaterialSymbols.MusicNote,
-                        iconBackground = LocalSistrumColors.current.primary,
-                        title = stringResource(R.string.library_empty_title),
-                        description = stringResource(R.string.library_empty_description),
-                    )
+            if (!failed) {
+                item {
+                    Box(modifier = Modifier.padding(horizontal = 24.dp)) {
+                        HeroCard(
+                            symbol = MaterialSymbols.MusicNote,
+                            iconBackground = LocalSistrumColors.current.primary,
+                            title = stringResource(R.string.library_empty_title),
+                            description = stringResource(R.string.library_empty_description),
+                        )
+                    }
                 }
             }
         } else {
-            if (keepListeningTracks.isNotEmpty()) item {
-                HomeTrackSection(
-                    titleRes = R.string.home_keep_listening,
-                    tracks = keepListeningTracks,
-                    onTrackClick = onTrackClick,
-                    playbackQueue = playbackQueue,
-                    onTrackPlayNext = onTrackPlayNext,
-                    onTrackAddToQueue = onTrackAddToQueue,
-                    onTrackFavoriteToggle = onTrackFavoriteToggle,
-                    onTrackAlbumClick = onTrackAlbumClick,
-                    onTrackArtistClick = onTrackArtistClick,
-                    onTrackContextBottomSheet = onTrackContextBottomSheet,
-                    titleHorizontalPadding = titleHorizontalPadding,
-                )
+            if (keepListeningTracks.isNotEmpty()) {
+                item {
+                    HomeTrackSection(
+                        titleRes = R.string.home_keep_listening,
+                        tracks = keepListeningTracks,
+                        onTrackClick = onTrackClick,
+                        playbackQueue = playbackQueue,
+                        onTrackPlayNext = onTrackPlayNext,
+                        onTrackAddToQueue = onTrackAddToQueue,
+                        onTrackFavoriteToggle = onTrackFavoriteToggle,
+                        onTrackAlbumClick = onTrackAlbumClick,
+                        onTrackArtistClick = onTrackArtistClick,
+                        onTrackContextBottomSheet = onTrackContextBottomSheet,
+                        titleHorizontalPadding = titleHorizontalPadding,
+                    )
+                }
             }
-            if (mostPlayedTracks.isNotEmpty()) item {
-                HomeTrackSection(
-                    titleRes = R.string.home_most_played,
-                    tracks = mostPlayedTracks,
-                    onTrackClick = onTrackClick,
-                    playbackQueue = playbackQueue,
-                    onTrackPlayNext = onTrackPlayNext,
-                    onTrackAddToQueue = onTrackAddToQueue,
-                    onTrackFavoriteToggle = onTrackFavoriteToggle,
-                    onTrackAlbumClick = onTrackAlbumClick,
-                    onTrackArtistClick = onTrackArtistClick,
-                    onTrackContextBottomSheet = onTrackContextBottomSheet,
-                    titleHorizontalPadding = titleHorizontalPadding,
-                )
+            if (mostPlayedTracks.isNotEmpty()) {
+                item {
+                    HomeTrackSection(
+                        titleRes = R.string.home_most_played,
+                        tracks = mostPlayedTracks,
+                        onTrackClick = onTrackClick,
+                        playbackQueue = playbackQueue,
+                        onTrackPlayNext = onTrackPlayNext,
+                        onTrackAddToQueue = onTrackAddToQueue,
+                        onTrackFavoriteToggle = onTrackFavoriteToggle,
+                        onTrackAlbumClick = onTrackAlbumClick,
+                        onTrackArtistClick = onTrackArtistClick,
+                        onTrackContextBottomSheet = onTrackContextBottomSheet,
+                        titleHorizontalPadding = titleHorizontalPadding,
+                    )
+                }
             }
-            if (forgottenTracks.isNotEmpty()) item {
-                HomeTrackSection(
-                    titleRes = R.string.home_forgotten,
-                    tracks = forgottenTracks,
-                    onTrackClick = onTrackClick,
-                    playbackQueue = playbackQueue,
-                    onTrackPlayNext = onTrackPlayNext,
-                    onTrackAddToQueue = onTrackAddToQueue,
-                    onTrackFavoriteToggle = onTrackFavoriteToggle,
-                    onTrackAlbumClick = onTrackAlbumClick,
-                    onTrackArtistClick = onTrackArtistClick,
-                    onTrackContextBottomSheet = onTrackContextBottomSheet,
-                    titleHorizontalPadding = titleHorizontalPadding,
-                )
+            if (forgottenTracks.isNotEmpty()) {
+                item {
+                    HomeTrackSection(
+                        titleRes = R.string.home_forgotten,
+                        tracks = forgottenTracks,
+                        onTrackClick = onTrackClick,
+                        playbackQueue = playbackQueue,
+                        onTrackPlayNext = onTrackPlayNext,
+                        onTrackAddToQueue = onTrackAddToQueue,
+                        onTrackFavoriteToggle = onTrackFavoriteToggle,
+                        onTrackAlbumClick = onTrackAlbumClick,
+                        onTrackArtistClick = onTrackArtistClick,
+                        onTrackContextBottomSheet = onTrackContextBottomSheet,
+                        titleHorizontalPadding = titleHorizontalPadding,
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun HomeNotice(title: String, action: String, onAction: () -> Unit) {
+private fun HomeNotice(
+    title: String,
+    action: String,
+    onAction: () -> Unit,
+) {
     Column(Modifier.padding(horizontal = 24.dp)) {
         Text(title, color = LocalSistrumColors.current.textMain, style = MaterialTheme.typography.bodyMedium)
         TextButton(onClick = onAction) { Text(action) }
@@ -173,9 +188,10 @@ private fun HomeTrackSection(
         )
         LazyHorizontalGrid(
             rows = GridCells.Fixed(homeTrackSectionRows(tracks.size)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(homeTrackSectionHeight(tracks.size, rowHeight)),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(homeTrackSectionHeight(tracks.size, rowHeight)),
             contentPadding = PaddingValues(horizontal = titleHorizontalPadding),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -196,12 +212,12 @@ private fun HomeTrackSection(
                     onBottomSheetRequested = onTrackContextBottomSheet,
                 ) {
                     DiscCard(
-                    title = track.title,
-                    subtitle = track.artists,
-                    artworkPath = track.artworkPath,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { onTrackClick(tracks, track.id) },
-                    onLongClick = { contextTrack = track },
+                        title = track.title,
+                        subtitle = track.artists,
+                        artworkPath = track.artworkPath,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onTrackClick(tracks, track.id) },
+                        onLongClick = { contextTrack = track },
                     )
                 }
             }
@@ -212,8 +228,9 @@ private fun HomeTrackSection(
 internal fun homeTrackSectionRows(trackCount: Int) = minOf(trackCount, 2)
 
 /** 128dp artwork, 8dp title gap, 2dp subtitle gap, two line boxes and 4dp glyph slack. */
-internal fun homeTrackSectionRowHeight(lineHeight: Dp): Dp =
-    128.dp + 8.dp + lineHeight + 2.dp + lineHeight + 4.dp
+internal fun homeTrackSectionRowHeight(lineHeight: Dp): Dp = 128.dp + 8.dp + lineHeight + 2.dp + lineHeight + 4.dp
 
-internal fun homeTrackSectionHeight(trackCount: Int, rowHeight: Dp = 182.dp): Dp =
-    if (homeTrackSectionRows(trackCount) == 1) rowHeight else rowHeight * 2 + 20.dp
+internal fun homeTrackSectionHeight(
+    trackCount: Int,
+    rowHeight: Dp = 182.dp,
+): Dp = if (homeTrackSectionRows(trackCount) == 1) rowHeight else rowHeight * 2 + 20.dp

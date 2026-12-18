@@ -2,20 +2,6 @@ package com.amwolfstein.sistrum.library.storage
 
 import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
-import java.io.File
-import java.io.IOException
-import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
-import java.time.Instant
-import java.util.Locale
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.Artist
 import com.amwolfstein.sistrum.domain.Composer
@@ -29,6 +15,20 @@ import com.amwolfstein.sistrum.library.listening.ListeningTrackSnapshots
 import com.amwolfstein.sistrum.library.playlists.PlaylistOrdering
 import com.amwolfstein.sistrum.lyrics.Lyric
 import com.amwolfstein.sistrum.lyrics.desktopLyric
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import java.io.File
+import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.time.Instant
+import java.util.Locale
 
 internal fun activePlan(db: SupportSQLiteDatabase): String? {
     if (!tableExists(db, "sync_plans")) return null
@@ -49,9 +49,10 @@ internal fun ensureArtist(
         "INSERT OR IGNORE INTO artists (id, name, sort_name, normalization_key, created_at, updated_at) VALUES (?,?,?,?,?,?)",
         arrayOf<Any?>(artist.id, artist.name, artist.sortName, artist.normalizationKey, now, now),
     )
-    val storedId = db.query("SELECT id FROM artists WHERE normalization_key = ? LIMIT 1", arrayOf<Any?>(artist.normalizationKey)).use { c ->
-        if (c.moveToFirst()) c.string(0) else artist.id
-    }
+    val storedId =
+        db.query("SELECT id FROM artists WHERE normalization_key = ? LIMIT 1", arrayOf<Any?>(artist.normalizationKey)).use { c ->
+            if (c.moveToFirst()) c.string(0) else artist.id
+        }
     known[artist.normalizationKey] = storedId
     return artist.copy(id = storedId)
 }
@@ -67,9 +68,10 @@ internal fun ensureGenre(
         "INSERT OR IGNORE INTO genres (id, name, normalization_key) VALUES (?,?,?)",
         arrayOf<Any?>(genre.id, genre.name, genre.normalizationKey),
     )
-    val storedId = db.query("SELECT id FROM genres WHERE normalization_key = ? LIMIT 1", arrayOf<Any?>(genre.normalizationKey)).use { c ->
-        if (c.moveToFirst()) c.string(0) else genre.id
-    }
+    val storedId =
+        db.query("SELECT id FROM genres WHERE normalization_key = ? LIMIT 1", arrayOf<Any?>(genre.normalizationKey)).use { c ->
+            if (c.moveToFirst()) c.string(0) else genre.id
+        }
     known[genre.normalizationKey] = storedId
     return genre.copy(id = storedId)
 }
@@ -85,18 +87,25 @@ internal fun ensureComposer(
         "INSERT OR IGNORE INTO composers (id, name, normalization_key) VALUES (?,?,?)",
         arrayOf<Any?>(composer.id, composer.name, composer.normalizationKey),
     )
-    val storedId = db.query("SELECT id FROM composers WHERE normalization_key = ? LIMIT 1", arrayOf<Any?>(composer.normalizationKey)).use { c ->
-        if (c.moveToFirst()) c.string(0) else composer.id
-    }
+    val storedId =
+        db.query("SELECT id FROM composers WHERE normalization_key = ? LIMIT 1", arrayOf<Any?>(composer.normalizationKey)).use { c ->
+            if (c.moveToFirst()) c.string(0) else composer.id
+        }
     known[composer.normalizationKey] = storedId
     return composer.copy(id = storedId)
 }
 
-internal fun insertLyric(db: SupportSQLiteDatabase, trackId: String, lyric: Lyric, now: String) {
+internal fun insertLyric(
+    db: SupportSQLiteDatabase,
+    trackId: String,
+    lyric: Lyric,
+    now: String,
+) {
     if (tableExists(db, "lyrics").not()) return
-    val existing = db.query("SELECT meta_content, content FROM lyrics WHERE track_id = ? LIMIT 1", arrayOf<Any?>(trackId)).use { c ->
-        if (c.moveToFirst()) c.string(0) to c.string(1) else null
-    }
+    val existing =
+        db.query("SELECT meta_content, content FROM lyrics WHERE track_id = ? LIMIT 1", arrayOf<Any?>(trackId)).use { c ->
+            if (c.moveToFirst()) c.string(0) to c.string(1) else null
+        }
     if (lyric.source == "embedded") {
         if (existing == null) {
             db.execSQL(
@@ -122,8 +131,12 @@ internal fun insertLyric(db: SupportSQLiteDatabase, trackId: String, lyric: Lyri
 internal fun creditJson(credit: String): String =
     if (credit.isEmpty()) "{}" else JsonObject(mapOf("credit" to JsonPrimitive(credit))).toString()
 
-internal fun tableExists(db: SupportSQLiteDatabase, name: String): Boolean =
-    db.query("SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND name = ? LIMIT 1", arrayOf<Any?>(name))
+internal fun tableExists(
+    db: SupportSQLiteDatabase,
+    name: String,
+): Boolean =
+    db
+        .query("SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND name = ? LIMIT 1", arrayOf<Any?>(name))
         .use { it.moveToFirst() }
 
 internal fun Cursor.string(index: Int): String = if (isNull(index)) "" else getString(index).orEmpty()
@@ -138,16 +151,21 @@ internal fun JsonObject.int(name: String): Int? = (this[name] as? JsonPrimitive)
 
 internal fun JsonObject.long(name: String): Long? = (this[name] as? JsonPrimitive)?.contentOrNull?.toLongOrNull()
 
-internal fun JsonObject.boolean(name: String): Boolean? = when (val value = this[name]) {
-    is JsonPrimitive -> value.contentOrNull?.toBooleanStrictOrNull()
-    else -> null
-}
+internal fun JsonObject.boolean(name: String): Boolean? =
+    when (val value = this[name]) {
+        is JsonPrimitive -> value.contentOrNull?.toBooleanStrictOrNull()
+        else -> null
+    }
 
-internal fun JsonObject.arrayNames(name: String, separator: String): String =
-    ((this[name] as? JsonArray).orEmpty()).mapNotNull { element ->
-        when (element) {
-            is JsonObject -> element.string("name")?.trim()?.takeIf { it.isNotEmpty() }
-            is JsonPrimitive -> element.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
-            else -> null
-        }
-    }.joinToString(separator)
+internal fun JsonObject.arrayNames(
+    name: String,
+    separator: String,
+): String =
+    ((this[name] as? JsonArray).orEmpty())
+        .mapNotNull { element ->
+            when (element) {
+                is JsonObject -> element.string("name")?.trim()?.takeIf { it.isNotEmpty() }
+                is JsonPrimitive -> element.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+                else -> null
+            }
+        }.joinToString(separator)

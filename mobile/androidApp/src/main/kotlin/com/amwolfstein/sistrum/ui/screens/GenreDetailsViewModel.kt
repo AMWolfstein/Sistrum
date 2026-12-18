@@ -2,6 +2,12 @@ package com.amwolfstein.sistrum.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.amwolfstein.sistrum.library.model.LibraryAlbum
+import com.amwolfstein.sistrum.library.model.LibraryGenre
+import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.library.model.metadataObject
+import com.amwolfstein.sistrum.player.PlaybackController
+import com.amwolfstein.sistrum.player.PlaybackRequest
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -9,12 +15,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import com.amwolfstein.sistrum.player.PlaybackController
-import com.amwolfstein.sistrum.player.PlaybackRequest
-import com.amwolfstein.sistrum.library.model.LibraryAlbum
-import com.amwolfstein.sistrum.library.model.LibraryGenre
-import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.library.model.metadataObject
 
 data class GenreDetailsUiState(
     val genre: LibraryGenre? = null,
@@ -35,19 +35,23 @@ internal class GenreDetailsViewModel(
         private val playback: PlaybackController,
     ) : androidx.lifecycle.ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            GenreDetailsViewModel(local, playback) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = GenreDetailsViewModel(local, playback) as T
     }
 
-    val uiState: StateFlow<GenreDetailsUiState> = local.state.map { snapshot ->
-        GenreDetailsUiState(
-            tracks = snapshot?.tracks.orEmpty(),
-            allGenres = snapshot?.genres.orEmpty(),
-            allAlbums = snapshot?.albums.orEmpty(),
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GenreDetailsUiState())
+    val uiState: StateFlow<GenreDetailsUiState> =
+        local.state
+            .map { snapshot ->
+                GenreDetailsUiState(
+                    tracks = snapshot?.tracks.orEmpty(),
+                    allGenres = snapshot?.genres.orEmpty(),
+                    allAlbums = snapshot?.albums.orEmpty(),
+                )
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GenreDetailsUiState())
 
-    fun play(genreId: String, shuffle: Boolean) {
+    fun play(
+        genreId: String,
+        shuffle: Boolean,
+    ) {
         val tracks = genreDetailsUiStateFor(uiState.value, genreId).tracks
         if (tracks.isNotEmpty()) {
             val request = PlaybackRequest(tracks.map { it.id }, 0)
@@ -55,7 +59,10 @@ internal class GenreDetailsViewModel(
         }
     }
 
-    fun playTrack(genreId: String, trackId: String) {
+    fun playTrack(
+        genreId: String,
+        trackId: String,
+    ) {
         val page = genreDetailsUiStateFor(uiState.value, genreId)
         albumGroupRequest(page.tracks, page.albumlessTracks, trackId)?.let(playbackController::play)
     }
@@ -77,7 +84,13 @@ internal fun genreDetailsUiStateFor(
 
 private fun LibraryTrack.genreIds(): Set<String> {
     val root = metadataObject() ?: return emptySet()
-    return (root["genres"] as? JsonArray).orEmpty().mapNotNull { genre ->
-        (genre as? JsonObject)?.get("id")?.let { it as? JsonPrimitive }?.content?.takeIf(String::isNotBlank)
-    }.toSet()
+    return (root["genres"] as? JsonArray)
+        .orEmpty()
+        .mapNotNull { genre ->
+            (genre as? JsonObject)
+                ?.get("id")
+                ?.let { it as? JsonPrimitive }
+                ?.content
+                ?.takeIf(String::isNotBlank)
+        }.toSet()
 }

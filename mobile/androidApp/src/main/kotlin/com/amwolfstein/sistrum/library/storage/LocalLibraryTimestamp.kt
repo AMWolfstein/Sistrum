@@ -12,9 +12,10 @@ import java.util.Locale
  * `Instant.toString()` drops.
  */
 internal object LocalLibraryTimestamp {
-    private val formatter = DateTimeFormatter
-        .ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT)
-        .withZone(ZoneOffset.UTC)
+    private val formatter =
+        DateTimeFormatter
+            .ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT)
+            .withZone(ZoneOffset.UTC)
 
     fun format(instant: Instant = Instant.now()): String = formatter.format(instant)
 }

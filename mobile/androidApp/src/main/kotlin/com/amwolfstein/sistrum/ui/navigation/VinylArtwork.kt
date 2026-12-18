@@ -5,8 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -41,8 +41,14 @@ private const val VinylAcceleration = VinylPlayingSpeed * 1.5f
 private const val VinylDeceleration = VinylPlayingSpeed / 1.5f
 
 /** Desktop `VinylRotation`: one turn every 12 s, with a short spin-up and a longer spin-down. */
-internal data class VinylRotation(val angle: Float = 0f, val speed: Float = 0f) {
-    fun advance(seconds: Float, playing: Boolean): VinylRotation {
+internal data class VinylRotation(
+    val angle: Float = 0f,
+    val speed: Float = 0f,
+) {
+    fun advance(
+        seconds: Float,
+        playing: Boolean,
+    ): VinylRotation {
         val target = if (playing) VinylPlayingSpeed else 0f
         val acceleration = if (playing) VinylAcceleration else -VinylDeceleration
         val ramp = minOf(seconds, kotlin.math.abs((target - speed) / acceleration))
@@ -52,8 +58,10 @@ internal data class VinylRotation(val angle: Float = 0f, val speed: Float = 0f) 
 }
 
 /** Clockwise degrees of the tonearm: parked while not playing, tracking inward with progress. */
-internal fun vinylArmDegrees(playing: Boolean, progress: Float): Float =
-    if (playing) 2f + 20f * progress.coerceIn(0f, 1f) else -9f
+internal fun vinylArmDegrees(
+    playing: Boolean,
+    progress: Float,
+): Float = if (playing) 2f + 20f * progress.coerceIn(0f, 1f) else -9f
 
 /** A record with the cover as its label. [label] draws the cover (or placeholder) and spins with the disc. */
 @Composable
@@ -105,7 +113,9 @@ internal fun VinylArtwork(
                 content = label,
             )
             VinylTonearm(
-                Modifier.align(Alignment.TopStart).offset(x = diameter * 0.88f)
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = diameter * 0.88f)
                     .size(diameter * 0.16f, diameter * 0.55f)
                     .graphicsLayer {
                         transformOrigin = TransformOrigin(0.5f, 0.2f)
@@ -121,16 +131,19 @@ internal fun VinylArtwork(
 private fun VinylTonearm(modifier: Modifier) {
     Canvas(modifier) {
         scale(size.width / 16f, size.height / 55f, pivot = Offset.Zero) {
-            val metal = Brush.linearGradient(
-                listOf(Color(0xFF474747), Color(0xFFD6D6D6), Color(0xFF6B6B6B)),
-                start = Offset(5f, 10f), end = Offset(11f, 10f),
-            )
-            val tube = Path().apply {
-                moveTo(8f, 3f)
-                lineTo(8f, 36f)
-                quadraticTo(8f, 39f, 10.5f, 41f)
-                quadraticTo(12.5f, 43f, 11f, 46f)
-            }
+            val metal =
+                Brush.linearGradient(
+                    listOf(Color(0xFF474747), Color(0xFFD6D6D6), Color(0xFF6B6B6B)),
+                    start = Offset(5f, 10f),
+                    end = Offset(11f, 10f),
+                )
+            val tube =
+                Path().apply {
+                    moveTo(8f, 3f)
+                    lineTo(8f, 36f)
+                    quadraticTo(8f, 39f, 10.5f, 41f)
+                    quadraticTo(12.5f, 43f, 11f, 46f)
+                }
             drawPath(tube, Color(0xFF424242), style = Stroke(1.25f, cap = StrokeCap.Round))
             drawPath(tube, Color(0xFFD1D1D1), style = Stroke(0.52f))
             drawRoundRect(metal, Offset(5.8f, 1f), Size(4.4f, 6f), CornerRadius(0.65f))

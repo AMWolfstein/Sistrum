@@ -2,36 +2,30 @@ package com.amwolfstein.sistrum.ui.navigation
 
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import androidx.activity.compose.LocalActivity
-
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.testTag
-import com.amwolfstein.sistrum.BuildConfig
-import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,21 +33,36 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.amwolfstein.sistrum.BuildConfig
+import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.library.model.metadataObject
+import com.amwolfstein.sistrum.player.ArtworkCrossfadeTransition
+import com.amwolfstein.sistrum.player.LivingArtworkStyle
+import com.amwolfstein.sistrum.player.PlaybackItem
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import com.amwolfstein.sistrum.player.PlaybackState
+import com.amwolfstein.sistrum.player.RepeatMode
+import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -61,16 +70,6 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlin.math.roundToInt
-import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.player.ArtworkCrossfadeTransition
-import com.amwolfstein.sistrum.player.LivingArtworkStyle
-import com.amwolfstein.sistrum.player.PlaybackItem
-import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
-import com.amwolfstein.sistrum.player.PlaybackState
-import com.amwolfstein.sistrum.player.RepeatMode
-import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.library.model.metadataObject
-import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 
 @Composable
 internal fun FullScreenPlayer(
@@ -149,10 +148,18 @@ internal fun FullScreenPlayer(
             }
             expansionProgress.animateTo(
                 targetValue = if (visible) 1f else 0f,
-                animationSpec = tween(
-                    durationMillis = if (visible && openingFromMiniPlayerSwipe) 760 else if (visible) 520 else 400,
-                    easing = FastOutSlowInEasing,
-                ),
+                animationSpec =
+                    tween(
+                        durationMillis =
+                            if (visible && openingFromMiniPlayerSwipe) {
+                                760
+                            } else if (visible) {
+                                520
+                            } else {
+                                400
+                            },
+                        easing = FastOutSlowInEasing,
+                    ),
             )
             if (!visible) {
                 dragOffset.snapTo(0f)
@@ -173,22 +180,25 @@ internal fun FullScreenPlayer(
     // playback item. Freeze the currently visible cover then, so decoding the
     // incoming cover never replaces it with a blank layer or a full-opacity
     // new cover before the blend can render.
-    val outgoingArtwork = remember(activeArtworkCrossfade?.id) {
-        activeArtworkCrossfade?.let { artwork }
-    }
-    val isArtworkCrossfading = activeArtworkCrossfade != null &&
-        outgoingArtwork != null && incomingArtwork != null
+    val outgoingArtwork =
+        remember(activeArtworkCrossfade?.id) {
+            activeArtworkCrossfade?.let { artwork }
+        }
+    val isArtworkCrossfading =
+        activeArtworkCrossfade != null &&
+            outgoingArtwork != null && incomingArtwork != null
     val contextTrack = queueTracks.firstOrNull { it.id == item.trackId }
     val onTrackInfo: () -> Unit = {
         contextTrack?.let { track ->
             onCloseFullscreenThen { onTrackContextBottomSheet(TrackContextBottomSheetRequest.Info(track)) }
         }
     }
-    val metadataDurationMs = (contextTrack?.metadataObject()?.get("duration") as? JsonPrimitive)
-        ?.contentOrNull
-        ?.toLongOrNull()
-        ?.takeIf { it > 0L }
-        ?.times(1_000L)
+    val metadataDurationMs =
+        (contextTrack?.metadataObject()?.get("duration") as? JsonPrimitive)
+            ?.contentOrNull
+            ?.toLongOrNull()
+            ?.takeIf { it > 0L }
+            ?.times(1_000L)
     val currentPositionMs = playbackState.positionMsOrZero()
     val durationMs = playbackState.durationMsOrZero()
     val displayedDurationMs = durationMs.takeIf { it > 0L } ?: metadataDurationMs
@@ -208,8 +218,9 @@ internal fun FullScreenPlayer(
             isQueueReordering = false
         }
     }
-    val isPaused = playbackState is PlaybackState.Paused ||
-        (playbackState is PlaybackState.Preparing && playbackState.startPaused)
+    val isPaused =
+        playbackState is PlaybackState.Paused ||
+            (playbackState is PlaybackState.Preparing && playbackState.startPaused)
     val artworkScale by animateFloatAsState(
         targetValue = if (isPaused && !isPanelOpen) 0.75f else 1f,
         animationSpec = tween(if (isPanelOpen) 320 else 500, easing = FastOutSlowInEasing),
@@ -243,24 +254,30 @@ internal fun FullScreenPlayer(
         val density = LocalDensity.current
         val insets = WindowInsets.safeDrawing
         // Subtract in pixels: subtracting two rounded dp values can land just under a layout breakpoint.
-        val safeWidth = with(density) {
-            (constraints.maxWidth - insets.getLeft(density, LayoutDirection.Ltr) -
-                insets.getRight(density, LayoutDirection.Ltr)).toDp()
-        }
-        val safeHeight = with(density) {
-            (constraints.maxHeight - insets.getTop(density) - insets.getBottom(density)).toDp()
-        }
+        val safeWidth =
+            with(density) {
+                (
+                    constraints.maxWidth - insets.getLeft(density, LayoutDirection.Ltr) -
+                        insets.getRight(density, LayoutDirection.Ltr)
+                ).toDp()
+            }
+        val safeHeight =
+            with(density) {
+                (constraints.maxHeight - insets.getTop(density) - insets.getBottom(density)).toDp()
+            }
         val layoutMode = resolvePlayerLayout(safeWidth.value, safeHeight.value)
         val displayedPanel = selectedPanel ?: FullScreenPlayerPanel.Lyrics.takeIf { layoutMode == PlayerLayoutMode.Wide }
         // Phone Lyrics tucks the controls away after a quiet period; any other state shows them.
         val lyricsControlsAutoHide = remember { LyricsControlsAutoHideState() }
-        val lyricsControlsAutoHideEnabled = visible && layoutMode == PlayerLayoutMode.Phone &&
-            selectedPanel == FullScreenPlayerPanel.Lyrics && !isQueueReordering
+        val lyricsControlsAutoHideEnabled =
+            visible && layoutMode == PlayerLayoutMode.Phone &&
+                selectedPanel == FullScreenPlayerPanel.Lyrics && !isQueueReordering
         LyricsControlsAutoHideEffect(lyricsControlsAutoHide, lyricsControlsAutoHideEnabled)
         val controlsCollapsed = lyricsControlsAutoHideEnabled && lyricsControlsAutoHide.collapsed
-        val canCommitReorder = rememberUpdatedState(
-            visible && displayedPanel == FullScreenPlayerPanel.Queue,
-        )
+        val canCommitReorder =
+            rememberUpdatedState(
+                visible && displayedPanel == FullScreenPlayerPanel.Queue,
+            )
         LaunchedEffect(layoutMode, maxWidth, maxHeight) {
             isTrackContextMenuExpanded = false
             isQueueReordering = false
@@ -271,8 +288,11 @@ internal fun FullScreenPlayer(
         val keepScreenOn = keepScreenOnForLyrics && visible && isPlaying && displayedPanel == FullScreenPlayerPanel.Lyrics
         // Set the window flag directly; View attributes can lag during subcomposition/layout.
         DisposableEffect(window, keepScreenOn) {
-            if (keepScreenOn) window?.addFlags(FLAG_KEEP_SCREEN_ON)
-            else window?.clearFlags(FLAG_KEEP_SCREEN_ON)
+            if (keepScreenOn) {
+                window?.addFlags(FLAG_KEEP_SCREEN_ON)
+            } else {
+                window?.clearFlags(FLAG_KEEP_SCREEN_ON)
+            }
             onDispose { window?.clearFlags(FLAG_KEEP_SCREEN_ON) }
         }
         val panelHeightPx = with(density) { maxHeight.toPx() }
@@ -280,32 +300,36 @@ internal fun FullScreenPlayer(
         val lyricsPanelVisible = displayedPanel == FullScreenPlayerPanel.Lyrics
         val livingBackground = if (lyricsPanelVisible) livingLyricsBackground else livingArtworkBackground
         Box(
-            modifier = Modifier
-            .fillMaxSize()
-            .offset { IntOffset(0, (panelOffsetPx + dragOffset.value).roundToInt()) }
-            .alpha((expansionProgress.value * 8f).coerceIn(0f, 1f))
-            .semantics { contentDescription = playerDescription }
-            .testTag(if (livingBackground) PlayerBackgroundLivingTag else PlayerBackgroundSolidTag)
-            .pointerInput(closeThresholdPx, layoutMode) {
-                detectVerticalDragGestures(
-                    onVerticalDrag = { change, dragAmount ->
-                        change.consume()
-                        if (dragAmount > 0f || dragOffset.value > 0f) {
-                            coroutineScope.launch {
-                                dragOffset.snapTo((dragOffset.value + dragAmount).coerceAtLeast(0f))
-                            }
-                        }
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .offset { IntOffset(0, (panelOffsetPx + dragOffset.value).roundToInt()) }
+                    .alpha((expansionProgress.value * 8f).coerceIn(0f, 1f))
+                    .semantics { contentDescription = playerDescription }
+                    .testTag(if (livingBackground) PlayerBackgroundLivingTag else PlayerBackgroundSolidTag)
+                    .pointerInput(closeThresholdPx, layoutMode) {
+                        detectVerticalDragGestures(
+                            onVerticalDrag = { change, dragAmount ->
+                                change.consume()
+                                if (dragAmount > 0f || dragOffset.value > 0f) {
+                                    coroutineScope.launch {
+                                        dragOffset.snapTo((dragOffset.value + dragAmount).coerceAtLeast(0f))
+                                    }
+                                }
+                            },
+                            onDragCancel = { coroutineScope.launch { dragOffset.animateTo(0f, spring()) } },
+                            onDragEnd = {
+                                coroutineScope.launch {
+                                    if (dragOffset.value >= closeThresholdPx) {
+                                        onDismiss()
+                                    } else {
+                                        dragOffset.animateTo(0f, spring())
+                                    }
+                                }
+                            },
+                        )
                     },
-                    onDragCancel = { coroutineScope.launch { dragOffset.animateTo(0f, spring()) } },
-                    onDragEnd = {
-                        coroutineScope.launch {
-                            if (dragOffset.value >= closeThresholdPx) onDismiss()
-                            else dragOffset.animateTo(0f, spring())
-                        }
-                    },
-                )
-            },
-    ) {
+        ) {
             FullScreenPlayerBackground(
                 artwork = artwork,
                 outgoingArtwork = outgoingArtwork,
@@ -322,9 +346,10 @@ internal fun FullScreenPlayer(
                 vinyl = vinylArtwork,
                 isPlaying = isPlaying,
                 progress = if (durationMs > 0L) currentPositionMs.toFloat() / durationMs else 0f,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(if (glassHazeState == null) Modifier else Modifier.hazeSource(glassHazeState)),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .then(if (glassHazeState == null) Modifier else Modifier.hazeSource(glassHazeState)),
             )
             val metadataContent: @Composable (Boolean) -> Unit = { compact ->
                 FullScreenPlayerMetadataTransition(
@@ -354,8 +379,17 @@ internal fun FullScreenPlayer(
                 )
             }
             // Like the macOS app, the chosen translation and romanization languages carry across tracks.
-            var lyricsAuxiliaryChoices by remember { mutableStateOf(com.amwolfstein.sistrum.lyrics.LyricsAuxiliaryChoices()) }
-            val panelContent: @Composable (FullScreenPlayerPanel?, androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.Dp) -> Unit = { panel, queuePanelWidth, queueReservedBottom ->
+            var lyricsAuxiliaryChoices by remember {
+                mutableStateOf(
+                    com.amwolfstein.sistrum.lyrics
+                        .LyricsAuxiliaryChoices(),
+                )
+            }
+            val panelContent: @Composable (
+                FullScreenPlayerPanel?,
+                androidx.compose.ui.unit.Dp,
+                androidx.compose.ui.unit.Dp,
+            ) -> Unit = { panel, queuePanelWidth, queueReservedBottom ->
                 if (panel == FullScreenPlayerPanel.Queue) {
                     FullScreenQueuePanel(
                         queue = queue,
@@ -382,9 +416,10 @@ internal fun FullScreenPlayer(
                         // Queue owns its row insets so its list and header can
                         // reach both screen edges instead of inheriting the player
                         // column's horizontal padding.
-                        modifier = Modifier
-                            .requiredWidth(queuePanelWidth)
-                            .fillMaxSize(),
+                        modifier =
+                            Modifier
+                                .requiredWidth(queuePanelWidth)
+                                .fillMaxSize(),
                     )
                 } else {
                     androidx.compose.runtime.key(item.trackId, lyrics) {
@@ -426,26 +461,37 @@ internal fun FullScreenPlayer(
                         swipeEnabled = visible,
                         artwork = { artworkModifier ->
                             FullScreenPlayerArtwork(
-                                artwork = artwork, outgoingArtwork = outgoingArtwork,
-                                incomingArtwork = incomingArtwork, crossfadeProgress = crossfadeProgress,
-                                isArtworkCrossfading = isArtworkCrossfading, modifier = artworkModifier,
+                                artwork = artwork,
+                                outgoingArtwork = outgoingArtwork,
+                                incomingArtwork = incomingArtwork,
+                                crossfadeProgress = crossfadeProgress,
+                                isArtworkCrossfading = isArtworkCrossfading,
+                                modifier = artworkModifier,
                                 livingArtworkBackground = livingArtworkBackground,
-                                vinyl = vinylArtwork, isPlaying = isPlaying,
+                                vinyl = vinylArtwork,
+                                isPlaying = isPlaying,
                                 progress = if (durationMs > 0L) currentPositionMs.toFloat() / durationMs else 0f,
                             )
                         },
                         metadata = { metadataContent(false) },
                         controls = {
                             FullScreenPlayerControls(
-                                trackId = item.trackId, seekState = seekState,
-                                currentPositionMs = currentPositionMs, durationMs = durationMs,
+                                trackId = item.trackId,
+                                seekState = seekState,
+                                currentPositionMs = currentPositionMs,
+                                durationMs = durationMs,
                                 displayedDurationMs = displayedDurationMs,
-                                isPreparing = isPreparing, isPlaying = isPlaying,
-                                canNavigatePrevious = canNavigatePrevious, canNavigateNext = canNavigateNext,
+                                isPreparing = isPreparing,
+                                isPlaying = isPlaying,
+                                canNavigatePrevious = canNavigatePrevious,
+                                canNavigateNext = canNavigateNext,
                                 volume = volume,
                                 compactControls = usesCompactPlayerControls(safeWidth.value, safeHeight.value),
-                                queue = queue, contextTrack = contextTrack, showQualityBadge = showQualityBadge,
-                                selectedPanel = displayedPanel, isQueueReordering = false,
+                                queue = queue,
+                                contextTrack = contextTrack,
+                                showQualityBadge = showQualityBadge,
+                                selectedPanel = displayedPanel,
+                                isQueueReordering = false,
                                 onPanelSelected = { if (it != null) selectedPanel = it },
                                 onSeekRequested = { positionMs ->
                                     lyricsSeekPositionMs = positionMs
@@ -454,9 +500,12 @@ internal fun FullScreenPlayer(
                                 },
                                 onSeekConfirmed = { lyricsSeekPositionMs = null },
                                 onVolumeChange = onVolumeChange,
-                                onPrevious = onPrevious, onPlayPause = onPlayPause, onNext = onNext,
+                                onPrevious = onPrevious,
+                                onPlayPause = onPlayPause,
+                                onNext = onNext,
                                 onOpenMediaOutputSwitcher = onOpenMediaOutputSwitcher,
-                                muted = muted, onToggleMute = onToggleMute,
+                                muted = muted,
+                                onToggleMute = onToggleMute,
                                 onTrackInfo = onTrackInfo,
                             )
                         },
@@ -471,8 +520,10 @@ internal fun FullScreenPlayer(
                         testTag = "square_player_swipe_target",
                         swipeState = horizontalSwipeState,
                         displayedOffset = displayedHorizontalSwipeOffset,
-                        onPrevious = onPrevious, onNext = onNext,
-                        canNavigatePrevious = canNavigatePrevious, canNavigateNext = canNavigateNext,
+                        onPrevious = onPrevious,
+                        onNext = onNext,
+                        canNavigatePrevious = canNavigatePrevious,
+                        canNavigateNext = canNavigateNext,
                         enabled = visible && selectedPanel == null,
                         exclusions = swipeExclusions,
                         modifier = Modifier.fillMaxSize(),
@@ -482,8 +533,14 @@ internal fun FullScreenPlayer(
                             metadata = { metadataContent(false) },
                             controls = {
                                 FullScreenSeekControls(
-                                    item.trackId, seekState, currentPositionMs, durationMs, displayedDurationMs,
-                                    isPreparing, contextTrack, showQualityBadge,
+                                    item.trackId,
+                                    seekState,
+                                    currentPositionMs,
+                                    durationMs,
+                                    displayedDurationMs,
+                                    isPreparing,
+                                    contextTrack,
+                                    showQualityBadge,
                                     onSeekRequested = { positionMs ->
                                         lyricsSeekPositionMs = positionMs
                                         lyricsSeekRequestId += 1
@@ -492,13 +549,23 @@ internal fun FullScreenPlayer(
                                     onSeekConfirmed = { lyricsSeekPositionMs = null },
                                     onTrackInfo = onTrackInfo,
                                 )
-                                FullScreenPlaybackButtons(isPreparing, isPlaying, canNavigatePrevious, canNavigateNext, onPrevious, onPlayPause, onNext)
+                                FullScreenPlaybackButtons(
+                                    isPreparing,
+                                    isPlaying,
+                                    canNavigatePrevious,
+                                    canNavigateNext,
+                                    onPrevious,
+                                    onPlayPause,
+                                    onNext,
+                                )
                             },
                             panelContent = { width -> panelContent(selectedPanel, width, 0.dp) },
                             footer = {
                                 // This layout has no volume row, so mute sits with the panel buttons.
                                 FullScreenPanelButtons(
-                                    selectedPanel, queue, { selectedPanel = it },
+                                    selectedPanel,
+                                    queue,
+                                    { selectedPanel = it },
                                 ) { FullScreenMuteButton(muted, onToggleMute) }
                             },
                         )
@@ -516,15 +583,20 @@ internal fun FullScreenPlayer(
                         displayedHorizontalSwipeOffset = displayedHorizontalSwipeOffset,
                         canNavigatePrevious = canNavigatePrevious,
                         canNavigateNext = canNavigateNext,
-                        onPrevious = onPrevious, onNext = onNext,
+                        onPrevious = onPrevious,
+                        onNext = onNext,
                         onClosePanel = { selectedPanel = null },
                         artwork = { artworkModifier ->
                             FullScreenPlayerArtwork(
-                                artwork = artwork, outgoingArtwork = outgoingArtwork,
-                                incomingArtwork = incomingArtwork, crossfadeProgress = crossfadeProgress,
-                                isArtworkCrossfading = isArtworkCrossfading, modifier = artworkModifier,
+                                artwork = artwork,
+                                outgoingArtwork = outgoingArtwork,
+                                incomingArtwork = incomingArtwork,
+                                crossfadeProgress = crossfadeProgress,
+                                isArtworkCrossfading = isArtworkCrossfading,
+                                modifier = artworkModifier,
                                 livingArtworkBackground = livingArtworkBackground,
-                                vinyl = vinylArtwork, isPlaying = isPlaying,
+                                vinyl = vinylArtwork,
+                                isPlaying = isPlaying,
                                 progress = if (durationMs > 0L) currentPositionMs.toFloat() / durationMs else 0f,
                             )
                         },
@@ -533,10 +605,14 @@ internal fun FullScreenPlayer(
                             androidx.compose.animation.AnimatedContent(
                                 targetState = selectedPanel,
                                 transitionSpec = {
-                                    (fadeIn(tween(200, easing = FastOutSlowInEasing)) +
-                                        slideInVertically(tween(200, easing = FastOutSlowInEasing)) { 12 }) togetherWith
-                                        (fadeOut(tween(120, easing = FastOutSlowInEasing)) +
-                                            slideOutVertically(tween(120, easing = FastOutSlowInEasing)) { -10 })
+                                    (
+                                        fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+                                            slideInVertically(tween(200, easing = FastOutSlowInEasing)) { 12 }
+                                    ) togetherWith
+                                        (
+                                            fadeOut(tween(120, easing = FastOutSlowInEasing)) +
+                                                slideOutVertically(tween(120, easing = FastOutSlowInEasing)) { -10 }
+                                        )
                                 },
                                 label = "full-screen-player-panel-content",
                             ) { panel ->
@@ -589,10 +665,14 @@ internal fun FullScreenPlayer(
                     text = layoutMode.name,
                     color = colors.onPrimary,
                     style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp)
-                        .background(colors.playerBackdrop, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                        .testTag("player_layout_mode_badge"),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .safeDrawingPadding()
+                            .padding(8.dp)
+                            .background(colors.playerBackdrop, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .testTag("player_layout_mode_badge"),
                 )
             }
         }
@@ -602,21 +682,24 @@ internal fun FullScreenPlayer(
 private const val PlayerBackgroundLivingTag = "player_background_living"
 private const val PlayerBackgroundSolidTag = "player_background_solid"
 
-private fun PlaybackState.fullScreenItemOrNull(): PlaybackItem? = when (this) {
-    PlaybackState.Idle, is PlaybackState.Failed -> null
-    is PlaybackState.Preparing -> item
-    is PlaybackState.Playing -> item
-    is PlaybackState.Paused -> item
-}
+private fun PlaybackState.fullScreenItemOrNull(): PlaybackItem? =
+    when (this) {
+        PlaybackState.Idle, is PlaybackState.Failed -> null
+        is PlaybackState.Preparing -> item
+        is PlaybackState.Playing -> item
+        is PlaybackState.Paused -> item
+    }
 
-private fun PlaybackState.positionMsOrZero(): Long = when (this) {
-    is PlaybackState.Playing -> positionMs
-    is PlaybackState.Paused -> positionMs
-    else -> 0L
-}
+private fun PlaybackState.positionMsOrZero(): Long =
+    when (this) {
+        is PlaybackState.Playing -> positionMs
+        is PlaybackState.Paused -> positionMs
+        else -> 0L
+    }
 
-private fun PlaybackState.durationMsOrZero(): Long = when (this) {
-    is PlaybackState.Playing -> durationMs
-    is PlaybackState.Paused -> durationMs
-    else -> 0L
-}
+private fun PlaybackState.durationMsOrZero(): Long =
+    when (this) {
+        is PlaybackState.Playing -> durationMs
+        is PlaybackState.Paused -> durationMs
+        else -> 0L
+    }

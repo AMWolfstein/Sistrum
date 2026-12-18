@@ -29,10 +29,11 @@ internal fun StorageStartupScreen(
 ) {
     val failed = status as? BootstrapStatus.Failed
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp)
-            .testTag(if (failed == null) "storage.loading" else "storage.failed"),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(32.dp)
+                .testTag(if (failed == null) "storage.loading" else "storage.failed"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {

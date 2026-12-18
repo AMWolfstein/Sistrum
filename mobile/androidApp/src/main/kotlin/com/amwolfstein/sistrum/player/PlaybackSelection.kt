@@ -22,7 +22,11 @@ internal fun boundedPlayRequest(
     val ids = request.trackIds
     if (ids.size <= maxSize) return request
     if (shuffled) {
-        val indexes = ids.indices.shuffled(random).take(maxSize).toSet()
+        val indexes =
+            ids.indices
+                .shuffled(random)
+                .take(maxSize)
+                .toSet()
         return PlaybackRequest(ids.filterIndexed { index, _ -> index in indexes }, 0)
     }
     val offset = (request.startIndex - maxSize + 1).coerceAtLeast(0)
@@ -35,7 +39,9 @@ internal data class PlaybackWindow(
     val startIndex: Int,
 )
 
-internal enum class PlaybackCollectionKind(val raw: String) {
+internal enum class PlaybackCollectionKind(
+    val raw: String,
+) {
     Artist("artist"),
     Genre("genre"),
     Composer("composer"),
@@ -51,10 +57,11 @@ internal fun playbackWindow(
     maxSize: Int,
 ): PlaybackWindow? {
     if (items.isEmpty() || maxSize <= 0) return null
-    val selectedIndex = selectedTrackId
-        ?.let { id -> items.indexOfFirst { it.trackId == id } }
-        ?.takeIf { it >= 0 }
-        ?: 0
+    val selectedIndex =
+        selectedTrackId
+            ?.let { id -> items.indexOfFirst { it.trackId == id } }
+            ?.takeIf { it >= 0 }
+            ?: 0
     val offset = maxOf(0, selectedIndex - maxSize + 1)
     val selected = items.drop(offset).take(maxSize)
     if (selected.isEmpty()) return null
@@ -78,11 +85,16 @@ internal fun albumPlaybackWindow(
 ): PlaybackWindow? {
     if (albumTracks.isEmpty() || maxSize <= 0) return null
     if (!shuffled) return playbackWindow(albumTracks, selectedTrackId, maxSize)
-    val sample = if (albumTracks.size > maxSize) {
-        val indexes = albumTracks.indices.shuffled(random).take(maxSize).toSet()
-        albumTracks.filterIndexed { index, _ -> index in indexes }
-    } else {
-        albumTracks
-    }
+    val sample =
+        if (albumTracks.size > maxSize) {
+            val indexes =
+                albumTracks.indices
+                    .shuffled(random)
+                    .take(maxSize)
+                    .toSet()
+            albumTracks.filterIndexed { index, _ -> index in indexes }
+        } else {
+            albumTracks
+        }
     return PlaybackWindow(sample.map(PlaybackItem::trackId), 0)
 }

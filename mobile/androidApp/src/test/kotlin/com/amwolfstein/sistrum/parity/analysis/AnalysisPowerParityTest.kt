@@ -3,12 +3,12 @@ package com.amwolfstein.sistrum.parity.analysis
 import android.app.Application
 import android.content.Intent
 import android.os.PowerManager
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.library.analysis.AnalysisPowerMonitor
 import com.amwolfstein.sistrum.library.analysis.AnalysisProgress
 import com.amwolfstein.sistrum.parity.scan.eventually
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,34 +43,35 @@ class AnalysisPowerParityTest {
     }
 
     @Test
-    fun D_16_battery_saver_or_heat_holds_the_pass_and_it_continues_afterwards() = runBlocking {
-        h.folder("/Music")
-        val ids = (1..4).map { h.track("/Music/$it.wav") }
-        val analyzer = ScriptedAnalyzer().apply { holdAll = CompletableDeferred() }
-        val service = h.service(analyzer, processors = 4)
-        service.start()
-        service.setEnabled(true)
-        eventually { analyzer.started.isNotEmpty() }
-        service.setThrottled(true)
-        assertTrue(service.isThrottled())
-        eventually { analyzer.cancelled.get() >= 1 }
-        assertEquals(AnalysisProgress.State.Done, service.currentProgress().state)
-        assertTrue(ids.all { h.pending(it) == 3 })
-        assertTrue(h.repository.analysisSettings().enabled)
-        // A worker change or re-enable while held does not start work.
-        analyzer.holdAll = null
-        val calls = analyzer.count.get()
-        service.setWorkerCount(2)
-        service.setEnabled(false)
-        service.setEnabled(true)
-        assertTrue("no worker starts while throttled", service.analysisWorkersForTest().isEmpty())
-        assertEquals(calls, analyzer.count.get())
-        assertTrue(ids.all { h.pending(it) == 3 })
-        service.setThrottled(false)
-        eventually { ids.all { h.pending(it) == 0 } }
-        eventually { service.currentProgress().libraryDone == 4 }
-        assertFalse(service.isThrottled())
-    }
+    fun D_16_battery_saver_or_heat_holds_the_pass_and_it_continues_afterwards() =
+        runBlocking {
+            h.folder("/Music")
+            val ids = (1..4).map { h.track("/Music/$it.wav") }
+            val analyzer = ScriptedAnalyzer().apply { holdAll = CompletableDeferred() }
+            val service = h.service(analyzer, processors = 4)
+            service.start()
+            service.setEnabled(true)
+            eventually { analyzer.started.isNotEmpty() }
+            service.setThrottled(true)
+            assertTrue(service.isThrottled())
+            eventually { analyzer.cancelled.get() >= 1 }
+            assertEquals(AnalysisProgress.State.Done, service.currentProgress().state)
+            assertTrue(ids.all { h.pending(it) == 3 })
+            assertTrue(h.repository.analysisSettings().enabled)
+            // A worker change or re-enable while held does not start work.
+            analyzer.holdAll = null
+            val calls = analyzer.count.get()
+            service.setWorkerCount(2)
+            service.setEnabled(false)
+            service.setEnabled(true)
+            assertTrue("no worker starts while throttled", service.analysisWorkersForTest().isEmpty())
+            assertEquals(calls, analyzer.count.get())
+            assertTrue(ids.all { h.pending(it) == 3 })
+            service.setThrottled(false)
+            eventually { ids.all { h.pending(it) == 0 } }
+            eventually { service.currentProgress().libraryDone == 4 }
+            assertFalse(service.isThrottled())
+        }
 
     @Test
     fun D_16_power_monitor_reports_battery_saver_and_severe_thermal_status() {

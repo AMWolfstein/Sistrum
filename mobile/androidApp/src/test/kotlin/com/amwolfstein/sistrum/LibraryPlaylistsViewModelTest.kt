@@ -9,14 +9,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LibraryPlaylistsViewModelTest {
-    private val tracks = listOf(
-        LibraryTrack(id = "a", title = "A", artists = "Artist", artworkKey = "cover-a", artworkPath = "a.jpg"),
-        LibraryTrack(id = "b", title = "B", artists = "Artist", artworkKey = "cover-a", artworkPath = "a.jpg"),
-        LibraryTrack(id = "c", title = "C", artists = "Artist", artworkKey = "cover-c", artworkPath = "c.jpg"),
-        LibraryTrack(id = "d", title = "D", artists = "Artist", artworkKey = "cover-d", artworkPath = "d.jpg"),
-        LibraryTrack(id = "e", title = "E", artists = "Artist", artworkKey = "cover-e", artworkPath = "e.jpg"),
-        LibraryTrack(id = "f", title = "F", artists = "Artist", artworkKey = "cover-f", artworkPath = "f.jpg"),
-    )
+    private val tracks =
+        listOf(
+            LibraryTrack(id = "a", title = "A", artists = "Artist", artworkKey = "cover-a", artworkPath = "a.jpg"),
+            LibraryTrack(id = "b", title = "B", artists = "Artist", artworkKey = "cover-a", artworkPath = "a.jpg"),
+            LibraryTrack(id = "c", title = "C", artists = "Artist", artworkKey = "cover-c", artworkPath = "c.jpg"),
+            LibraryTrack(id = "d", title = "D", artists = "Artist", artworkKey = "cover-d", artworkPath = "d.jpg"),
+            LibraryTrack(id = "e", title = "E", artists = "Artist", artworkKey = "cover-e", artworkPath = "e.jpg"),
+            LibraryTrack(id = "f", title = "F", artists = "Artist", artworkKey = "cover-f", artworkPath = "f.jpg"),
+        )
 
     @Test
     fun placesFavoritesFirstAndCreatesItWhenTheManifestOmitsIt() {

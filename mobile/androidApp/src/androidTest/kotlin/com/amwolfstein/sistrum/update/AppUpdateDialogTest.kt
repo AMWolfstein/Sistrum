@@ -27,7 +27,12 @@ class AppUpdateDialogTest {
         var visible by mutableStateOf(true)
         var opened: String? = null
         var updateLabel = ""
-        val update = AppUpdate("2.0.0", (1..100).joinToString("\n") { "- Release change $it" }, "https://github.com/AMWolfstein/Sistrum/releases/tag/android-v2.0.0")
+        val update =
+            AppUpdate(
+                "2.0.0",
+                (1..100).joinToString("\n") { "- Release change $it" },
+                "https://github.com/AMWolfstein/Sistrum/releases/tag/android-v2.0.0",
+            )
         compose.setContent {
             SistrumTheme(themeMode = ThemeMode.Light) {
                 updateLabel = stringResource(R.string.app_update_action)
@@ -37,8 +42,11 @@ class AppUpdateDialogTest {
         compose.onNodeWithText("2.0.0", substring = true).assertIsDisplayed()
         compose.onNodeWithText(updateLabel).assertIsDisplayed()
         compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
-        val scrollRange = compose.onNode(hasScrollAction()).fetchSemanticsNode()
-            .config[SemanticsProperties.VerticalScrollAxisRange]
+        val scrollRange =
+            compose
+                .onNode(hasScrollAction())
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.VerticalScrollAxisRange]
         compose.runOnIdle {
             assertTrue(scrollRange.value() > 0f)
         }
@@ -55,7 +63,13 @@ class AppUpdateDialogTest {
             SistrumTheme(themeMode = ThemeMode.Dark) {
                 later = stringResource(R.string.app_update_later)
                 fallback = stringResource(R.string.app_update_no_notes)
-                if (visible) AppUpdateDialog(AppUpdate("2.0.0", "", "https://github.com/release"), { visible = false }, { fail("Unexpected navigation") })
+                if (visible) {
+                    AppUpdateDialog(
+                        AppUpdate("2.0.0", "", "https://github.com/release"),
+                        { visible = false },
+                        { fail("Unexpected navigation") },
+                    )
+                }
             }
         }
         // Ask for the dialog window by name; the activity window can be picked before the dialog is up.

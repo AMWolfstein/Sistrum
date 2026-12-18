@@ -21,9 +21,12 @@ internal object NormalizationPolicy {
     ): Double {
         if (metrics == null) return 0.0
         val sameAlbum = trackAlbumId != null && trackAlbumId == nextAlbumId
-        val loudness = if (mode == NormalizationMode.Album && sameAlbum) {
-            metrics.albumAverageLUFS ?: metrics.loudnessLUFS
-        } else metrics.loudnessLUFS
+        val loudness =
+            if (mode == NormalizationMode.Album && sameAlbum) {
+                metrics.albumAverageLUFS ?: metrics.loudnessLUFS
+            } else {
+                metrics.loudnessLUFS
+            }
         var gain = target - loudness
         val peak = metrics.truePeak
         if (preventClip && peak != null) gain = if (-peak < gain) -peak else gain

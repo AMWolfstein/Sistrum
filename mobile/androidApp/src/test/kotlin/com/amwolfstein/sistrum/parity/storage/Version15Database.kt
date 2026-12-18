@@ -1,9 +1,9 @@
 package com.amwolfstein.sistrum.parity.storage
 
 import android.database.sqlite.SQLiteDatabase
-import java.io.File
 import com.amwolfstein.sistrum.library.storage.SistrumDatabaseIdentity
 import com.amwolfstein.sistrum.library.storage.SistrumLocalSchema
+import java.io.File
 
 /**
  * Literal version-15 Room schema from the build before the rename to Sistrum.

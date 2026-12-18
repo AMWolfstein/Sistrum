@@ -4,13 +4,14 @@ import android.app.Application
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.os.Looper
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.MainActivity
-import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.BootstrapStatus
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.StoragePaths
 import com.amwolfstein.sistrum.library.storage.StorageStatus
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
+import com.amwolfstein.sistrum.parity.support.awaitCondition
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
 import com.amwolfstein.sistrum.player.PlaybackForeground
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackService
@@ -18,6 +19,7 @@ import com.amwolfstein.sistrum.player.PlaybackSession
 import com.amwolfstein.sistrum.player.PlaybackSessionStore
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.RepeatMode
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -25,7 +27,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -33,8 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import com.amwolfstein.sistrum.parity.support.idleMainLooper
-import com.amwolfstein.sistrum.parity.support.awaitCondition
+import java.util.concurrent.TimeUnit
 
 /**
  * Real Activity and Service lifecycles over the production startup graph, with
@@ -45,6 +45,7 @@ import com.amwolfstein.sistrum.parity.support.awaitCondition
 @Config(sdk = [35], application = StartupGateApplication::class, manifest = Config.NONE)
 class StartupLifecycleTest {
     @get:Rule val playbackStateReset = PlaybackStateResetRule()
+
     @Before
     fun setUp() {
         PlaybackService.state.value = PlaybackState.Idle
@@ -54,18 +55,24 @@ class StartupLifecycleTest {
 
     private fun idle() = idleMainLooper()
 
-    private fun awaitCondition(timeoutSeconds: Long = 15, condition: () -> Boolean) =
-        awaitCondition(
-            timeoutMs = timeoutSeconds * 1_000,
-            message = "condition did not become true; bootstrap=${app().bootstrap.status.value}",
-            condition = condition,
-        )
+    private fun awaitCondition(
+        timeoutSeconds: Long = 15,
+        condition: () -> Boolean,
+    ) = awaitCondition(
+        timeoutMs = timeoutSeconds * 1_000,
+        message = "condition did not become true; bootstrap=${app().bootstrap.status.value}",
+        condition = condition,
+    )
 
     private fun awaitReady() {
         awaitCondition { app().bootstrap.status.value is BootstrapStatus.Ready }
     }
 
-    private fun repeatCommand(service: PlaybackService, mode: RepeatMode, startId: Int) {
+    private fun repeatCommand(
+        service: PlaybackService,
+        mode: RepeatMode,
+        startId: Int,
+    ) {
         service.onStartCommand(
             PlaybackService.intent(app(), PlaybackService.ActionSetRepeat).putExtra(PlaybackService.RepeatModeExtra, mode.name),
             0,
@@ -118,14 +125,16 @@ class StartupLifecycleTest {
         file.parentFile?.mkdirs()
         file.writeText("not sqlite")
 
-        val saved = PlaybackSession(
-            queue = PlaybackQueueSnapshot(
-                originalTrackIds = listOf("track-1"),
-                activeTrackIds = listOf("track-1"),
-                currentIndex = 0,
-            ),
-            positionMs = 1234L,
-        )
+        val saved =
+            PlaybackSession(
+                queue =
+                    PlaybackQueueSnapshot(
+                        originalTrackIds = listOf("track-1"),
+                        activeTrackIds = listOf("track-1"),
+                        currentIndex = 0,
+                    ),
+                positionMs = 1234L,
+            )
         runBlocking { PlaybackSessionStore(app()).save(saved) }
 
         val playback = Robolectric.buildService(PlaybackService::class.java).create()
@@ -211,11 +220,12 @@ class StartupLifecycleTest {
     @Test
     fun D_APP_06_playback_restore_publishes_no_queue_before_the_database_is_ready() {
         val store = PlaybackSessionStore(app())
-        val queued = PlaybackSession(
-            queue = PlaybackQueueSnapshot(listOf("queued"), listOf("queued"), currentIndex = 0),
-            positionMs = 1_000L,
-            trackId = "queued",
-        )
+        val queued =
+            PlaybackSession(
+                queue = PlaybackQueueSnapshot(listOf("queued"), listOf("queued"), currentIndex = 0),
+                positionMs = 1_000L,
+                trackId = "queued",
+            )
         runBlocking { store.save(queued) }
         val playback = Robolectric.buildService(PlaybackService::class.java).create()
         idle()
@@ -248,10 +258,11 @@ class StartupLifecycleTest {
         val store = PlaybackSessionStore(app())
         // The track is not in the library, so a restore that runs drops the
         // queue entry but keeps the saved session for the next start.
-        val saved = PlaybackSession(
-            queue = PlaybackQueueSnapshot(listOf("gone"), listOf("gone"), currentIndex = 0),
-            positionMs = 10L,
-        )
+        val saved =
+            PlaybackSession(
+                queue = PlaybackQueueSnapshot(listOf("gone"), listOf("gone"), currentIndex = 0),
+                positionMs = 10L,
+            )
         runBlocking { store.save(saved) }
         val playback = Robolectric.buildService(PlaybackService::class.java).create()
         playback.get().onStartCommand(Intent(app(), PlaybackService::class.java), 0, 1)
@@ -299,7 +310,12 @@ class StartupLifecycleTest {
         val file = StoragePaths.databaseFile(app().filesDir, development = com.amwolfstein.sistrum.BuildConfig.FLAVOR == "dev")
         file.parentFile?.mkdirs()
         file.writeText("not sqlite")
-        val controller = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
+        val controller =
+            Robolectric
+                .buildActivity(MainActivity::class.java)
+                .create()
+                .start()
+                .resume()
         app().releaseStartup()
         awaitCondition { app().bootstrap.status.value is BootstrapStatus.Failed }
         idle()

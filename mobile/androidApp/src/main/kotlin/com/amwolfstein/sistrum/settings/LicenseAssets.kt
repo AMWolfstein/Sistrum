@@ -2,10 +2,10 @@ package com.amwolfstein.sistrum.settings
 
 import android.content.Context
 import androidx.annotation.StringRes
-import java.io.FileNotFoundException
+import com.amwolfstein.sistrum.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.R
+import java.io.FileNotFoundException
 
 /** License documents shipped inside the APK under `assets/licenses/`. */
 internal enum class LicenseDocument(
@@ -19,13 +19,17 @@ internal enum class LicenseDocument(
 }
 
 internal object LicenseAssets {
-    suspend fun read(context: Context, document: LicenseDocument): String = withContext(Dispatchers.IO) {
-        try {
-            context.applicationContext.assets.open(document.assetPath).use { input ->
-                input.readBytes().toString(Charsets.UTF_8)
+    suspend fun read(
+        context: Context,
+        document: LicenseDocument,
+    ): String =
+        withContext(Dispatchers.IO) {
+            try {
+                context.applicationContext.assets.open(document.assetPath).use { input ->
+                    input.readBytes().toString(Charsets.UTF_8)
+                }
+            } catch (_: FileNotFoundException) {
+                throw IllegalStateException("Bundled license is missing: ${document.assetPath}")
             }
-        } catch (_: FileNotFoundException) {
-            throw IllegalStateException("Bundled license is missing: ${document.assetPath}")
         }
-    }
 }

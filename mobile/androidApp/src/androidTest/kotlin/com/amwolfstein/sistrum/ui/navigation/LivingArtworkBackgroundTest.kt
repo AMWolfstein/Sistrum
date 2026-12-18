@@ -18,9 +18,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import com.amwolfstein.sistrum.player.LivingArtworkStyle
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
-import com.amwolfstein.sistrum.player.LivingArtworkStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -32,11 +32,15 @@ class LivingArtworkBackgroundTest {
 
     private val backdrop = Color(0xff18181b)
 
-    private fun cover(source: String) = FullScreenArtwork(
-        Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.rgb(40, 90, 220)) }.asImageBitmap(),
-        dominant = Color.Blue,
-        source = source,
-    )
+    private fun cover(source: String) =
+        FullScreenArtwork(
+            Bitmap
+                .createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+                .apply { eraseColor(android.graphics.Color.rgb(40, 90, 220)) }
+                .asImageBitmap(),
+            dominant = Color.Blue,
+            source = source,
+        )
 
     @Test fun meshStaysTransparentUntilTheFirstCover() = transparentUntilTheFirstCover(LivingArtworkStyle.Mesh)
 
@@ -107,9 +111,16 @@ class LivingArtworkBackgroundTest {
         }
     }
 
-    private fun distance(a: Color, b: Color): Float = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
+    private fun distance(
+        a: Color,
+        b: Color,
+    ): Float = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
 
-    private fun assertColor(expected: Color, actual: Color, message: String = "Unexpected color") {
+    private fun assertColor(
+        expected: Color,
+        actual: Color,
+        message: String = "Unexpected color",
+    ) {
         assertEquals(message, expected.red, actual.red, 2f / 255f)
         assertEquals(message, expected.green, actual.green, 2f / 255f)
         assertEquals(message, expected.blue, actual.blue, 2f / 255f)

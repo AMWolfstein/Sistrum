@@ -9,15 +9,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
-import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import kotlin.coroutines.cancellation.CancellationException
+import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withTimeoutOrNull
-import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
+import kotlin.coroutines.cancellation.CancellationException
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
 /**
  * Android platform form of desktop background analysis (REFERENCE "Long
@@ -45,7 +45,10 @@ internal object AnalysisForeground {
     // Start requests and service instances overlap: stopping one pass and
     // starting the next runs before the old instance is destroyed on the main
     // thread. Every admission has an id, and an instance ends only its own.
-    private class Request(val id: Long, val result: CompletableDeferred<Boolean> = CompletableDeferred())
+    private class Request(
+        val id: Long,
+        val result: CompletableDeferred<Boolean> = CompletableDeferred(),
+    )
 
     private var lastRequest = 0L
     private var pending: Request? = null
@@ -140,24 +143,30 @@ internal object AnalysisForeground {
 
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        val channel = NotificationChannel(
-            ChannelId,
-            context.getString(R.string.library_analysis_notification_channel),
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply { setShowBadge(false) }
+        val channel =
+            NotificationChannel(
+                ChannelId,
+                context.getString(R.string.library_analysis_notification_channel),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply { setShowBadge(false) }
         manager.createNotificationChannel(channel)
     }
 
-    fun notification(context: Context, progress: AnalysisProgress): Notification {
+    fun notification(
+        context: Context,
+        progress: AnalysisProgress,
+    ): Notification {
         ensureChannel(context)
-        val cancel = PendingIntent.getService(
-            context,
-            3,
-            Intent(context, LibraryAnalysisService::class.java).setAction(LibraryAnalysisService.ActionCancel),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val cancel =
+            PendingIntent.getService(
+                context,
+                3,
+                Intent(context, LibraryAnalysisService::class.java).setAction(LibraryAnalysisService.ActionCancel),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
         val analyzing = progress.state == AnalysisProgress.State.Analyzing
-        return NotificationCompat.Builder(context, ChannelId)
+        return NotificationCompat
+            .Builder(context, ChannelId)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(context.getString(R.string.library_analysis_notification_title))
             .setContentText(
@@ -167,18 +176,15 @@ internal object AnalysisForeground {
                     progress.libraryTotal,
                     formattedAnalysisPercent(progress, java.util.Locale.getDefault()),
                 ),
-            )
-            .setOngoing(analyzing)
+            ).setOngoing(analyzing)
             .setOnlyAlertOnce(true)
             .setProgress(
                 progress.libraryTotal.coerceAtLeast(0),
                 progress.libraryDone.coerceIn(0, progress.libraryTotal.coerceAtLeast(0)),
                 progress.libraryTotal <= 0,
-            )
-            .apply {
+            ).apply {
                 if (analyzing) addAction(0, context.getString(R.string.library_analysis_notification_cancel), cancel)
-            }
-            .build()
+            }.build()
     }
 }
 
@@ -187,15 +193,24 @@ internal fun analysisPercent(progress: AnalysisProgress): Int =
     if (progress.libraryTotal > 0) progress.libraryDone * 100 / progress.libraryTotal else 0
 
 /** Desktop `.percent.scale(1).precision(.fractionLength(0))` for the current locale. */
-internal fun formattedAnalysisPercent(progress: AnalysisProgress, locale: java.util.Locale): String =
-    java.text.NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 0 }
+internal fun formattedAnalysisPercent(
+    progress: AnalysisProgress,
+    locale: java.util.Locale,
+): String =
+    java.text.NumberFormat
+        .getPercentInstance(locale)
+        .apply { maximumFractionDigits = 0 }
         .format(analysisPercent(progress) / 100.0)
 
 internal class LibraryAnalysisService : Service() {
     private var request = 0L
     private var cancelJob: Job? = null
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
         val progress = AnalysisForeground.latest
         val starting = AnalysisForeground.requestId(intent)
         when (intent?.action) {
@@ -204,9 +219,12 @@ internal class LibraryAnalysisService : Service() {
                 stop(startId)
                 return START_NOT_STICKY
             }
-            ActionUpdate -> if (progress.state != AnalysisProgress.State.Analyzing) {
-                stop(startId)
-                return START_NOT_STICKY
+
+            ActionUpdate -> {
+                if (progress.state != AnalysisProgress.State.Analyzing) {
+                    stop(startId)
+                    return START_NOT_STICKY
+                }
             }
         }
         try {
@@ -241,7 +259,10 @@ internal class LibraryAnalysisService : Service() {
     }
 
     /** Data-sync foreground services have a time limit; respect it on both callbacks. */
-    override fun onTimeout(startId: Int, fgsType: Int) {
+    override fun onTimeout(
+        startId: Int,
+        fgsType: Int,
+    ) {
         cancelRun()
         stop(startId)
     }

@@ -5,7 +5,9 @@ import kotlinx.serialization.Serializable
 
 /** Persisted transport state from `Domain/Playback/PlaybackQueue.swift`. */
 @Serializable
-enum class PlaybackState(val raw: String) {
+enum class PlaybackState(
+    val raw: String,
+) {
     @SerialName("playing")
     Playing("playing"),
 

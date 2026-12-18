@@ -1,23 +1,7 @@
 package com.amwolfstein.sistrum.player
-import com.amwolfstein.sistrum.player.PlaybackService.Companion.artworkCrossfade
-import com.amwolfstein.sistrum.player.PlaybackService.Companion.blendArtworkDuringCrossfade
-import com.amwolfstein.sistrum.player.PlaybackService.Companion.crossfadeSeconds
-import com.amwolfstein.sistrum.player.PlaybackService.Companion.lyricsPlay
-import com.amwolfstein.sistrum.player.PlaybackService.Companion.nextArtworkCrossfadeId
-import com.amwolfstein.sistrum.player.PlaybackService.Companion.state
-
-import com.amwolfstein.sistrum.widget.playerWidgetSnapshot
-import com.amwolfstein.sistrum.widget.PlayerWidgetSnapshot
-import com.amwolfstein.sistrum.widget.PlayerWidget
-import com.amwolfstein.sistrum.library.playlists.FavoriteUpdates
-import com.amwolfstein.sistrum.library.playlists.AndroidPlaylistRuntime
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.Notification
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.drawable.Icon
-import android.net.Uri
 import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
@@ -26,23 +10,50 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaDescription
 import android.media.MediaMetadata
 import android.media.session.MediaSession
-import android.media.session.PlaybackState as AndroidMediaPlaybackState
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
-import com.amwolfstein.sistrum.logging.SistrumLog as Log
-import java.io.File
-import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import android.util.LruCache
+import com.amwolfstein.sistrum.MainActivity
+import com.amwolfstein.sistrum.R
+import com.amwolfstein.sistrum.SistrumApplication
+import com.amwolfstein.sistrum.library.listening.ListeningEffect
+import com.amwolfstein.sistrum.library.listening.PlaybackListeningTracker
+import com.amwolfstein.sistrum.library.metadata.MetadataRecoveryGate
+import com.amwolfstein.sistrum.library.playlists.AndroidPlaylistRuntime
+import com.amwolfstein.sistrum.library.playlists.FavoriteUpdates
+import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
+import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.library.storage.StorageStatus
+import com.amwolfstein.sistrum.lyrics.Lyric
+import com.amwolfstein.sistrum.lyrics.LyricsLibraryService
+import com.amwolfstein.sistrum.lyrics.SafLocalLyricsFiles
+import com.amwolfstein.sistrum.mood.MoodRadioBatchSize
+import com.amwolfstein.sistrum.mood.MoodRadioCandidateLimit
+import com.amwolfstein.sistrum.mood.MoodRadioRefillThreshold
+import com.amwolfstein.sistrum.mood.MoodRadioTrack
+import com.amwolfstein.sistrum.mood.selectMoodRadioCandidates
+import com.amwolfstein.sistrum.player.PlaybackService.Companion.artworkCrossfade
+import com.amwolfstein.sistrum.player.PlaybackService.Companion.blendArtworkDuringCrossfade
+import com.amwolfstein.sistrum.player.PlaybackService.Companion.crossfadeSeconds
+import com.amwolfstein.sistrum.player.PlaybackService.Companion.lyricsPlay
+import com.amwolfstein.sistrum.player.PlaybackService.Companion.nextArtworkCrossfadeId
+import com.amwolfstein.sistrum.player.PlaybackService.Companion.state
+import com.amwolfstein.sistrum.widget.PlayerWidget
+import com.amwolfstein.sistrum.widget.PlayerWidgetSnapshot
+import com.amwolfstein.sistrum.widget.playerWidgetSnapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -52,42 +63,30 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import com.amwolfstein.sistrum.MainActivity
-import com.amwolfstein.sistrum.SistrumApplication
-import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.library.listening.ListeningEffect
-import com.amwolfstein.sistrum.library.metadata.MetadataRecoveryGate
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import android.media.session.PlaybackState as AndroidMediaPlaybackState
 import com.amwolfstein.sistrum.library.listening.PlaybackEndReason as ListeningEndReason
-import com.amwolfstein.sistrum.library.listening.PlaybackListeningTracker
-import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
-import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.storage.StorageStatus
-import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
-import com.amwolfstein.sistrum.lyrics.Lyric
-import com.amwolfstein.sistrum.lyrics.LyricsLibraryService
-import com.amwolfstein.sistrum.lyrics.SafLocalLyricsFiles
-import com.amwolfstein.sistrum.mood.MoodRadioBatchSize
-import com.amwolfstein.sistrum.mood.MoodRadioCandidateLimit
-import com.amwolfstein.sistrum.mood.MoodRadioRefillThreshold
-import com.amwolfstein.sistrum.mood.MoodRadioTrack
-import com.amwolfstein.sistrum.mood.selectMoodRadioCandidates
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
 internal fun PlaybackService.applyTransitionSettings(settings: CrossfadeSettings) {
     crossfadeSeconds.value = settings.seconds
@@ -122,10 +121,18 @@ internal fun PlaybackService.cancelPreload() {
 internal fun PlaybackService.followingId(): String? {
     val snapshot = queue.snapshot()
     return when (snapshot.repeatMode) {
-        RepeatMode.One -> snapshot.currentTrackId
-        RepeatMode.Off -> snapshot.activeTrackIds.getOrNull(snapshot.currentIndex + 2)
-        RepeatMode.All -> snapshot.activeTrackIds.let { ids ->
-            if (ids.isEmpty()) null else ids[(snapshot.currentIndex + 2) % ids.size]
+        RepeatMode.One -> {
+            snapshot.currentTrackId
+        }
+
+        RepeatMode.Off -> {
+            snapshot.activeTrackIds.getOrNull(snapshot.currentIndex + 2)
+        }
+
+        RepeatMode.All -> {
+            snapshot.activeTrackIds.let { ids ->
+                if (ids.isEmpty()) null else ids[(snapshot.currentIndex + 2) % ids.size]
+            }
         }
     }
 }
@@ -144,29 +151,30 @@ internal fun PlaybackService.preloadNext() {
     val ticket = requestGeneration.get()
     preloadTarget = target
     preloadTicket = ticket
-    val job = scope.launch {
-        try {
-            val item = AndroidPlaybackRuntime.controller().resolve(next) ?: return@launch
-            awaitFileRecovery(item)
-            val gain = normalizationGain(item, target.second)
-            ensureActive()
-            if (ticket != requestGeneration.get()) return@launch
-            output.openDeck(playbackSource(item), gain).use { deck ->
-                commandMutex.withLock {
-                    ensureActive()
-                    if (ticket == requestGeneration.get() && output === decoder &&
-                        preloadTarget == target && queue.peekNext() == next && !output.isCrossfading()
-                    ) {
-                        if (playbackDeckGains.install(output, deck, item, target.second)) preloadedItem = item
+    val job =
+        scope.launch {
+            try {
+                val item = AndroidPlaybackRuntime.controller().resolve(next) ?: return@launch
+                awaitFileRecovery(item)
+                val gain = normalizationGain(item, target.second)
+                ensureActive()
+                if (ticket != requestGeneration.get()) return@launch
+                output.openDeck(playbackSource(item), gain).use { deck ->
+                    commandMutex.withLock {
+                        ensureActive()
+                        if (ticket == requestGeneration.get() && output === decoder &&
+                            preloadTarget == target && queue.peekNext() == next && !output.isCrossfading()
+                        ) {
+                            if (playbackDeckGains.install(output, deck, item, target.second)) preloadedItem = item
+                        }
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(PlaybackLogTag, "Unable to preload next id=$next", error)
             }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Log.w(PlaybackLogTag, "Unable to preload next id=$next", error)
         }
-    }
     preloadJob = job
     preloadJobs += job
     job.invokeOnCompletion { preloadJobs -= job }
@@ -200,10 +208,14 @@ internal suspend fun PlaybackService.acceptTransition(transition: NativeTransiti
                 SystemClock.elapsedRealtime(),
             ),
         )
-        if (queueTransition is QueueTransition.Play) playCurrent(skipOnFailure = true) else handleTransition(
-            queueTransition,
-            if (seekedToEnd) PlaybackEndReason.SKIPPED else PlaybackEndReason.COMPLETED,
-        )
+        if (queueTransition is QueueTransition.Play) {
+            playCurrent(skipOnFailure = true)
+        } else {
+            handleTransition(
+                queueTransition,
+                if (seekedToEnd) PlaybackEndReason.SKIPPED else PlaybackEndReason.COMPLETED,
+            )
+        }
         return
     }
     incoming ?: return
@@ -235,18 +247,19 @@ internal suspend fun PlaybackService.acceptTransition(transition: NativeTransiti
             enqueueListening(listeningTracker?.start(incoming.trackId, incoming.durationMs.toInt(), positionMs, now, elapsed))
         }
         val deadlineMs = listeningFadeMaxMs + 300L
-        fadeJob = scope.launch {
-            delay(deadlineMs)
-            commandMutex.withLock {
-                ensureActive()
-                if (decoder !== currentDecoder) return@withLock
-                fadeJob = null
-                currentDecoder.snapCrossfade()
-                finishListeningCrossfade()
-                clearArtworkCrossfade()
-                preloadNext()
+        fadeJob =
+            scope.launch {
+                delay(deadlineMs)
+                commandMutex.withLock {
+                    ensureActive()
+                    if (decoder !== currentDecoder) return@withLock
+                    fadeJob = null
+                    currentDecoder.snapCrossfade()
+                    finishListeningCrossfade()
+                    clearArtworkCrossfade()
+                    preloadNext()
+                }
             }
-        }
     } else {
         clearArtworkCrossfade()
         val now = System.currentTimeMillis()
@@ -274,8 +287,10 @@ internal suspend fun PlaybackService.acceptTransition(transition: NativeTransiti
 }
 
 /** Desktop `PlaybackService.gain(for:next:)`, see [PlaybackNormalization]. */
-internal suspend fun PlaybackService.normalizationGain(item: PlaybackItem, nextId: String?): Float =
-    playbackNormalization.gain(normalizationSettings, item, nextId)
+internal suspend fun PlaybackService.normalizationGain(
+    item: PlaybackItem,
+    nextId: String?,
+): Float = playbackNormalization.gain(normalizationSettings, item, nextId)
 
 internal suspend fun PlaybackService.refreshNormalizationGains() {
     playbackDeckGains.refresh()
@@ -288,14 +303,18 @@ internal suspend fun PlaybackService.maybeStartCrossfade(): Boolean {
     if (listeningSeekedToEnd) return false
     if (currentDecoder.isCrossfading() || listeningFadeOutgoing != null ||
         queue.snapshot().currentTrackId != current.item.trackId || queue.peekNext() != incoming.trackId
-    ) return false
+    ) {
+        return false
+    }
     if (!shouldStartCrossfade(
             crossfadeSeconds = crossfadeSeconds.value,
             positionMs = currentDecoder.positionMs(),
             durationMs = current.durationMs,
             hasPreloadedNext = preloadedItem != null && currentDecoder.hasPreloaded(),
         )
-    ) return false
+    ) {
+        return false
+    }
     val effectiveDurationMs = fadeWindowMs(crossfadeSeconds.value, current.durationMs)
     // Desktop `maybeCrossfade` resolves the incoming gain immediately
     // before the native fade starts, not when the deck was preloaded.
@@ -308,13 +327,14 @@ internal suspend fun PlaybackService.maybeStartCrossfade(): Boolean {
     listeningFadeMaxMs = effectiveDurationMs
     if (blendArtworkDuringCrossfade.value) {
         nextArtworkCrossfadeId += 1
-        artworkCrossfade.value = ArtworkCrossfadeTransition(
-            id = nextArtworkCrossfadeId,
-            durationMs = effectiveDurationMs,
-            fromArtworkPath = current.item.artworkPath,
-            toArtworkPath = incoming.artworkPath,
-            startedAtElapsedMs = SystemClock.elapsedRealtime(),
-        )
+        artworkCrossfade.value =
+            ArtworkCrossfadeTransition(
+                id = nextArtworkCrossfadeId,
+                durationMs = effectiveDurationMs,
+                fromArtworkPath = current.item.artworkPath,
+                toArtworkPath = incoming.artworkPath,
+                startedAtElapsedMs = SystemClock.elapsedRealtime(),
+            )
     }
     return true
 }
