@@ -1,0 +1,62 @@
+{
+  "state": {
+    "awaiting_commit": "TOR003",
+    "base": "00faafd0e0853a8d2b0cb72a819d38acacf2b26c",
+    "checks": {
+      ":androidApp:assembleDevDebug": 0,
+      ":androidApp:assembleProdDebug": 0,
+      ":androidApp:testDevDebugUnitTest": 0,
+      ":androidApp:testProdDebugUnitTest": 0,
+      ":sharedLogic:testAndroidHostTest": 0,
+      "[\"bash\", \"-c\", \"test -s workflow/tasks/TOR003/audit-report.md && [ -z \\\"$(git status --porcelain | grep -v 'workflow/tasks/TOR003/')\\\" ]\"]": 0
+    },
+    "completed_tasks": [
+      "T001"
+    ],
+    "contract_hash": "40aeef512bc7e488adec42558804c1e758ea55c0cc7eea5e9d5637f8c7632ca4",
+    "design_hash": "7100c7ae8f3594d031b90423aec542b5d72eb74a13e0ab9ca1e6705a719c620f",
+    "failures": 0,
+    "final_pending": true,
+    "fixtures": [],
+    "graph": {
+      "status": "NOT_NEEDED"
+    },
+    "id": "TOR003",
+    "mode": "audit",
+    "plan_hash": "e2756745cdbffdb18d05314dd9d4076d77f465cc670b5d332c97ce80e37af397",
+    "review_evidence": {
+      "author": "Horus",
+      "debt_schema": 1,
+      "evidence": "workflow/tasks/TOR003/evidence/T001-review.md",
+      "report_hash": "b71ee82ab68602bcf7888dd5eb06e0c9f7c8eb18f21f946db4370f97d1714430",
+      "result": "PASS",
+      "reviewer": "Anubis",
+      "snapshot": "9eb50413947a35eaaa583246541648593d30614bead0208dacb5abd7344c9c79"
+    },
+    "task_evidence": {
+      "T001": {
+        "checks": {
+          ":androidApp:assembleDevDebug": 0,
+          ":androidApp:assembleProdDebug": 0,
+          ":androidApp:testDevDebugUnitTest": 0,
+          ":androidApp:testProdDebugUnitTest": 0,
+          ":sharedLogic:testAndroidHostTest": 0,
+          "[\"bash\", \"-c\", \"test -s workflow/tasks/TOR003/audit-report.md && [ -z \\\"$(git status --porcelain | grep -v 'workflow/tasks/TOR003/')\\\" ]\"]": 0
+        },
+        "review": {
+          "author": "Horus",
+          "debt_schema": 1,
+          "evidence": "workflow/tasks/TOR003/evidence/T001-review.md",
+          "report_hash": "b71ee82ab68602bcf7888dd5eb06e0c9f7c8eb18f21f946db4370f97d1714430",
+          "result": "PASS",
+          "reviewer": "Anubis",
+          "snapshot": "9eb50413947a35eaaa583246541648593d30614bead0208dacb5abd7344c9c79"
+        },
+        "snapshot": "9eb50413947a35eaaa583246541648593d30614bead0208dacb5abd7344c9c79"
+      }
+    },
+    "title": "Audit test files with desloppify",
+    "tor": true
+  },
+  "status": "COMPLETED"
+}

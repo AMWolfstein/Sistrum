@@ -1,0 +1,26 @@
+{
+  "task": "T001",
+  "base": "00faafd0e0853a8d2b0cb72a819d38acacf2b26c",
+  "snapshot": "9eb50413947a35eaaa583246541648593d30614bead0208dacb5abd7344c9c79",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:testDevDebugUnitTest": 0,
+    ":androidApp:testProdDebugUnitTest": 0,
+    ":androidApp:assembleDevDebug": 0,
+    ":androidApp:assembleProdDebug": 0,
+    "[\"bash\", \"-c\", \"test -s workflow/tasks/TOR003/audit-report.md && [ -z \\\"$(git status --porcelain | grep -v 'workflow/tasks/TOR003/')\\\" ]\"]": 0
+  },
+  "graph": {
+    "status": "NOT_NEEDED"
+  },
+  "review": {
+    "debt_schema": 1,
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "workflow/tasks/TOR003/evidence/T001-review.md",
+    "report_hash": "b71ee82ab68602bcf7888dd5eb06e0c9f7c8eb18f21f946db4370f97d1714430",
+    "snapshot": "9eb50413947a35eaaa583246541648593d30614bead0208dacb5abd7344c9c79"
+  },
+  "recovery": []
+}
