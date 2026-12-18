@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.amwolfstein.sistrum.parity.support.repoRoot
 
 /**
  * On a phone, a SAF descriptor is usable but its `/proc/self/fd/N` path cannot
@@ -38,9 +39,6 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DescriptorAccessTest {
     @get:Rule val files = TemporaryFolder()
-
-    private fun repoRoot(): File = generateSequence(File(System.getProperty("user.dir")!!).absoluteFile) { it.parentFile }
-        .first { File(it, ".git").exists() }
 
     private fun copy(name: String): File = files.newFile("copy-$name").also {
         File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/$name").copyTo(it, overwrite = true)

@@ -6,12 +6,17 @@ import java.util.concurrent.TimeUnit
 import java.io.IOException
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.amwolfstein.sistrum.player.playbackPreferencesDataStore
 import com.amwolfstein.sistrum.settings.PreferenceStorage
 import android.content.Intent
@@ -35,9 +40,12 @@ import com.amwolfstein.sistrum.player.PlaybackSessionStore
 import com.amwolfstein.sistrum.player.trackIdOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
+import org.junit.Rule
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -46,13 +54,16 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.awaitCondition
 
 /** D-APP/U-SET behavior: changing the queue size changes the live playback queue. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = StartupGateApplication::class, manifest = Config.NONE)
 class PlaybackQueueSettingParityTest {
+    @get:Rule val playbackStateReset = PlaybackStateResetRule()
     private val app get() = RuntimeEnvironment.getApplication() as StartupGateApplication
     private var service: ServiceController<PlaybackService>? = null
+    private val TestMaxQueueSizeKey = intPreferencesKey("max_queue_size")
 
     @Before
     fun setUp() {
@@ -176,29 +187,27 @@ class PlaybackQueueSettingParityTest {
 
     @Test
     fun U_SET_02_T019_a_size_preference_cannot_publish_or_persist_before_restore_finishes() = runBlocking {
-        val ids = (0 until 150).map { "queue-$it" }
-        val snapshot = PlaybackQueueSnapshot(
-            originalTrackIds = ids,
-            activeTrackIds = ids,
-            currentIndex = 0,
-            repeatMode = com.amwolfstein.sistrum.player.RepeatMode.All,
+        val store = ControlledPreferencesStore()
+        PlaybackPreferences(app, store).setMaxQueueSize(100)
+        val release = createServiceWithHeldSessionLoad(savedTracks = 150, store = store)
+        val unpublishedQueue = PlaybackService.queueState.value
+
+        // Restore is still before settingsRestored. A settings preference is read and
+        // handled, proving preference collection is active while the early guard holds.
+        PlaybackPreferences(app, store).setCrossfadeSeconds(7)
+        await { PlaybackService.crossfadeSeconds.value == 7 }
+        assertEquals(
+            "the early queue limit must stay unchanged before settingsRestored",
+            com.amwolfstein.sistrum.player.MaxPlaybackQueueSize,
+            PlaybackService.maxQueueSize.value,
         )
-        PlaybackSessionStore(app).save(PlaybackSession(queue = snapshot, trackId = "queue-0", maxQueueSize = 500))
-        PlaybackPreferences(app).setMaxQueueSize(100)
-        val restoring = CompletableDeferred<Unit>()
-        val release = CompletableDeferred<Unit>()
-        val controller = Robolectric.buildService(PlaybackService::class.java)
-        app.playbackDependencies.beforeSessionLoad = {
-            restoring.complete(Unit)
-            release.await()
-        }
-        service = controller.create()
-        restoring.await()
-        // The preference flow arrives first. It must wait for the saved queue
-        // instead of publishing (and saving) an empty one.
-        Thread.sleep(300)
-        assertEquals(com.amwolfstein.sistrum.player.MaxPlaybackQueueSize, PlaybackService.maxQueueSize.value)
+        assertSame(
+            "size preference handling must not publish an empty queue before restore adopts the session",
+            unpublishedQueue,
+            PlaybackService.queueState.value,
+        )
         assertEquals(150, PlaybackSessionStore(app).load()?.queue?.activeTrackIds?.size)
+
         release.complete(Unit)
         await { PlaybackService.queueState.value.activeTrackIds.size == 100 }
         assertEquals(100, PlaybackService.maxQueueSize.value)
@@ -234,8 +243,8 @@ class PlaybackQueueSettingParityTest {
         var promoted = false
         app.playbackDependencies.beforeQueueResizePreloadRelease = {
             val decoder = service!!.get().decoderForTest()!!
-            var tries = 0
-            while (decoder.hasPreloaded() && tries++ < 200) {
+            val deadline = System.nanoTime() + 10_000_000_000L
+            while (decoder.hasPreloaded() && System.nanoTime() < deadline) {
                 decoder.render(4096)
                 Thread.sleep(2)
             }
@@ -271,24 +280,43 @@ class PlaybackQueueSettingParityTest {
 
     @Test
     fun U_SET_02_T019_a_stale_size_preference_cannot_trim_the_restored_queue() = runBlocking {
+        val store = ControlledPreferencesStore()
         val ids = (0 until 150).map { "queue-$it" }
         val snapshot = PlaybackQueueSnapshot(originalTrackIds = ids, activeTrackIds = ids, currentIndex = 0)
-        PlaybackSessionStore(app).save(PlaybackSession(queue = snapshot, trackId = "queue-0", maxQueueSize = 500))
-        PlaybackPreferences(app).setMaxQueueSize(100)
-        val release = createServiceWithHeldRestore()
-        // Time for an early subscriber to read the old value before it changes.
-        Thread.sleep(300)
-        PlaybackPreferences(app).setMaxQueueSize(1_000)
-        release.complete(Unit)
+        PlaybackSessionStore(app).save(
+            PlaybackSession(queue = snapshot, trackId = "queue-0", positionMs = 1_000L, maxQueueSize = 500),
+        )
+        app.playbackDependencies.preferencesStore = store
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        // Let restore adopt the non-empty queue under its saved limit before the stale preference arrives.
+        await { store.activeCollectors == 3 }
         await { PlaybackService.queueState.value.activeTrackIds.size == 150 }
-        // Let a wrongly held old value reach the queue before asserting.
-        repeat(50) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
+        assertEquals(500, PlaybackService.maxQueueSize.value)
+        val mutex = service!!.get().javaClass.getDeclaredField("commandMutex")
+            .apply { isAccessible = true }.get(service!!.get()) as Mutex
+        val staleDeliveries = java.util.concurrent.atomic.AtomicInteger()
+        store.observeDeliveries { preferences ->
+            if (preferences[TestMaxQueueSizeKey] == 100) staleDeliveries.incrementAndGet()
         }
+
+        // Hold the handler lock while every active collector receives the old value 100.
+        mutex.lock()
+        try {
+            PlaybackPreferences(app, store).setMaxQueueSize(100)
+            await { staleDeliveries.get() >= store.activeCollectors }
+            // Replace 100 with 1000 before the stale emission is handled; the handler must re-read.
+            PlaybackPreferences(app, store).setMaxQueueSize(1_000)
+        } finally {
+            mutex.unlock()
+        }
+        await { PlaybackService.maxQueueSize.value == 1_000 }
+        await { runBlocking { PlaybackSessionStore(app).load()?.maxQueueSize } == 1_000 }
+        // The stale 100 handler runs against the adopted 150-track queue: applying it
+        // would trim/publish 100 tracks, so all three assertions below would fail.
         assertEquals(150, PlaybackService.queueState.value.activeTrackIds.size)
         assertEquals(1_000, PlaybackService.maxQueueSize.value)
-        assertEquals(150, PlaybackSessionStore(app).load()?.queue?.activeTrackIds?.size)
+        val stored = PlaybackSessionStore(app).load()
+        assertEquals(150, stored?.queue?.activeTrackIds?.size)
         Unit
     }
 
@@ -401,14 +429,19 @@ class PlaybackQueueSettingParityTest {
     private suspend fun createServiceWithHeldAdoption(
         savedTracks: Int,
         currentIndex: Int,
-        limit: Int = 100,
+        limit: Int? = 100,
+        store: DataStore<Preferences>? = null,
     ): CompletableDeferred<Unit> {
         val ids = (0 until savedTracks).map { "queue-$it" }
         val snapshot = PlaybackQueueSnapshot(originalTrackIds = ids, activeTrackIds = ids, currentIndex = currentIndex)
         PlaybackSessionStore(app).save(
             PlaybackSession(queue = snapshot, trackId = "queue-$currentIndex", positionMs = 1_000L, maxQueueSize = 500),
         )
-        PlaybackPreferences(app).setMaxQueueSize(limit)
+        store?.let { app.playbackDependencies.preferencesStore = it }
+        if (limit != null) {
+            if (store != null) PlaybackPreferences(app, store).setMaxQueueSize(limit)
+            else PlaybackPreferences(app).setMaxQueueSize(limit)
+        }
         val validated = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         val controller = Robolectric.buildService(PlaybackService::class.java)
@@ -429,13 +462,11 @@ class PlaybackQueueSettingParityTest {
             PlaybackSession(queue = snapshot, trackId = "queue-3", positionMs = 1_000L, maxQueueSize = 500),
         )
         val controller = Robolectric.buildService(PlaybackService::class.java)
-        app.playbackDependencies.preferencesStore = BreakableStore()
+        val store = BreakableStore()
+        app.playbackDependencies.preferencesStore = store
         service = controller.create()
         await { PlaybackService.queueState.value.activeTrackIds.size == 150 }
-        repeat(20) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
-        }
+        await { store.reads.get() > 0 }
         assertEquals(500, PlaybackService.maxQueueSize.value)
         val stored = PlaybackSessionStore(app).load()
         assertEquals(150, stored?.queue?.activeTrackIds?.size)
@@ -490,10 +521,7 @@ class PlaybackQueueSettingParityTest {
         val controller = Robolectric.buildService(PlaybackService::class.java)
         app.playbackDependencies.preferencesStore = store
         service = controller.create()
-        repeat(20) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
-        }
+        await { store.reads.get() > 0 }
         val failure = async(start = CoroutineStart.UNDISPATCHED) { PreferenceStorage.failedSaves.first() }
         assertFalse(PlaybackPreferences(app, store).setMaxQueueSize(500))
         withTimeout(5_000) { failure.await() }
@@ -506,9 +534,11 @@ class PlaybackQueueSettingParityTest {
     /** The real playback store, with reads and writes that can be made to fail. */
     private inner class BreakableStore : DataStore<Preferences> {
         @Volatile var broken = true
+        val reads = java.util.concurrent.atomic.AtomicInteger()
         private val real = app.playbackPreferencesDataStore
 
         override val data: Flow<Preferences> = flow {
+            reads.incrementAndGet()
             if (broken) throw IOException("unreadable")
             emitAll(real.data)
         }
@@ -517,6 +547,61 @@ class PlaybackQueueSettingParityTest {
             if (broken) throw IOException("unwritable")
             return real.updateData(transform)
         }
+    }
+
+    /**
+     * Test-owned preferences store: the service reads real-shaped snapshots from a state
+     * the test controls, and each collector delivery is observable before downstream handling.
+     */
+    private class ControlledPreferencesStore : DataStore<Preferences> {
+        private val state = MutableStateFlow<Preferences>(emptyPreferences())
+        private val writeLock = Mutex()
+        private val active = java.util.concurrent.atomic.AtomicInteger()
+        @Volatile private var onDeliver: ((Preferences) -> Unit)? = null
+        val activeCollectors: Int get() = active.get()
+
+        fun observeDeliveries(observer: (Preferences) -> Unit) {
+            onDeliver = observer
+        }
+
+        override val data: Flow<Preferences> = flow {
+            active.incrementAndGet()
+            try {
+                state.collect { preferences ->
+                    onDeliver?.invoke(preferences)
+                    emit(preferences)
+                }
+            } finally {
+                active.decrementAndGet()
+            }
+        }
+
+        override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+            writeLock.withLock {
+                transform(state.value).also { state.value = it }
+            }
+    }
+
+    private suspend fun createServiceWithHeldSessionLoad(
+        savedTracks: Int,
+        store: DataStore<Preferences>,
+    ): CompletableDeferred<Unit> {
+        val ids = (0 until savedTracks).map { "queue-$it" }
+        val snapshot = PlaybackQueueSnapshot(originalTrackIds = ids, activeTrackIds = ids, currentIndex = 0)
+        PlaybackSessionStore(app).save(
+            PlaybackSession(queue = snapshot, trackId = "queue-0", positionMs = 1_000L, maxQueueSize = 500),
+        )
+        app.playbackDependencies.preferencesStore = store
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val controller = Robolectric.buildService(PlaybackService::class.java)
+        app.playbackDependencies.beforeSessionLoad = {
+            entered.complete(Unit)
+            release.await()
+        }
+        service = controller.create()
+        await { entered.isCompleted }
+        return release
     }
 
     private suspend fun createServiceWithHeldRestore(): CompletableDeferred<Unit> {
@@ -528,17 +613,14 @@ class PlaybackQueueSettingParityTest {
             release.await()
         }
         service = controller.create()
-        restoring.await()
+        withTimeout(10_000) { restoring.await() }
         return release
     }
 
-    private fun await(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        fail("Timed out with queue=${PlaybackService.queueState.value.activeTrackIds.size} max=${PlaybackService.maxQueueSize.value}")
-    }
+    private fun await(condition: () -> Boolean) =
+        awaitCondition(
+            timeoutMs = 10_000,
+            message = "Timed out with queue=${PlaybackService.queueState.value.activeTrackIds.size} max=${PlaybackService.maxQueueSize.value}",
+            condition = condition,
+        )
 }

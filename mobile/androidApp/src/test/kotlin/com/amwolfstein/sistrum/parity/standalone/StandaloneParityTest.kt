@@ -50,6 +50,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.amwolfstein.sistrum.parity.support.repoRoot
+import com.amwolfstein.sistrum.parity.support.sha256
 
 /**
  * T023 standalone authority checks: legacy sync data converts into the local
@@ -1052,9 +1054,6 @@ class StandaloneParityTest {
     private fun tempDir(prefix: String): File =
         File(System.getProperty("java.io.tmpdir"), "$prefix-${System.nanoTime()}").apply { mkdirs() }
 
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-
     private fun testJpeg(): ByteArray {
         val image = BufferedImage(40, 30, BufferedImage.TYPE_INT_RGB)
         val graphics = image.createGraphics()
@@ -1065,15 +1064,6 @@ class StandaloneParityTest {
             assertTrue(ImageIO.write(image, "jpg", output))
             output.toByteArray()
         }
-    }
-
-    private fun repoRoot(): File {
-        var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (directory != null) {
-            if (File(directory, "mobile/androidApp/src/main/AndroidManifest.xml").isFile) return directory
-            directory = directory.parentFile
-        }
-        error("cannot find repository root")
     }
 
     private fun moduleDir(): File = File(repoRoot(), "mobile/androidApp")

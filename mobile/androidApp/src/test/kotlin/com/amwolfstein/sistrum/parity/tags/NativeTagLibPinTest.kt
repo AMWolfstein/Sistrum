@@ -2,13 +2,17 @@ package com.amwolfstein.sistrum.parity.tags
 
 import java.io.File
 import java.security.MessageDigest
+import com.amwolfstein.sistrum.parity.support.TestReference
+import com.amwolfstein.sistrum.parity.support.sha256
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.repoRoot
 
 /**
  * T004 dependency provenance. The Android build compiles the pinned TagLib
@@ -44,8 +48,7 @@ class NativeTagLibPinTest {
             "Packages/NativeTagLib/Sources/NativeTagLib/Properties.cpp",
             "Packages/NativeTagLib/Sources/NativeTagLib/include/NativeTagLib.h",
         )) {
-            val expected = gitBytes(root, "show", "e03ae81:$relative")
-                .toString(Charsets.UTF_8)
+            val expected = TestReference.text(relative)
                 .replace("airmedy_", "sistrum_")
                 .toByteArray(Charsets.UTF_8)
             assertEquals(
@@ -83,7 +86,7 @@ class NativeTagLibPinTest {
             assertTrue("$name is retained", retained.isFile)
             assertEquals(
                 "$name differs from the pinned original",
-                gitBytes(root, "show", "e03ae81:Packages/NativeTagLib/$name").toList(),
+                TestReference.bytes("Packages/NativeTagLib/$name").toList(),
                 retained.readBytes().toList(),
             )
         }
@@ -128,6 +131,16 @@ class NativeTagLibPinTest {
         assertTrue("reuse is compared with a fresh extraction", fetch.contains("diff -r -q"))
         assertTrue("an external directory is refused", fetch.contains("refusing to delete a TagLib directory"))
 
+        // These checks need the cached verified archive and host cmake; otherwise they are an
+        // explicit skip instead of a network download inside a unit test.
+        val archive = File(root, "mobile/build/taglib-cache/taglib-2.3.2.tar.gz")
+        val archiveSha = "3ca2d8afaa7f1cf7f6ed10e511ebc368bfacd6dcaa3dbfa690b89e502e8963dc"
+        assumeTrue(
+            "cached verified TagLib archive is missing (run mobile/NativeTagLib/fetch.sh once)",
+            archive.isFile && sha256(archive.readBytes()) == archiveSha,
+        )
+        assumeTrue("cmake is required for the TagLib configure check", commandAvailable("cmake"))
+        assumeTrue("bash is required for the TagLib fetch check", commandAvailable("bash"))
         val temporary = File(System.getProperty("java.io.tmpdir"), "sistrum-taglib-pin-${System.nanoTime()}")
         try {
             // A modified tree is re-extracted from the verified archive.
@@ -188,6 +201,12 @@ class NativeTagLibPinTest {
         }
     }
 
+    private fun commandAvailable(command: String): Boolean = runCatching {
+        val process = ProcessBuilder(command, "--version").redirectErrorStream(true).start()
+        process.inputStream.readBytes()
+        process.waitFor() == 0
+    }.getOrDefault(false)
+
     private fun runFetch(root: File, destination: File): Pair<Int, String> {
         val process = ProcessBuilder(
             "bash",
@@ -198,21 +217,4 @@ class NativeTagLibPinTest {
         return process.waitFor() to output
     }
 
-    private fun gitBytes(root: File, vararg arguments: String): ByteArray {
-        val process = ProcessBuilder(listOf("git", "-C", root.path) + arguments)
-            .redirectErrorStream(true)
-            .start()
-        val output = process.inputStream.readBytes()
-        check(process.waitFor() == 0) { "git ${arguments.joinToString(" ")} failed: ${output.toString(Charsets.UTF_8)}" }
-        return output
-    }
-
-    private fun repoRoot(): File {
-        var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (directory != null) {
-            if (File(directory, ".git").exists()) return directory
-            directory = directory.parentFile
-        }
-        error("cannot find the repository root")
-    }
 }

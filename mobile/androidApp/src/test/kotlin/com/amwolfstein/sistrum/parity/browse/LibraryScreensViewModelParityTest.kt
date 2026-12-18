@@ -60,6 +60,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.awaitConditionSuspend
 
 /** The T020 screens' view models over a real local database. */
 @RunWith(RobolectricTestRunner::class)
@@ -385,12 +386,8 @@ class LibraryScreensViewModelParityTest {
 
     private fun <T> StateFlow<T>.collected(): StateFlow<T> = also { flow -> scope.launch { flow.collect {} } }
 
-    private suspend fun await(condition: () -> Boolean) = withTimeout(15_000) {
-        while (!condition()) {
-            shadowOf(Looper.getMainLooper()).idle()
-            delay(10)
-        }
-    }
+    private suspend fun await(condition: () -> Boolean) =
+        awaitConditionSuspend(timeoutMs = 15_000, message = "condition did not become true", pumpMain = true, pollMs = 10, condition = condition)
 
     private suspend fun add(
         title: String,

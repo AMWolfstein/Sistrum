@@ -4,11 +4,15 @@ import android.app.Application
 import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -64,6 +68,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.awaitConditionSuspend
 
 /**
  * Port of desktop `SearchTests` against the real native store and the real
@@ -566,6 +571,8 @@ class SearchParityTest {
         withTimeout(10_000) { while (!scan.currentSnapshot().busy) delay(5) }
         scan.cancel()
         withTimeout(10_000) { scan.waitForSync() }
+        // The busy release is published by the job's completion handler; wait for it to land.
+        withTimeout(10_000) { while (scan.currentSnapshot().busy) delay(5) }
         assertFalse(scan.currentSnapshot().busy)
         assertEquals(LibraryPhase.Cancelled, scan.currentSnapshot().phase)
         assertFalse(library.isSearchIndexInitialized())
@@ -674,27 +681,87 @@ class SearchParityTest {
         // The local tables are the single source for search and detail rows.
         val updates = MutableStateFlow(LibrarySnapshot())
         val favoriteChanges = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 4)
-        val snapshots = LocalDetailSnapshots(library, artwork, updates, favoriteChanges)
+        val busySnapshot = LibrarySnapshot(busy = true, phase = LibraryPhase.Indexing)
+        val checkpointSnapshot = LibrarySnapshot(busy = false)
+        val busyCollected = CompletableDeferred<Unit>()
+        val checkpointCollected = CompletableDeferred<Unit>()
+        val observedUpdates = object : StateFlow<LibrarySnapshot> by updates {
+            override suspend fun collect(collector: FlowCollector<LibrarySnapshot>): Nothing =
+                updates.collect { value ->
+                    collector.emit(value)
+                    // Emit completion happens after the merge's updates input accepted the value.
+                    if (value == busySnapshot) busyCollected.complete(Unit)
+                    if (value == checkpointSnapshot && busyCollected.isCompleted) {
+                        checkpointCollected.complete(Unit)
+                    }
+                }
+        }
+        val snapshots = LocalDetailSnapshots(library, artwork, observedUpdates, favoriteChanges)
         val playback = PlaybackController(RuntimeEnvironment.getApplication()) { null }
 
         assertEquals(3, library.allTracks().size)
-        val directValues = mutableListOf<LocalDetailSnapshot?>()
-        val snapshotCollector = launch(Dispatchers.Default) { snapshots.state.collect { directValues += it } }
-        suspend fun awaitDetails(predicate: () -> Boolean) = withTimeout(10_000) {
-            while (!predicate()) {
-                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-                delay(10)
-            }
-        }
+        val directValues = CopyOnWriteArrayList<LocalDetailSnapshot?>()
+        // Unconfined collection runs inline on the stateIn emitter thread before the next
+        // StateFlow update, so every publication is recorded instead of being conflated.
+        val snapshotCollector = launch(Dispatchers.Unconfined) { snapshots.state.collect { directValues += it } }
+        suspend fun awaitDetails(predicate: () -> Boolean) =
+            awaitConditionSuspend(timeoutMs = 10_000, message = "Timed out waiting for local details", pumpMain = true, pollMs = 10) { predicate() }
         awaitDetails { directValues.any { it?.albums?.any { album -> album.id == albumId } == true } }
 
         // An index rebuild marks the library busy; the open page keeps its rows.
         val beforeBusy = directValues.last()
-        updates.value = LibrarySnapshot(busy = true, phase = LibraryPhase.Indexing)
-        delay(100)
+        val expectedTracks = beforeBusy!!.tracks.map { it.id }
+        val countBeforeBusy = directValues.size
+        updates.value = busySnapshot
+        withTimeout(10_000) { busyCollected.await() }
+        // A non-busy update on the same ordered input is the deterministic checkpoint:
+        // the busy snapshot is processed before its distinct publication can appear,
+        // before the favorite refresh under test is allowed to run. The first track's
+        // favorite flip makes this checkpoint publication observably different.
+        library.updateFavorite(first.track.id, true)
+        updates.value = checkpointSnapshot
+        withTimeout(10_000) { checkpointCollected.await() }
+        awaitDetails {
+            directValues.size > countBeforeBusy &&
+                directValues.lastOrNull()?.tracks?.any { it.id == first.track.id && it.isFavorite() } == true
+        }
+        val publishedFromBusy = directValues.drop(countBeforeBusy).toList()
+        assertTrue("the busy checkpoint must publish a local detail state", publishedFromBusy.isNotEmpty())
+        publishedFromBusy.forEach { published ->
+            assertTrue("a busy rebuild must not publish a blank state", published != null)
+            assertEquals(
+                "a busy rebuild never blanks the local detail page",
+                expectedTracks,
+                published!!.tracks.map { it.id },
+            )
+        }
+
+        // Now allow the actual favorite refresh and await its changed row, not any emission.
+        val countBeforeFavorite = directValues.size
+        library.updateFavorite(third.track.id, true)
+        favoriteChanges.emit(Unit)
+        awaitDetails {
+            directValues.size > countBeforeFavorite &&
+                directValues.lastOrNull()?.tracks?.any { it.id == third.track.id && it.isFavorite() } == true
+        }
+        val publishedFromFavorite = directValues.drop(countBeforeFavorite).toList()
+        assertTrue("the favorite refresh must publish a local detail state", publishedFromFavorite.isNotEmpty())
+        publishedFromFavorite.forEach { published ->
+            assertTrue("a favorite refresh must not publish a blank state", published != null)
+            assertEquals(
+                "a favorite refresh must keep the local detail rows",
+                expectedTracks,
+                published!!.tracks.map { it.id },
+            )
+        }
+        assertEquals(
+            "the favorite refresh must publish the updated row",
+            true,
+            directValues.last()?.tracks?.firstOrNull { it.id == third.track.id }?.isFavorite(),
+        )
         assertEquals(
             "a busy rebuild never blanks the local detail page",
-            beforeBusy?.tracks?.map { it.id },
+            expectedTracks,
             directValues.last()?.tracks?.map { it.id },
         )
 

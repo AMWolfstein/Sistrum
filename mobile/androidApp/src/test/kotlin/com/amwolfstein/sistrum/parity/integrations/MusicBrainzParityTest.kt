@@ -6,6 +6,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -79,7 +80,7 @@ class MusicBrainzParityTest {
         server.responder = { FakeHttpServer.Response(body = artistJson()) }
         val cache = LocalMusicBrainzCache(storage.database)
         val service = MusicBrainzService(cache, MusicBrainzHttpClient(), baseUrl = server.baseUrl, now = { 1_700_000_000_000 })
-        delay(100)
+        awaitStartupCleanup(service)
         assertTrue("creating the service must not request", server.requests.isEmpty())
         val query = MusicBrainzArtistQuery(artistId = artistId)
         assertTrue(service.matchArtist(query) is MusicBrainzMatch.Matched)
@@ -197,6 +198,14 @@ class MusicBrainzParityTest {
         service.shutdown()
     }
 
+    /** Waits for the service's init-time cache cleanup job so the assertions/seed order is deterministic. */
+    private suspend fun awaitStartupCleanup(service: MusicBrainzService) {
+        val job = service.javaClass.getDeclaredField("serviceJob").apply { isAccessible = true }.get(service) as Job
+        withTimeout(5_000) {
+            job.children.toList().forEach { it.join() }
+        }
+    }
+
     private fun cacheRowCount(): Int =
         storage.database.openHelper.writableDatabase.query("SELECT count(*) FROM musicbrainz_cache").use {
             it.moveToFirst(); it.getInt(0)
@@ -207,7 +216,7 @@ class MusicBrainzParityTest {
         val cache = LocalMusicBrainzCache(storage.database)
         server.responder = { FakeHttpServer.Response(body = artistJson()) }
         val service = MusicBrainzService(cache, MusicBrainzHttpClient(), baseUrl = server.baseUrl, now = { 1_700_000_000_000 })
-        delay(100)
+        awaitStartupCleanup(service)
         val key = MusicBrainzRequest.lookup(MusicBrainzRequest.Entity.Artist, artistId, base = server.baseUrl).key
         cache.save("expired-key", ByteArray(0), 1_700_000_000_000, 1_699_999_999_000)
         cache.save(key, "not json".toByteArray(), 1_700_000_000_000, null)

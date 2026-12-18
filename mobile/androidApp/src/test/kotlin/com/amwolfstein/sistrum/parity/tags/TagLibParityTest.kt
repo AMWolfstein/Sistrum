@@ -25,6 +25,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.amwolfstein.sistrum.parity.support.repoRoot
+import com.amwolfstein.sistrum.parity.support.sha256
 
 /**
  * T004 tag parity. Every fixture's mapped fields must equal the T001 golden
@@ -268,17 +270,6 @@ class TagLibParityTest {
     private fun JsonObject.artworkHash(): String? =
         (this["artwork"] as? JsonObject)?.getValue("sha256")?.jsonPrimitive?.content
 
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-
     private fun fixtureFile(name: String): File = File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/$name")
 
-    private fun repoRoot(): File {
-        var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (directory != null) {
-            if (File(directory, ".git").exists()) return directory
-            directory = directory.parentFile
-        }
-        error("cannot find the repository root")
-    }
 }

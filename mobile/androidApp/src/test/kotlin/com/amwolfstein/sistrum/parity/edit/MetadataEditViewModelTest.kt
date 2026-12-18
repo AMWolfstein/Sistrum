@@ -1,7 +1,10 @@
 package com.amwolfstein.sistrum.parity.edit
 
 import java.io.File
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -39,6 +42,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.amwolfstein.sistrum.parity.support.repoRoot
+import com.amwolfstein.sistrum.parity.support.awaitTestScheduler
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
@@ -288,16 +293,26 @@ class MetadataEditViewModelTest {
             await(testScheduler) { viewModel.uiState.value.ready }
             val older = jpeg(8)
             val newer = jpeg(16)
-            val release = kotlinx.coroutines.CompletableDeferred<Unit>()
-            val returned = java.util.concurrent.atomic.AtomicBoolean()
+            val release = CompletableDeferred<Unit>()
+            val olderStarted = CompletableDeferred<Unit>()
+            val scopeJob = viewModel.viewModelScope.coroutineContext[Job]!!
+            val beforeLaunch = scopeJob.children.toSet()
             viewModel.beginArtworkPick()
-            viewModel.completeArtworkPick { release.await(); older.also { returned.set(true) } }
+            viewModel.completeArtworkPick {
+                olderStarted.complete(Unit)
+                release.await()
+                older
+            }
+            val olderJob = scopeJob.children.firstOrNull { it !in beforeLaunch }
+                ?: error("the older artwork request did not launch")
+            await(testScheduler) { olderStarted.isCompleted }
             viewModel.beginArtworkPick()
             viewModel.completeArtworkPick { newer }
             await(testScheduler) { viewModel.uiState.value.draft.artwork != null }
+            assertFalse("the older request is still held before release", olderJob.isCompleted)
             release.complete(Unit)
-            await(testScheduler) { returned.get() }
-            repeat(20) { testScheduler.advanceUntilIdle(); Thread.sleep(10) }
+            // This specific request's completion means its stale-choice check has run.
+            await(testScheduler) { olderJob.isCompleted }
             assertArrayEquals(newer, viewModel.uiState.value.draft.artwork)
         } finally {
             Dispatchers.resetMain()
@@ -384,23 +399,8 @@ class MetadataEditViewModelTest {
         override fun delete() { file.delete() }
     }
 
-    private fun await(scheduler: kotlinx.coroutines.test.TestCoroutineScheduler, condition: () -> Boolean) {
-        for (attempt in 0 until 300) {
-            scheduler.advanceUntilIdle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        throw AssertionError("Timed out; state=${viewModel.uiState.value}")
-    }
-
-    private fun repoRoot(): File {
-        var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (directory != null) {
-            if (File(directory, ".git").exists()) return directory
-            directory = directory.parentFile
-        }
-        error("cannot find repository root")
-    }
+    private fun await(scheduler: kotlinx.coroutines.test.TestCoroutineScheduler, condition: () -> Boolean) =
+        awaitTestScheduler(scheduler, timeoutMs = 10_000, message = "Timed out; state=${viewModel.uiState.value}", condition = condition)
 
     private class TestFiles : LibraryFiles {
         /** Every write stops after 16 bytes while set. */

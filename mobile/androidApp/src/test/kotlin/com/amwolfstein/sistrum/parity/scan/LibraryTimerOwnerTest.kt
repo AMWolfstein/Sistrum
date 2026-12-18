@@ -5,6 +5,7 @@ import java.io.File
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.domain.LibrarySettings
 import com.amwolfstein.sistrum.library.scan.ForegroundScanRequest
@@ -117,17 +118,24 @@ class LibraryTimerOwnerTest {
         service.sync()
         val manual = owner.requests.last() as ForegroundScanRequest.FullSync
         assertTrue(!manual.background)
+        val completedAdmission = service.javaClass.getDeclaredField("completedAdmission")
+            .apply { isAccessible = true }.get(service) as MutableStateFlow<Long>
+        assertEquals(0, completedAdmission.subscriptionCount.value)
         clock.advance()
-        // The timer asks nothing of the owner and leaves the run alone.
-        Thread.sleep(300)
+        // The timer pass has reached its wait on the held user reservation.
+        eventually { completedAdmission.subscriptionCount.value == 1 }
+        // The timer asks nothing of the owner and leaves the running reservation alone.
         assertEquals(3, owner.requests.size)
         assertTrue(service.currentSnapshot().busy)
         assertTrue(clock.pending().isEmpty())
+        assertEquals(2, files.scansPerformed.get())
         deliver(manual)
         service.waitForSync()
-        assertEquals(3, files.scansPerformed.get())
-        // The timer waited for the user's run and then counted the full interval.
+        // The timer pass ran, waited for the user's run and then armed the full interval.
         eventually { clock.pending() == listOf(15.minutes) }
+        // It asked nothing of the owner and did not touch the running user scan.
+        assertEquals(3, owner.requests.size)
+        assertEquals(3, files.scansPerformed.get())
     }
 
     @Test
@@ -138,8 +146,9 @@ class LibraryTimerOwnerTest {
 
         eventually { owner.requests.size == 2 }
         eventually { !service.currentSnapshot().busy }
-        // The in-process timer does not sleep: the fallback worker schedules the next pass.
-        Thread.sleep(300)
+        // The refused pass ends the in-process timer: the fallback worker schedules the next pass.
+        val schedulerJob = service.javaClass.getDeclaredField("scheduler").apply { isAccessible = true }.get(service) as kotlinx.coroutines.Job?
+        if (schedulerJob != null) kotlinx.coroutines.withTimeout(5_000) { schedulerJob.join() }
         assertTrue(clock.pending().isEmpty())
         // A later user scan is not blocked by the refused reservation.
         owner.accept = true

@@ -1,5 +1,6 @@
 package com.amwolfstein.sistrum.lyrics
 
+import com.amwolfstein.sistrum.parity.support.requireHostLyricsLibrary
 import com.sun.net.httpserver.HttpServer
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -24,7 +25,6 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -234,7 +234,7 @@ class AndroidLyricsPluginsTest {
 
     @Test
     fun passesPatchBodyThroughJni() = runBlocking {
-        assumeNotNull(System.getProperty("sistrum.lyrics.hostLibrary"))
+        requireHostLyricsLibrary()
         val calls = AtomicInteger()
         val runtime = LuaPluginRuntime(PluginHttp { method, uri, body, headers, _, _ ->
             assertEquals(PluginHttpMethod.PATCH, method)
@@ -259,7 +259,7 @@ class AndroidLyricsPluginsTest {
 
     @Test
     fun executesUnmodifiedDesktopPluginsThroughJni() {
-        assumeNotNull(System.getProperty("sistrum.lyrics.hostLibrary"))
+        requireHostLyricsLibrary()
         runBlocking {
             val bundle = File(checkNotNull(System.getProperty("sistrum.lyrics.bundle")))
             val isrc = "GBAYE9200070"
@@ -320,7 +320,7 @@ class AndroidLyricsPluginsTest {
 
     @Test
     fun validatesDeclaredFormatsForLuaFetchAndSearch() {
-        assumeNotNull(System.getProperty("sistrum.lyrics.hostLibrary"))
+        requireHostLyricsLibrary()
         runBlocking {
             val runtime = LuaPluginRuntime(PluginHttp { _, _, _, _, _, _ -> error("Unexpected HTTP request") })
             val pluginManifest = LyricsPluginManifest.read(
@@ -352,7 +352,7 @@ class AndroidLyricsPluginsTest {
 
     @Test
     fun validatesOfflineAndCancelsAnInfiniteScript() {
-        assumeNotNull(System.getProperty("sistrum.lyrics.hostLibrary"))
+        requireHostLyricsLibrary()
         runBlocking {
             val started = CompletableDeferred<Unit>()
             val calls = AtomicInteger()

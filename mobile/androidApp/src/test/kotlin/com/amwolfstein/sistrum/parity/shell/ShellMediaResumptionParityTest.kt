@@ -48,6 +48,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -62,6 +64,8 @@ import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowBinder
 import org.robolectric.shadows.ShadowInstrumentation
 import org.robolectric.shadows.ShadowToast
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
+import com.amwolfstein.sistrum.parity.support.awaitCondition
 
 /** System media entry points after the process is gone: media button and media resumption browser. */
 @RunWith(RobolectricTestRunner::class)
@@ -71,6 +75,7 @@ import org.robolectric.shadows.ShadowToast
     shadows = [RecordingMediaSessionShadow::class],
 )
 class ShellMediaResumptionParityTest {
+    @get:Rule val playbackStateReset = PlaybackStateResetRule()
     private val app get() = RuntimeEnvironment.getApplication() as StartupGateApplication
     private val controllers = mutableListOf<ServiceController<PlaybackService>>()
     private val resumers = mutableListOf<ServiceController<MediaResumptionService>>()
@@ -106,17 +111,14 @@ class ShellMediaResumptionParityTest {
         PlaybackService.queueState.value = PlaybackQueueSnapshot()
     }
 
-    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    private fun idle() = idleMainLooper()
 
-    private fun await(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
-        while (System.nanoTime() < deadline) {
-            idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        throw AssertionError("timed out with state=${PlaybackService.state.value} queue=${PlaybackService.queueState.value}")
-    }
+    private fun await(condition: () -> Boolean) =
+        awaitCondition(
+            timeoutMs = 15_000,
+            message = "timed out with state=${PlaybackService.state.value} queue=${PlaybackService.queueState.value}",
+            condition = condition,
+        )
 
     private fun startFirstServiceAndEndIt() {
         val first = Robolectric.buildService(PlaybackService::class.java).create()

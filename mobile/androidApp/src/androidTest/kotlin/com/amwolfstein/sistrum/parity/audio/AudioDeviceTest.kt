@@ -14,6 +14,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import com.amwolfstein.sistrum.parity.support.awaitDeviceCondition
 
 /** Uses the installed FFmpeg and AAudio output. Never run by the host gate. */
 class AudioDeviceTest {
@@ -29,13 +30,8 @@ class AudioDeviceTest {
         return PlaybackSource.Path(files.newFile().apply { writeBytes(data.array()) })
     }
 
-    private fun await(condition: () -> Boolean) {
-        val deadline = SystemClock.elapsedRealtime() + 5000
-        while (!condition()) {
-            assertTrue("AAudio did not reach expected state", SystemClock.elapsedRealtime() < deadline)
-            Thread.sleep(10)
-        }
-    }
+    private fun await(condition: () -> Boolean) =
+        awaitDeviceCondition(timeoutMs = 5_000, message = "AAudio did not reach expected state", condition = condition)
 
     @Test
     fun D_AUD_01_D_AUD_02_D_AUD_06_D_AUD_22_real_stereo_overlap_and_reuse_after_open_failure() {
@@ -71,11 +67,29 @@ class AudioDeviceTest {
             assertEquals(AudioFocusChangeAction.PauseAndResumeOnGain,
                 audioFocusChangeAction(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT))
             player.pause()
-            val paused = player.positionMs()
-            Thread.sleep(200)
+            val paused = awaitPausedPosition(player)
             assertEquals(paused,player.positionMs())
             player.play()
             await { player.positionMs() > paused }
         }
+    }
+
+    /** Waits until the paused audio cursor stops changing, with a generous deadline. */
+    private fun awaitPausedPosition(player: FfmpegDecoder): Long {
+        val deadline = SystemClock.elapsedRealtime() + 5_000
+        var last = player.positionMs()
+        var stableSince = SystemClock.elapsedRealtime()
+        while (SystemClock.elapsedRealtime() < deadline) {
+            Thread.sleep(25)
+            val now = SystemClock.elapsedRealtime()
+            val position = player.positionMs()
+            if (position != last) {
+                last = position
+                stableSince = now
+            } else if (now - stableSince >= 150) {
+                return last
+            }
+        }
+        throw AssertionError("paused audio position kept advancing: ${player.positionMs()}")
     }
 }

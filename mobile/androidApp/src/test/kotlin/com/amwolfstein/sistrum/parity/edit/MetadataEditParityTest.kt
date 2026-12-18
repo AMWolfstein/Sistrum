@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -49,6 +50,7 @@ import com.amwolfstein.sistrum.library.scan.LibraryFiles
 import com.amwolfstein.sistrum.library.scan.SafFolderFiles
 import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.parity.support.TestReference
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -66,6 +68,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.amwolfstein.sistrum.parity.support.repoRoot
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
@@ -372,12 +375,15 @@ class MetadataEditParityTest {
 
     @Test
     fun D_LIB_27_D_SRC_10_an_edit_epoch_blocks_an_older_scan_read() = runBlocking {
-        val path = "/tmp/epoch-track.flac"
+        val path = File(root, "epoch-track.flac").path
         val registry = com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry()
         val epoch = registry.beginRead(path)
         registry.startEdit(path)
-        assertNull(registry.publish(path, epoch) { "published" })
-        registry.finishEdit(path)
+        try {
+            assertNull(registry.publish(path, epoch) { "published" })
+        } finally {
+            registry.finishEdit(path)
+        }
         assertNull(registry.publish(path, epoch) { "published" })
         assertEquals(
             "published",
@@ -388,26 +394,28 @@ class MetadataEditParityTest {
     @Test
     fun D_LIB_27_registry_evicts_idle_epochs_without_letting_a_stale_read_publish() = runBlocking {
         val registry = com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry(maxEntries = 2)
-        val staleRead = registry.beginRead("/tmp/evict-a.flac")
-        registry.startEdit("/tmp/evict-a.flac")
-        registry.finishEdit("/tmp/evict-a.flac")
+        val a = File(root, "evict-a.flac").path
+        val staleRead = registry.beginRead(a)
+        registry.startEdit(a)
+        registry.finishEdit(a)
         // The active read keeps /a from being evicted while the bound is exceeded.
-        for (path in listOf("/tmp/evict-b.flac", "/tmp/evict-c.flac", "/tmp/evict-d.flac")) {
+        for (path in listOf("evict-b.flac", "evict-c.flac", "evict-d.flac").map { File(root, it).path }) {
             registry.startEdit(path)
             registry.finishEdit(path)
         }
-        assertNull(registry.publish("/tmp/evict-a.flac", staleRead) { "stale" })
+        assertNull(registry.publish(a, staleRead) { "stale" })
         // After the stale read ends, the next edit can evict it safely; a fresh read publishes.
-        registry.startEdit("/tmp/evict-e.flac")
-        registry.finishEdit("/tmp/evict-e.flac")
-        val freshRead = registry.beginRead("/tmp/evict-a.flac")
-        assertEquals("fresh", registry.publish("/tmp/evict-a.flac", freshRead) { "fresh" })
+        val e = File(root, "evict-e.flac").path
+        registry.startEdit(e)
+        registry.finishEdit(e)
+        val freshRead = registry.beginRead(a)
+        assertEquals("fresh", registry.publish(a, freshRead) { "fresh" })
     }
 
     @Test
     fun D_LIB_27_the_scan_check_and_publish_are_one_critical_section() = runBlocking {
         val registry = com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry()
-        val path = "/tmp/epoch-lock-track.flac"
+        val path = File(root, "epoch-lock-track.flac").path
         val epoch = registry.beginRead(path)
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
@@ -417,15 +425,22 @@ class MetadataEditParityTest {
                 release.await()
             }
         }
-        withTimeout(5_000) { entered.await() }
-        val editing = async { registry.startEdit(path) }
-        // The edit cannot slip between the scan's epoch check and its database write.
-        Thread.sleep(100)
-        assertFalse(editing.isCompleted)
-        release.complete(Unit)
-        publishing.await()
-        editing.await()
-        registry.finishEdit(path)
+        try {
+            withTimeout(5_000) { entered.await() }
+            // Start the edit immediately so it is suspended on the registry lock before the assertion.
+            val editing = async(start = CoroutineStart.UNDISPATCHED) { registry.startEdit(path) }
+            try {
+                // The edit cannot slip between the scan's epoch check and its database write.
+                assertFalse(editing.isCompleted)
+                release.complete(Unit)
+                publishing.await()
+                editing.await()
+            } finally {
+                release.complete(Unit)
+            }
+        } finally {
+            registry.finishEdit(path)
+        }
         Unit
     }
 
@@ -806,14 +821,56 @@ class MetadataEditParityTest {
     }
 
     @Test
-    fun D_TST_03_metadata_edit_test_inventory_ports_the_desktop_cases() {
+    fun D_TST_03_metadata_edit_reference_inventory_and_port_suites_cover_the_desktop_cases() {
         val root = repoRoot()
-        val original = gitText(root, "show", "e03ae81:AirmedyTests/MetadataEditTests.swift")
-        assertTrue(original.isNotBlank())
-        assertTrue(original.contains("func test"))
-        assertTrue(File(root, "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/edit/MetadataEditParityTest.kt").isFile)
-        assertTrue(File(root, "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/edit/MetadataEditViewModelTest.kt").isFile)
-        assertTrue(File(root, "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/edit/MetadataPlaybackParityTest.kt").isFile)
+        val original = TestReference.text("AirmedyTests/MetadataEditTests.swift")
+        val desktopCases = Regex("""func (test[A-Za-z0-9_]+)\(""").findAll(original)
+            .map { it.groupValues[1] }.toList()
+        assertEquals("the pinned desktop reference keeps its eleven cases", 11, desktopCases.size)
+        assertEquals(
+            setOf(
+                "testDatesAndNumbersValidateWithoutYearField",
+                "testRoundTripFormatsRetainsUneditedTagsAndClearsDateAliases",
+                "testArtworkPreservationReplacementAndFailedWritesLeaveOriginalBytes",
+                "testSaveUpdatesRelationshipsSearchAndClearsLyricsPreservingUserData",
+                "testDatabaseFailureReportsCommittedFileAndRetryReconciles",
+                "testConcurrentSaveIsRejectedAndWriterFailureRestoresPlayback",
+                "testPlaybackRestoresStatesAndClampsPositionToUpdatedDuration",
+                "testNewPlaybackSelectionWinsAndEditedPreloadStaysClosed",
+                "testNativeDecoderReopensFileAfterMetadataReplacement",
+                "testFormLoadsRawTagsAndRejectsInvalidInputWithoutWriting",
+                "testDismissingLoadErrorKeepsRetryAvailableUntilLoadSucceeds",
+            ),
+            desktopCases.toSet(),
+        )
+        val portDirectory = File(root, "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/edit")
+        val expectedPorts = mapOf(
+            "MetadataEditParityTest.kt" to listOf(
+                "D_LIB_21_validation_and_local_editor_numbers_reject_before_any_write",
+                "D_LIB_22_D_LIB_23_round_trip_keeps_unedited_tags_and_clears_date_aliases",
+                "D_LIB_24_artwork_preserves_replaces_removes_and_failures_leave_original_bytes",
+                "D_LIB_25_concurrent_saves_are_rejected_and_writer_failure_restores_playback",
+                "D_LIB_25_D_LIB_26_D_LIB_27_D_SRC_10_D_NTV_05_save_reconciles_relationships_search_lyrics_and_retries_after_database_failure",
+                "D_LIB_26_retry_after_database_failure_does_not_rewrite_the_file",
+            ),
+            "MetadataEditViewModelTest.kt" to listOf(
+                "D_LIB_21_form_loads_raw_tags_and_rejects_invalid_input_without_writing",
+                "D_LIB_21_dismissing_a_load_error_keeps_retry_available_until_load_succeeds",
+                "G_26_a_slow_older_artwork_read_cannot_replace_a_newer_choice",
+                "D_LIB_24_the_editor_offers_the_original_copy_and_reopens_after_a_conflict",
+            ),
+            "MetadataPlaybackParityTest.kt" to listOf(
+                "D_LIB_28_D_LIB_29_metadata_edit_keeps_the_track_and_reopens_its_decoder",
+                "D_LIB_25_an_edit_waits_for_a_cancelled_preload_to_let_go_of_the_file",
+                "D_LIB_25_D_LIB_28_a_gapless_promotion_during_prepare_leaves_the_file_closed",
+                "D_LIB_28_selecting_the_reserved_track_after_stop_plays_it_after_release",
+            ),
+        )
+        for ((file, names) in expectedPorts) {
+            val source = File(portDirectory, file).readText()
+            assertTrue("$file has no tests", source.contains("@Test"))
+            for (name in names) assertTrue("$file missing ported test $name", source.contains("fun $name("))
+        }
     }
 
     private class TornEdit(
@@ -1015,8 +1072,8 @@ class MetadataEditParityTest {
         val folder = AccessibleFolder("folder", directory.path, ByteArray(0))
         val transaction = MetadataEditTransaction(files, File(root, "exclusive-journal"))
         val prepared = transaction.prepare(folder, target.path)
-        val recovery = async(Dispatchers.IO) { transaction.recover() }
-        kotlinx.coroutines.delay(300)
+        // UNDISPATCHED starts recover until it suspends on the edit mutex held by prepare.
+        val recovery = async(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) { transaction.recover() }
         assertFalse(recovery.isCompleted)
         assertTrue(prepared.temporary.isFile)
         prepared.abort()
@@ -1128,24 +1185,6 @@ class MetadataEditParityTest {
 
     private fun fixture(name: String): File =
         File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/$name").also { assertTrue("$name missing", it.isFile) }
-
-    private fun gitText(root: File, vararg arguments: String): String {
-        val process = ProcessBuilder(listOf("git", "-C", root.path) + arguments)
-            .redirectErrorStream(true)
-            .start()
-        val output = process.inputStream.readBytes()
-        check(process.waitFor() == 0) { "git ${arguments.joinToString(" ")} failed: ${output.toString(Charsets.UTF_8)}" }
-        return output.toString(Charsets.UTF_8)
-    }
-
-    private fun repoRoot(): File {
-        var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (directory != null) {
-            if (File(directory, ".git").exists()) return directory
-            directory = directory.parentFile
-        }
-        error("cannot find repository root")
-    }
 
     class WritableDocumentsProvider : ContentProvider() {
         lateinit var file: File

@@ -46,6 +46,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.awaitConditionSuspend
 
 /**
  * Production relink goes through the foreground service: the owner only starts
@@ -262,13 +263,8 @@ class LibraryRelinkOutcomeTest {
             arrayOf<Any?>(id),
         ).use { cursor -> if (cursor.moveToFirst()) cursor.getBlob(0) else null }
 
-    private suspend fun await(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + 10_000_000_000L
-        while (!condition()) {
-            if (System.nanoTime() > deadline) throw AssertionError("condition did not become true")
-            delay(10)
-        }
-    }
+    private suspend fun await(condition: () -> Boolean) =
+        awaitConditionSuspend(timeoutMs = 10_000, message = "condition did not become true", pumpMain = false, pollMs = 10, condition = condition)
 
     /** Behaves like the Service owner: accepts the request and runs it later. */
     private class DeferredOwner : ForegroundScanOwner {

@@ -30,6 +30,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -38,11 +40,15 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
+import com.amwolfstein.sistrum.parity.support.awaitCondition
+import com.amwolfstein.sistrum.parity.support.awaitJob
 
 /** The widget's track-targeted controls against the real library and playback service. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = StartupGateApplication::class)
 class ShellWidgetFavoriteParityTest {
+    @get:Rule val playbackStateReset = PlaybackStateResetRule()
     private val app get() = RuntimeEnvironment.getApplication() as StartupGateApplication
     private var service: ServiceController<PlaybackService>? = null
     private var widgetId = 0
@@ -107,27 +113,12 @@ class ShellWidgetFavoriteParityTest {
         lyrics = "",
     )
 
-    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    private fun idle() = idleMainLooper()
 
-    private fun await(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
-        while (System.nanoTime() < deadline) {
-            idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        throw AssertionError("timed out with state=${PlaybackService.state.value}")
-    }
+    private fun await(condition: () -> Boolean) =
+        awaitCondition(timeoutMs = 15_000, message = "timed out with state=${PlaybackService.state.value}", condition = condition)
 
-    private fun await(job: Job) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (!job.isCompleted && System.nanoTime() < deadline) {
-            idle()
-            Thread.sleep(5)
-        }
-        assertTrue(job.isCompleted)
-        idle()
-    }
+    private fun await(job: Job) = awaitJob(job, timeoutMs = 10_000, message = "job did not complete")
 
     private fun view(id: Int): View =
         shadowOf(AppWidgetManager.getInstance(app)).getViewFor(widgetId).findViewById(id)

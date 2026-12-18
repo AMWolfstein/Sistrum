@@ -24,6 +24,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -31,6 +33,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
+import com.amwolfstein.sistrum.parity.support.awaitCondition
 
 /**
  * Real Activity and Service lifecycles over the production startup graph, with
@@ -40,6 +44,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = StartupGateApplication::class, manifest = Config.NONE)
 class StartupLifecycleTest {
+    @get:Rule val playbackStateReset = PlaybackStateResetRule()
     @Before
     fun setUp() {
         PlaybackService.state.value = PlaybackState.Idle
@@ -47,17 +52,14 @@ class StartupLifecycleTest {
 
     private fun app(): StartupGateApplication = RuntimeEnvironment.getApplication() as StartupGateApplication
 
-    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    private fun idle() = idleMainLooper()
 
-    private fun awaitCondition(timeoutSeconds: Long = 15, condition: () -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeoutSeconds)
-        while (System.nanoTime() < deadline) {
-            idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        throw AssertionError("condition did not become true; bootstrap=${app().bootstrap.status.value}")
-    }
+    private fun awaitCondition(timeoutSeconds: Long = 15, condition: () -> Boolean) =
+        awaitCondition(
+            timeoutMs = timeoutSeconds * 1_000,
+            message = "condition did not become true; bootstrap=${app().bootstrap.status.value}",
+            condition = condition,
+        )
 
     private fun awaitReady() {
         awaitCondition { app().bootstrap.status.value is BootstrapStatus.Ready }

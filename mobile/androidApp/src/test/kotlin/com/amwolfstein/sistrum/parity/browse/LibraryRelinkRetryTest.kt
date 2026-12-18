@@ -43,6 +43,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.awaitConditionSuspend
 
 /**
  * The picker result travels through the real ViewModel, real [LibraryService]
@@ -256,13 +257,8 @@ class LibraryRelinkRetryTest {
     private fun changed(folder: WatchedFolder, before: ByteArray?): Boolean =
         bookmark(folder.id)?.contentEquals(before) == false
 
-    private suspend fun await(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + 10_000_000_000L
-        while (!condition()) {
-            if (System.nanoTime() > deadline) throw AssertionError("condition did not become true")
-            delay(10)
-        }
-    }
+    private suspend fun await(condition: () -> Boolean) =
+        awaitConditionSuspend(timeoutMs = 10_000, message = "condition did not become true", pumpMain = false, pollMs = 10, condition = condition)
 
     private class GatedLibraryRuntime(
         context: Context,

@@ -38,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.amwolfstein.sistrum.parity.support.sha256
 
 /** T004 artwork limits, content-addressed cache, atomic writes and resolution order. */
 @RunWith(RobolectricTestRunner::class)
@@ -631,6 +632,4 @@ class ArtworkParityTest {
         return -1
     }
 
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }

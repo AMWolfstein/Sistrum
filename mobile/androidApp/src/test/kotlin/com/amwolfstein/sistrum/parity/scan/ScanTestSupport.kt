@@ -23,6 +23,7 @@ import com.amwolfstein.sistrum.library.scan.LibraryClock
 import com.amwolfstein.sistrum.library.scan.LibraryFiles
 import com.amwolfstein.sistrum.library.scan.LibraryService
 import com.amwolfstein.sistrum.library.scan.ScanScheduling
+import com.amwolfstein.sistrum.parity.support.awaitConditionSuspend
 
 internal class FakeLibraryFiles : LibraryFiles {
     val scans = ConcurrentHashMap<String, FolderScan>()
@@ -231,11 +232,8 @@ internal class MapFolderTree(
     }
 }
 
-internal suspend fun eventually(timeoutMillis: Long = 10_000, predicate: suspend () -> Boolean) {
-    withTimeout(timeoutMillis) {
-        while (!predicate()) delay(2)
-    }
-}
+internal suspend fun eventually(timeoutMillis: Long = 10_000, predicate: suspend () -> Boolean) =
+    awaitConditionSuspend(timeoutMs = timeoutMillis, message = "condition did not become true", pumpMain = false, pollMs = 2, condition = predicate)
 
 internal fun scanFile(path: String, size: Long = 1, mtime: Long = 1) = ScanFile(path, size, mtime)
 

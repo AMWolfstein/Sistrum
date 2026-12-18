@@ -7,6 +7,7 @@ import java.util.Collections
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +53,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
+import com.amwolfstein.sistrum.parity.support.joinBounded
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -61,6 +65,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowPowerManager
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
+import com.amwolfstein.sistrum.parity.support.awaitCondition
 
 /**
  * Drives the real playback service commands over a gated application graph.
@@ -70,6 +76,7 @@ import org.robolectric.shadows.ShadowPowerManager
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = StartupGateApplication::class, manifest = Config.NONE)
 class PlaybackServiceCommandTest {
+    @get:Rule val playbackStateReset = PlaybackStateResetRule()
     private var playback: ServiceController<PlaybackService>? = null
     private val scanners = mutableListOf<LibraryService>()
     private val startId = AtomicInteger(0)
@@ -95,17 +102,14 @@ class PlaybackServiceCommandTest {
 
     private fun app(): StartupGateApplication = RuntimeEnvironment.getApplication() as StartupGateApplication
 
-    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    private fun idle() = idleMainLooper()
 
-    private fun awaitCondition(timeoutSeconds: Long = 15, condition: () -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeoutSeconds)
-        while (System.nanoTime() < deadline) {
-            idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        throw AssertionError("condition did not become true; state=${PlaybackService.state.value}")
-    }
+    private fun awaitCondition(timeoutSeconds: Long = 15, condition: () -> Boolean) =
+        awaitCondition(
+            timeoutMs = timeoutSeconds * 1_000,
+            message = "condition did not become true; state=${PlaybackService.state.value}",
+            condition = condition,
+        )
 
     private fun startApp() {
         app().releaseStartup()
@@ -131,13 +135,25 @@ class PlaybackServiceCommandTest {
         return states to job
     }
 
-    private fun command(service: PlaybackService, action: String, edit: Intent.() -> Unit = {}) {
+    private fun command(service: PlaybackService, action: String, edit: Intent.() -> Unit = {}): Job? {
+        val scope = service.javaClass.getDeclaredField("scope").apply { isAccessible = true }.get(service) as CoroutineScope
+        val scopeJob = scope.coroutineContext[Job]!!
+        val before = scopeJob.children.toSet()
         service.onStartCommand(
             PlaybackService.intent(app(), action).apply(edit),
             0,
             startId.incrementAndGet(),
         )
+        return scopeJob.children.firstOrNull { it !in before }
     }
+
+    private fun join(job: Job, what: String = "command") {
+        joinBounded(job, timeoutMs = 10_000, message = "Timed out waiting for $what")
+        idle()
+    }
+
+    private fun restoreJob(service: PlaybackService): Job =
+        service.javaClass.getDeclaredField("restoreJob").apply { isAccessible = true }.get(service) as Job
 
     private fun queue() = PlaybackService.queueState.value
 
@@ -189,6 +205,9 @@ class PlaybackServiceCommandTest {
     ) : PlaybackLibrary {
         val tracks = LinkedHashMap(items)
 
+        /** Opens once restore validation has reached the gate. */
+        val gateEntered = java.util.concurrent.CountDownLatch(1)
+
         /** Set to hold a lookup after it has read which IDs are available. */
         var holdAfterRead: java.util.concurrent.CountDownLatch? = null
         val idsRead = java.util.concurrent.CountDownLatch(1)
@@ -209,7 +228,10 @@ class PlaybackServiceCommandTest {
         }
 
         override suspend fun availableTrackIds(trackIds: Collection<String>): Set<String> {
-            gate?.await(10, TimeUnit.SECONDS)
+            gate?.let {
+                gateEntered.countDown()
+                it.await(10, TimeUnit.SECONDS)
+            }
             val found = trackIds.filter(tracks::containsKey).toSet()
             idsRead.countDown()
             holdAfterRead?.await(10, TimeUnit.SECONDS)
@@ -375,7 +397,7 @@ class PlaybackServiceCommandTest {
     fun D_PLAY_32_stale_play_during_startup_restore_keeps_the_saved_session() {
         startApp()
         val restoreGate = java.util.concurrent.CountDownLatch(1)
-        useFakeLibrary("a", "b", gate = restoreGate)
+        val library = useFakeLibrary("a", "b", gate = restoreGate)
         runBlocking {
             store.save(
                 PlaybackSession(
@@ -391,14 +413,14 @@ class PlaybackServiceCommandTest {
             )
         }
         val service = startPlayback()
-        // The tap arrives while the saved session is still being restored.
-        command(service, PlaybackService.ActionPlay) {
-            putExtra(PlaybackService.TrackIdsExtra, arrayOf("missing"))
-            putExtra(PlaybackService.StartIndexExtra, 0)
-        }
-        // Restore is still validating the saved queue; let it finish only after the tap was handled.
-        Thread.sleep(300)
-        idle()
+        assertTrue("restore reached validation", library.gateEntered.await(10, TimeUnit.SECONDS))
+        // The tap arrives while the saved session is still being restored. Hold its lookup so
+        // the tap is known to be handled before restore is released.
+        library.slowId = "missing"
+        val tap = checkNotNull(play(service, "missing")) { "no tap command job" }
+        assertTrue(library.slowStarted.await(5, TimeUnit.SECONDS))
+        library.slowLookup.countDown()
+        join(tap, "rejected tap during restore")
         // The rejected tap must not have overwritten the saved session with an empty queue.
         val beforeRestore = session()
         assertEquals(listOf("a", "b"), beforeRestore?.queue?.originalTrackIds)
@@ -424,13 +446,13 @@ class PlaybackServiceCommandTest {
         library.slowId = "b"
         val (states, collector) = recordStates()
         try {
-            play(service, "b")
+            val slowPlay = checkNotNull(play(service, "b")) { "no slow play command job" }
             assertTrue(library.slowStarted.await(10, TimeUnit.SECONDS))
             command(service, PlaybackService.ActionStop)
             awaitCondition { PlaybackService.state.value is PlaybackState.Idle }
             states.clear()
             library.slowLookup.countDown()
-            settle()
+            join(slowPlay, "superseded slow play")
             assertEquals(listOf("a"), queue().originalTrackIds)
             assertEquals(PlaybackState.Idle, PlaybackService.state.value)
             assertFalse(states.any { it is PlaybackState.Preparing })
@@ -445,12 +467,12 @@ class PlaybackServiceCommandTest {
         val library = useFakeLibrary("a", "b")
         val service = startPlayback()
         library.slowId = "a"
-        play(service, "a")
+        val slowPlay = checkNotNull(play(service, "a")) { "no slow play command job" }
         assertTrue(library.slowStarted.await(10, TimeUnit.SECONDS))
         play(service, "b")
         awaitCondition { queue().currentTrackId == "b" }
         library.slowLookup.countDown()
-        settle()
+        join(slowPlay, "superseded slow selection")
         assertEquals(listOf("b"), queue().originalTrackIds)
     }
 
@@ -477,8 +499,14 @@ class PlaybackServiceCommandTest {
         val service = startPlayback()
         play(service, "a")
         startApp()
-        awaitCondition { queue().originalTrackIds == listOf("a") && session()?.trackId == "a" }
-        settle()
+        awaitCondition {
+            val saved = session()
+            saved?.trackId == "a" &&
+                queue().originalTrackIds == listOf("a") &&
+                saved.queue.repeatMode == RepeatMode.All &&
+                abs(saved.volume - 0.4f) < 1e-4f &&
+                saved.muted && saved.preventSleep && saved.maxQueueSize == 100
+        }
         val saved = session()!!
         assertEquals(RepeatMode.All, saved.queue.repeatMode)
         assertEquals(0.4f, saved.volume, 1e-4f)
@@ -491,23 +519,32 @@ class PlaybackServiceCommandTest {
     fun D_DB_15_D_PLAY_32_a_superseded_tap_during_restore_keeps_the_saved_queue() {
         startApp()
         val restoreGate = java.util.concurrent.CountDownLatch(1)
-        useFakeLibrary("a", "b", gate = restoreGate)
+        val library = useFakeLibrary("a", "b", gate = restoreGate)
         saveQueueOnB()
         val service = startPlayback()
-        settle()
+        assertTrue("restore reached validation", library.gateEntered.await(10, TimeUnit.SECONDS))
         // Hold the command lock so the first tap stays between lookup and commit.
         val lock = PlaybackService::class.java.getDeclaredField("commandMutex")
             .apply { isAccessible = true }.get(service) as Mutex
         runBlocking { withTimeout(5_000) { lock.lock() } }
+        val firstResolved = CompletableDeferred<Unit>()
+        app().playbackDependencies.beforeSelectionCommit = { firstResolved.complete(Unit) }
+        val firstTap: Job
+        val secondTap: Job
         try {
-            play(service, "a")
-            settle()
-            play(service, "missing")
-            settle()
+            firstTap = checkNotNull(play(service, "a")) { "no first tap command job" }
+            // The first tap has resolved its selection and is now queued on the held command lock.
+            runBlocking { withTimeout(5_000) { firstResolved.await() } }
+            library.slowId = "missing"
+            secondTap = checkNotNull(play(service, "missing")) { "no second tap command job" }
+            assertTrue(library.slowStarted.await(5, TimeUnit.SECONDS))
+            library.slowLookup.countDown()
+            join(secondTap, "superseding missing tap")
+            assertFalse("the first tap waits behind the held command lock", firstTap.isCompleted)
         } finally {
             lock.unlock()
         }
-        settle()
+        join(firstTap, "superseded first tap")
         assertEquals(listOf("a", "b"), session()?.queue?.originalTrackIds)
         assertEquals(5_000L, session()?.positionMs)
         restoreGate.countDown()
@@ -521,10 +558,11 @@ class PlaybackServiceCommandTest {
         useFakeLibrary("a", "b", gate = restoreGate)
         saveQueueOnB()
         val service = startPlayback()
+        val restore = restoreJob(service)
         play(service, "a")
         awaitCondition(timeoutSeconds = 5) { queue().originalTrackIds == listOf("a") }
         restoreGate.countDown()
-        settle()
+        join(restore, "restore validation")
         assertEquals(listOf("a"), queue().originalTrackIds)
         assertEquals("a", queue().currentTrackId)
     }
@@ -602,17 +640,9 @@ class PlaybackServiceCommandTest {
         )
     }
 
-    private fun play(service: PlaybackService, id: String) = command(service, PlaybackService.ActionPlay) {
+    private fun play(service: PlaybackService, id: String): Job? = command(service, PlaybackService.ActionPlay) {
         putExtra(PlaybackService.TrackIdsExtra, arrayOf(id))
         putExtra(PlaybackService.StartIndexExtra, 0)
-    }
-
-    /** Lets released work reach the service before asserting that nothing changed. */
-    private fun settle() {
-        repeat(30) {
-            Thread.sleep(10)
-            idle()
-        }
     }
 
     @Test
@@ -844,9 +874,10 @@ class PlaybackServiceCommandTest {
 
         // A later start saves again and must not replace the old session.
         stopPlayback()
-        startPlayback()
+        val restarted = startPlayback()
+        val restore = restoreJob(restarted)
         awaitCondition { queue().originalTrackIds == listOf("a") }
-        settle()
+        join(restore, "mixed-session restore")
         assertPreserved(listOf("sync-1", "a", "sync-2"))
     }
 

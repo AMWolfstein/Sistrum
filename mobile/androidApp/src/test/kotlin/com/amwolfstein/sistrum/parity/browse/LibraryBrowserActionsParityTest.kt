@@ -98,6 +98,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.awaitConditionSuspend
 
 /** The library browsers over a real local database, with no detail page ever opened. */
 @RunWith(RobolectricTestRunner::class)
@@ -698,10 +699,6 @@ class LibraryBrowserActionsParityTest {
 
     private fun <T> StateFlow<T>.collected(): StateFlow<T> = also { flow -> scope.launch { flow.collect {} } }
 
-    private suspend fun await(condition: () -> Boolean) = withTimeout(30_000) {
-        while (!condition()) {
-            shadowOf(Looper.getMainLooper()).idle()
-            delay(10)
-        }
-    }
+    private suspend fun await(condition: () -> Boolean) =
+        awaitConditionSuspend(timeoutMs = 30_000, message = "condition did not become true", pumpMain = true, pollMs = 10, condition = condition)
 }

@@ -10,6 +10,7 @@ import java.io.RandomAccessFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -652,11 +653,15 @@ class StorageMigrationTest {
                 storage.database,
                 sourceDeviceId = { "phone" },
             )
+            val subscribed = kotlinx.coroutines.CompletableDeferred<Unit>()
             val emissions = async {
-                repository.dailyTrackStats.take(2).toList()
+                repository.dailyTrackStats
+                    .onEach { subscribed.complete(Unit) }
+                    .take(2)
+                    .toList()
             }
-            // Let the collector subscribe and receive the current snapshot.
-            kotlinx.coroutines.delay(100)
+            // The first emission proves the collector is subscribed and has read the current snapshot.
+            kotlinx.coroutines.withTimeout(5_000) { subscribed.await() }
             repository.recordSession(
                 com.amwolfstein.sistrum.library.listening.ListeningSession(
                     "session", "track", 1_700_000_000_000, 1_700_000_020_000, 10, qualifiedPlay = true,

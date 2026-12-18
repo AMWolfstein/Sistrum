@@ -72,6 +72,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.amwolfstein.sistrum.parity.support.awaitDeviceCondition
 
 /**
  * T024 offline acceptance scenarios on the real installed dev app/phone:
@@ -274,7 +275,9 @@ class DeviceValidationTest {
             player = initializeRealPlayback(app)
             startPlayback(player, fixture.id)
             val firstPosition = (PlaybackService.state.value as PlaybackState.Playing).positionMs
-            Thread.sleep(1_200L)
+            waitUntil(15_000L, "local playback advances offline") {
+                (PlaybackService.state.value as? PlaybackState.Playing)?.positionMs?.let { it > firstPosition + 250L } == true
+            }
             val later = PlaybackService.state.value as? PlaybackState.Playing
             assertNotNull("local playback keeps running offline: ${PlaybackService.state.value}", later)
             assertTrue("local playback advances offline", later!!.positionMs > firstPosition + 250L)
@@ -462,7 +465,8 @@ class DeviceValidationTest {
             runCatching { mediaUri?.let { context.contentResolver.delete(it, null, null) } }
             runCatching { deleteMediaByName(fileName) }
             runCatching {
-                for (attempt in 0 until 15) {
+                val deadline = SystemClock.uptimeMillis() + 10_000L
+                while (SystemClock.uptimeMillis() < deadline) {
                     shell("rmdir $folderPath")
                     if (!shell("ls -d $folderPath").contains(folderName)) break
                     Thread.sleep(200L)
@@ -512,7 +516,11 @@ class DeviceValidationTest {
                 startPlayback(player, fixture.id)
                 val before = (PlaybackService.state.value as PlaybackState.Playing).positionMs
                 scenario.moveToState(Lifecycle.State.CREATED)
-                Thread.sleep(1_500L)
+                waitUntil(15_000L, "background playback position advances") {
+                    val current = PlaybackService.state.value
+                    current is PlaybackState.Playing && current.item.trackId == fixture.id &&
+                        current.positionMs > before + 400L
+                }
                 val state = PlaybackService.state.value
                 val playing = state as? PlaybackState.Playing
                 assertNotNull("background playback stays Playing: $state", playing)
@@ -867,11 +875,18 @@ class DeviceValidationTest {
         return null
     }
 
-    private fun clickUiLabel(label: String): Boolean {
-        val node = findUiNode(instrumentation.uiAutomation.rootInActiveWindow, label) ?: return false
+    /** Finds a node that exists and has non-empty screen bounds, so a tap can actually land. */
+    private fun actionableUiNode(label: String): AccessibilityNodeInfo? {
+        val node = findUiNode(instrumentation.uiAutomation.rootInActiveWindow, label) ?: return null
         val bounds = Rect()
         node.getBoundsInScreen(bounds)
-        if (bounds.width() <= 0 || bounds.height() <= 0) return false
+        return node.takeIf { bounds.width() > 0 && bounds.height() > 0 }
+    }
+
+    private fun clickUiLabel(label: String): Boolean {
+        val node = actionableUiNode(label) ?: return false
+        val bounds = Rect()
+        node.getBoundsInScreen(bounds)
         val x = bounds.exactCenterX()
         val y = bounds.exactCenterY()
         val downTime = SystemClock.uptimeMillis()
@@ -887,32 +902,37 @@ class DeviceValidationTest {
             up.recycle()
         }
         if (!injected) shell("input tap ${bounds.centerX()} ${bounds.centerY()}")
-        Thread.sleep(300L)
         return true
     }
 
+    /** Waits for an actionable control, taps it once, and fails unless the tap was attempted. */
     private fun waitAndClick(label: String, timeoutMs: Long = 20_000L) {
-        waitUntil(timeoutMs, "UI control '$label' did not appear (active=${activeUiTexts()})") {
-            clickUiLabel(label)
+        var tapAttempted = false
+        waitUntil(
+            timeoutMs,
+            "UI control '$label' did not become actionable or the tap was not attempted (active=${activeUiTexts()})",
+        ) {
+            if (tapAttempted) return@waitUntil true
+            if (actionableUiNode(label) == null) return@waitUntil false
+            tapAttempted = clickUiLabel(label)
+            tapAttempted
         }
     }
 
     private fun waitUntil(timeoutMs: Long, message: String, condition: () -> Boolean) {
         currentWaitDiagnostics = ""
-        val deadline = SystemClock.uptimeMillis() + timeoutMs
-        while (SystemClock.uptimeMillis() < deadline) {
-            if (condition()) return
-            Thread.sleep(100L)
-        }
-        throw AssertionError("Timed out waiting for $message${if (currentWaitDiagnostics.isNotBlank()) " ($currentWaitDiagnostics)" else ""}")
+        com.amwolfstein.sistrum.parity.support.awaitDeviceConditionReporting(
+            timeoutMs,
+            pollMs = 100,
+            condition = condition,
+            message = {
+                "Timed out waiting for $message${if (currentWaitDiagnostics.isNotBlank()) " ($currentWaitDiagnostics)" else ""}"
+            },
+        )
     }
 
     private fun waitUntilNoThrow(timeoutMs: Long, condition: () -> Boolean) {
-        val deadline = SystemClock.uptimeMillis() + timeoutMs
-        while (SystemClock.uptimeMillis() < deadline) {
-            if (runCatching(condition).getOrDefault(false)) return
-            Thread.sleep(100L)
-        }
+        com.amwolfstein.sistrum.parity.support.awaitDeviceConditionOrNull(timeoutMs, condition, pollMs = 100)
     }
 
     private fun wavBytes(seconds: Int, sampleRate: Int): ByteArray {

@@ -7,14 +7,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.amwolfstein.sistrum.parity.support.TestReference
 import java.io.File
+import com.amwolfstein.sistrum.parity.support.repoRoot
 
 /**
  * T001 reference harness checks. The method names carry the parity row IDs so
  * the M001 gate can bind each row to a test that really ran.
  *
- * Everything is read from the pinned baseline with `git show`, so the checks
- * keep working after the desktop sources are removed in T025.
+ * Reference files are cached under test resources from the pinned baseline, so the checks
+ * keep working after the desktop sources are removed and in shallow or tarball checkouts.
  */
 class ReferenceHarnessTest {
     private val root: File = repoRoot()
@@ -36,7 +38,7 @@ class ReferenceHarnessTest {
             Dependency("scripts/fetch-taglib.sh", "TAGLIB", bare = true),
         )
         for (dependency in dependencies) {
-            val original = gitText("show", "$baseline:${dependency.script}")
+            val original = TestReference.text(dependency.script)
             val version = match(original, dependency.versionPattern())
             val sha256 = match(original, dependency.shaPattern())
             assertTrue("${dependency.script} version $version is not pinned", build.contains("\"$version\""))
@@ -53,7 +55,7 @@ class ReferenceHarnessTest {
         }
 
         // Lua and the Android FFmpeg build are provisioned through the original scripts.
-        val lua = gitText("show", "$baseline:scripts/fetch-lua.sh")
+        val lua = TestReference.text("scripts/fetch-lua.sh")
         val luaVersion = match(lua, Regex("""(?m)^VERSION="([^"]+)""""))
         val luaSha = match(lua, Regex("""(?m)^SHA256="([0-9a-f]{64})""""))
         assertTrue(provision.contains("scripts/fetch-lua.sh"))
@@ -61,7 +63,7 @@ class ReferenceHarnessTest {
         assertTrue(lua.contains(luaSha))
         assertTrue(lua.contains("shasum -a 256 -c -"))
 
-        val androidFfmpeg = gitText("show", "$baseline:scripts/build-ffmpeg-android.sh")
+        val androidFfmpeg = TestReference.text("scripts/build-ffmpeg-android.sh")
         val androidSha = match(androidFfmpeg, Regex("""(?m)^FFMPEG_SHA256="([0-9a-f]{64})""""))
         assertTrue(provision.contains("scripts/build-ffmpeg-android.sh arm64-v8a"))
         assertTrue(androidFfmpeg.contains("--check"))
@@ -76,9 +78,8 @@ class ReferenceHarnessTest {
         val actual = directory.listFiles().orEmpty().filter { it.isFile }.map { it.name }.toSet()
         assertEquals("fixture inventory differs from checks.json", inventory.toSet(), actual)
         for (name in inventory) {
-            val baselinePath = "AirmedyTests/LibraryFixtures.bundle/$name"
             val currentPath = "SistrumTests/LibraryFixtures.bundle/$name"
-            assertEquals("$name differs from $baseline", gitBytes("show", "$baseline:$baselinePath").toList(),
+            assertEquals("$name differs from the pinned reference", TestReference.bytes("AirmedyTests/LibraryFixtures.bundle/$name").toList(),
                 File(root, currentPath).readBytes().toList())
         }
     }
@@ -95,7 +96,7 @@ class ReferenceHarnessTest {
             for (key in vectors.keys) {
                 val separator = key.indexOf('#')
                 val testFile = if (separator < 0) key else key.substring(0, separator)
-                val source = gitText("show", "$baseline:AirmedyTests/$testFile.swift")
+                val source = TestReference.text("AirmedyTests/$testFile.swift")
                 assertTrue("$area names an empty $testFile.swift", source.isNotBlank())
                 if (separator >= 0) {
                     val method = key.substring(separator + 1)
@@ -158,12 +159,12 @@ class ReferenceHarnessTest {
             val fixture = File(root, "SistrumTests/LibraryFixtures.bundle/$name")
             assertTrue("$name is missing", fixture.isFile && fixture.length() > 0)
         }
-        val attribution = gitBytes("show", "$baseline:Packages/NativeTagLib/AUTHORS")
+        val attribution = TestReference.bytes("Packages/NativeTagLib/AUTHORS")
         assertTrue("TagLib AUTHORS is missing from $baseline", attribution.isNotEmpty())
         val retainedDirectory = File(root, "mobile/NativeTagLib")
         for (name in listOf("COPYING.LGPL", "COPYING.MPL", "COPYING.UTFCPP")) {
             val path = "Packages/NativeTagLib/$name"
-            val original = gitBytes("show", "$baseline:$path")
+            val original = TestReference.bytes(path)
             assertTrue("$name attribution is missing from $baseline", original.isNotEmpty())
             if (retainedDirectory.isDirectory) {
                 val retained = File(retainedDirectory, name)
@@ -189,23 +190,4 @@ class ReferenceHarnessTest {
 
     private fun text(path: String): String = File(root, path).readText()
 
-    private fun gitText(vararg arguments: String): String = gitBytes(*arguments).toString(Charsets.UTF_8)
-
-    private fun gitBytes(vararg arguments: String): ByteArray {
-        val process = ProcessBuilder(listOf("git", "-C", root.path) + arguments)
-            .redirectErrorStream(true)
-            .start()
-        val output = process.inputStream.readBytes()
-        check(process.waitFor() == 0) { "git ${arguments.joinToString(" ")} failed: ${output.toString(Charsets.UTF_8)}" }
-        return output
-    }
-
-    private fun repoRoot(): File {
-        var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (directory != null) {
-            if (File(directory, ".git").exists()) return directory
-            directory = directory.parentFile
-        }
-        error("cannot find the repository root from ${System.getProperty("user.dir")}")
-    }
 }

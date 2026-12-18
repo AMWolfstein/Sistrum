@@ -24,6 +24,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
+import org.junit.Rule
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -32,11 +34,13 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.awaitCondition
 
 /** D-LIB-28/29: a real service closes the replaced decoder and reopens the file afterwards. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = StartupGateApplication::class, manifest = Config.NONE)
 class MetadataPlaybackParityTest {
+    @get:Rule val playbackStateReset = PlaybackStateResetRule()
     private val app get() = RuntimeEnvironment.getApplication() as StartupGateApplication
     private var service: ServiceController<PlaybackService>? = null
     private val items = mutableMapOf<String, PlaybackItem>()
@@ -336,24 +340,33 @@ class MetadataPlaybackParityTest {
     @Test
     fun D_LIB_24_a_torn_file_is_recovered_before_the_player_opens_it() {
         val release = CompletableDeferred<Unit>()
+        val entered = CompletableDeferred<Unit>()
         gate = release
-        tear("track", release)
+        tear("track", release, entered)
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionPlay, "track")
         await { isPlaying("track") }
-        Thread.sleep(200)
-        shadowOf(Looper.getMainLooper()).idle()
+        runBlocking { withTimeout(5_000) { entered.await() } }
         assertTrue(!service!!.get().hasOpenDecoderForTest())
         release.complete(Unit)
         await { isPlaying("track") && service!!.get().hasOpenDecoderForTest() }
     }
 
-    private fun tear(trackId: String, release: CompletableDeferred<Unit>) {
+    private fun tear(
+        trackId: String,
+        release: CompletableDeferred<Unit>,
+        entered: CompletableDeferred<Unit>? = null,
+    ) {
         val torn = items.getValue(trackId).audioPath
         gate = release
         app.pendingRecovery = { it == torn && !release.isCompleted }
         // Recovery that cancellation cannot interrupt, like a slow provider write.
-        app.recoveryGate = { path -> if (path == torn) withContext(NonCancellable) { release.await() } }
+        app.recoveryGate = { path ->
+            if (path == torn) {
+                entered?.complete(Unit)
+                withContext(NonCancellable) { release.await() }
+            }
+        }
     }
 
     @Test
@@ -383,10 +396,12 @@ class MetadataPlaybackParityTest {
     @Test
     fun D_LIB_24_service_teardown_never_waits_for_recovery() {
         val release = CompletableDeferred<Unit>()
-        tear("track", release)
+        val entered = CompletableDeferred<Unit>()
+        tear("track", release, entered)
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionPlay, "track")
         await { isPlaying("track") }
+        runBlocking { withTimeout(5_000) { entered.await() } }
         // Ends a regression that would otherwise hang the test.
         val watchdog = Thread {
             runCatching {
@@ -394,11 +409,13 @@ class MetadataPlaybackParityTest {
                 release.complete(Unit)
             }
         }.apply { start() }
-        val started = System.nanoTime()
         service!!.destroy()
         service = null
-        assertTrue(TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - started) < 5)
+        // Teardown returned while recovery is still blocked on its gate.
+        assertTrue("teardown must not wait for recovery", !release.isCompleted)
+        release.complete(Unit)
         watchdog.interrupt()
+        watchdog.join(2_000)
     }
 
     @Test
@@ -408,11 +425,14 @@ class MetadataPlaybackParityTest {
         await { isPaused("track") }
         service!!.destroy()
         val release = CompletableDeferred<Unit>()
-        tear("track", release)
+        val entered = CompletableDeferred<Unit>()
+        tear("track", release, entered)
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionPause)
         await { isPaused("track") }
-        Thread.sleep(200)
+        // The restored track is held for recovery before the gate opens; wait for the
+        // recovery wait to be entered so the closed-decoder assertion is meaningful.
+        runBlocking { withTimeout(5_000) { entered.await() } }
         assertTrue(!service!!.get().hasOpenDecoderForTest())
         release.complete(Unit)
         await { isPaused("track") && service!!.get().hasOpenDecoderForTest() }
@@ -431,8 +451,8 @@ class MetadataPlaybackParityTest {
         app.playbackDependencies.beforePreloadRelease = {
             // Drain the outgoing deck until the render side promotes the incoming one.
             val open = service!!.get().decoderForTest()!!
-            var tries = 0
-            while (open.hasPreloaded() && tries++ < 500) {
+            val deadline = System.nanoTime() + 10_000_000_000L
+            while (open.hasPreloaded() && System.nanoTime() < deadline) {
                 open.render(1024)
                 Thread.sleep(5)
             }
@@ -490,13 +510,6 @@ class MetadataPlaybackParityTest {
         await { isPlaying("track") && service!!.get().hasOpenDecoderForTest() }
     }
 
-    private fun await(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        fail("Timed out with ${PlaybackService.state.value}")
-    }
+    private fun await(condition: () -> Boolean) =
+        awaitCondition(timeoutMs = 10_000, message = "Timed out with ${PlaybackService.state.value}", condition = condition)
 }

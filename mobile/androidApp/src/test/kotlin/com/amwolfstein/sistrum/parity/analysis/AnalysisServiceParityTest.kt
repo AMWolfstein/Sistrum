@@ -44,6 +44,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.repoRoot
 
 /**
  * Ports of desktop `AnalysisTests` (pinned e03ae81) and the pinned
@@ -202,8 +203,8 @@ class AnalysisServiceParityTest {
         eventually { analyzer.newStarted.get() >= 2 }
         analyzer.drainGate.complete(Unit)
         stopping.await()
-        // The old stop has returned and, before the fix, cleared shared claims.
-        delay(100)
+        // The old stop has returned; its completion is the signal that any
+        // claim clearing it did has already run before the new gate opens.
         analyzer.newGate.complete(Unit)
         eventually { ids.all { h.pending(it) == 0 } }
         for (id in ids) {
@@ -354,7 +355,7 @@ class AnalysisServiceParityTest {
         val service = h.service(analyzer, foreground = owner)
         service.start()
         service.setEnabled(true)
-        delay(100)
+        eventually { service.currentProgress().state == AnalysisProgress.State.Done }
         // An empty library is Done; no foreground service should exist.
         assertEquals(0, owner.acquires.get())
         assertEquals(AnalysisProgress.State.Done, service.currentProgress().state)
@@ -488,7 +489,7 @@ class AnalysisServiceParityTest {
         service.cancelRun()
         admission.complete(true)
         enable.await()
-        delay(50)
+        eventually { releases.get() == 1 }
         assertEquals(1, releases.get())
         assertEquals(0, analyzer.calls.size)
         assertEquals(AnalysisComponents.All, h.repository.analysisTrack(id)?.pending)
@@ -548,11 +549,12 @@ class AnalysisServiceParityTest {
         val service = h.service(analyzer)
         service.start()
         service.setEnabled(true)
+        val workers = service.analysisWorkersForTest()
         eventually { analyzer.started.isNotEmpty() }
         h.storage.database.openHelper.writableDatabase.execSQL("DELETE FROM tracks WHERE id=?", arrayOf(id))
         gate.complete(Unit)
         eventually { service.currentProgress().libraryTotal == 0 }
-        delay(50)
+        joinAnalysisWorkers(workers, "deleted-track workers")
         assertEquals(0, h.int("SELECT count(*) FROM track_features"))
         assertEquals(0, h.int("SELECT count(*) FROM track_analysis_components"))
         assertEquals(1, analyzer.count.get())
@@ -567,6 +569,7 @@ class AnalysisServiceParityTest {
         val service = h.service(analyzer)
         service.start()
         service.setEnabled(true)
+        val workers = service.analysisWorkersForTest()
         eventually { h.pending(bad) == 0 && h.pending(good) == 0 }
         eventually { service.currentProgress().failed == 1 }
         eventually { service.currentProgress().libraryDone == 1 }
@@ -575,8 +578,9 @@ class AnalysisServiceParityTest {
         assertEquals(AnalysisComponents.All, failures.single().components)
         assertEquals("Bad", failures.single().title)
         assertEquals(0, h.int("SELECT count(*) FROM track_features WHERE track_id=?", bad))
-        // Not re-picked until retry.
-        delay(50)
+        // Wait for the failed pass's workers to stop before checking that nothing re-picked it.
+        eventually { service.currentProgress().state == AnalysisProgress.State.Done }
+        joinAnalysisWorkers(workers, "failed-component workers")
         assertEquals(1, analyzer.calls.count { it.first == "/Music/bad.wav" })
         assertTrue(h.repository.rawFeatures().none { it.first == bad })
         analyzer.failing.clear()
@@ -602,8 +606,8 @@ class AnalysisServiceParityTest {
         assertEquals(1, h.repository.analysisSettings().workers)
         service.setWorkerCount(2)
         service.setEnabled(true)
+        assertEquals("only the capped workers are launched", 2, service.analysisWorkersForTest().size)
         eventually { analyzer.active.get() == 2 }
-        delay(50)
         assertEquals(2, analyzer.maximum.get())
         val release = analyzer.holdAll!!
         analyzer.holdAll = null
@@ -711,7 +715,6 @@ class AnalysisServiceParityTest {
         assertEquals(AnalysisProgress.State.Done, service.currentProgress().state)
         analyzer.gates.clear()
         gate.complete(Unit)
-        delay(50)
         assertEquals(3, h.pending(id))
         service.resume()
         assertFalse(service.isPaused())
@@ -825,9 +828,9 @@ class AnalysisServiceParityTest {
         for (table in removedTables) {
             assertEquals("$table must not remain in the standalone schema", 0, h.int("SELECT count(*) FROM sqlite_master WHERE type='table' AND name=?", table))
         }
-        val sources = File(NativeAnalysisParityTest.repoRoot(), "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/library/analysis")
+        val sources = File(repoRoot(), "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/library/analysis")
             .listFiles()!!.filter { it.extension == "kt" } +
-            File(NativeAnalysisParityTest.repoRoot(), "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/library/storage/LocalAnalysisRepository.kt")
+            File(repoRoot(), "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/library/storage/LocalAnalysisRepository.kt")
         assertTrue(sources.size > 1 && sources.all { it.isFile })
         for (source in sources) {
             val text = source.readText()

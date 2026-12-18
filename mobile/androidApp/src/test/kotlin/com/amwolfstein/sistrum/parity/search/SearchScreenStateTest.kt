@@ -43,6 +43,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.awaitConditionSuspend
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -86,9 +87,8 @@ class SearchScreenStateTest {
         favoriteChanges = favoriteChanges,
     )
 
-    private suspend fun awaitState(vm: LibrarySearchViewModel, predicate: () -> Boolean) = withTimeout(5_000) {
-        while (!predicate()) delay(5)
-    }
+    private suspend fun awaitState(vm: LibrarySearchViewModel, predicate: () -> Boolean) =
+        awaitConditionSuspend(timeoutMs = 5_000, message = "Timed out waiting for search state", pumpMain = false, pollMs = 5) { predicate() }
 
     private suspend fun importTrack(
         path: String,
@@ -201,11 +201,16 @@ class SearchScreenStateTest {
     fun D_SRC_01_new_input_cancels_and_never_labels_a_stale_result() = runBlocking {
         val oldEntered = CompletableDeferred<Unit>()
         val releaseOld = CompletableDeferred<Unit>()
+        val oldFinished = CompletableDeferred<Unit>()
         val provider = object : SearchProvider {
             override suspend fun search(text: String): LocalSearchResults {
                 if (text == "old") {
                     oldEntered.complete(Unit)
-                    releaseOld.await()
+                    try {
+                        releaseOld.await()
+                    } finally {
+                        oldFinished.complete(Unit)
+                    }
                 }
                 return LocalSearchResults()
             }
@@ -218,7 +223,7 @@ class SearchScreenStateTest {
         assertTrue(vm.uiState.value.loading)
         awaitState(vm) { vm.uiState.value.resultsQuery == "new" && !vm.uiState.value.loading }
         releaseOld.complete(Unit)
-        delay(50)
+        withTimeout(5_000) { oldFinished.await() }
         assertEquals("new", vm.uiState.value.resultsQuery)
         assertEquals("new", vm.uiState.value.query)
     }

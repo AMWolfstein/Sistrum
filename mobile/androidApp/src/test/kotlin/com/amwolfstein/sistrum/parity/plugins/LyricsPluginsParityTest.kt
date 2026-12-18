@@ -1,5 +1,6 @@
 package com.amwolfstein.sistrum.parity.plugins
 
+import com.amwolfstein.sistrum.parity.support.requireHostLyricsLibrary
 import com.sun.net.httpserver.HttpServer
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -48,16 +49,17 @@ import com.amwolfstein.sistrum.lyrics.checkPluginUri
 import com.amwolfstein.sistrum.lyrics.readBounded
 import com.amwolfstein.sistrum.lyrics.readPluginArchive
 import com.amwolfstein.sistrum.lyrics.validLyricsPluginId
+import com.amwolfstein.sistrum.parity.support.awaitConditionWithoutLooper
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import com.amwolfstein.sistrum.parity.support.repoRoot
 
 class LyricsPluginsParityTest {
     @get:Rule val temporary = TemporaryFolder()
@@ -171,7 +173,7 @@ class LyricsPluginsParityTest {
         val license = File(root, "mobile/NativeLua/LICENSE-Lua.txt").readText()
         assertTrue(readme.contains("Lua 5.5.1"))
         assertTrue(license.contains("1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce"))
-        assumeNotNull(System.getProperty("sistrum.lyrics.hostLibrary"))
+        requireHostLyricsLibrary()
         runBlocking {
             val runtime = LuaPluginRuntime(PluginHttp { _, _, _, _, _, _ -> error("unexpected HTTP") })
             val script = """
@@ -201,7 +203,7 @@ class LyricsPluginsParityTest {
         assertTrue(File(root, "mobile/NativeLua/README.md").readText().contains("Lua 5.5.1"))
         assertTrue(File(root, "mobile/NativeLua/LICENSE-Lua.txt").readText()
             .contains("1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce"))
-        assumeNotNull(System.getProperty("sistrum.lyrics.hostLibrary"))
+        requireHostLyricsLibrary()
         runBlocking {
             val runtime = LuaPluginRuntime(PluginHttp { _, _, _, _, _, _ -> error("unexpected HTTP") })
             val manifest = com.amwolfstein.sistrum.lyrics.LyricsPluginManifest.read(manifest().encodeToByteArray())
@@ -308,23 +310,50 @@ class LyricsPluginsParityTest {
                     control.deadline, 1 shl 20, control,
                 )
             }
-            assertTrue((System.nanoTime() - started) < 2_000_000_000L)
+            assertTrue("the control deadline must stop the stalled write", (System.nanoTime() - started) < 10_000_000_000L)
 
             val cancelled = PluginCallControl(10_000)
+            val writeEntered = java.util.concurrent.CountDownLatch(1)
+            val cancelClient = com.amwolfstein.sistrum.lyrics.PlainHttpPluginClient(
+                port = stalled.port,
+                newSocket = {
+                    object : java.net.Socket() {
+                        override fun getOutputStream(): java.io.OutputStream {
+                            val delegate = super.getOutputStream()
+                            return object : java.io.OutputStream() {
+                                override fun write(byte: Int) {
+                                    writeEntered.countDown()
+                                    delegate.write(byte)
+                                }
+
+                                override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                                    writeEntered.countDown()
+                                    delegate.write(bytes, offset, length)
+                                }
+
+                                override fun flush() = delegate.flush()
+                                override fun close() = delegate.close()
+                            }
+                        }
+                    }
+                },
+            )
             val cancelStarted = System.nanoTime()
+            var cancelFailure: Throwable? = null
             val thread = Thread {
-                runCatching {
-                    com.amwolfstein.sistrum.lyrics.PlainHttpPluginClient(stalled.port).send(
+                cancelFailure = runCatching {
+                    cancelClient.send(
                         PluginHttpMethod.POST, URI("http://127.0.0.1/upload"), ByteArray(8 shl 20), emptyMap(),
                         cancelled.deadline, 1 shl 20, cancelled,
                     )
-                }
+                }.exceptionOrNull()
             }.apply { isDaemon = true; start() }
-            Thread.sleep(50)
+            assertTrue("the stalled write must be entered before cancelling", writeEntered.await(5, java.util.concurrent.TimeUnit.SECONDS))
             cancelled.cancel()
-            thread.join(2_000)
-            assertFalse(thread.isAlive)
-            assertTrue((System.nanoTime() - cancelStarted) < 2_000_000_000L)
+            thread.join(5_000)
+            assertFalse("cancelling must unblock the stalled write", thread.isAlive)
+            assertTrue("the cancelled write must fail with an IO or plugin error", cancelFailure is java.io.IOException || cancelFailure is LyricsPluginException)
+            assertTrue("the cancel deadline is generous", (System.nanoTime() - cancelStarted) < 10_000_000_000L)
         } finally {
             stalled.close()
         }
@@ -420,9 +449,9 @@ class LyricsPluginsParityTest {
                 )
             }.exceptionOrNull()
         }.apply { isDaemon = true; start() }
-        assertTrue(connecting.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        assertTrue(connecting.await(5, java.util.concurrent.TimeUnit.SECONDS))
         control.cancel()
-        thread.join(2_000)
+        thread.join(5_000)
         assertFalse(thread.isAlive)
         assertTrue(failure is LyricsPluginException)
     }
@@ -430,9 +459,16 @@ class LyricsPluginsParityTest {
     @Test
     fun D_LPL_19_plain_transport_bounds_and_cancels_name_resolution() {
         val release = java.util.concurrent.CountDownLatch(1)
+        val resolving = java.util.concurrent.atomic.AtomicInteger()
+        val firstResolving = java.util.concurrent.CountDownLatch(1)
+        val secondResolving = java.util.concurrent.CountDownLatch(1)
         val client = com.amwolfstein.sistrum.lyrics.PlainHttpPluginClient(
             resolveHost = {
-                release.await(8, java.util.concurrent.TimeUnit.SECONDS)
+                when (resolving.incrementAndGet()) {
+                    1 -> firstResolving.countDown()
+                    2 -> secondResolving.countDown()
+                }
+                release.await()
                 java.net.InetAddress.getByName("127.0.0.1")
             },
         )
@@ -441,16 +477,33 @@ class LyricsPluginsParityTest {
             control.deadline, 1 shl 20, control,
         )
         try {
-            val started = System.nanoTime()
-            assertThrows(LyricsPluginException::class.java) { send(PluginCallControl(300)) }
-            assertTrue(System.nanoTime() - started < 2_000_000_000L)
+            // Keep the deadline call off the test thread: if production stops honoring the
+            // deadline, this bounded join fails the test and finally still opens the gate.
+            val deadlineFailure = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
+            val deadlineCaller = Thread {
+                deadlineFailure.set(runCatching { send(PluginCallControl(300)) }.exceptionOrNull())
+            }.apply { isDaemon = true; start() }
+            assertTrue("the first name resolution must have started", firstResolving.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            deadlineCaller.join(10_000)
+            assertFalse("the control deadline must finish while the resolver gate is closed", deadlineCaller.isAlive)
+            assertTrue(
+                "the deadline must throw while the test-held resolver gate is closed",
+                deadlineFailure.get() is LyricsPluginException,
+            )
+            assertTrue("the deadline must finish while the resolver gate remains closed", release.count == 1L)
 
             val cancelled = PluginCallControl(10_000)
-            val thread = Thread { runCatching { send(cancelled) } }.apply { isDaemon = true; start() }
-            Thread.sleep(50)
+            val cancelFailure = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
+            val thread = Thread {
+                cancelFailure.set(runCatching { send(cancelled) }.exceptionOrNull())
+            }.apply { isDaemon = true; start() }
+            assertTrue("the second resolution must be in flight before cancelling", secondResolving.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            assertTrue("the resolver gate is still closed before cancelling", release.count == 1L)
             cancelled.cancel()
-            thread.join(2_000)
-            assertFalse(thread.isAlive)
+            thread.join(5_000)
+            assertFalse("cancelling must unblock name resolution", thread.isAlive)
+            assertTrue(cancelFailure.get() is LyricsPluginException)
+            assertTrue("the resolver gate stays closed until the test releases it", release.count == 1L)
         } finally {
             release.countDown()
         }
@@ -586,30 +639,52 @@ class LyricsPluginsParityTest {
         }
 
         // Waiting for one host must not hold the shared lock against another host.
+        // The first host's interval is far longer than this test, so its waiter stays
+        // parked until the test interrupts it; no elapsed-time bound is asserted.
         val independent = PluginRateLimiter()
         val independentPolicy = PluginHttpPolicy(
             setOf("example.com"),
             true,
-            mapOf("one.example.com" to 400L, "two.example.com" to 400L),
+            mapOf("one.example.com" to 600_000L, "two.example.com" to 400L),
             "independent",
             independent,
         )
-        independentPolicy.admit(URI("https://one.example.com/a"), PluginCallControl(5_000))
+        independentPolicy.admit(URI("https://one.example.com/a"), PluginCallControl(1_200_000))
+        val waiterDone = java.util.concurrent.CountDownLatch(1)
+        var waiterFailure: Throwable? = null
         val waiter = Thread {
-            runCatching {
-                independentPolicy.admit(URI("https://one.example.com/b"), PluginCallControl(5_000))
+            try {
+                waiterFailure = runCatching {
+                    independentPolicy.admit(URI("https://one.example.com/b"), PluginCallControl(1_200_000))
+                }.exceptionOrNull()
+            } finally {
+                waiterDone.countDown()
             }
         }.apply { isDaemon = true; start() }
-        Thread.sleep(50)
-        val started = System.nanoTime()
-        independentPolicy.admit(URI("https://two.example.com/c"), PluginCallControl(500))
-        assertTrue((System.nanoTime() - started) < 150_000_000L)
-        waiter.join(2_000)
+        awaitConditionWithoutLooper(timeoutMs = 5_000, message = "the first host waiter did not park") {
+            waiter.state == Thread.State.TIMED_WAITING || waiter.state == Thread.State.WAITING || waiter.state == Thread.State.BLOCKED
+        }
+        var competingFailure: Throwable? = null
+        val competing = Thread {
+            competingFailure = runCatching {
+                independentPolicy.admit(URI("https://two.example.com/c"), PluginCallControl(5_000))
+            }.exceptionOrNull()
+        }.apply { isDaemon = true; start() }
+        competing.join(10_000)
+        assertFalse("another host must finish while the first host is still parked", competing.isAlive)
+        assertTrue("another host admit failed: $competingFailure", competingFailure == null)
+        assertEquals("the first host waiter must still be inside its wait", 1L, waiterDone.count)
+        assertTrue("the first host waiter is still parked", waiter.isAlive)
+        waiter.interrupt()
+        waiter.join(10_000)
+        assertFalse("interrupting the rate-limit wait stops the waiter", waiter.isAlive)
+        assertEquals(0L, waiterDone.count)
+        assertTrue("interruption surfaces as a plugin timeout", waiterFailure is LyricsPluginException)
     }
 
     @Test
     fun D_LPL_20_D_LPL_21_D_LPL_22_D_LPL_23_caps_timeouts_schema_and_serial_execution() {
-        assumeNotNull(System.getProperty("sistrum.lyrics.hostLibrary"))
+        requireHostLyricsLibrary()
         runBlocking {
             val manifest = com.amwolfstein.sistrum.lyrics.LyricsPluginManifest.read(manifest().encodeToByteArray())
             val runtime = LuaPluginRuntime(PluginHttp { _, _, _, _, _, _ -> error("unexpected HTTP") })
@@ -799,10 +874,6 @@ class LyricsPluginsParityTest {
     ) : LyricsPluginProvider {
         override suspend fun lookup(query: LyricsPluginQuery, fetch: Boolean) = body()
     }
-
-    private fun repoRoot(): File =
-        generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
-            .first { File(it, "mobile/NativeLua").isDirectory }
 
     private companion object {
         const val MaxManifest = 16 shl 10

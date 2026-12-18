@@ -98,6 +98,14 @@ cmake --build mobile/build/host-jni --parallel 4
   -PlyricsHostLibrary=build/host-jni/libsistrum_lyrics.so -PhostJniDir=build/host-jni
 ```
 
+Host unit-test prerequisites and explicit skips:
+
+- `-PlyricsHostLibrary=...` enables the Lua plugin and artwork host tests. Without it those tests skip with an explicit "Host Lua library is not configured" assumption message instead of a silent pass.
+- `-PhostJniDir=build/host-jni` points the player, TagLib and analysis bridges at the host libraries built above. The native analysis static-link check also needs `readelf` on `PATH` when `libsistrum_analysis.so` is available.
+- `NativeAnalysisParityTest` runs `python3` for `workflow/tasks/M001/tools/signals.py`, and `NativeTagLibPinTest` runs `bash` and `cmake`; they fail loudly when a required tool is missing.
+- The TagLib pin test also needs the verified archive cached by `mobile/NativeTagLib/fetch.sh` at `mobile/build/taglib-cache/taglib-2.3.2.tar.gz`. When the archive, `bash` or `cmake` is absent that test skips with an explicit message instead of downloading in a unit test.
+- Pinned desktop reference text and fixtures (`e03ae81`) used by parity tests are cached under `androidApp/src/test/resources/parity/reference/`, so shallow clones and source tarballs without git history can run the parity suite.
+
 The connected device suite under `src/androidTest` runs on a USB-connected
 ARM64 phone with USB debugging authorized. Use the `dev` flavor only
 (application ID `com.amwolfstein.sistrum.dev`) and keep media volume muted if

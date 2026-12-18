@@ -3,9 +3,10 @@ package com.amwolfstein.sistrum.parity.lyrics
 import android.database.sqlite.SQLiteDatabase
 import java.io.ByteArrayInputStream
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.domain.TrackImport
@@ -267,12 +268,19 @@ class LocalLyricsParityTest {
 
     @Test
     fun D_LYR_04_two_quick_settings_changes_both_persist() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
         val slow = LocalLibraryRepository(
             database = storage.database,
-            beforeLyricsSettingsWrite = { delay(75) },
+            beforeLyricsSettingsWrite = {
+                // Hold the first transaction open while the second edit is launched.
+                if (entered.complete(Unit)) withTimeout(5_000) { release.await() }
+            },
         )
         val first = async { slow.updateLocalLyricsSettings { it.copy(preferLocal = false) } }
-        val second = async { slow.updateLocalLyricsSettings { it.copy(folderEnabled = true) } }
+        withTimeout(5_000) { entered.await() }
+        val second = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { slow.updateLocalLyricsSettings { it.copy(folderEnabled = true) } }
+        release.complete(Unit)
         first.await()
         second.await()
         val final = slow.localLyricsSettings()

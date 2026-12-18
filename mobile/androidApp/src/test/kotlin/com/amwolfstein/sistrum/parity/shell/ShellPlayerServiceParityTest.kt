@@ -11,6 +11,8 @@ import android.view.KeyEvent
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.sync.Mutex
@@ -40,6 +42,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
+import com.amwolfstein.sistrum.parity.support.joinBounded
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -48,11 +53,13 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.awaitCondition
 
 /** The real service with no activity: what widget, notification, media keys and shortcuts all drive. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = StartupGateApplication::class, manifest = Config.NONE)
 class ShellPlayerServiceParityTest {
+    @get:Rule val playbackStateReset = PlaybackStateResetRule()
     private var service: ServiceController<PlaybackService>? = null
     private var pendingRestoreRelease: CompletableDeferred<Unit>? = null
     private var startId = 0
@@ -92,22 +99,33 @@ class ShellPlayerServiceParityTest {
         PlaybackService.artworkCrossfade.value = null
     }
 
-    private fun await(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        throw AssertionError("timed out with $state and $queue")
+    private fun await(condition: () -> Boolean) =
+        awaitCondition(timeoutMs = 10_000, message = "timed out with $state and $queue", condition = condition)
+
+    /** Waits until any in-flight service command/poll (and its side effects) has finished. */
+    private fun awaitCommandLockIdle() {
+        val owner = service!!.get()
+        val mutex = owner.javaClass.getDeclaredField("commandMutex").apply { isAccessible = true }.get(owner) as Mutex
+        runBlocking { withTimeout(5_000) { mutex.withLock { } } }
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun command(action: String, edit: Intent.() -> Unit = {}) {
-        service!!.get().onStartCommand(PlaybackService.intent(app, action).apply(edit), 0, ++startId)
+    private fun command(action: String, edit: Intent.() -> Unit = {}): Job? {
+        val owner = service!!.get()
+        val scope = owner.javaClass.getDeclaredField("scope").apply { isAccessible = true }.get(owner) as CoroutineScope
+        val scopeJob = scope.coroutineContext[Job]!!
+        val before = scopeJob.children.toSet()
+        owner.onStartCommand(PlaybackService.intent(app, action).apply(edit), 0, ++startId)
+        return scopeJob.children.firstOrNull { it !in before }
     }
 
-    private fun remote(action: String, edit: Intent.() -> Unit = {}) =
+    private fun remote(action: String, edit: Intent.() -> Unit = {}): Job? =
         command(action) { putExtra(PlaybackService.RemoteExtra, true); edit() }
+
+    private fun joinJob(job: Job, what: String = "command") {
+        joinBounded(job, timeoutMs = 10_000, message = "Timed out waiting for $what")
+        shadowOf(Looper.getMainLooper()).idle()
+    }
 
     private fun playing(id: String) = (state as? PlaybackState.Playing)?.item?.trackId == id && queue.currentTrackId == id
 
@@ -277,17 +295,27 @@ class ShellPlayerServiceParityTest {
             release.await()
         }
         service = controller.create()
+        val firstToggle: Job
+        val secondToggle: Job
+        val volumeCommand: Job
         try {
             await { pausedPublished.isCompleted }
             assertTrue(state is PlaybackState.Paused)
-            remote(PlaybackService.ActionTogglePlayPause)
-            remote(PlaybackService.ActionTogglePlayPause)
-            // Queued behind both toggles, so its saved value proves both ran.
-            command(PlaybackService.ActionSetVolume) { putExtra(PlaybackService.VolumeExtra, 0.25f) }
+            firstToggle = checkNotNull(remote(PlaybackService.ActionTogglePlayPause)) { "no first toggle job" }
+            secondToggle = checkNotNull(remote(PlaybackService.ActionTogglePlayPause)) { "no second toggle job" }
+            volumeCommand = checkNotNull(command(PlaybackService.ActionSetVolume) { putExtra(PlaybackService.VolumeExtra, 0.25f) }) {
+                "no volume job"
+            }
+            // All three are pending while restore is held; nothing has run yet.
+            assertTrue(!firstToggle.isCompleted && !secondToggle.isCompleted && !volumeCommand.isCompleted)
         } finally {
             release.complete(Unit)
             pendingRestoreRelease = null
         }
+        joinJob(firstToggle, "first toggle")
+        joinJob(secondToggle, "second toggle")
+        joinJob(volumeCommand, "volume command")
+        // The session writer is asynchronous; its saved volume proves the queued commands reached it.
         await { runBlocking { PlaybackSessionStore(app).load()?.volume == 0.25f } }
         assertTrue("two pending toggles from Paused must end Paused, was $state", state is PlaybackState.Paused)
     }
@@ -418,10 +446,7 @@ class ShellPlayerServiceParityTest {
             },
         )
         advanceToSecondTrack()
-        repeat(40) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
-        }
+        awaitCommandLockIdle()
         assertNull(manager.activeNotifications.singleOrNull { it.tag?.startsWith("track-advance-") == true })
         assertNull(manager.getNotificationChannel("track-advance-silent"))
         assertEquals(NotificationManager.IMPORTANCE_NONE, manager.getNotificationChannel("track-advance").importance)

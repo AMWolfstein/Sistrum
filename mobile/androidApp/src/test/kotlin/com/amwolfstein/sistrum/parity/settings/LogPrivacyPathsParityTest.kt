@@ -89,10 +89,13 @@ class LogPrivacyPathsParityTest {
     }
 
     private fun waitFor(condition: () -> Boolean) {
-        repeat(200) {
-            if (condition()) return
+        val deadline = System.nanoTime() + 10_000_000_000L
+        while (!condition()) {
+            if (System.nanoTime() >= deadline) {
+                assertTrue("Timed out waiting for the log file", condition())
+                return
+            }
             Thread.sleep(10)
         }
-        assertTrue("Timed out waiting for the log file", condition())
     }
 }

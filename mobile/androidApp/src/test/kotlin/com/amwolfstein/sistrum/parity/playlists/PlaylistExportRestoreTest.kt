@@ -17,6 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
 
 /** Stands in for MainActivity: the picker is a property and no playlist page exists. */
 class ExportHostActivity : ComponentActivity() {
@@ -30,7 +31,7 @@ class ExportHostActivity : ComponentActivity() {
 class PlaylistExportRestoreTest {
     private val destination = Uri.parse("content://docs/Mix.m3u8")
 
-    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    private fun idle() = idleMainLooper()
 
     /** Android saves the state, kills the process, then creates a new activity from it. */
     private fun processDeath(old: ActivityController<ExportHostActivity>): ActivityController<ExportHostActivity> {

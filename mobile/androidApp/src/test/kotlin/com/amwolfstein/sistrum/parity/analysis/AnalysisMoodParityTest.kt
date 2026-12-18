@@ -12,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.amwolfstein.sistrum.parity.support.repoRoot
 
 /**
  * Desktop `AnalysisMood` (pinned e03ae81). The literals come from the T001
@@ -23,7 +24,7 @@ class AnalysisMoodParityTest {
     private val tolerance = 1e-9
 
     private fun vector(): List<String> {
-        val file = File(NativeAnalysisParityTest.repoRoot(), "mobile/androidApp/src/test/resources/parity/vectors/mood.json")
+        val file = File(repoRoot(), "mobile/androidApp/src/test/resources/parity/vectors/mood.json")
         return Json.parseToJsonElement(file.readText()).jsonObject
             .getValue("AnalysisTests#testMoodPercentilesAndFormulas").jsonArray.map { it.jsonPrimitive.content }
     }

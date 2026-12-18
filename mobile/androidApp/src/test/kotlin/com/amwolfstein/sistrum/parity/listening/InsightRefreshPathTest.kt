@@ -7,7 +7,10 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -15,6 +18,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import androidx.lifecycle.viewModelScope
 import com.amwolfstein.sistrum.library.listening.AnalyticsRepository
 import com.amwolfstein.sistrum.library.listening.AnalyticsService
 import com.amwolfstein.sistrum.library.listening.LibraryInsights
@@ -28,12 +32,15 @@ import com.amwolfstein.sistrum.library.playlists.PlaylistFiles
 import com.amwolfstein.sistrum.library.playlists.PlaylistService
 import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
+import com.amwolfstein.sistrum.parity.support.awaitConditionSuspend
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
 import com.amwolfstein.sistrum.player.PlaybackController
 import com.amwolfstein.sistrum.ui.screens.InsightPeriod
 import com.amwolfstein.sistrum.ui.screens.InsightViewModel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -54,6 +61,7 @@ class InsightRefreshPathTest {
     private lateinit var analytics: FakeAnalytics
     private lateinit var service: PlaylistService
     private val mainDispatcher = StandardTestDispatcher()
+    private val viewModels = mutableListOf<InsightViewModel>()
 
     @Before
     fun setUp() = runBlocking {
@@ -91,9 +99,34 @@ class InsightRefreshPathTest {
 
     @After
     fun tearDown() {
-        storage.close()
-        root.deleteRecursively()
-        Dispatchers.resetMain()
+        // Cancel and join the view-model scopes while pumping the Main scheduler, before
+        // resetting Main. A join timeout is a visible cleanup failure, never swallowed.
+        var cleanupFailure: Throwable? = null
+        try {
+            viewModels.forEach { viewModel ->
+                val scopeJob = viewModel.viewModelScope.coroutineContext[Job]
+                scopeJob?.cancel()
+                val deadline = System.nanoTime() + 5_000_000_000L
+                while (scopeJob != null && !scopeJob.isCompleted) {
+                    mainDispatcher.scheduler.advanceUntilIdle()
+                    idleMainLooper()
+                    if (System.nanoTime() >= deadline) {
+                        throw AssertionError("viewModelScope did not finish within 5 s during teardown")
+                    }
+                    Thread.sleep(5)
+                }
+            }
+        } catch (error: Throwable) {
+            cleanupFailure = error
+        } finally {
+            viewModels.clear()
+            mainDispatcher.scheduler.advanceUntilIdle()
+            idleMainLooper()
+            storage.close()
+            root.deleteRecursively()
+            Dispatchers.resetMain()
+        }
+        cleanupFailure?.let { throw it }
     }
 
     @Test
@@ -165,10 +198,20 @@ class InsightRefreshPathTest {
     @Test
     fun D_LST_09_an_overtaken_source_read_does_not_override_the_newer_request() = runBlocking {
         val gate = AtomicReference<CompletableDeferred<Unit>?>()
+        val staleFinished = CompletableDeferred<Unit>()
         val held = LocalListeningRepository(
             storage.database,
             sourceDeviceId = {
-                gate.getAndSet(null)?.let { waiting -> withContext(NonCancellable) { waiting.await() } }
+                val waiting = gate.getAndSet(null)
+                if (waiting != null) {
+                    // The IO child's parent is this request's own launched coroutine; its
+                    // completion means the overtaken refresh has processed its stale check.
+                    val requestJob = checkNotNull(currentCoroutineContext()[Job]?.parent) {
+                        "the overtaken request has no parent job"
+                    }
+                    requestJob.invokeOnCompletion { staleFinished.complete(Unit) }
+                    withContext(NonCancellable) { waiting.await() }
+                }
                 "phone"
             },
         )
@@ -181,12 +224,9 @@ class InsightRefreshPathTest {
         awaitState { gate.get() == null }
         viewModel.setListeningPeriod(InsightPeriod.ThirtyDays)
         awaitState { viewModel.uiState.value.listeningResultPeriod == InsightPeriod.ThirtyDays }
+        assertFalse("the stale request is still blocked before release", staleFinished.isCompleted)
         release.complete(Unit)
-        repeat(30) {
-            mainDispatcher.scheduler.advanceUntilIdle()
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
-        }
+        awaitState { staleFinished.isCompleted }
 
         assertEquals(InsightPeriod.ThirtyDays, viewModel.uiState.value.libraryResultPeriod)
         assertEquals(InsightPeriod.ThirtyDays, viewModel.uiState.value.listeningResultPeriod)
@@ -196,37 +236,65 @@ class InsightRefreshPathTest {
     fun D_LST_09_a_stale_source_read_does_not_override_the_newer_choice() = runBlocking {
         val libraryGate = CompletableDeferred<Unit>()
         val listeningGate = CompletableDeferred<Unit>()
+        val staleFinished = CompletableDeferred<Unit>()
         analytics.blockFirstLibrary = libraryGate
-        analytics.blockFirstListening = listeningGate
-        val viewModel = viewModel()
-        awaitState { analytics.libraryCalls.get() == 1 }
-        viewModel.setListeningPeriod(InsightPeriod.ThirtyDays)
-        awaitState { analytics.listeningCalls.get() == 1 }
-        libraryGate.complete(Unit)
-        delay(200)
-        listeningGate.complete(Unit)
-        awaitState { viewModel.uiState.value.listening.listenedSeconds == 100 }
-        assertEquals(InsightPeriod.ThirtyDays, viewModel.uiState.value.listeningPeriod)
-        assertEquals(InsightPeriod.ThirtyDays, viewModel.uiState.value.listeningResultPeriod)
-        assertEquals(setOf("phone"), analytics.lastSourceIds)
+        analytics.holdListeningRange = ListeningRange.THIRTY_DAYS
+        analytics.listeningGate = listeningGate
+        analytics.onBlockedLibraryRequest = { requestJob ->
+            requestJob.invokeOnCompletion { staleFinished.complete(Unit) }
+        }
+        try {
+            val viewModel = viewModel()
+            awaitState { analytics.libraryCalls.get() >= 1 }
+            viewModel.setListeningPeriod(InsightPeriod.ThirtyDays)
+            // Only a ThirtyDays listening read claims this hold, so startup SevenDays refreshes
+            // cannot be mistaken for the specific newer request.
+            awaitState { analytics.heldListeningCalls.get() >= 1 }
+            assertFalse("the stale library request is still blocked before release", staleFinished.isCompleted)
+            val stateBeforeStaleRelease = viewModel.uiState.value
+            libraryGate.complete(Unit)
+            // Wait for the specific older request to resume, build its discarded state and
+            // return while the newer ThirtyDays listening read is still held.
+            awaitState { staleFinished.isCompleted }
+            assertSame(
+                "the stale read must not publish while the newer ThirtyDays read is held",
+                stateBeforeStaleRelease,
+                viewModel.uiState.value,
+            )
+            listeningGate.complete(Unit)
+            awaitState { viewModel.uiState.value.listening.listenedSeconds == 100 }
+            assertEquals(InsightPeriod.ThirtyDays, viewModel.uiState.value.listeningPeriod)
+            assertEquals(InsightPeriod.ThirtyDays, viewModel.uiState.value.listeningResultPeriod)
+            assertEquals(setOf("phone"), analytics.lastSourceIds)
+        } finally {
+            libraryGate.complete(Unit)
+            listeningGate.complete(Unit)
+        }
     }
 
-    private fun viewModel(listeningRepository: LocalListeningRepository = listening): InsightViewModel = InsightViewModel(
-        analytics = AnalyticsService(analytics, now = { 1_700_000_000_000L }),
-        listening = listeningRepository,
-        playbackController = PlaybackController(RuntimeEnvironment.getApplication()) { null },
-        artwork = artwork,
-        libraryUpdates = flowOf(Unit),
-        playlistChanges = service.changes().let { changes -> kotlinx.coroutines.flow.flow { changes.collect { emit(Unit) } } },
-    )
+    private fun viewModel(listeningRepository: LocalListeningRepository = listening): InsightViewModel =
+        InsightViewModel(
+            analytics = AnalyticsService(analytics, now = { 1_700_000_000_000L }),
+            listening = listeningRepository,
+            playbackController = PlaybackController(RuntimeEnvironment.getApplication()) { null },
+            artwork = artwork,
+            libraryUpdates = flowOf(Unit),
+            playlistChanges = service.changes().let { changes -> kotlinx.coroutines.flow.flow { changes.collect { emit(Unit) } } },
+        ).also { viewModels += it }
 
     private suspend fun awaitState(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + 5_000_000_000L
-        while (!condition()) {
-            if (System.nanoTime() > deadline) fail("Timed out waiting for insight state")
-            mainDispatcher.scheduler.advanceUntilIdle()
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
+        try {
+            awaitConditionSuspend(timeoutMs = 5_000, message = "Timed out waiting for insight state", pumpMain = false, pollMs = 10) {
+                mainDispatcher.scheduler.advanceUntilIdle()
+                idleMainLooper()
+                condition()
+            }
+        } catch (error: AssertionError) {
+            throw AssertionError(
+                "${error.message}; libraryCalls=${analytics.libraryCalls.get()} listeningCalls=${analytics.listeningCalls.get()} " +
+                    "ui=${viewModels.lastOrNull()?.uiState?.value}",
+                error,
+            )
         }
     }
 
@@ -238,12 +306,23 @@ class InsightRefreshPathTest {
         @Volatile var lastSourceIds: Set<String>? = null
         @Volatile var failListening = false
         @Volatile var blockFirstLibrary: CompletableDeferred<Unit>? = null
-        @Volatile var blockFirstListening: CompletableDeferred<Unit>? = null
+        @Volatile var onBlockedLibraryRequest: ((Job) -> Unit)? = null
+        @Volatile var holdListeningRange: ListeningRange? = null
+        @Volatile var listeningGate: CompletableDeferred<Unit>? = null
+        val heldListeningCalls = AtomicInteger()
+        private val gateLock = Any()
 
         override suspend fun libraryInsights(range: ListeningRange, now: Long): LibraryInsights {
+            // Claim the first-call gate atomically before publishing the call count, so a
+            // later request can never steal the block intended for the older one.
+            val gate = synchronized(gateLock) {
+                blockFirstLibrary?.also { blockFirstLibrary = null }
+            }
             libraryCalls.incrementAndGet()
-            blockFirstLibrary?.let { gate ->
-                blockFirstLibrary = null
+            if (gate != null) {
+                currentCoroutineContext()[Job]?.parent?.let { requestJob ->
+                    onBlockedLibraryRequest?.invoke(requestJob)
+                }
                 // A blocking SQLite read finishes even when its coroutine is cancelled.
                 withContext(NonCancellable) { gate.await() }
             }
@@ -261,8 +340,9 @@ class InsightRefreshPathTest {
         override suspend fun listeningInsights(range: ListeningRange, sourceIds: Set<String>?, now: Long): ListeningInsights {
             listeningCalls.incrementAndGet()
             lastSourceIds = sourceIds
-            blockFirstListening?.let { gate ->
-                blockFirstListening = null
+            val gate = listeningGate
+            if (gate != null && holdListeningRange == range) {
+                heldListeningCalls.incrementAndGet()
                 withContext(NonCancellable) { gate.await() }
             }
             if (failListening) error("insight load failed")

@@ -10,6 +10,7 @@ import android.widget.TextView
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.player.PlaybackItem
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
@@ -25,17 +26,22 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.joinBounded
+import com.amwolfstein.sistrum.parity.support.idleMainLooper
 
 /** No widget on the home screen means playback does not write widget data or decode artwork for nobody. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class ShellWidgetNoPlacementParityTest {
+    @get:Rule val playbackStateReset = PlaybackStateResetRule()
     private val app: Application get() = RuntimeEnvironment.getApplication()
 
     @After
@@ -45,8 +51,8 @@ class ShellWidgetNoPlacementParityTest {
     }
 
     private fun await(job: Job) {
-        runBlocking { job.join() }
-        shadowOf(Looper.getMainLooper()).idle()
+        joinBounded(job, timeoutMs = 10_000, message = "job did not complete")
+        idleMainLooper()
     }
 
     private fun reconcileAlarms() = shadowOf(app.getSystemService(AlarmManager::class.java))

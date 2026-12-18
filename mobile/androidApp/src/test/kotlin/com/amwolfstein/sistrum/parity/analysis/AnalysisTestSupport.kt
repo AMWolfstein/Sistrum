@@ -8,6 +8,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.LibraryPolicy
@@ -80,6 +81,16 @@ internal class ScriptedAnalyzer : AudioAnalyzer {
 }
 
 /** A real SistrumStorage with the local library and analysis repositories. */
+/** The worker jobs currently launched by the service; useful as a deterministic completion signal. */
+internal fun AnalysisService.analysisWorkersForTest(): List<Job> =
+    AnalysisService::class.java.getDeclaredField("workers").apply { isAccessible = true }.get(this) as List<Job>
+
+internal suspend fun joinAnalysisWorkers(workers: List<Job>, message: String) {
+    kotlinx.coroutines.withTimeout(10_000) {
+        workers.forEach { it.join() }
+    }
+}
+
 internal class AnalysisHarness {
     val root: File = File(System.getProperty("java.io.tmpdir"), "sistrum-analysis-${System.nanoTime()}").apply { mkdirs() }
     val storage = SistrumStorage(

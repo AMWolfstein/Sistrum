@@ -86,6 +86,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.amwolfstein.sistrum.parity.support.awaitSchedulerConditionSuspend
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
@@ -213,12 +214,8 @@ class PlaylistScreenParityTest {
             libraryUpdates = libraryUpdates,
         )
 
-    private suspend fun await(condition: () -> Boolean) = withTimeout(10_000) {
-        while (!condition()) {
-            scheduler.advanceUntilIdle()
-            delay(5)
-        }
-    }
+    private suspend fun await(condition: () -> Boolean) =
+        awaitSchedulerConditionSuspend(scheduler, timeoutMs = 10_000, message = "condition did not become true", pollMs = 5, condition = condition)
 
     @Test
     fun D_ART_06_D_PLN_27_favorites_order_uses_title_not_id_and_a_flip_changes_the_cover() = runBlocking {

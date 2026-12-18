@@ -11,6 +11,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.amwolfstein.sistrum.parity.support.TestReference
+import com.amwolfstein.sistrum.parity.support.repoRoot
 
 /** D-09: every visible T019 label exists in all 11 non-English resources. */
 class SettingsTranslationParityTest {
@@ -42,7 +44,7 @@ class SettingsTranslationParityTest {
         val root = File(repoRoot(), "mobile/androidApp/src/main/res")
         val directories = root.listFiles().orEmpty().filter { it.isDirectory && it.name.startsWith("values-") && it.name != "values-en" }
         val catalog = Json.parseToJsonElement(
-            gitText(repoRoot(), "show", "e03ae81:Airmedy/Resources/Localizable.xcstrings"),
+            TestReference.text("Airmedy/Resources/Localizable.xcstrings"),
         ).jsonObject.getValue("strings").jsonObject
         // Android resources cannot use the dotted desktop key names; this map
         // keeps the visible label equal to the desktop source it was ported from.
@@ -114,21 +116,4 @@ class SettingsTranslationParityTest {
         }
     }
 
-    private fun gitText(root: File, vararg arguments: String): String {
-        val process = ProcessBuilder(listOf("git", "-C", root.path) + arguments)
-            .redirectErrorStream(true)
-            .start()
-        val output = process.inputStream.readBytes()
-        check(process.waitFor() == 0) { "git ${arguments.joinToString(" ")} failed: ${output.toString(Charsets.UTF_8)}" }
-        return output.toString(Charsets.UTF_8)
-    }
-
-    private fun repoRoot(): File {
-        var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (directory != null) {
-            if (File(directory, ".git").exists()) return directory
-            directory = directory.parentFile
-        }
-        error("cannot find repository root")
-    }
 }

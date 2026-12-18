@@ -67,6 +67,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -74,11 +76,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.amwolfstein.sistrum.parity.support.sha256
+import com.amwolfstein.sistrum.parity.support.awaitConditionWithoutLooper
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ArtworkPipelineParityTest {
+    @get:Rule val playbackStateReset = PlaybackStateResetRule()
     private lateinit var root: File
 
     @Before
@@ -658,14 +663,8 @@ class ArtworkPipelineParityTest {
         }
     }
 
-    private fun awaitCondition(timeoutMs: Long = 15_000, condition: () -> Boolean) {
-        val deadline = System.nanoTime() + timeoutMs * 1_000_000
-        while (System.nanoTime() < deadline) {
-            if (condition()) return
-            Thread.sleep(20)
-        }
-        throw AssertionError("condition did not become true")
-    }
+    private fun awaitCondition(timeoutMs: Long = 15_000, condition: () -> Boolean) =
+        awaitConditionWithoutLooper(timeoutMs = timeoutMs, message = "condition did not become true", condition = condition)
 
     @Test
     fun D_ART_17_living_artwork_is_ui_only_and_never_rewrites_stored_pixels() = runBlocking {
@@ -908,6 +907,4 @@ class ArtworkPipelineParityTest {
         }
     }
 
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }

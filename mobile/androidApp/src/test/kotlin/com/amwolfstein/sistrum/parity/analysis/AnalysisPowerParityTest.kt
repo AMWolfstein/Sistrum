@@ -63,7 +63,7 @@ class AnalysisPowerParityTest {
         service.setWorkerCount(2)
         service.setEnabled(false)
         service.setEnabled(true)
-        delay(50)
+        assertTrue("no worker starts while throttled", service.analysisWorkersForTest().isEmpty())
         assertEquals(calls, analyzer.count.get())
         assertTrue(ids.all { h.pending(it) == 3 })
         service.setThrottled(false)

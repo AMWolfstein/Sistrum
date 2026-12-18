@@ -26,6 +26,7 @@ import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackService
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.parity.support.awaitDeviceCondition
 
 internal val targetContext: Context get() = ApplicationProvider.getApplicationContext()
 
@@ -122,14 +123,8 @@ internal class ShellPlayer {
         await { state == PlaybackState.Idle }
     }
 
-    fun await(condition: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + 10_000L
-        while (System.currentTimeMillis() < deadline) {
-            if (condition()) return
-            Thread.sleep(50L)
-        }
-        throw AssertionError("timed out with $state and $queue")
-    }
+    fun await(condition: () -> Boolean) =
+        awaitDeviceCondition(timeoutMs = 10_000, message = "timed out with $state and $queue", condition = condition)
 
     private fun writeSilence(file: File, seconds: Int) {
         val data = seconds * 8_000 * 2

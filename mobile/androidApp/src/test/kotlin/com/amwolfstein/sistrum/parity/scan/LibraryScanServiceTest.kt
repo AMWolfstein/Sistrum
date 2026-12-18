@@ -179,7 +179,6 @@ class LibraryScanServiceTest {
         val intent = LibraryScanService.intent(RuntimeEnvironment.getApplication(), second)
         controller.withIntent(intent).startCommand(0, 99)
         eventually { extractor.active.get() > 0 }
-        Thread.sleep(300)
         assertTrue(scanner.currentSnapshot().busy)
         extractor.blocked = false
         eventually { !scanner.currentSnapshot().busy }
@@ -204,7 +203,6 @@ class LibraryScanServiceTest {
             controller.withIntent(LibraryScanService.intent(RuntimeEnvironment.getApplication(), next))
                 .startCommand(0, 100 + round)
             eventually { extractor.active.get() > 0 }
-            Thread.sleep(30)
             // Busy scan: its foreground notification must still be attached.
             assertTrue(scanner.currentSnapshot().busy)
             assertTrue(Shadows.shadowOf(service).isLastForegroundNotificationAttached)

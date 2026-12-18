@@ -208,11 +208,14 @@ class RotatingLogFileParityTest {
     }
 
     private fun waitFor(condition: () -> Boolean) {
-        repeat(150) {
-            if (condition()) return
+        val deadline = System.nanoTime() + 10_000_000_000L
+        while (!condition()) {
+            if (System.nanoTime() >= deadline) {
+                assertTrue("Timed out waiting for the asynchronous log writer", condition())
+                return
+            }
             Thread.sleep(20)
         }
-        assertTrue("Timed out waiting for the asynchronous log writer", condition())
     }
 
 }

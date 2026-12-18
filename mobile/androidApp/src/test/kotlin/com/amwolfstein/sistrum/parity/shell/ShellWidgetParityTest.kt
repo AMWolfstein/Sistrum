@@ -39,17 +39,21 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.awaitJob
 
 /** The home-screen player that replaces the desktop menu-bar panel. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class ShellWidgetParityTest {
+    @get:Rule val playbackStateReset = PlaybackStateResetRule()
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private var widgetId = 0
     private val song = PlayerWidgetSnapshot(
@@ -74,15 +78,7 @@ class ShellWidgetParityTest {
         PlaybackService.state.value = PlaybackState.Idle
     }
 
-    private fun await(job: kotlinx.coroutines.Job) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (!job.isCompleted && System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(5)
-        }
-        assertTrue(job.isCompleted)
-        shadowOf(Looper.getMainLooper()).idle()
-    }
+    private fun await(job: kotlinx.coroutines.Job) = awaitJob(job, timeoutMs = 10_000, message = "job did not complete")
 
     private fun view(id: Int): View =
         shadowOf(AppWidgetManager.getInstance(app)).getViewFor(widgetId).findViewById(id)

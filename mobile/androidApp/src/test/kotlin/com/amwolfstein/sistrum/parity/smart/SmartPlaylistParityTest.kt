@@ -27,6 +27,7 @@ import com.amwolfstein.sistrum.mood.MoodRadioBatchSize
 import com.amwolfstein.sistrum.mood.MoodRadioCandidateLimit
 import com.amwolfstein.sistrum.mood.MoodRadioTrack
 import com.amwolfstein.sistrum.mood.selectMoodRadioCandidates
+import com.amwolfstein.sistrum.parity.support.TestReference
 import com.amwolfstein.sistrum.smart.MoodDensityGrid
 import com.amwolfstein.sistrum.smart.MoodPlaylistSelection
 import com.amwolfstein.sistrum.smart.SmartPlaylistConfig
@@ -58,6 +59,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.repoRoot
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
@@ -732,9 +734,8 @@ class SmartPlaylistParityTest {
 
     @Test
     fun D_TST_04_D_TST_07_ported_suites_match_the_pinned_desktop_test_names() {
-        val repo = repoRoot()
-        val playlists = gitText(repo, "show", "e03ae81:AirmedyTests/PlaylistTests.swift")
-        val mood = gitText(repo, "show", "e03ae81:AirmedyTests/MoodRadioTests.swift")
+        val playlists = TestReference.text("AirmedyTests/PlaylistTests.swift")
+        val mood = TestReference.text("AirmedyTests/MoodRadioTests.swift")
         assertTrue(playlists.isNotBlank())
         assertTrue(mood.isNotBlank())
         assertEquals(24, playlists.lineSequence().count { it.trim().startsWith("func test") })
@@ -757,21 +758,4 @@ class SmartPlaylistParityTest {
     private fun count(sql: String): Int =
         db().query(sql).use { if (it.moveToFirst()) it.getInt(0) else 0 }
 
-    private fun gitText(root: File, vararg arguments: String): String {
-        val process = ProcessBuilder(listOf("git", "-C", root.path) + arguments)
-            .redirectErrorStream(true)
-            .start()
-        val output = process.inputStream.readBytes()
-        check(process.waitFor() == 0) { "git ${arguments.joinToString(" ")} failed: ${output.toString(Charsets.UTF_8)}" }
-        return output.toString(Charsets.UTF_8)
-    }
-
-    private fun repoRoot(): File {
-        var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (directory != null) {
-            if (File(directory, ".git").exists()) return directory
-            directory = directory.parentFile
-        }
-        error("cannot find the repository root")
-    }
 }

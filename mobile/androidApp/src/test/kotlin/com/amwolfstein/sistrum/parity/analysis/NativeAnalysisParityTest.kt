@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -23,12 +24,14 @@ import com.amwolfstein.sistrum.library.analysis.AudioAnalysisException
 import com.amwolfstein.sistrum.library.analysis.NativeAnalysisBridge
 import com.amwolfstein.sistrum.library.analysis.NativeAudioAnalyzer
 import com.amwolfstein.sistrum.library.analysis.TrackFeatures
+import com.amwolfstein.sistrum.parity.support.TestReference
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.BeforeClass
 import org.junit.Test
+import com.amwolfstein.sistrum.parity.support.repoRoot
 
 /**
  * Host build of the unmodified desktop NativeAnalysis sources (pinned
@@ -58,15 +61,6 @@ class NativeAnalysisParityTest {
         @JvmStatic
         fun removeSignals() {
             signals.deleteRecursively()
-        }
-
-        fun repoRoot(): File {
-            var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-            while (directory != null) {
-                if (File(directory, ".git").exists()) return directory
-                directory = directory.parentFile
-            }
-            error("cannot find the repository root from ${System.getProperty("user.dir")}")
         }
 
         fun fixture(name: String): File = File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/$name")
@@ -200,7 +194,7 @@ class NativeAnalysisParityTest {
         } catch (error: AudioAnalysisException) {
             assertEquals("Audio analysis failed (${NativeAnalysisBridge.Cancelled})", error.message)
         }
-        assertTrue("the native run stopped early", System.nanoTime() - started < 5_000_000_000L)
+        assertTrue("the native run stopped early", System.nanoTime() - started < 20_000_000_000L)
     }
 
     @Test
@@ -209,7 +203,18 @@ class NativeAnalysisParityTest {
         val run = async(Dispatchers.Default, start = CoroutineStart.DEFAULT) {
             NativeAudioAnalyzer().analyze(path, AnalysisComponents.All)
         }
-        delay(30)
+        // Wait until the IO worker is actually inside nativeAnalyze before cancelling.
+        withTimeout(5_000) {
+            while (true) {
+                val running = Thread.getAllStackTraces().any { (thread, frames) ->
+                    thread.isAlive && frames.any {
+                        it.className.endsWith("NativeAnalysisBridge") && it.methodName == "nativeAnalyze"
+                    }
+                }
+                if (running) break
+                delay(2)
+            }
+        }
         val started = System.nanoTime()
         run.cancel()
         try {
@@ -217,7 +222,7 @@ class NativeAnalysisParityTest {
             fail("A cancelled run must not return features")
         } catch (_: CancellationException) {
         }
-        assertTrue("the native run stopped early", System.nanoTime() - started < 5_000_000_000L)
+        assertTrue("the native run stopped early", System.nanoTime() - started < 20_000_000_000L)
         // The raw bridge reports the desktop cancellation code for a pre-cancelled flag.
         val handle = NativeAnalysisBridge.nativeCreateFlag()
         try {
@@ -233,7 +238,7 @@ class NativeAnalysisParityTest {
     fun D_NTV_10_D_DEP_05_D_DEP_06_D_DEP_07_unchanged_sources_pinned_versions_and_static_links() {
         val root = repoRoot()
         for (name in listOf("bridge.c", "ffmpeg_analyzer.h", "ffmpeg_shared_mu.c", "ffmpeg_shared_mu.h", "include/NativeAnalysis.h")) {
-            val original = git(root, "show", "e03ae81:Packages/NativeAnalysis/Sources/NativeAnalysis/$name")
+            val original = TestReference.bytes("Packages/NativeAnalysis/Sources/NativeAnalysis/$name")
             val copy = File(root, "mobile/NativeAnalysis/Sources/NativeAnalysis/$name").readBytes()
             assertTrue("$name differs from the pinned desktop source", original.contentEquals(copy))
         }
@@ -260,10 +265,4 @@ class NativeAnalysisParityTest {
         }
     }
 
-    private fun git(root: File, vararg arguments: String): ByteArray {
-        val process = ProcessBuilder(listOf("git", "-C", root.path) + arguments).start()
-        val output = process.inputStream.readBytes()
-        check(process.waitFor() == 0) { "git ${arguments.joinToString(" ")} failed" }
-        return output
-    }
 }

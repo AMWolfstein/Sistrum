@@ -3,8 +3,15 @@ package com.amwolfstein.sistrum.parity.lyrics
 import android.os.Looper
 import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.Track
@@ -17,6 +24,7 @@ import com.amwolfstein.sistrum.lyrics.LyricWord
 import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.lyrics.LyricsTimeline
 import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
+import com.amwolfstein.sistrum.parity.support.awaitCondition
 import com.amwolfstein.sistrum.player.PlaybackController
 import com.amwolfstein.sistrum.player.PlaybackItem
 import com.amwolfstein.sistrum.player.PlaybackItemResolver
@@ -37,6 +45,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
+import com.amwolfstein.sistrum.parity.support.PlaybackStateResetRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -49,6 +59,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = StartupGateApplication::class, manifest = Config.NONE)
 class PlaybackLyricsParityTest {
+    @get:Rule val playbackStateReset = PlaybackStateResetRule()
     private val app get() = RuntimeEnvironment.getApplication() as StartupGateApplication
     private var service: ServiceController<PlaybackService>? = null
 
@@ -174,11 +185,12 @@ class PlaybackLyricsParityTest {
 
         val selected = Lyric("[00:02.00]selected", "manual", LyricsFormat.LRC)
         runBlocking {
-            selectPlaybackLyrics("synced", selected) {
-                LocalLibraryRepository(app.storage.database).saveLyrics(selected, "synced", manual = true)
+            observeReload {
+                selectPlaybackLyrics("synced", selected) {
+                    LocalLibraryRepository(app.storage.database).saveLyrics(selected, "synced", manual = true)
+                }
             }
         }
-        settle()
         assertEquals(selected, PlaybackService.lyricsState.value.lyric)
         assertFalse(PlaybackService.lyricsState.value.loading)
     }
@@ -192,17 +204,18 @@ class PlaybackLyricsParityTest {
 
         val selected = Lyric("[00:02.00]selected", "manual", LyricsFormat.LRC)
         val exportFailed = runBlocking {
-            com.amwolfstein.sistrum.player.selectPlaybackLyricsAndExport(
-                trackId = "synced",
-                lyric = selected,
-                save = {
-                    LocalLibraryRepository(app.storage.database)
-                        .saveLyrics(selected, "synced", manual = true)
-                },
-                export = { throw java.io.IOException("sidecar already exists") },
-            )
+            observeReload {
+                com.amwolfstein.sistrum.player.selectPlaybackLyricsAndExport(
+                    trackId = "synced",
+                    lyric = selected,
+                    save = {
+                        LocalLibraryRepository(app.storage.database)
+                            .saveLyrics(selected, "synced", manual = true)
+                    },
+                    export = { throw java.io.IOException("sidecar already exists") },
+                )
+            }
         }
-        settle()
         assertTrue(exportFailed)
         assertEquals(selected, PlaybackService.lyricsState.value.lyric)
         assertFalse(PlaybackService.lyricsState.value.loading)
@@ -315,8 +328,8 @@ class PlaybackLyricsParityTest {
         controller.refreshLyrics("another-track")
         val otherIntent = shadowOf(app).nextStartedService
         assertNotNull(otherIntent)
-        service!!.get().onStartCommand(otherIntent, 0, 1)
-        Thread.sleep(100)
+        val otherJob = runServiceCommand(otherIntent, 1)
+        runBlocking { withTimeout(5_000) { otherJob.join() } }
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals("Old lyric", PlaybackService.lyricsState.value.lyric?.content)
 
@@ -397,11 +410,25 @@ class PlaybackLyricsParityTest {
         library.persist(track("synced", file, ""))
     }
 
-    private fun settle() {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
-        while (System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
+    /** Runs the selection and waits for the service observer's own cache-write reload to finish. */
+    private suspend fun <T> observeReload(block: suspend () -> T): T {
+        val reloadStarted = CompletableDeferred<Unit>()
+        // Unconfined receives every StateFlow update synchronously, including a brief loading=true.
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val watcher = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            PlaybackService.lyricsState.collect { state ->
+                if (state.loading) reloadStarted.complete(Unit)
+            }
+        }
+        try {
+            val result = block()
+            kotlinx.coroutines.withTimeout(10_000) { reloadStarted.await() }
+            awaitCondition(timeoutMs = 10_000, message = "lyrics reload did not finish") {
+                !PlaybackService.lyricsState.value.loading
+            }
+            return result
+        } finally {
+            watcher.cancel()
         }
     }
 
@@ -415,13 +442,27 @@ class PlaybackLyricsParityTest {
         lyrics = lyrics,
     )
 
-    private fun await(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
-        while (System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return
-            Thread.sleep(10)
+    /** Starts a service command while holding its lock, so the launched job is captured reliably. */
+    private fun runServiceCommand(intent: android.content.Intent, startId: Int): kotlinx.coroutines.Job {
+        val owner = service!!.get()
+        val scope = owner.javaClass.getDeclaredField("scope").apply { isAccessible = true }.get(owner) as kotlinx.coroutines.CoroutineScope
+        val scopeJob = scope.coroutineContext[kotlinx.coroutines.Job]!!
+        val mutex = owner.javaClass.getDeclaredField("commandMutex").apply { isAccessible = true }.get(owner) as kotlinx.coroutines.sync.Mutex
+        var job: kotlinx.coroutines.Job? = null
+        runBlocking {
+            mutex.withLock {
+                val before = scopeJob.children.toSet()
+                owner.onStartCommand(intent, 0, startId)
+                job = scopeJob.children.firstOrNull { it !in before }
+            }
         }
-        throw AssertionError("condition did not become true; state=${PlaybackService.state.value} lyrics=${PlaybackService.lyricsState.value}")
+        return checkNotNull(job) { "no command job was created" }
     }
+
+    private fun await(condition: () -> Boolean) =
+        awaitCondition(
+            timeoutMs = 15_000,
+            message = "condition did not become true; state=${PlaybackService.state.value} lyrics=${PlaybackService.lyricsState.value}",
+            condition = condition,
+        )
 }

@@ -41,6 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.awaitTestScheduler
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
@@ -410,12 +411,10 @@ class ArtistArtworkDatabaseParityTest {
             assertEquals("https://example.com/a", first.results.first().candidate.sourceURL)
             val good = first.results.first { it.candidate.imageURL.endsWith("good.jpg") }
             val bad = first.results.first { it.candidate.imageURL.endsWith("bad.jpg") }
+            fun awaitEditor(condition: () -> Boolean) =
+                awaitTestScheduler(testScheduler, timeoutMs = 15_000, message = "Timed out waiting for the artwork editor", condition = condition)
             viewModel.loadThumbnail(good)
-            for (attempt in 0 until 100) {
-                advanceUntilIdle()
-                if (viewModel.uiState.value.thumbnails.containsKey(good.candidate.imageURL)) break
-                Thread.sleep(10)
-            }
+            awaitEditor { viewModel.uiState.value.thumbnails.containsKey(good.candidate.imageURL) }
             assertNotNull(viewModel.uiState.value.thumbnails[good.candidate.imageURL])
 
             val tokenForA = viewModel.beginLocalPick()
@@ -434,11 +433,7 @@ class ArtistArtworkDatabaseParityTest {
             val secondGood = viewModel.uiState.value.results.first { it.candidate.imageURL.endsWith("good.jpg") }
             val secondBad = viewModel.uiState.value.results.first { it.candidate.imageURL.endsWith("bad.jpg") }
             viewModel.select(secondBad)
-            for (attempt in 0 until 100) {
-                advanceUntilIdle()
-                if (viewModel.uiState.value.error != null) break
-                Thread.sleep(10)
-            }
+            awaitEditor { viewModel.uiState.value.error != null }
             assertEquals(
                 com.amwolfstein.sistrum.ui.screens.ArtistArtworkEditorError.Download,
                 viewModel.uiState.value.error,
@@ -446,21 +441,13 @@ class ArtistArtworkDatabaseParityTest {
             // The failed download keeps both candidates selectable.
             assertEquals(2, viewModel.uiState.value.results.size)
             viewModel.select(secondGood)
-            for (attempt in 0 until 100) {
-                advanceUntilIdle()
-                if (viewModel.uiState.value.draft != null || viewModel.uiState.value.error != null) break
-                Thread.sleep(10)
-            }
+            awaitEditor { viewModel.uiState.value.draft != null || viewModel.uiState.value.error != null }
             assertNotNull(viewModel.uiState.value.draft)
             assertFalse(viewModel.uiState.value.saved)
             assertNull(repository.artistArtwork("artist")!!.manualKey)
 
             viewModel.save("artist")
-            for (attempt in 0 until 100) {
-                advanceUntilIdle()
-                if (viewModel.uiState.value.saved || viewModel.uiState.value.error != null) break
-                Thread.sleep(10)
-            }
+            awaitEditor { viewModel.uiState.value.saved || viewModel.uiState.value.error != null }
             assertTrue(viewModel.uiState.value.saved)
             assertNotNull(repository.artistArtwork("artist")!!.manualKey)
 

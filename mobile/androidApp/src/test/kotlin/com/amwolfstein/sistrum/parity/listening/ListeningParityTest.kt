@@ -12,6 +12,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -319,7 +320,7 @@ class ListeningParityTest {
     }
 
     @Test
-    fun D_TST_13_listening_tests_use_a_deterministic_clock_and_never_sleep() {
+    fun D_TST_13_listening_tracker_sessions_are_deterministic_for_a_fixed_clock() {
         val first = tracker()
         val second = tracker()
         first.start("t", 200_000, 0, t0, t0)
@@ -413,15 +414,19 @@ class ListeningParityTest {
     fun D_LST_09_room_flow_emits_a_new_session_and_a_new_screen_reader_sees_it() = runBlocking {
         track("live")
         val emitted = CompletableDeferred<List<com.amwolfstein.sistrum.library.listening.LocalDailyTrackStatRow>>()
+        val subscribed = CompletableDeferred<Unit>()
         val collector = launch(Dispatchers.Default) {
-            repository.dailyTrackStats.collect { rows ->
-                if (rows.any { it.trackId == "live" }) {
-                    emitted.complete(rows)
-                    this@launch.cancel()
+            repository.dailyTrackStats
+                .onEach { subscribed.complete(Unit) }
+                .collect { rows ->
+                    if (rows.any { it.trackId == "live" }) {
+                        emitted.complete(rows)
+                        this@launch.cancel()
+                    }
                 }
-            }
         }
-        delay(100)
+        // The first emission proves the collector is subscribed before the session is written.
+        withTimeout(5_000) { subscribed.await() }
         repository.recordSession(ListeningSession("live-session", "live", t0, t0 + 20_000, 20, qualifiedPlay = false))
         val rows = withTimeout(5_000) { emitted.await() }
         collector.cancelAndJoin()

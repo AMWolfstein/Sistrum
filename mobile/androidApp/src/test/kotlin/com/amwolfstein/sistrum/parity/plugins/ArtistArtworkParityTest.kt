@@ -1,5 +1,6 @@
 package com.amwolfstein.sistrum.parity.plugins
 
+import com.amwolfstein.sistrum.parity.support.requireHostLyricsLibrary
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.file.Files
@@ -8,6 +9,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import com.amwolfstein.sistrum.artistartwork.ArtistArtworkCandidate
 import com.amwolfstein.sistrum.artistartwork.ArtistArtworkImageDownload
 import com.amwolfstein.sistrum.artistartwork.ArtistArtworkManifest
@@ -41,7 +43,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -150,10 +151,15 @@ class ArtistArtworkParityTest {
         val service = ArtistArtworkPluginService(
             FakeArtistStore(), settings, fakeMusicBrainz(), ArtistArtworkImageDownload { _, _ -> byteArrayOf(1) },
         )
-        listOf(
-            async { service.setEnabled("custom", false) },
-            async { service.setEnabled(WikimediaPluginId, false) },
-        ).awaitAll()
+        val first = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            service.setEnabled("custom", false)
+        }
+        withTimeout(5_000) { settings.entered.await() }
+        val second = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            service.setEnabled(WikimediaPluginId, false)
+        }
+        settings.release.complete(Unit)
+        listOf(first, second).awaitAll()
         assertEquals(listOf(false, false), settings.providers.map { it.enabled })
 
         val removed = CopyOnWriteArrayList<String>()
@@ -226,7 +232,7 @@ class ArtistArtworkParityTest {
 
     @Test
     fun D_ART_23_wikimedia_prefers_the_preferred_p18_image_and_returns_attribution() = runBlocking {
-        assumeNotNull(System.getProperty("sistrum.lyrics.hostLibrary"))
+        requireHostLyricsLibrary()
         val bundle = File(checkNotNull(System.getProperty("sistrum.artistArtwork.bundle")))
         val manifest = ArtistArtworkManifest.read(File(bundle, "wikimedia/plugin.json").readBytes(), WikimediaPluginId)
         val script = File(bundle, "wikimedia/main.lua").readBytes()
@@ -254,7 +260,7 @@ class ArtistArtworkParityTest {
 
     @Test
     fun D_ART_24_candidate_fields_and_lua_host_policy(): Unit = runBlocking {
-        assumeNotNull(System.getProperty("sistrum.lyrics.hostLibrary"))
+        requireHostLyricsLibrary()
         val manifest = ArtistArtworkManifest.read(
             """{"api_version":1,"type":"artist_artwork_provider","id":"test","name":"Test","entry":"main.lua","allowed_hosts":["example.com"],"image_hosts":["img.example.com"]}"""
                 .encodeToByteArray(),
@@ -330,6 +336,7 @@ class ArtistArtworkParityTest {
     fun D_ART_20_cancelling_while_the_body_is_read_aborts_the_call(): Unit = runBlocking {
         val server = java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))
         val headersSent = java.util.concurrent.CountDownLatch(1)
+        val bodyStarted = java.util.concurrent.CountDownLatch(1)
         var peer: java.net.Socket? = null
         val serving = Thread {
             runCatching {
@@ -347,7 +354,14 @@ class ArtistArtworkParityTest {
             var call: okhttp3.Call? = null
             val download = OkHttpArtistArtworkDownload(
                 newCall = { client, request ->
-                    client.newCall(request.newBuilder().url("http://127.0.0.1:${server.localPort}/").build())
+                    val listening = client.newBuilder()
+                        .eventListener(object : okhttp3.EventListener() {
+                            override fun responseBodyStart(call: okhttp3.Call) {
+                                bodyStarted.countDown()
+                            }
+                        })
+                        .build()
+                    listening.newCall(request.newBuilder().url("http://127.0.0.1:${server.localPort}/").build())
                         .also { call = it }
                 },
             )
@@ -355,7 +369,7 @@ class ArtistArtworkParityTest {
                 download.download("https://upload.wikimedia.org/a.jpg", listOf("upload.wikimedia.org"))
             }
             assertTrue(headersSent.await(5, java.util.concurrent.TimeUnit.SECONDS))
-            delay(300)
+            assertTrue("body read must start before cancel", bodyStarted.await(5, java.util.concurrent.TimeUnit.SECONDS))
             job.cancel()
             job.join()
             assertTrue(checkNotNull(call).isCanceled())
@@ -462,15 +476,20 @@ class ArtistArtworkParityTest {
         initial: List<ArtistArtworkProviderPreference>,
     ) : ArtistArtworkPluginSettings {
         var providers = initial.toMutableList()
+        val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        private val firstRead = java.util.concurrent.atomic.AtomicBoolean(true)
         override suspend fun automaticFetchEnabled() = false
         override suspend fun setAutomaticFetchEnabled(enabled: Boolean) = Unit
         override suspend fun providerPreferences(): List<ArtistArtworkProviderPreference> {
             val snapshot = providers.toList()
-            delay(30)
+            if (firstRead.compareAndSet(true, false)) {
+                entered.complete(Unit)
+                release.await()
+            }
             return snapshot
         }
         override suspend fun saveProviderPreferences(providers: List<ArtistArtworkProviderPreference>) {
-            delay(30)
             this.providers = providers.toMutableList()
         }
     }

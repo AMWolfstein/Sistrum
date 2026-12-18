@@ -401,7 +401,7 @@ D-NTV-14	Verified	unit:com.amwolfstein.sistrum.parity.plugins.LyricsPluginsParit
 D-NTV-15	Verified	unit:com.amwolfstein.sistrum.parity.harness.ReferenceHarnessTest#D_NTV_15_dependencyDownloadsArePinnedAndVerified
 D-TST-01	Reference	
 D-TST-02	Verified	unit:com.amwolfstein.sistrum.parity.listening.ListeningParityTest#D_TST_02_queue_policy_and_listening_contract_share_one_selection
-D-TST-03	Verified	unit:com.amwolfstein.sistrum.parity.edit.MetadataEditParityTest#D_TST_03_metadata_edit_test_inventory_ports_the_desktop_cases;note: MetadataEditTests ported to parity/edit with failure injection; the 26 LibraryServiceTests remain covered across the existing library suites
+D-TST-03	Verified	unit:com.amwolfstein.sistrum.parity.edit.MetadataEditParityTest#D_TST_03_metadata_edit_reference_inventory_and_port_suites_cover_the_desktop_cases;note: MetadataEditTests ported to parity/edit with failure injection; the 26 LibraryServiceTests remain covered across the existing library suites
 D-TST-04	Verified	unit:com.amwolfstein.sistrum.parity.smart.SmartPlaylistParityTest#D_DOM_20_D_PLN_10_D_TST_04_decodes_desktop_json_and_validates_the_rule_tree
 D-TST-05	Verified	unit:com.amwolfstein.sistrum.parity.plugins.LyricsPluginsParityTest#D_DEP_09_D_DEP_11_D_DEP_19_D_TST_05_D_TST_06_android_transport_zip_and_test_inventory
 D-TST-06	Verified	unit:com.amwolfstein.sistrum.parity.plugins.LyricsPluginsParityTest#D_DEP_09_D_DEP_11_D_DEP_19_D_TST_05_D_TST_06_android_transport_zip_and_test_inventory
@@ -411,7 +411,7 @@ D-TST-09	Verified	unit:com.amwolfstein.sistrum.parity.harness.ReferenceHarnessTe
 D-TST-10	Verified	unit:com.amwolfstein.sistrum.parity.harness.ReferenceHarnessTest#D_TST_10_taglibFixturesKeepProvenanceAndLicenses
 D-TST-11	Reference	
 D-TST-12	Verified	unit:com.amwolfstein.sistrum.parity.settings.RotatingLogFileParityTest#D_DB_33_D_TST_12_D_DEP_12_lines_rotate_into_compressed_archives_and_keep_seven
-D-TST-13	Verified	unit:com.amwolfstein.sistrum.parity.listening.ListeningParityTest#D_TST_13_listening_tests_use_a_deterministic_clock_and_never_sleep
+D-TST-13	Verified	unit:com.amwolfstein.sistrum.parity.listening.ListeningParityTest#D_TST_13_listening_tracker_sessions_are_deterministic_for_a_fixed_clock
 D-TST-14	Verified	unit:com.amwolfstein.sistrum.parity.smart.SmartPlaylistParityTest#D_PLN_20_D_TST_14_smart_export_writes_current_evaluated_results_in_order
 D-TST-15	Verified	unit:com.amwolfstein.sistrum.parity.shell.ShellLayoutParityTest#D_APP_13_D_TST_15_phone_navigation_replaces_the_resizable_sidebar
 D-TST-16	Verified	shared:com.amwolfstein.sistrum.parity.playback.PlaybackQueueParityTest#D_TST_16_queue_vectors_match_the_pinned_playback_queue_tests

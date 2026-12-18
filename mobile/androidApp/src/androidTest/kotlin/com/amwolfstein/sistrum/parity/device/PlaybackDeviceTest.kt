@@ -35,6 +35,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.amwolfstein.sistrum.parity.support.awaitDeviceCondition
 
 /**
  * Real-service device checks for T008 rows that need a real transport surface.
@@ -223,14 +224,8 @@ class PlaybackDeviceTest {
         }
     }
 
-    private fun await(message: String, condition: () -> Boolean) {
-        val deadline = SystemClock.uptimeMillis() + 10_000L
-        while (SystemClock.uptimeMillis() < deadline) {
-            if (condition()) return
-            Thread.sleep(50L)
-        }
-        throw AssertionError("Timed out waiting for $message; ${PlaybackService.state.value}")
-    }
+    private fun await(message: String, condition: () -> Boolean) =
+        awaitDeviceCondition(timeoutMs = 10_000, message = "Timed out waiting for $message; ${PlaybackService.state.value}", condition = condition)
 
     private fun wakeLockHeld(): Boolean = activeWakeLocks().any { it.contains("Sistrum:Playback") }
 

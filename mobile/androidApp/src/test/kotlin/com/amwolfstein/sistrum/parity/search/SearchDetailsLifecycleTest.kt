@@ -26,6 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import com.amwolfstein.sistrum.parity.support.awaitConditionSuspend
 
 /** Detail view models outlive the Activity, so their local rows must too. */
 @RunWith(RobolectricTestRunner::class)
@@ -65,10 +66,6 @@ class SearchDetailsLifecycleTest {
         Unit
     }
 
-    private suspend fun await(condition: () -> Boolean) = withTimeout(15_000) {
-        while (!condition()) {
-            shadowOf(Looper.getMainLooper()).idle()
-            delay(10)
-        }
-    }
+    private suspend fun await(condition: () -> Boolean) =
+        awaitConditionSuspend(timeoutMs = 15_000, message = "condition did not become true", pumpMain = true, pollMs = 10, condition = condition)
 }
