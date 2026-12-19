@@ -92,14 +92,32 @@ class AnalysisSettingsParityTest {
                     failing += "/Music/bad.wav"
                     holdAll = CompletableDeferred()
                 }
-            val service = h.service(analyzer)
+            val saveGate = CompletableDeferred<Unit>()
+            val saveStarted = CompletableDeferred<Unit>()
+            val gatedRepository =
+                object : AnalysisRepository by h.repository {
+                    override suspend fun saveAnalysisSettings(
+                        enabled: Boolean?,
+                        workers: Int?,
+                    ) {
+                        saveStarted.complete(Unit)
+                        saveGate.await()
+                        h.repository.saveAnalysisSettings(enabled, workers)
+                    }
+                }
+            val service = h.service(analyzer, repository = gatedRepository)
             service.start()
             val model = loaded(service)
             assertEquals(0, model.state.value.percent)
-            assertTrue(model.setEnabled(true))
-            // Every command is ignored while one runs.
-            assertFalse(model.retry())
-            assertFalse(model.saveWorkerChoice())
+            try {
+                assertTrue(model.setEnabled(true))
+                eventually { saveStarted.isCompleted }
+                // Every command is ignored while one runs.
+                assertFalse(model.retry())
+                assertFalse(model.saveWorkerChoice())
+            } finally {
+                saveGate.complete(Unit)
+            }
             idle(model)
             assertTrue(model.state.value.settings.enabled)
             assertTrue(h.repository.analysisEnabled())

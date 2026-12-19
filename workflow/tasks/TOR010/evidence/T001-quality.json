@@ -1,0 +1,69 @@
+{
+  "base": "b0476adfe3732cc3287626f0259c3f5bf7a48c85",
+  "paths": [
+    "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt"
+  ],
+  "policy": "Advisory candidates only; reviewer verifies with CGC/compiler/tests; confirmed debt via knowledge command. No score or autofix.",
+  "results": {
+    "kotlin": {
+      "after_count": 62,
+      "before_count": 62,
+      "new": [
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt::ktlint_violation::149",
+          "summary": "Function name should start with a lowercase letter (except factory methods) and use camel case (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt::ktlint_violation::174",
+          "summary": "Function name should start with a lowercase letter (except factory methods) and use camel case (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt::ktlint_violation::198",
+          "summary": "Function name should start with a lowercase letter (except factory methods) and use camel case (cannot be auto-corrected)",
+          "tier": 2
+        }
+      ],
+      "no_longer_reported": [
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt::ktlint_violation::131",
+          "summary": "Function name should start with a lowercase letter (except factory methods) and use camel case (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt::ktlint_violation::156",
+          "summary": "Function name should start with a lowercase letter (except factory methods) and use camel case (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisSettingsParityTest.kt::ktlint_violation::180",
+          "summary": "Function name should start with a lowercase letter (except factory methods) and use camel case (cannot be auto-corrected)",
+          "tier": 2
+        }
+      ],
+      "persistent_count": 59,
+      "status": "OK"
+    }
+  },
+  "scope": "affected_directories",
+  "status": "OK"
+}
