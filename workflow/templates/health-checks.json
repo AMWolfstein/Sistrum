@@ -1,0 +1,13 @@
+{
+  "checks": [
+    {
+      "name": "Flutter unit and widget tests (replace with approved target)",
+      "argv": [
+        "flutter",
+        "test",
+        "test/example_test.dart"
+      ],
+      "timeout": 900
+    }
+  ]
+}

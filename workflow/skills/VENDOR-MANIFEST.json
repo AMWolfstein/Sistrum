@@ -1,0 +1,1828 @@
+[
+  {
+    "source": "skills-main.zip",
+    "path": "LICENSE",
+    "local": "skills/matt-pocock/LICENSE",
+    "sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+    "bundled_sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/code-review/SKILL.md",
+    "local": "skills/matt-pocock/skills/engineering/code-review/SKILL.md",
+    "sha256": "a3f74e069e9f8fc81fd11471dd16f4002f81bd7abb84c4879a4461b5f17bba81",
+    "bundled_sha256": "a3f74e069e9f8fc81fd11471dd16f4002f81bd7abb84c4879a4461b5f17bba81",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/code-review/agents/openai.yaml",
+    "local": "skills/matt-pocock/skills/engineering/code-review/agents/openai.yaml",
+    "sha256": "8229ca854e11dc8e6aef2131ee03f31fb1561cf905fab9ccc325180cf3331352",
+    "bundled_sha256": "8229ca854e11dc8e6aef2131ee03f31fb1561cf905fab9ccc325180cf3331352",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/codebase-design/DEEPENING.md",
+    "local": "skills/matt-pocock/skills/engineering/codebase-design/DEEPENING.md",
+    "sha256": "f3dd099ce99289bd213914d8ee3e2429b78309c3957ca4583f7659551b1d53c1",
+    "bundled_sha256": "f3dd099ce99289bd213914d8ee3e2429b78309c3957ca4583f7659551b1d53c1",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/codebase-design/DESIGN-IT-TWICE.md",
+    "local": "skills/matt-pocock/skills/engineering/codebase-design/DESIGN-IT-TWICE.md",
+    "sha256": "c222ab5a82e0405672eb9062d62496139a08828e45d07fc5f18e4952c10fac1a",
+    "bundled_sha256": "c222ab5a82e0405672eb9062d62496139a08828e45d07fc5f18e4952c10fac1a",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/codebase-design/SKILL.md",
+    "local": "skills/matt-pocock/skills/engineering/codebase-design/SKILL.md",
+    "sha256": "2c20617f87ec8af6a434859f381b2f061a69b530444e74eb39e78bb016a6d1e2",
+    "bundled_sha256": "2c20617f87ec8af6a434859f381b2f061a69b530444e74eb39e78bb016a6d1e2",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/codebase-design/agents/openai.yaml",
+    "local": "skills/matt-pocock/skills/engineering/codebase-design/agents/openai.yaml",
+    "sha256": "edebc9e4fcfe102114012575eaa9600b9b5fd08c311664f389c36e7bc717740f",
+    "bundled_sha256": "edebc9e4fcfe102114012575eaa9600b9b5fd08c311664f389c36e7bc717740f",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/diagnosing-bugs/SKILL.md",
+    "local": "skills/matt-pocock/skills/engineering/diagnosing-bugs/SKILL.md",
+    "sha256": "849198df88cdb65fd0d97236604c1fca7ff2f22d2f705f9724a800d0266b118d",
+    "bundled_sha256": "849198df88cdb65fd0d97236604c1fca7ff2f22d2f705f9724a800d0266b118d",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/diagnosing-bugs/agents/openai.yaml",
+    "local": "skills/matt-pocock/skills/engineering/diagnosing-bugs/agents/openai.yaml",
+    "sha256": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+    "bundled_sha256": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/diagnosing-bugs/scripts/hitl-loop.template.sh",
+    "local": "skills/matt-pocock/skills/engineering/diagnosing-bugs/scripts/hitl-loop.template.sh",
+    "sha256": "35103539fc36873eea36074769ad454f9379d6fc8b2dc0e26ce987fd3bfe5503",
+    "bundled_sha256": "35103539fc36873eea36074769ad454f9379d6fc8b2dc0e26ce987fd3bfe5503",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/domain-modeling/ADR-FORMAT.md",
+    "local": "skills/matt-pocock/skills/engineering/domain-modeling/ADR-FORMAT.md",
+    "sha256": "76f8be226ec34c6dbc298f6cdecade75f012b30001ff13cf0ca3a620761656b4",
+    "bundled_sha256": "76f8be226ec34c6dbc298f6cdecade75f012b30001ff13cf0ca3a620761656b4",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/domain-modeling/GLOSSARY-FORMAT.md",
+    "local": "skills/matt-pocock/skills/engineering/domain-modeling/GLOSSARY-FORMAT.md",
+    "sha256": "479bb4d9cae0ef5cca8fa23ffb5ed5b1b93b41490878315551ceb0c727146cb6",
+    "bundled_sha256": "479bb4d9cae0ef5cca8fa23ffb5ed5b1b93b41490878315551ceb0c727146cb6",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/domain-modeling/SKILL.md",
+    "local": "skills/matt-pocock/skills/engineering/domain-modeling/SKILL.md",
+    "sha256": "d0ad21ef16c6d77ef309b24916c4a0fa38f54fed61b9ec07d31e6f26ac967092",
+    "bundled_sha256": "d0ad21ef16c6d77ef309b24916c4a0fa38f54fed61b9ec07d31e6f26ac967092",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/domain-modeling/agents/openai.yaml",
+    "local": "skills/matt-pocock/skills/engineering/domain-modeling/agents/openai.yaml",
+    "sha256": "f6bf2aa996c6e6f53fdd0708e18a0d16a56aed8322cca59fedbe3c0d2c75f06b",
+    "bundled_sha256": "f6bf2aa996c6e6f53fdd0708e18a0d16a56aed8322cca59fedbe3c0d2c75f06b",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/improve-codebase-architecture/HTML-REPORT.md",
+    "local": "skills/matt-pocock/skills/engineering/improve-codebase-architecture/HTML-REPORT.md",
+    "sha256": "deb066baae18bfb513f42895e3a805e3937720cb7966b4f41923055f69abc6b4",
+    "bundled_sha256": "deb066baae18bfb513f42895e3a805e3937720cb7966b4f41923055f69abc6b4",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/improve-codebase-architecture/SKILL.md",
+    "local": "skills/matt-pocock/skills/engineering/improve-codebase-architecture/SKILL.md",
+    "sha256": "8617e4fe3fcbf5d5bcdd21999165cf72573c25b61e545779c84acdd76c8309f2",
+    "bundled_sha256": "8617e4fe3fcbf5d5bcdd21999165cf72573c25b61e545779c84acdd76c8309f2",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/improve-codebase-architecture/agents/openai.yaml",
+    "local": "skills/matt-pocock/skills/engineering/improve-codebase-architecture/agents/openai.yaml",
+    "sha256": "c8cb20f68ebf0edb4e497bc11ae5fcaa196004e661cd189015b04f4109ced7f1",
+    "bundled_sha256": "c8cb20f68ebf0edb4e497bc11ae5fcaa196004e661cd189015b04f4109ced7f1",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/tdd/SKILL.md",
+    "local": "skills/matt-pocock/skills/engineering/tdd/SKILL.md",
+    "sha256": "b180fc844c93498d5b159496f6b6a8c70c91fcf758119b3a1d3137d67c3c55de",
+    "bundled_sha256": "b180fc844c93498d5b159496f6b6a8c70c91fcf758119b3a1d3137d67c3c55de",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/tdd/agents/openai.yaml",
+    "local": "skills/matt-pocock/skills/engineering/tdd/agents/openai.yaml",
+    "sha256": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+    "bundled_sha256": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/tdd/mocking.md",
+    "local": "skills/matt-pocock/skills/engineering/tdd/mocking.md",
+    "sha256": "3ceb807fdf4a47d6a93d4d9a891e5ba6d362a6247bd08adc451feebfc17361ef",
+    "bundled_sha256": "3ceb807fdf4a47d6a93d4d9a891e5ba6d362a6247bd08adc451feebfc17361ef",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/tdd/tests.md",
+    "local": "skills/matt-pocock/skills/engineering/tdd/tests.md",
+    "sha256": "859f9e592c188fda4fc7277dd180e4ce9c7a2e13f6efe1f6f29eccc9d28c106a",
+    "bundled_sha256": "859f9e592c188fda4fc7277dd180e4ce9c7a2e13f6efe1f6f29eccc9d28c106a",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/to-spec/SKILL.md",
+    "local": "skills/matt-pocock/skills/engineering/to-spec/SKILL.md",
+    "sha256": "43ad9cf318e5e7d3d1fa360253a37021796dc87a0c2e595ad262661a10f85088",
+    "bundled_sha256": "43ad9cf318e5e7d3d1fa360253a37021796dc87a0c2e595ad262661a10f85088",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/to-spec/agents/openai.yaml",
+    "local": "skills/matt-pocock/skills/engineering/to-spec/agents/openai.yaml",
+    "sha256": "1c5b4d1e3d8e52287ef19cc2742fdbbfae1914ac75d33af3e4c8174f08cc55bb",
+    "bundled_sha256": "1c5b4d1e3d8e52287ef19cc2742fdbbfae1914ac75d33af3e4c8174f08cc55bb",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/to-tickets/SKILL.md",
+    "local": "skills/matt-pocock/skills/engineering/to-tickets/SKILL.md",
+    "sha256": "d952e2e773ace0bf72e06356d37e375f06e7e89c6071668699b3f6dffb3543c1",
+    "bundled_sha256": "d952e2e773ace0bf72e06356d37e375f06e7e89c6071668699b3f6dffb3543c1",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/engineering/to-tickets/agents/openai.yaml",
+    "local": "skills/matt-pocock/skills/engineering/to-tickets/agents/openai.yaml",
+    "sha256": "21bc6215fffcd7614e9f772bb1760e87cc5fc7dcc707e7d282bc9414267a6090",
+    "bundled_sha256": "21bc6215fffcd7614e9f772bb1760e87cc5fc7dcc707e7d282bc9414267a6090",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/productivity/grilling/SKILL.md",
+    "local": "skills/matt-pocock/skills/productivity/grilling/SKILL.md",
+    "sha256": "f0596f6b01bf15857a2f237f1243cb70e38663d6bf44f13955c83fb0263ca5bb",
+    "bundled_sha256": "f0596f6b01bf15857a2f237f1243cb70e38663d6bf44f13955c83fb0263ca5bb",
+    "modified": false
+  },
+  {
+    "source": "skills-main.zip",
+    "path": "skills/productivity/grilling/agents/openai.yaml",
+    "local": "skills/matt-pocock/skills/productivity/grilling/agents/openai.yaml",
+    "sha256": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b",
+    "bundled_sha256": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "cursor-team-kit/skills/deslop/SKILL.md",
+    "local": "skills/cursor/cursor-team-kit/skills/deslop/SKILL.md",
+    "sha256": "2f7b7def74af7ed11f5b44b4d32f0f91fca8c5d1f92bf2171e8d12fd33a0f810",
+    "bundled_sha256": "2f7b7def74af7ed11f5b44b4d32f0f91fca8c5d1f92bf2171e8d12fd33a0f810",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/architect/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/architect/SKILL.md",
+    "sha256": "f23b6e508f7ff0bec1245bd0e04509e788901e66b59eabe54a7779d0000e7358",
+    "bundled_sha256": "f23b6e508f7ff0bec1245bd0e04509e788901e66b59eabe54a7779d0000e7358",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/blast-radius/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/blast-radius/SKILL.md",
+    "sha256": "4248d03e22365207d2e5f90c9542720f80a88a6b42fd542ef88dde3cf9f9223f",
+    "bundled_sha256": "4248d03e22365207d2e5f90c9542720f80a88a6b42fd542ef88dde3cf9f9223f",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-attack-the-premise/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-attack-the-premise/SKILL.md",
+    "sha256": "831e916c540f4b6b720b7472aeea6e6ef93996655e36cc2517221f6f2081b480",
+    "bundled_sha256": "831e916c540f4b6b720b7472aeea6e6ef93996655e36cc2517221f6f2081b480",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-boundary-discipline/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-boundary-discipline/SKILL.md",
+    "sha256": "c02c26cca3906bfd57829535f8fa7ee9e00df037b4dbb24e5f85ec9e12710b48",
+    "bundled_sha256": "c02c26cca3906bfd57829535f8fa7ee9e00df037b4dbb24e5f85ec9e12710b48",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-build-the-lever/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-build-the-lever/SKILL.md",
+    "sha256": "753d81cf9ca2a4e9d1f057429f0c63c9c622e6022dd877ec97ec15f442076aac",
+    "bundled_sha256": "753d81cf9ca2a4e9d1f057429f0c63c9c622e6022dd877ec97ec15f442076aac",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-encode-lessons-in-structure/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-encode-lessons-in-structure/SKILL.md",
+    "sha256": "228963799189f481827d6f28065f278bc2008ffa37030b1234cbd5814d36b9e9",
+    "bundled_sha256": "228963799189f481827d6f28065f278bc2008ffa37030b1234cbd5814d36b9e9",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-exhaust-the-design-space/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-exhaust-the-design-space/SKILL.md",
+    "sha256": "2de83d99f93f60ec6313455b0bc9aa9f0bfb93dd59f414f403691322db00d4db",
+    "bundled_sha256": "2de83d99f93f60ec6313455b0bc9aa9f0bfb93dd59f414f403691322db00d4db",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-experience-first/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-experience-first/SKILL.md",
+    "sha256": "58903529d733b1c1a7c9ccf127d45ef3c7d0d9f0b81164a4dc6b80efe6f2912b",
+    "bundled_sha256": "58903529d733b1c1a7c9ccf127d45ef3c7d0d9f0b81164a4dc6b80efe6f2912b",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-explain-the-number/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-explain-the-number/SKILL.md",
+    "sha256": "e6a3f00991f4949cf18a0b5c77dd3126ca4402b8553f88c9c7905e577512676e",
+    "bundled_sha256": "e6a3f00991f4949cf18a0b5c77dd3126ca4402b8553f88c9c7905e577512676e",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-fix-root-causes/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-fix-root-causes/SKILL.md",
+    "sha256": "79afd7e67d8951203231f6f1ccfc7b4a1f30d8d6cdb68e92755c80012414dbeb",
+    "bundled_sha256": "79afd7e67d8951203231f6f1ccfc7b4a1f30d8d6cdb68e92755c80012414dbeb",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-foundational-thinking/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-foundational-thinking/SKILL.md",
+    "sha256": "5c63eecf4b83ea5a99eda7a95a96cac0929d2dce7393d7089c83917bc12cf820",
+    "bundled_sha256": "5c63eecf4b83ea5a99eda7a95a96cac0929d2dce7393d7089c83917bc12cf820",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-guard-the-context-window/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-guard-the-context-window/SKILL.md",
+    "sha256": "af0b9dd70b43628ce4a59a4d332e9d9ad055084e460f430e7a757495c627e81a",
+    "bundled_sha256": "af0b9dd70b43628ce4a59a4d332e9d9ad055084e460f430e7a757495c627e81a",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-laziness-protocol/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-laziness-protocol/SKILL.md",
+    "sha256": "1be6e7a435f26a75a76eb848b9c3d611b9977d0f5822361753244da25ca3ca45",
+    "bundled_sha256": "1be6e7a435f26a75a76eb848b9c3d611b9977d0f5822361753244da25ca3ca45",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-make-operations-idempotent/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-make-operations-idempotent/SKILL.md",
+    "sha256": "76ad0a99b6ff2a05a159accfeee48412d62f62774eb8d05bbff26a1f3aa3eab5",
+    "bundled_sha256": "76ad0a99b6ff2a05a159accfeee48412d62f62774eb8d05bbff26a1f3aa3eab5",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md",
+    "sha256": "580ad9bb1a0994ecb924321ba49efc38a2f85c64e22c76fb133f57a78272a2e6",
+    "bundled_sha256": "580ad9bb1a0994ecb924321ba49efc38a2f85c64e22c76fb133f57a78272a2e6",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-minimize-reader-load/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-minimize-reader-load/SKILL.md",
+    "sha256": "22d27deffb0a3726858d0d4b02d71acd4a3eb4d44e218bc89b66e49dc9823937",
+    "bundled_sha256": "22d27deffb0a3726858d0d4b02d71acd4a3eb4d44e218bc89b66e49dc9823937",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-model-the-domain/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-model-the-domain/SKILL.md",
+    "sha256": "97c6214dc6a18b93177dda6429185a8640878b36ddee6ec9400c23a0eb9be2d8",
+    "bundled_sha256": "97c6214dc6a18b93177dda6429185a8640878b36ddee6ec9400c23a0eb9be2d8",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-never-block-on-the-human/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-never-block-on-the-human/SKILL.md",
+    "sha256": "05030a7a083c337676f793881b4e93cd218e8f1dd676529f56e6ac1d3efb8d1f",
+    "bundled_sha256": "05030a7a083c337676f793881b4e93cd218e8f1dd676529f56e6ac1d3efb8d1f",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-outcome-oriented-execution/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-outcome-oriented-execution/SKILL.md",
+    "sha256": "10eb91633aa570355ba4bb37088fcade2b22e498df7a58edc749e65bc5a78e2d",
+    "bundled_sha256": "10eb91633aa570355ba4bb37088fcade2b22e498df7a58edc749e65bc5a78e2d",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-prove-it-works/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-prove-it-works/SKILL.md",
+    "sha256": "3d6c482e341974cfcb8d19ebf66fb1d4274d8673af35e36d3c231a6aa9e03f25",
+    "bundled_sha256": "3d6c482e341974cfcb8d19ebf66fb1d4274d8673af35e36d3c231a6aa9e03f25",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-redesign-from-first-principles/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-redesign-from-first-principles/SKILL.md",
+    "sha256": "170e0a658783e43fee8ec5a8c2422a4abb8f69cef621dd1819a95910b8207034",
+    "bundled_sha256": "170e0a658783e43fee8ec5a8c2422a4abb8f69cef621dd1819a95910b8207034",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-separate-before-serializing-shared-state/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-separate-before-serializing-shared-state/SKILL.md",
+    "sha256": "2e5625d686b657e0b607c329fd8043bf50261b808239308fe4c6776e2817e95a",
+    "bundled_sha256": "2e5625d686b657e0b607c329fd8043bf50261b808239308fe4c6776e2817e95a",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-sequence-verifiable-units/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-sequence-verifiable-units/SKILL.md",
+    "sha256": "ab0cc331cf317c07bb0ed6dd13ee9f618338b36e4e851521977bc5c4a8d429e1",
+    "bundled_sha256": "ab0cc331cf317c07bb0ed6dd13ee9f618338b36e4e851521977bc5c4a8d429e1",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-subtract-before-you-add/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-subtract-before-you-add/SKILL.md",
+    "sha256": "8c93bb9d1a7f38e2ef37655d93f0e790fa59903105af3d500cc8a663ebe45f3f",
+    "bundled_sha256": "8c93bb9d1a7f38e2ef37655d93f0e790fa59903105af3d500cc8a663ebe45f3f",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-test-behavior-not-implementation/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-test-behavior-not-implementation/SKILL.md",
+    "sha256": "42afc1a2c7176363b6410cfde06a9fd3e96f5022ba86bdb8de4838ad65c2442d",
+    "bundled_sha256": "42afc1a2c7176363b6410cfde06a9fd3e96f5022ba86bdb8de4838ad65c2442d",
+    "modified": false
+  },
+  {
+    "source": "plugins-main.zip",
+    "path": "harness/pstack/claude-code/skills/principle-type-system-discipline/SKILL.md",
+    "local": "skills/cursor/harness/pstack/claude-code/skills/principle-type-system-discipline/SKILL.md",
+    "sha256": "8ccf6a8f4fd5ff948280dae49e24dca1232e5bc952b3262bfb800d54716aa7c5",
+    "bundled_sha256": "8ccf6a8f4fd5ff948280dae49e24dca1232e5bc952b3262bfb800d54716aa7c5",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "LICENSE",
+    "local": "skills/gstack/LICENSE",
+    "sha256": "e56fbb5b3d95756f3fa1cfefa24732ec79f18ece1ad08a4e79e00df57e8b198c",
+    "bundled_sha256": "e56fbb5b3d95756f3fa1cfefa24732ec79f18ece1ad08a4e79e00df57e8b198c",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "NOTICE.md",
+    "local": "skills/gstack/NOTICE.md",
+    "sha256": "d8e490ad58aa9cd6aa63d4d16985e42180a89a4a1ad7f659be0889bd376a3b51",
+    "bundled_sha256": "d8e490ad58aa9cd6aa63d4d16985e42180a89a4a1ad7f659be0889bd376a3b51",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "complexity-killer/SKILL.md",
+    "local": "skills/gstack/complexity-killer/SKILL.md",
+    "sha256": "cb0700e641f9f3c2e918f06e489ba73bcd730508e88a673bf903d5fe747c7327",
+    "bundled_sha256": "cb0700e641f9f3c2e918f06e489ba73bcd730508e88a673bf903d5fe747c7327",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "complexity-killer/SKILL.md.tmpl",
+    "local": "skills/gstack/complexity-killer/SKILL.md.tmpl",
+    "sha256": "b40aa14270784cce890fa4a741d239daab4b85efa14418264381fe73cddc0ba5",
+    "bundled_sha256": "b40aa14270784cce890fa4a741d239daab4b85efa14418264381fe73cddc0ba5",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "deslop-shared-libs/SKILL.md",
+    "local": "skills/gstack/deslop-shared-libs/SKILL.md",
+    "sha256": "6067310976c12e5c656522e2972c467c2f24326bb4f06cb34d484cb75cdad9e2",
+    "bundled_sha256": "6067310976c12e5c656522e2972c467c2f24326bb4f06cb34d484cb75cdad9e2",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "deslop-shared-libs/SKILL.md.tmpl",
+    "local": "skills/gstack/deslop-shared-libs/SKILL.md.tmpl",
+    "sha256": "ee3535bc56f03b523e67d3ac8f30862f9b3fd2207a4dec8b9da951dc0a4b8470",
+    "bundled_sha256": "ee3535bc56f03b523e67d3ac8f30862f9b3fd2207a4dec8b9da951dc0a4b8470",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "docs/skill-routing-and-contracts.md",
+    "local": "skills/gstack/docs/skill-routing-and-contracts.md",
+    "sha256": "5f9b80c0edb97273ee5f89cb1ddcd4c8e2b8531143a6846eddbeba2384935a02",
+    "bundled_sha256": "5f9b80c0edb97273ee5f89cb1ddcd4c8e2b8531143a6846eddbeba2384935a02",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "health/SKILL.md",
+    "local": "skills/gstack/health/SKILL.md",
+    "sha256": "9bb301ff507f48fd82a9e3072b360668a1ce2f00d32f17c5f071209ad75a4315",
+    "bundled_sha256": "9bb301ff507f48fd82a9e3072b360668a1ce2f00d32f17c5f071209ad75a4315",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "health/SKILL.md.tmpl",
+    "local": "skills/gstack/health/SKILL.md.tmpl",
+    "sha256": "50e8a857a3ceb12181dfa4a22f7dec61873d014df66e083cb158b6f2b917bae3",
+    "bundled_sha256": "50e8a857a3ceb12181dfa4a22f7dec61873d014df66e083cb158b6f2b917bae3",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "health/sections/preamble.md",
+    "local": "skills/gstack/health/sections/preamble.md",
+    "sha256": "bb574eecc52f92b93c5c1dc9b72c20e17f61d7b59e1c47ef783de1ad1193f856",
+    "bundled_sha256": "bb574eecc52f92b93c5c1dc9b72c20e17f61d7b59e1c47ef783de1ad1193f856",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "plan-eng-review/SKILL.md",
+    "local": "skills/gstack/plan-eng-review/SKILL.md",
+    "sha256": "5f5866aea2c8878d9be0f0afe1b69261142d2351301f6b909a3492aed583a75d",
+    "bundled_sha256": "5f5866aea2c8878d9be0f0afe1b69261142d2351301f6b909a3492aed583a75d",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "plan-eng-review/SKILL.md.tmpl",
+    "local": "skills/gstack/plan-eng-review/SKILL.md.tmpl",
+    "sha256": "a8894f2a41e667d9c547c198dd43bc59d4f130dfda5c1c5776f9563a572852c1",
+    "bundled_sha256": "a8894f2a41e667d9c547c198dd43bc59d4f130dfda5c1c5776f9563a572852c1",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "plan-eng-review/sections/checklist.md",
+    "local": "skills/gstack/plan-eng-review/sections/checklist.md",
+    "sha256": "2e84d4d8e04fa840b0c2546525880375bba0bb55a54b984bd0e907b2626445f6",
+    "bundled_sha256": "2e84d4d8e04fa840b0c2546525880375bba0bb55a54b984bd0e907b2626445f6",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "plan-eng-review/sections/checklist.md.tmpl",
+    "local": "skills/gstack/plan-eng-review/sections/checklist.md.tmpl",
+    "sha256": "9af5b7d28ac298749ef9124084dbd6c57914ddb4415e2a6e2cf91b3750c1beec",
+    "bundled_sha256": "9af5b7d28ac298749ef9124084dbd6c57914ddb4415e2a6e2cf91b3750c1beec",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "plan-eng-review/sections/manifest.json",
+    "local": "skills/gstack/plan-eng-review/sections/manifest.json",
+    "sha256": "41ed6031a4c6f5926a1324fc3a8674da9eb9e6dd0641fb40ffc708db1098959d",
+    "bundled_sha256": "41ed6031a4c6f5926a1324fc3a8674da9eb9e6dd0641fb40ffc708db1098959d",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "plan-eng-review/sections/preamble.md",
+    "local": "skills/gstack/plan-eng-review/sections/preamble.md",
+    "sha256": "bb574eecc52f92b93c5c1dc9b72c20e17f61d7b59e1c47ef783de1ad1193f856",
+    "bundled_sha256": "bb574eecc52f92b93c5c1dc9b72c20e17f61d7b59e1c47ef783de1ad1193f856",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "plan-eng-review/sections/review-sections.md",
+    "local": "skills/gstack/plan-eng-review/sections/review-sections.md",
+    "sha256": "4149545f90b6e8745fa27e93914ac96e6bd1eba92e30a8053e4e0e4d9ca22d8a",
+    "bundled_sha256": "4149545f90b6e8745fa27e93914ac96e6bd1eba92e30a8053e4e0e4d9ca22d8a",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "plan-eng-review/sections/review-sections.md.tmpl",
+    "local": "skills/gstack/plan-eng-review/sections/review-sections.md.tmpl",
+    "sha256": "bca291384aee7f83959929dd50aa44c75555b15ab7678ff78663bff10adf4e25",
+    "bundled_sha256": "bca291384aee7f83959929dd50aa44c75555b15ab7678ff78663bff10adf4e25",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "references/preamble-full.md",
+    "local": "skills/gstack/references/preamble-full.md",
+    "sha256": "284c332125f3c9afc0e5c0a9afab16ea6ad5b35169349c9e894f38f45656afa8",
+    "bundled_sha256": "667d0afe3dab75edb559e0633ab177a9131d3db96c056d7739ec6e5d2d1a995c",
+    "modified": true
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/SKILL.md",
+    "local": "skills/gstack/review/SKILL.md",
+    "sha256": "73f3317df23a2c00247ef91f5490bcdfc1bb91990a65828302a24c6a2e8ead28",
+    "bundled_sha256": "73f3317df23a2c00247ef91f5490bcdfc1bb91990a65828302a24c6a2e8ead28",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/SKILL.md.tmpl",
+    "local": "skills/gstack/review/SKILL.md.tmpl",
+    "sha256": "7da17156cc859bf4d370db25d40e5d9a164399ad3d7852b7a5900b9833ab425e",
+    "bundled_sha256": "7da17156cc859bf4d370db25d40e5d9a164399ad3d7852b7a5900b9833ab425e",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/TODOS-format.md",
+    "local": "skills/gstack/review/TODOS-format.md",
+    "sha256": "a902bbd358ba3ea15776c023bf1e59a598bf203f5855836f462fcc40f1fb335b",
+    "bundled_sha256": "a902bbd358ba3ea15776c023bf1e59a598bf203f5855836f462fcc40f1fb335b",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/checklist.md",
+    "local": "skills/gstack/review/checklist.md",
+    "sha256": "4ccf67e9a78d7ad3af792b6908a9424483e85ee6e48a015b729207c65d18f200",
+    "bundled_sha256": "4ccf67e9a78d7ad3af792b6908a9424483e85ee6e48a015b729207c65d18f200",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/design-checklist.md",
+    "local": "skills/gstack/review/design-checklist.md",
+    "sha256": "48bd9146e50113fb4f562622c34ff60db9a5af08174e631de90b1bc15e60a489",
+    "bundled_sha256": "48bd9146e50113fb4f562622c34ff60db9a5af08174e631de90b1bc15e60a489",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/gate-integrity.md",
+    "local": "skills/gstack/review/gate-integrity.md",
+    "sha256": "9813e8e007796492f299a07b3c0d5296973ffab4de8f8de521f1657b09aa5d07",
+    "bundled_sha256": "9813e8e007796492f299a07b3c0d5296973ffab4de8f8de521f1657b09aa5d07",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/greptile-triage.md",
+    "local": "skills/gstack/review/greptile-triage.md",
+    "sha256": "8eee85efbc6d825acc7cfae5801a56c71ee37d9f96dca270b5e8b24c82c945c5",
+    "bundled_sha256": "8eee85efbc6d825acc7cfae5801a56c71ee37d9f96dca270b5e8b24c82c945c5",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/references/blocker-gate.md",
+    "local": "skills/gstack/review/references/blocker-gate.md",
+    "sha256": "212f8f812a2d2d9b1caac6b1bcef1c11844423d227dc37d498e7d96146998ae3",
+    "bundled_sha256": "212f8f812a2d2d9b1caac6b1bcef1c11844423d227dc37d498e7d96146998ae3",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/references/secondary-flows.md",
+    "local": "skills/gstack/review/references/secondary-flows.md",
+    "sha256": "6b252926f3b0d73eeb81ba0abab12f7f61a56222242188360591c213d8ff9651",
+    "bundled_sha256": "6b252926f3b0d73eeb81ba0abab12f7f61a56222242188360591c213d8ff9651",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/references/specialist-dispatch.md",
+    "local": "skills/gstack/review/references/specialist-dispatch.md",
+    "sha256": "1c9999240fc183ed3a8c59111e48bf93502389814612d4fdaccba8c836907841",
+    "bundled_sha256": "1c9999240fc183ed3a8c59111e48bf93502389814612d4fdaccba8c836907841",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/sections/edge-case-audit.md",
+    "local": "skills/gstack/review/sections/edge-case-audit.md",
+    "sha256": "61566702e3154027a1791828b64ac5c747ad00c14cd3ca1ddfb4cd138d2cc88c",
+    "bundled_sha256": "61566702e3154027a1791828b64ac5c747ad00c14cd3ca1ddfb4cd138d2cc88c",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/sections/edge-case-audit.md.tmpl",
+    "local": "skills/gstack/review/sections/edge-case-audit.md.tmpl",
+    "sha256": "2d533fdd26a914ff847a40ea79a2b60784721c91024313d943ce5741b78e6a22",
+    "bundled_sha256": "2d533fdd26a914ff847a40ea79a2b60784721c91024313d943ce5741b78e6a22",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/sections/full-workflow.md",
+    "local": "skills/gstack/review/sections/full-workflow.md",
+    "sha256": "b4b1cd03d99dacc7ba1c33aaf3425f08d6ab03a021deb781b58f97d0d92a23fa",
+    "bundled_sha256": "b4b1cd03d99dacc7ba1c33aaf3425f08d6ab03a021deb781b58f97d0d92a23fa",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/sections/full-workflow.md.tmpl",
+    "local": "skills/gstack/review/sections/full-workflow.md.tmpl",
+    "sha256": "cd850af9e51346c6bbaf51512d7495c5064c83dfcc83de015fe3750ff4ecd3f0",
+    "bundled_sha256": "cd850af9e51346c6bbaf51512d7495c5064c83dfcc83de015fe3750ff4ecd3f0",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/sections/manifest.json",
+    "local": "skills/gstack/review/sections/manifest.json",
+    "sha256": "870358a76de005cf719618f11451c45ddd4283b7d703722e950f04f9457db27c",
+    "bundled_sha256": "870358a76de005cf719618f11451c45ddd4283b7d703722e950f04f9457db27c",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/sections/plan-completion.md",
+    "local": "skills/gstack/review/sections/plan-completion.md",
+    "sha256": "a6b0cea09db2b883a2cef4529cd54ee12de386e516839ccec5927a432bfd353f",
+    "bundled_sha256": "a6b0cea09db2b883a2cef4529cd54ee12de386e516839ccec5927a432bfd353f",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/sections/plan-completion.md.tmpl",
+    "local": "skills/gstack/review/sections/plan-completion.md.tmpl",
+    "sha256": "27e3d99f5a3b651270ccf2eca8cf4ef7499126229617af549dd0fb2c2c0577df",
+    "bundled_sha256": "27e3d99f5a3b651270ccf2eca8cf4ef7499126229617af549dd0fb2c2c0577df",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/sections/preamble.md",
+    "local": "skills/gstack/review/sections/preamble.md",
+    "sha256": "bb574eecc52f92b93c5c1dc9b72c20e17f61d7b59e1c47ef783de1ad1193f856",
+    "bundled_sha256": "bb574eecc52f92b93c5c1dc9b72c20e17f61d7b59e1c47ef783de1ad1193f856",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/sections/review-army.md",
+    "local": "skills/gstack/review/sections/review-army.md",
+    "sha256": "8ad814c8d106550373bfeab03b1c4dc1eac214181b1ce53c6f27a5d87e0596f2",
+    "bundled_sha256": "8ad814c8d106550373bfeab03b1c4dc1eac214181b1ce53c6f27a5d87e0596f2",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/sections/review-army.md.tmpl",
+    "local": "skills/gstack/review/sections/review-army.md.tmpl",
+    "sha256": "c732b138d7bf4280203bc128ee83e295bc449a48a2d0a1dde0b4fa6b7ea18917",
+    "bundled_sha256": "c732b138d7bf4280203bc128ee83e295bc449a48a2d0a1dde0b4fa6b7ea18917",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/sections/shared-code-reuse.md",
+    "local": "skills/gstack/review/sections/shared-code-reuse.md",
+    "sha256": "83a053891a9c5e382fc489c10e4183d4b1f1a98909fcdec4e518461f34a28488",
+    "bundled_sha256": "83a053891a9c5e382fc489c10e4183d4b1f1a98909fcdec4e518461f34a28488",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/sections/shared-code-reuse.md.tmpl",
+    "local": "skills/gstack/review/sections/shared-code-reuse.md.tmpl",
+    "sha256": "403f8b26809c2b9165985f0c16728f74c079cd157797ee973d1c29e5af64843f",
+    "bundled_sha256": "403f8b26809c2b9165985f0c16728f74c079cd157797ee973d1c29e5af64843f",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/specialists/api-contract.md",
+    "local": "skills/gstack/review/specialists/api-contract.md",
+    "sha256": "b18076fbf9b7eaba1d2963f38f2fa55557b206c3ec78d22ac8990cceefd4f10d",
+    "bundled_sha256": "b18076fbf9b7eaba1d2963f38f2fa55557b206c3ec78d22ac8990cceefd4f10d",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/specialists/cross-cutting.md",
+    "local": "skills/gstack/review/specialists/cross-cutting.md",
+    "sha256": "b5a7fef1d605c311af2f2a7c9ec9a82c2228108078c0e89fb0f22033eca28196",
+    "bundled_sha256": "b5a7fef1d605c311af2f2a7c9ec9a82c2228108078c0e89fb0f22033eca28196",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/specialists/data-migration.md",
+    "local": "skills/gstack/review/specialists/data-migration.md",
+    "sha256": "b6fd9eb229002ea598f8fe9ff53b1cd8821e3bd37a7aa7b07b5526556c71ebca",
+    "bundled_sha256": "b6fd9eb229002ea598f8fe9ff53b1cd8821e3bd37a7aa7b07b5526556c71ebca",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/specialists/maintainability.md",
+    "local": "skills/gstack/review/specialists/maintainability.md",
+    "sha256": "f8015d549e70297f782f0aabf6fe3a9fe31ec5ed61c311ab854e4a858282ed9b",
+    "bundled_sha256": "f8015d549e70297f782f0aabf6fe3a9fe31ec5ed61c311ab854e4a858282ed9b",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/specialists/performance.md",
+    "local": "skills/gstack/review/specialists/performance.md",
+    "sha256": "545c294ae53638b4c8524e8cde08246a4ce3b5c287ec7c44e27f5556a3b0e8cc",
+    "bundled_sha256": "545c294ae53638b4c8524e8cde08246a4ce3b5c287ec7c44e27f5556a3b0e8cc",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/specialists/reliability.md",
+    "local": "skills/gstack/review/specialists/reliability.md",
+    "sha256": "f6201fd8f631639c32005eade20f1b1cb17e8a829297346db359c90beb6b39d7",
+    "bundled_sha256": "f6201fd8f631639c32005eade20f1b1cb17e8a829297346db359c90beb6b39d7",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/specialists/security.md",
+    "local": "skills/gstack/review/specialists/security.md",
+    "sha256": "8e42b47bc01b1731076e663bbd3bb3dd1637a63c335c75b4a23de65a5e7f745b",
+    "bundled_sha256": "8e42b47bc01b1731076e663bbd3bb3dd1637a63c335c75b4a23de65a5e7f745b",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/specialists/simplification.md",
+    "local": "skills/gstack/review/specialists/simplification.md",
+    "sha256": "f33846b1dcf2fdeef82d0744ab2ef48fb4a33b34a737dafc33dd0e891756689f",
+    "bundled_sha256": "f33846b1dcf2fdeef82d0744ab2ef48fb4a33b34a737dafc33dd0e891756689f",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/specialists/state-machines.md",
+    "local": "skills/gstack/review/specialists/state-machines.md",
+    "sha256": "7ebce51ab1a981f04eea5ea6592912fea89bc5006e2af61cc070e5281bffea03",
+    "bundled_sha256": "7ebce51ab1a981f04eea5ea6592912fea89bc5006e2af61cc070e5281bffea03",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/specialists/targeted.md",
+    "local": "skills/gstack/review/specialists/targeted.md",
+    "sha256": "11e787e14e2e0f793358c8486a66dac20358dde9a875fc139d63a6d909143892",
+    "bundled_sha256": "11e787e14e2e0f793358c8486a66dac20358dde9a875fc139d63a6d909143892",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/specialists/testing-reliability.md",
+    "local": "skills/gstack/review/specialists/testing-reliability.md",
+    "sha256": "b2c7bdf0a173b3b8c1adbeb99a0e2141d269db44a0fb32bed689bce7c3017806",
+    "bundled_sha256": "b2c7bdf0a173b3b8c1adbeb99a0e2141d269db44a0fb32bed689bce7c3017806",
+    "modified": false
+  },
+  {
+    "source": "gstack-main.zip",
+    "path": "review/specialists/testing.md",
+    "local": "skills/gstack/review/specialists/testing.md",
+    "sha256": "a4aff81071d6b0b3ff31f02b110af52d5d1d317566a9a55297f77a871fee1e98",
+    "bundled_sha256": "a4aff81071d6b0b3ff31f02b110af52d5d1d317566a9a55297f77a871fee1e98",
+    "modified": false
+  },
+  {
+    "source": "ECC-main.zip",
+    "path": "LICENSE",
+    "local": "skills/ecc/LICENSE",
+    "sha256": "326146379f01bb137c0a5d3c54770c1aa31076705c8b88a7f6b26a460f6221b2",
+    "bundled_sha256": "326146379f01bb137c0a5d3c54770c1aa31076705c8b88a7f6b26a460f6221b2",
+    "modified": false
+  },
+  {
+    "source": "ECC-main.zip",
+    "path": "skills/context-and-decisions/LICENSE",
+    "local": "skills/ecc/skills/context-and-decisions/LICENSE",
+    "sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+    "bundled_sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+    "modified": false
+  },
+  {
+    "source": "ECC-main.zip",
+    "path": "skills/context-and-decisions/SKILL.md",
+    "local": "skills/ecc/skills/context-and-decisions/SKILL.md",
+    "sha256": "b48edce72b47828fed94d7836237566e1b46f464050a799728b0cb7e41f11267",
+    "bundled_sha256": "b48edce72b47828fed94d7836237566e1b46f464050a799728b0cb7e41f11267",
+    "modified": false
+  },
+  {
+    "source": "ECC-main.zip",
+    "path": "skills/context-and-decisions/references/source.md",
+    "local": "skills/ecc/skills/context-and-decisions/references/source.md",
+    "sha256": "8ccc04835bd5992a9fff2f8a8aa3a06d2d3a1403c510c13883da56c35fd7f06e",
+    "bundled_sha256": "8ccc04835bd5992a9fff2f8a8aa3a06d2d3a1403c510c13883da56c35fd7f06e",
+    "modified": false
+  },
+  {
+    "source": "ECC-main.zip",
+    "path": "skills/context-and-decisions/templates/context.example.md",
+    "local": "skills/ecc/skills/context-and-decisions/templates/context.example.md",
+    "sha256": "97218e527f3b86be7423276409dd04c342c47a845df02da78ef4bbae8e02198b",
+    "bundled_sha256": "97218e527f3b86be7423276409dd04c342c47a845df02da78ef4bbae8e02198b",
+    "modified": false
+  },
+  {
+    "source": "ECC-main.zip",
+    "path": "skills/flutter-dart-code-review/SKILL.md",
+    "local": "skills/ecc/skills/flutter-dart-code-review/SKILL.md",
+    "sha256": "5ceac13c9b99c97340f9a47c081737aceee1f803ed9045b7fbc980243b01db03",
+    "bundled_sha256": "5ceac13c9b99c97340f9a47c081737aceee1f803ed9045b7fbc980243b01db03",
+    "modified": false
+  },
+  {
+    "source": "ECC-main.zip",
+    "path": "skills/security-review/SKILL.md",
+    "local": "skills/ecc/skills/security-review/SKILL.md",
+    "sha256": "b9e8fec532aee270df810f980eb9b9f5a929bd5c0150c2b907e363e316252903",
+    "bundled_sha256": "b9e8fec532aee270df810f980eb9b9f5a929bd5c0150c2b907e363e316252903",
+    "modified": false
+  },
+  {
+    "source": "ECC-main.zip",
+    "path": "skills/security-review/cloud-infrastructure-security.md",
+    "local": "skills/ecc/skills/security-review/cloud-infrastructure-security.md",
+    "sha256": "e673fcbdde189944dfb87618817d823a730054af0f0370c4798cfee887105581",
+    "bundled_sha256": "e673fcbdde189944dfb87618817d823a730054af0f0370c4798cfee887105581",
+    "modified": false
+  },
+  {
+    "source": "ECC-main.zip",
+    "path": "skills/verification-loop/SKILL.md",
+    "local": "skills/ecc/skills/verification-loop/SKILL.md",
+    "sha256": "cf417253fe0768476c8a8b6c984ca833932cbe67ed120a0e96890e89bd98d1eb",
+    "bundled_sha256": "cf417253fe0768476c8a8b6c984ca833932cbe67ed120a0e96890e89bd98d1eb",
+    "modified": false
+  },
+  {
+    "source": "andrej-karpathy-skills-main.zip",
+    "path": "skills/karpathy-guidelines/SKILL.md",
+    "local": "skills/karpathy/skills/karpathy-guidelines/SKILL.md",
+    "sha256": "6e22cc54cb02a5e98ae42d06d9d7292db0c1b43894831b32879beb0166b2aea7",
+    "bundled_sha256": "6e22cc54cb02a5e98ae42d06d9d7292db0c1b43894831b32879beb0166b2aea7",
+    "modified": false
+  },
+  {
+    "source": "ponytail-main.zip",
+    "path": "LICENSE",
+    "local": "skills/ponytail/LICENSE",
+    "sha256": "fb1bc6909ac3ef82d5c22106e32ef682b0cff66788fa915fb9b53b15c9d2f3ab",
+    "bundled_sha256": "fb1bc6909ac3ef82d5c22106e32ef682b0cff66788fa915fb9b53b15c9d2f3ab",
+    "modified": false
+  },
+  {
+    "source": "ponytail-main.zip",
+    "path": "skills/ponytail-audit/SKILL.md",
+    "local": "skills/ponytail/skills/ponytail-audit/SKILL.md",
+    "sha256": "2b3223a02c386d1263e1b08343cb8eb3a53e444cdafb1d79e26c8ec2a8fcad28",
+    "bundled_sha256": "2b3223a02c386d1263e1b08343cb8eb3a53e444cdafb1d79e26c8ec2a8fcad28",
+    "modified": false
+  },
+  {
+    "source": "ponytail-main.zip",
+    "path": "skills/ponytail-debt/SKILL.md",
+    "local": "skills/ponytail/skills/ponytail-debt/SKILL.md",
+    "sha256": "b5ec2762f6ba8c4af9ea7173aa6c9f91b88655a25e43f9de0264f6ce8722b25f",
+    "bundled_sha256": "b5ec2762f6ba8c4af9ea7173aa6c9f91b88655a25e43f9de0264f6ce8722b25f",
+    "modified": false
+  },
+  {
+    "source": "ponytail-main.zip",
+    "path": "skills/ponytail/SKILL.md",
+    "local": "skills/ponytail/skills/ponytail/SKILL.md",
+    "sha256": "9badd22a32e19cb884e46dfa8d3aae82bb81dfa5484105b8b4f0262df823a509",
+    "bundled_sha256": "9badd22a32e19cb884e46dfa8d3aae82bb81dfa5484105b8b4f0262df823a509",
+    "modified": false
+  },
+  {
+    "source": "deepseek-stack-main(1).zip",
+    "path": "LICENSE",
+    "local": "skills/deepseek/LICENSE",
+    "sha256": "f126681f66a89b4f610999a64f1a1fc6da98d221a39f65799a6d6bb6e051d922",
+    "bundled_sha256": "f126681f66a89b4f610999a64f1a1fc6da98d221a39f65799a6d6bb6e051d922",
+    "modified": false
+  },
+  {
+    "source": "deepseek-stack-main(1).zip",
+    "path": "skills/ds-context-reset/SKILL.md",
+    "local": "skills/deepseek/skills/ds-context-reset/SKILL.md",
+    "sha256": "4192f7c621732a9b3a4e9d0a6d24e08808f9d537f41aaa5f9ac77eb1414f4ef4",
+    "bundled_sha256": "4192f7c621732a9b3a4e9d0a6d24e08808f9d537f41aaa5f9ac77eb1414f4ef4",
+    "modified": false
+  },
+  {
+    "source": "deepseek-stack-main(1).zip",
+    "path": "skills/ds-ledger/SKILL.md",
+    "local": "skills/deepseek/skills/ds-ledger/SKILL.md",
+    "sha256": "5cd2966fb5ada4bda6d54510f83bdaf9b0f7c47ea4ea037c3b7b0c6669345516",
+    "bundled_sha256": "5cd2966fb5ada4bda6d54510f83bdaf9b0f7c47ea4ea037c3b7b0c6669345516",
+    "modified": false
+  },
+  {
+    "source": "deepseek-stack-main(1).zip",
+    "path": "skills/ds-unstick/SKILL.md",
+    "local": "skills/deepseek/skills/ds-unstick/SKILL.md",
+    "sha256": "a29a2aabdca7069db9810aa663dffe23ff1fe71efffd87faab35b9df43f45698",
+    "bundled_sha256": "a29a2aabdca7069db9810aa663dffe23ff1fe71efffd87faab35b9df43f45698",
+    "modified": false
+  },
+  {
+    "source": "deepseek-stack-main(1).zip",
+    "path": "skills/ds-verify-loop/SKILL.md",
+    "local": "skills/deepseek/skills/ds-verify-loop/SKILL.md",
+    "sha256": "89be04f924a99d3ea85b839311ae45ac591263e8429f82112492ab905fdf9ff9",
+    "bundled_sha256": "89be04f924a99d3ea85b839311ae45ac591263e8429f82112492ab905fdf9ff9",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "LICENSE",
+    "local": "skills/code-review/LICENSE",
+    "sha256": "0595e8e4d9beae7270b2882bcf7cfb78f85fbb54747ea9d83061a7cb2ee569ce",
+    "bundled_sha256": "0595e8e4d9beae7270b2882bcf7cfb78f85fbb54747ea9d83061a7cb2ee569ce",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "SKILL.md",
+    "local": "skills/code-review/SKILL.md",
+    "sha256": "69a5d837bbf641bcf9fbc0d25b6bb1dfd90b04efbd8de1c3dcd9e2b508171a63",
+    "bundled_sha256": "260d8796e738211d3021dec779cdae2251db6d573dc7c87544f85787ee872089",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "assets/pr-review-template.md",
+    "local": "skills/code-review/assets/pr-review-template.md",
+    "sha256": "a440ec7aa749aeb3164f0a7ddded9a0ede40aa83786383e28d841cfb09f37eb3",
+    "bundled_sha256": "a440ec7aa749aeb3164f0a7ddded9a0ede40aa83786383e28d841cfb09f37eb3",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "assets/review-checklist.md",
+    "local": "skills/code-review/assets/review-checklist.md",
+    "sha256": "e9866256d76f3476d85bdac361412eeb4311cf22ce6133a74ec7f0c7000af574",
+    "bundled_sha256": "e9866256d76f3476d85bdac361412eeb4311cf22ce6133a74ec7f0c7000af574",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/angular.md",
+    "local": "skills/code-review/reference/angular.md",
+    "sha256": "ce9013d7b60c6f8a928f0616f656817aed289090da5e2cc960e5d59febb9dac1",
+    "bundled_sha256": "607acabfe014e840d2516eec8e75ea0e014bdca6a1129855aabc355a208859f6",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/architecture-review-guide.md",
+    "local": "skills/code-review/reference/architecture-review-guide.md",
+    "sha256": "8e0004f23fd72d3c016a08a682d9b2deafb208e08d8ff8b53fffa782c319cf08",
+    "bundled_sha256": "67c4038210fe6b6b6bd1bfec95c4480a931a9b5007fbd94486d4defe171e16cb",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/c.md",
+    "local": "skills/code-review/reference/c.md",
+    "sha256": "c153b752e298ba8e85ceaa13cfb0c5352b07251848c678ebd9da491aa78a4713",
+    "bundled_sha256": "c153b752e298ba8e85ceaa13cfb0c5352b07251848c678ebd9da491aa78a4713",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/code-quality-universal.md",
+    "local": "skills/code-review/reference/code-quality-universal.md",
+    "sha256": "32cfde463bc721a6d576f19cf1ca170a3b5db64f2c4b4323fb0568fc7c422ec4",
+    "bundled_sha256": "7ba66e08ce7000e3b958dd54f6f71a3f037e681ef19c676a20e3530b61f482c3",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/code-review-best-practices.md",
+    "local": "skills/code-review/reference/code-review-best-practices.md",
+    "sha256": "8dcab3be4c30805bfd755aed84dd1bc70b639b6b57af17fd1bf1d69d9244ac8d",
+    "bundled_sha256": "8dcab3be4c30805bfd755aed84dd1bc70b639b6b57af17fd1bf1d69d9244ac8d",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/common-bugs-checklist.md",
+    "local": "skills/code-review/reference/common-bugs-checklist.md",
+    "sha256": "17a6b67cf7b43184c77c709e4fbe3a8cd22f6acb3cebd00273f5e8d3eb57d557",
+    "bundled_sha256": "17a6b67cf7b43184c77c709e4fbe3a8cd22f6acb3cebd00273f5e8d3eb57d557",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/cpp.md",
+    "local": "skills/code-review/reference/cpp.md",
+    "sha256": "8bf4da1da035ec0db5cc55deab021e6042b250b014d07c2d7505aa4bc1917a04",
+    "bundled_sha256": "8bf4da1da035ec0db5cc55deab021e6042b250b014d07c2d7505aa4bc1917a04",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/cross-cutting/async-concurrency-patterns.md",
+    "local": "skills/code-review/reference/cross-cutting/async-concurrency-patterns.md",
+    "sha256": "70cd46106c863c0722dbc7ca034c684bda2af21ed213a1d7f7759819e49e2ee2",
+    "bundled_sha256": "6b6de5187b9d9e21667c539d5994998267b5dda679f0cbd3b6720fbc62bbd4ed",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/cross-cutting/error-handling-principles.md",
+    "local": "skills/code-review/reference/cross-cutting/error-handling-principles.md",
+    "sha256": "a2b2139bffa96482e1f14d7de94a9d4648749b1b1eb0925dbf3cd07a50f226bf",
+    "bundled_sha256": "4d803dbf2b68cc26ed9bfaf00971efc438ba600cc4e64ecb1c40ebe33581cb28",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/cross-cutting/n-plus-one-queries.md",
+    "local": "skills/code-review/reference/cross-cutting/n-plus-one-queries.md",
+    "sha256": "015bb5d3291882f792d12858500bbf59e98a14d1a5d0700db5640dbf06386a1a",
+    "bundled_sha256": "ee6230614af55a7dd2b9d26e2a7fceadceda30017d1e2ecc6ab936764b453a1a",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/cross-cutting/sql-injection-prevention.md",
+    "local": "skills/code-review/reference/cross-cutting/sql-injection-prevention.md",
+    "sha256": "c54b67fd73e280e0db7e89199b57212e3627dc460e670c3cc6d144c8c6d1d7e5",
+    "bundled_sha256": "c54b67fd73e280e0db7e89199b57212e3627dc460e670c3cc6d144c8c6d1d7e5",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/cross-cutting/xss-prevention.md",
+    "local": "skills/code-review/reference/cross-cutting/xss-prevention.md",
+    "sha256": "2d9118e7498f27c63ecb3c78ff9c549ec135a6c9cc170f9989181e0d9fc1cb36",
+    "bundled_sha256": "2d9118e7498f27c63ecb3c78ff9c549ec135a6c9cc170f9989181e0d9fc1cb36",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/csharp.md",
+    "local": "skills/code-review/reference/csharp.md",
+    "sha256": "4c7fcde3ae2d4ad14e1fe9d8af5c1baac669e536e0c5fb1e6da6bc109b837838",
+    "bundled_sha256": "638d1841a4e884850eaba96e65ac5c961a737f0381f2e75738b8081e59d96bab",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/css-less-sass.md",
+    "local": "skills/code-review/reference/css-less-sass.md",
+    "sha256": "22148c2ef86004f28c3c6af94d3d68ad4e19f92b86ef1010bc487cc0588f3bcc",
+    "bundled_sha256": "5baf51a04f9bc2fa1bff3d4e23ddc8f7c026f067cb5d2b87747d8bc05c8d4721",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/dart.md",
+    "local": "skills/code-review/reference/dart.md",
+    "sha256": "b166f34ca91978670a59179236be8277dfb7e999da819cdcfa35f9219e6ec4f3",
+    "bundled_sha256": "b166f34ca91978670a59179236be8277dfb7e999da819cdcfa35f9219e6ec4f3",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/django.md",
+    "local": "skills/code-review/reference/django.md",
+    "sha256": "b7ffaf6da75ca3b16408c121ff173f02928c29a4dba0cd71509d569b26603196",
+    "bundled_sha256": "72538455ea34c9f51c40900cdae2fe99e4bda2cfe4655611057db83bbc0663f9",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/fastapi.md",
+    "local": "skills/code-review/reference/fastapi.md",
+    "sha256": "bf52fb055aceba62aaa16de6e946a7c4c55cb79f1d52c3d3468fe6c6949ca915",
+    "bundled_sha256": "1abeab7f188d48c1b34b9205ca748e57d98581fc55aef7b3f0f8a5e4b5dfc616",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/go.md",
+    "local": "skills/code-review/reference/go.md",
+    "sha256": "c183c3ab9440f4f4ab6f2e6862648781042f5cd4de2ca505ee6a9af3acd528c4",
+    "bundled_sha256": "e83889912b38fbb6feeea84d41b961a379b7f3ade0d8dfcb4f236ceb1db2c3f3",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/java.md",
+    "local": "skills/code-review/reference/java.md",
+    "sha256": "07083e47b279f8a72bba16a7a5bfafe2af5c03ce14dbd048e0561eb84779edf9",
+    "bundled_sha256": "5f0227af585b7ad2d43c1e2b1032835fbc118afd398250012395b23d16217e7c",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/java8.md",
+    "local": "skills/code-review/reference/java8.md",
+    "sha256": "ffa415e3d7f2ce70cefb631977a17454d43b69bf2d72a56108e867761ac8adb3",
+    "bundled_sha256": "ffa415e3d7f2ce70cefb631977a17454d43b69bf2d72a56108e867761ac8adb3",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/kotlin.md",
+    "local": "skills/code-review/reference/kotlin.md",
+    "sha256": "8bc062bf0a675471cb7ba1fe9becf3ab4f64861432b1aec3300b451017f95457",
+    "bundled_sha256": "e8fcda04bb4e2711c3cdea2f9580cdd0f73945ff44f31f2d9c290706631b82c7",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/nestjs.md",
+    "local": "skills/code-review/reference/nestjs.md",
+    "sha256": "786016c5b692ce0b5fa34d4db96160ca53b479c787059db68fb54daf46fb3a46",
+    "bundled_sha256": "74f90965137742eb1873c6a12828beca69a9c407907c85db43604ff937df0c9d",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/performance-review-guide.md",
+    "local": "skills/code-review/reference/performance-review-guide.md",
+    "sha256": "5118a40ad85d53a3df459810abb18987806f4a1266a2f214646f42b98ce2f08d",
+    "bundled_sha256": "2464fdf996d98eb508c993bf4c3e37e06198e2ce06dc49e199b130299c345dee",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/php.md",
+    "local": "skills/code-review/reference/php.md",
+    "sha256": "2e40d0e04b9a37f5d42792b1ee401070a2b3decc726a711ba4200e5c03329b95",
+    "bundled_sha256": "313db396b71034a8a39bef9a4770e127e7ce654f1b314cdeccf9200c2f7298bd",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/python.md",
+    "local": "skills/code-review/reference/python.md",
+    "sha256": "e0df57bd897f2dd344a21791b04f739a00c7b93a32fc64ec505195048a2ef94c",
+    "bundled_sha256": "9fe1a5db106e08d882928a5ce51074f1ae75c1f831e93b8e2757394990cba2c7",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/qt.md",
+    "local": "skills/code-review/reference/qt.md",
+    "sha256": "922ed0fe1362bd0a0959e7be81f62c1cf9b77b4e9ad285e189db66fac7751b0e",
+    "bundled_sha256": "922ed0fe1362bd0a0959e7be81f62c1cf9b77b4e9ad285e189db66fac7751b0e",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/react.md",
+    "local": "skills/code-review/reference/react.md",
+    "sha256": "119a2b0be6966d162fbd2be76d3d10c0fd09cdb3d8e76be6ec9d5ed901332bd9",
+    "bundled_sha256": "18fec55d9715df08fa0ee4bf1da86c707d26fddc1fde00f08e4bf223f4f79f8b",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/ruby.md",
+    "local": "skills/code-review/reference/ruby.md",
+    "sha256": "4cd96f8d5062bea49c06eca7db790bf06d35ace42eced0d6d019d7e55254c2f2",
+    "bundled_sha256": "4cd96f8d5062bea49c06eca7db790bf06d35ace42eced0d6d019d7e55254c2f2",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/rust.md",
+    "local": "skills/code-review/reference/rust.md",
+    "sha256": "1bb761f7aada1c597f0a4a7d857f3762673d7e017710402dc17b093fdd9fb569",
+    "bundled_sha256": "d1c8c874a18bfa89b62fd2f23c52519e861abdd493e74352161787cd19613286",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/security-review-guide.md",
+    "local": "skills/code-review/reference/security-review-guide.md",
+    "sha256": "a0271fe590ff17cbf983477e82603fdc184943b70dd6a6805d7bc6390c7ae02c",
+    "bundled_sha256": "ecb821c21bd8b2d1907b0fe6f10cb0a7f6914b1c1dc17458f50d707f38a6118f",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/svelte.md",
+    "local": "skills/code-review/reference/svelte.md",
+    "sha256": "519da3dc582688b6d71e30898b5944192ee4904d69e2aac08655226c585b42e6",
+    "bundled_sha256": "94badbaf44d5062542956221959a37d3880551f96b16a13ebb28a82c9f81e40d",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/swift.md",
+    "local": "skills/code-review/reference/swift.md",
+    "sha256": "c4d7f298265244f34f4a2a9d18116e2c047ee87ca20646ff6d5117802d5e537c",
+    "bundled_sha256": "c4d7f298265244f34f4a2a9d18116e2c047ee87ca20646ff6d5117802d5e537c",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/typescript.md",
+    "local": "skills/code-review/reference/typescript.md",
+    "sha256": "fca6e0e384c5542123a2781adc833599129e24d9881aa9ec7c802a42d8e13bf4",
+    "bundled_sha256": "90ee8de86a7d778920a06be9b459ee622befea0a45b524af90be0e00ccc88a5c",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/vue.md",
+    "local": "skills/code-review/reference/vue.md",
+    "sha256": "49686f8c59b2069f0b3b322a97555615ec071d991412d98a70b8425dbe94bdd4",
+    "bundled_sha256": "a0f86dabd0b498b0601e8a450c4bba2b9f8d327a8e13ba1e1855349c5b08d849",
+    "modified": true
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "reference/zig.md",
+    "local": "skills/code-review/reference/zig.md",
+    "sha256": "9a5e9b727d206d91d687ec3cf3caf3ed85e1cbf92b2df5675f82476abe45e017",
+    "bundled_sha256": "9a5e9b727d206d91d687ec3cf3caf3ed85e1cbf92b2df5675f82476abe45e017",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "scripts/pr-analyzer.py",
+    "local": "skills/code-review/scripts/pr-analyzer.py",
+    "sha256": "cdaadc3f937f1c6a6fb4a5920904f3af4a88bee07032c997e20e1be0e8ef48c8",
+    "bundled_sha256": "cdaadc3f937f1c6a6fb4a5920904f3af4a88bee07032c997e20e1be0e8ef48c8",
+    "modified": false
+  },
+  {
+    "source": "code-review-skill-main.zip",
+    "path": "scripts/test_pr_analyzer.py",
+    "local": "skills/code-review/scripts/test_pr_analyzer.py",
+    "sha256": "c2f2204f369c7bdd8978ded74a2159312e1b72f64dc57cef0767c2f489d69aba",
+    "bundled_sha256": "c2f2204f369c7bdd8978ded74a2159312e1b72f64dc57cef0767c2f489d69aba",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "LICENSE",
+    "local": "skills/bug-hunter/LICENSE",
+    "sha256": "363363d8c6255e2a4e68724b3e0ea4919ee651751af2b87ddfe9986a077e5b14",
+    "bundled_sha256": "363363d8c6255e2a4e68724b3e0ea4919ee651751af2b87ddfe9986a077e5b14",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "README.md",
+    "local": "skills/bug-hunter/README.md",
+    "sha256": "da9e0a7e490da020aba8fc2b297c669eaa6119ec664be7278652c649335a473b",
+    "bundled_sha256": "da9e0a7e490da020aba8fc2b297c669eaa6119ec664be7278652c649335a473b",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "SKILL.md",
+    "local": "skills/bug-hunter/SKILL.md",
+    "sha256": "5f3324b311be8fc53a34d4e598950be971d827b39fc55bba0e54eca93e9696d4",
+    "bundled_sha256": "5f3324b311be8fc53a34d4e598950be971d827b39fc55bba0e54eca93e9696d4",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "agents/openai.yaml",
+    "local": "skills/bug-hunter/agents/openai.yaml",
+    "sha256": "060220eb29505459d61d7495143ca3bed2516f53d95b9cfd8a599a88de8cd6bd",
+    "bundled_sha256": "060220eb29505459d61d7495143ca3bed2516f53d95b9cfd8a599a88de8cd6bd",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "prompts/doc-lookup.md",
+    "local": "skills/bug-hunter/prompts/doc-lookup.md",
+    "sha256": "2e937cbc7b8b40801b528d106088e69f2ebfb98b2f9a5e6c11853d96f911bce3",
+    "bundled_sha256": "2e937cbc7b8b40801b528d106088e69f2ebfb98b2f9a5e6c11853d96f911bce3",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "prompts/fixer.md",
+    "local": "skills/bug-hunter/prompts/fixer.md",
+    "sha256": "06e779f76e03f0fa690a6be59227bf1bc36dee8b4f648928ff61254e47a6b648",
+    "bundled_sha256": "06e779f76e03f0fa690a6be59227bf1bc36dee8b4f648928ff61254e47a6b648",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "prompts/hunter.md",
+    "local": "skills/bug-hunter/prompts/hunter.md",
+    "sha256": "036b5797815520cd0a3f2b9367edb1fd075341bc884a96385a091b1cd66bf362",
+    "bundled_sha256": "036b5797815520cd0a3f2b9367edb1fd075341bc884a96385a091b1cd66bf362",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "prompts/recon.md",
+    "local": "skills/bug-hunter/prompts/recon.md",
+    "sha256": "a4f385052affefbcd28ee4ff5c5abb8c3b95aaca443b1b879ebd269676f22a51",
+    "bundled_sha256": "a4f385052affefbcd28ee4ff5c5abb8c3b95aaca443b1b879ebd269676f22a51",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "prompts/referee.md",
+    "local": "skills/bug-hunter/prompts/referee.md",
+    "sha256": "4ddfb66dafa1efcc7f53ff56aa33ae473dd1ffafef5770712899c3a3dd66c26e",
+    "bundled_sha256": "4ddfb66dafa1efcc7f53ff56aa33ae473dd1ffafef5770712899c3a3dd66c26e",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "prompts/skeptic.md",
+    "local": "skills/bug-hunter/prompts/skeptic.md",
+    "sha256": "8d7b063ffac59c9f9912bf2cb9def35c199393716f6fc903b55c306c9285ef86",
+    "bundled_sha256": "8d7b063ffac59c9f9912bf2cb9def35c199393716f6fc903b55c306c9285ef86",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "prompts/threat-model.md",
+    "local": "skills/bug-hunter/prompts/threat-model.md",
+    "sha256": "3defb9dad00804089ef181c43399009c80a588d87f40ca91cb4b317e201a46fa",
+    "bundled_sha256": "3defb9dad00804089ef181c43399009c80a588d87f40ca91cb4b317e201a46fa",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/adaptive-plan.schema.json",
+    "local": "skills/bug-hunter/schemas/adaptive-plan.schema.json",
+    "sha256": "262c131cfe628ff97e2580b8a17ff3799a546cc617d29115a9f025668639cff6",
+    "bundled_sha256": "262c131cfe628ff97e2580b8a17ff3799a546cc617d29115a9f025668639cff6",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/benchmark-report.schema.json",
+    "local": "skills/bug-hunter/schemas/benchmark-report.schema.json",
+    "sha256": "3db74e0a6fc550d7c09106fcea7457e074ee057f730bd439558e82d63b952fbc",
+    "bundled_sha256": "3db74e0a6fc550d7c09106fcea7457e074ee057f730bd439558e82d63b952fbc",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/coverage.schema.json",
+    "local": "skills/bug-hunter/schemas/coverage.schema.json",
+    "sha256": "ce9c39e13f800e501de2938ad9f43a152ed2de427605fedc405d0b16728d9dd9",
+    "bundled_sha256": "ce9c39e13f800e501de2938ad9f43a152ed2de427605fedc405d0b16728d9dd9",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/examples/findings.invalid.json",
+    "local": "skills/bug-hunter/schemas/examples/findings.invalid.json",
+    "sha256": "d4077ec963bc4b6308151160ca3dce5c6682c649382987f985bb60a11abfcadf",
+    "bundled_sha256": "d4077ec963bc4b6308151160ca3dce5c6682c649382987f985bb60a11abfcadf",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/examples/findings.valid.json",
+    "local": "skills/bug-hunter/schemas/examples/findings.valid.json",
+    "sha256": "31af2ca51c4214b517b09c177f4873eb1fbd44593fec94502a0380ffb1276049",
+    "bundled_sha256": "31af2ca51c4214b517b09c177f4873eb1fbd44593fec94502a0380ffb1276049",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/experiment.schema.json",
+    "local": "skills/bug-hunter/schemas/experiment.schema.json",
+    "sha256": "32d9076b453fdaff310d6bd015e1fcb3f0fcc0f3f39a1bda87976f86a8efd7ba",
+    "bundled_sha256": "32d9076b453fdaff310d6bd015e1fcb3f0fcc0f3f39a1bda87976f86a8efd7ba",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/findings.schema.json",
+    "local": "skills/bug-hunter/schemas/findings.schema.json",
+    "sha256": "6892c4575a907baf186fa9fd6c0a0107d0fb689f1dfa1a4b91449544a18faab9",
+    "bundled_sha256": "6892c4575a907baf186fa9fd6c0a0107d0fb689f1dfa1a4b91449544a18faab9",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/fix-plan.schema.json",
+    "local": "skills/bug-hunter/schemas/fix-plan.schema.json",
+    "sha256": "29027461f577f05876299c13a6035ba223e9260bed10dd549ad5bbe63007b5c1",
+    "bundled_sha256": "29027461f577f05876299c13a6035ba223e9260bed10dd549ad5bbe63007b5c1",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/fix-report.schema.json",
+    "local": "skills/bug-hunter/schemas/fix-report.schema.json",
+    "sha256": "5117b1a4f376eb2623ed401e6f110821aa4d11edf7a9140c40d0eef7155097df",
+    "bundled_sha256": "5117b1a4f376eb2623ed401e6f110821aa4d11edf7a9140c40d0eef7155097df",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/fix-strategy.schema.json",
+    "local": "skills/bug-hunter/schemas/fix-strategy.schema.json",
+    "sha256": "cf20c5fe5c72e1fc6cf562f66e21ebf1d772437d98426e5e323386cdf08606fb",
+    "bundled_sha256": "cf20c5fe5c72e1fc6cf562f66e21ebf1d772437d98426e5e323386cdf08606fb",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/fixer-scope.schema.json",
+    "local": "skills/bug-hunter/schemas/fixer-scope.schema.json",
+    "sha256": "b30c3c3848d2005fca31189a28020927eb954a31c21ba4d24eeffb0cf2f8af85",
+    "bundled_sha256": "b30c3c3848d2005fca31189a28020927eb954a31c21ba4d24eeffb0cf2f8af85",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/recon.schema.json",
+    "local": "skills/bug-hunter/schemas/recon.schema.json",
+    "sha256": "9c823d6d2e677e15600cc198aa11feb96a1edc4b36afa131f9c0a337cc65cc1d",
+    "bundled_sha256": "9c823d6d2e677e15600cc198aa11feb96a1edc4b36afa131f9c0a337cc65cc1d",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/referee.schema.json",
+    "local": "skills/bug-hunter/schemas/referee.schema.json",
+    "sha256": "66cbff4220e1cb0adc131598d8aa277bc842b278e286e3e2918d3da32817d6cf",
+    "bundled_sha256": "66cbff4220e1cb0adc131598d8aa277bc842b278e286e3e2918d3da32817d6cf",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/retrieval-plan.schema.json",
+    "local": "skills/bug-hunter/schemas/retrieval-plan.schema.json",
+    "sha256": "654b99b18df111c98017b5698ff098abdea60b8044b39ff73ff9ee18604b26a5",
+    "bundled_sha256": "654b99b18df111c98017b5698ff098abdea60b8044b39ff73ff9ee18604b26a5",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/scan-report.schema.json",
+    "local": "skills/bug-hunter/schemas/scan-report.schema.json",
+    "sha256": "d57e115e6b71907db6c0c84c9990e6ede5f6d975261176bcac0d60ef7b4cb43c",
+    "bundled_sha256": "d57e115e6b71907db6c0c84c9990e6ede5f6d975261176bcac0d60ef7b4cb43c",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/shared.schema.json",
+    "local": "skills/bug-hunter/schemas/shared.schema.json",
+    "sha256": "6b69e934fb64040842f6ee2e7fd84dab8ff24e9974383a65b30f1b920fd12098",
+    "bundled_sha256": "6b69e934fb64040842f6ee2e7fd84dab8ff24e9974383a65b30f1b920fd12098",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/skeptic.schema.json",
+    "local": "skills/bug-hunter/schemas/skeptic.schema.json",
+    "sha256": "d1208fa835d682060a5f9f0c81e517bd27b547592ec7ef31244162f8522e8f76",
+    "bundled_sha256": "d1208fa835d682060a5f9f0c81e517bd27b547592ec7ef31244162f8522e8f76",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "schemas/verification-report.schema.json",
+    "local": "skills/bug-hunter/schemas/verification-report.schema.json",
+    "sha256": "f042d01320ad69aa9e5d4e699e98828b410828f5366cbf327e26b2fc56198c1e",
+    "bundled_sha256": "f042d01320ad69aa9e5d4e699e98828b410828f5366cbf327e26b2fc56198c1e",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "scripts/generated-schema-validators.cjs",
+    "local": "skills/bug-hunter/scripts/generated-schema-validators.cjs",
+    "sha256": "8dde840f302a2ccc1c2761541a4f87f5690707e4c02ccd17f09ad089f11e8a12",
+    "bundled_sha256": "8dde840f302a2ccc1c2761541a4f87f5690707e4c02ccd17f09ad089f11e8a12",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "scripts/schema-catalog.cjs",
+    "local": "skills/bug-hunter/scripts/schema-catalog.cjs",
+    "sha256": "d698d07938b29e8e9c3a846e7a73784e04a95c0e4c2739da5a3d2aca8abcd8ff",
+    "bundled_sha256": "d698d07938b29e8e9c3a846e7a73784e04a95c0e4c2739da5a3d2aca8abcd8ff",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "scripts/schema-runtime.cjs",
+    "local": "skills/bug-hunter/scripts/schema-runtime.cjs",
+    "sha256": "505cbd63334b93026fa3ffb243b4ab6f662b843b8856f26b048624753636168e",
+    "bundled_sha256": "505cbd63334b93026fa3ffb243b4ab6f662b843b8856f26b048624753636168e",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "scripts/schema-validate.cjs",
+    "local": "skills/bug-hunter/scripts/schema-validate.cjs",
+    "sha256": "c205676a14fd5c18544fe4f5435ef4f6fcc943813ab8f06100bf3987ab385a2e",
+    "bundled_sha256": "c205676a14fd5c18544fe4f5435ef4f6fcc943813ab8f06100bf3987ab385a2e",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "scripts/source-config.cjs",
+    "local": "skills/bug-hunter/scripts/source-config.cjs",
+    "sha256": "e98c465a1e51a09a2aff0c832e17cca119302e17cbd367f62edf578d72084a81",
+    "bundled_sha256": "33650c047ca50a1e472e062e73725aac30a6e587fb83877194006c07ab7dd55e",
+    "modified": true,
+    "modification": "Local Dart extension, import/export hints, and _test.dart detection; original source hash retained."
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "scripts/triage.cjs",
+    "local": "skills/bug-hunter/scripts/triage.cjs",
+    "sha256": "7e6812090d0662cb81a7b8273b87578cbc9983146eca0b9837d6e779cfc9d0ef",
+    "bundled_sha256": "7e6812090d0662cb81a7b8273b87578cbc9983146eca0b9837d6e779cfc9d0ef",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/README.md",
+    "local": "skills/bug-hunter/skills/README.md",
+    "sha256": "9bdfdee1e92424488e5110d6153cb412d72f2cc0d24e06a3c9c0fa1db605d5e3",
+    "bundled_sha256": "9bdfdee1e92424488e5110d6153cb412d72f2cc0d24e06a3c9c0fa1db605d5e3",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/commit-security-scan/SKILL.md",
+    "local": "skills/bug-hunter/skills/commit-security-scan/SKILL.md",
+    "sha256": "a4191322f1f1249dffaa3161f430a2b226594f3075d275a91bcbe3556f31453a",
+    "bundled_sha256": "a4191322f1f1249dffaa3161f430a2b226594f3075d275a91bcbe3556f31453a",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/doc-lookup/SKILL.md",
+    "local": "skills/bug-hunter/skills/doc-lookup/SKILL.md",
+    "sha256": "494c8bd232d95c813db028a596de0fb0a8c350d158455a38e95e084cf8fabfb6",
+    "bundled_sha256": "494c8bd232d95c813db028a596de0fb0a8c350d158455a38e95e084cf8fabfb6",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/fixer/SKILL.md",
+    "local": "skills/bug-hunter/skills/fixer/SKILL.md",
+    "sha256": "315f700cf7d55ee9edec6241b665b477a1b9257e2719377f62dabe6e11c4c78f",
+    "bundled_sha256": "315f700cf7d55ee9edec6241b665b477a1b9257e2719377f62dabe6e11c4c78f",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/hunter/SKILL.md",
+    "local": "skills/bug-hunter/skills/hunter/SKILL.md",
+    "sha256": "ab7a4a14967df82d68361bed4e3c7521d263276d2ac4d2fa549a809372b256a9",
+    "bundled_sha256": "ab7a4a14967df82d68361bed4e3c7521d263276d2ac4d2fa549a809372b256a9",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/hunter/adaptive-context.md",
+    "local": "skills/bug-hunter/skills/hunter/adaptive-context.md",
+    "sha256": "ec1134b55b0ca0545addfa63e66fb187bf5061cdb9c0d327141ea902606e5c27",
+    "bundled_sha256": "ec1134b55b0ca0545addfa63e66fb187bf5061cdb9c0d327141ea902606e5c27",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/hunter/confidence.md",
+    "local": "skills/bug-hunter/skills/hunter/confidence.md",
+    "sha256": "0c5ce342d7714218edf642fa9648400e817bf01e79b5dfec5ab8694875e951ce",
+    "bundled_sha256": "0c5ce342d7714218edf642fa9648400e817bf01e79b5dfec5ab8694875e951ce",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/hunter/examples.md",
+    "local": "skills/bug-hunter/skills/hunter/examples.md",
+    "sha256": "078a5f3d825c15c2af5899a14b090e0add4d0dd2704f0bab47d942bf0794946b",
+    "bundled_sha256": "078a5f3d825c15c2af5899a14b090e0add4d0dd2704f0bab47d942bf0794946b",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/recon/SKILL.md",
+    "local": "skills/bug-hunter/skills/recon/SKILL.md",
+    "sha256": "1bf1b8fecd192c61687154c908f0daffd2ec21de2203729c008e5edecc8cc55a",
+    "bundled_sha256": "1bf1b8fecd192c61687154c908f0daffd2ec21de2203729c008e5edecc8cc55a",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/recon/discovery-fallback.md",
+    "local": "skills/bug-hunter/skills/recon/discovery-fallback.md",
+    "sha256": "64fa5ef59489c387a9007cf077b4524873bd549ed1d91f19527d23c918876a40",
+    "bundled_sha256": "64fa5ef59489c387a9007cf077b4524873bd549ed1d91f19527d23c918876a40",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/referee/SKILL.md",
+    "local": "skills/bug-hunter/skills/referee/SKILL.md",
+    "sha256": "2c8661e7b081a2f7bf1f4a876bb24031666a79d9a00ac99be0fac38cd9c96f08",
+    "bundled_sha256": "2c8661e7b081a2f7bf1f4a876bb24031666a79d9a00ac99be0fac38cd9c96f08",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/referee/security-enrichment.md",
+    "local": "skills/bug-hunter/skills/referee/security-enrichment.md",
+    "sha256": "61bb759952302c9f5a4d7cf5ff75a3a9decf2cb4a430b6b8da82df16455de5e3",
+    "bundled_sha256": "61bb759952302c9f5a4d7cf5ff75a3a9decf2cb4a430b6b8da82df16455de5e3",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/security-review/SKILL.md",
+    "local": "skills/bug-hunter/skills/security-review/SKILL.md",
+    "sha256": "b49af0423c5491ebbb2467f0a82c0c84d61c73e60204f5f080d6aebe0309cc47",
+    "bundled_sha256": "b49af0423c5491ebbb2467f0a82c0c84d61c73e60204f5f080d6aebe0309cc47",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/skeptic/SKILL.md",
+    "local": "skills/bug-hunter/skills/skeptic/SKILL.md",
+    "sha256": "215032be42c051bc4bdb90a61a5b6edf2fd42208119388f99670422ff303f915",
+    "bundled_sha256": "215032be42c051bc4bdb90a61a5b6edf2fd42208119388f99670422ff303f915",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/skeptic/examples.md",
+    "local": "skills/bug-hunter/skills/skeptic/examples.md",
+    "sha256": "171d180fac2d2b344742dfdd14d9826a1e42fecec1605df27e735d0ebe156dc3",
+    "bundled_sha256": "171d180fac2d2b344742dfdd14d9826a1e42fecec1605df27e735d0ebe156dc3",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/threat-model-generation/SKILL.md",
+    "local": "skills/bug-hunter/skills/threat-model-generation/SKILL.md",
+    "sha256": "c628ae69cd62843b32d53d0dc5e45a197902de11ceca1a098b5285efea4cc07d",
+    "bundled_sha256": "c628ae69cd62843b32d53d0dc5e45a197902de11ceca1a098b5285efea4cc07d",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "skills/vulnerability-validation/SKILL.md",
+    "local": "skills/bug-hunter/skills/vulnerability-validation/SKILL.md",
+    "sha256": "407a867e158794637a3899680b95b3995ea49c27c0381ebbb4f15ba18247179f",
+    "bundled_sha256": "407a867e158794637a3899680b95b3995ea49c27c0381ebbb4f15ba18247179f",
+    "modified": false
+  },
+  {
+    "source": "agency-agents-main.zip",
+    "path": "LICENSE",
+    "local": "skills/agency/LICENSE",
+    "sha256": "9a45258434d5cedf0af73c9ad4771373701225038d246c49219026c33677f66f",
+    "bundled_sha256": "9a45258434d5cedf0af73c9ad4771373701225038d246c49219026c33677f66f",
+    "modified": false
+  },
+  {
+    "source": "agency-agents-main.zip",
+    "path": "engineering/engineering-code-reviewer.md",
+    "local": "skills/agency/engineering/engineering-code-reviewer.md",
+    "sha256": "7509fcc3ea1dda46511b2801996305bf3d4a125576f9655ff0b63df25602f446",
+    "bundled_sha256": "7509fcc3ea1dda46511b2801996305bf3d4a125576f9655ff0b63df25602f446",
+    "modified": false
+  },
+  {
+    "source": "agency-agents-main.zip",
+    "path": "testing/testing-evidence-collector.md",
+    "local": "skills/agency/testing/testing-evidence-collector.md",
+    "sha256": "ff1868ae89f3be62f6f0da1fc8693582f18578c77751b8a65a53169ef15ececd",
+    "bundled_sha256": "ff1868ae89f3be62f6f0da1fc8693582f18578c77751b8a65a53169ef15ececd",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "scripts/triage.cjs",
+    "local": "skills/bug-hunter/scripts/triage.cjs",
+    "sha256": "7e6812090d0662cb81a7b8273b87578cbc9983146eca0b9837d6e779cfc9d0ef",
+    "bundled_sha256": "7e6812090d0662cb81a7b8273b87578cbc9983146eca0b9837d6e779cfc9d0ef",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "scripts/source-config.cjs",
+    "local": "skills/bug-hunter/scripts/source-config.cjs",
+    "sha256": "e98c465a1e51a09a2aff0c832e17cca119302e17cbd367f62edf578d72084a81",
+    "bundled_sha256": "33650c047ca50a1e472e062e73725aac30a6e587fb83877194006c07ab7dd55e",
+    "modified": true,
+    "modification": "Local Dart extension, import/export hints, and _test.dart detection; original source hash retained."
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "scripts/schema-validate.cjs",
+    "local": "skills/bug-hunter/scripts/schema-validate.cjs",
+    "sha256": "c205676a14fd5c18544fe4f5435ef4f6fcc943813ab8f06100bf3987ab385a2e",
+    "bundled_sha256": "c205676a14fd5c18544fe4f5435ef4f6fcc943813ab8f06100bf3987ab385a2e",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "scripts/schema-runtime.cjs",
+    "local": "skills/bug-hunter/scripts/schema-runtime.cjs",
+    "sha256": "505cbd63334b93026fa3ffb243b4ab6f662b843b8856f26b048624753636168e",
+    "bundled_sha256": "505cbd63334b93026fa3ffb243b4ab6f662b843b8856f26b048624753636168e",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "scripts/schema-catalog.cjs",
+    "local": "skills/bug-hunter/scripts/schema-catalog.cjs",
+    "sha256": "d698d07938b29e8e9c3a846e7a73784e04a95c0e4c2739da5a3d2aca8abcd8ff",
+    "bundled_sha256": "d698d07938b29e8e9c3a846e7a73784e04a95c0e4c2739da5a3d2aca8abcd8ff",
+    "modified": false
+  },
+  {
+    "source": "bug-hunter-main.zip",
+    "path": "scripts/generated-schema-validators.cjs",
+    "local": "skills/bug-hunter/scripts/generated-schema-validators.cjs",
+    "sha256": "8dde840f302a2ccc1c2761541a4f87f5690707e4c02ccd17f09ad089f11e8a12",
+    "bundled_sha256": "8dde840f302a2ccc1c2761541a4f87f5690707e4c02ccd17f09ad089f11e8a12",
+    "modified": false
+  }
+]

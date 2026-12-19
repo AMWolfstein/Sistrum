@@ -1,0 +1,305 @@
+"""Local, evidence-bound task lifecycle. No agent or network dependencies."""
+import datetime, hashlib, json, os, pathlib, re, sqlite3, subprocess, sys, tempfile, time, fnmatch
+from contextlib import contextmanager
+P=pathlib.Path
+
+def now(): return datetime.datetime.now(datetime.timezone.utc).isoformat()
+def require(condition,message):
+    if not condition: raise ValueError(message)
+def git(root,*args,check=True):
+    r=subprocess.run(['git','-C',str(root),*args],capture_output=True,check=check)
+    return r.stdout
+
+def protected(p):
+    p=str(p).replace('\\','/').removeprefix('./').casefold()
+    return p.split('/')[0] in {'workflow','.work','.specify','.agents','.git'} or p in {'agents.md','task_history.md','.github/workflows/workflow-integrity.yml'}
+
+def safe(root,p):
+    q=root/p
+    require(not P(p).is_absolute() and '..' not in P(p).parts and q.resolve().is_relative_to(root),'Unsafe path: '+str(p))
+    require(not any(x.is_symlink() for x in [q,*q.parents] if x!=root and x.is_relative_to(root)),'Symlink path: '+str(p))
+    return q
+
+def atomic(path,obj):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent,mode='w',encoding='utf-8',delete=False) as f:
+        json.dump(obj,f,indent=2,ensure_ascii=False); f.write('\n'); f.flush(); os.fsync(f.fileno()); tmp=P(f.name)
+    tmp.replace(path)
+
+def empty(): return {'version':1,'next_mission':1,'next_tor':1,'missions':{},'tasks':{},'findings':{},'memory':[]}
+
+def path(root): return safe(root,'workflow/records/registry.json')
+def load(root):
+    s=json.loads(path(root).read_text(encoding='utf-8')) if path(root).exists() else empty()
+    return s
+@contextmanager
+def transaction(root):
+    lock=safe(root,'.work/workflow-lock.sqlite'); lock.parent.mkdir(exist_ok=True)
+    con=sqlite3.connect(lock,timeout=15)
+    try:
+        con.execute('BEGIN IMMEDIATE'); s=load(root); yield s; atomic(path(root),s); con.commit()
+    finally: con.close()
+
+def paths(root,staged=False):
+    raw=git(root,'diff','--cached' if staged else 'HEAD','--name-only','--no-renames','-z')
+    if not staged: raw+=git(root,'ls-files','--others','--exclude-standard','-z')
+    return sorted(set(os.fsdecode(x) for x in raw.split(b'\0') if x))
+
+def snapshot(root,staged=False):
+    require(not git(root,'ls-files','--unmerged'),'Resolve Git conflicts first')
+    ps=[p for p in paths(root,staged) if not protected(p)]
+    h=hashlib.sha256(); h.update(git(root,'rev-parse','HEAD'))
+    for p in ps:
+        require(not p.startswith('-'),'Unsafe filename'); safe(root,p)
+        h.update(p.encode('utf-8','surrogateescape')+b'\0')
+        if staged:
+            entry=git(root,'ls-files','--stage','-z','--',p); h.update(entry)
+            
+        else:
+            q=safe(root,p)
+            if q.is_file():
+                mode=b'100755' if q.stat().st_mode&0o111 else b'100644'
+                if git(root,'config','--bool','core.filemode',check=False).strip()==b'false':
+                    existing=git(root,'ls-files','--stage','--',p).split(); mode=existing[0] if existing else b'100644'
+                oid=git(root,'hash-object','--path='+p,'--',str(q)).strip()
+                h.update(mode+b' '+oid+b' 0\t'+os.fsencode(p)+b'\0')
+    return {'hash':h.hexdigest(),'paths':ps,'base':git(root,'rev-parse','HEAD').decode().strip()}
+
+def in_scope(p,scope):
+    return any(fnmatch.fnmatchcase(p,g) or p==g.rstrip('/') or p.startswith(g.rstrip('/')+'/') for g in scope)
+
+def dependency_path(p):
+    return P(p).name in {'pubspec.yaml','pubspec.lock','Cargo.toml','Cargo.lock','package.json','package-lock.json','requirements.txt','pyproject.toml','libs.versions.toml','build.gradle','build.gradle.kts','settings.gradle','settings.gradle.kts','gradle.properties','gradle.lockfile','Podfile','Podfile.lock','native-dependencies.json','CMakeLists.txt','conanfile.txt','conanfile.py','vcpkg.json','pnpm-lock.yaml','yarn.lock','uv.lock','poetry.lock','Pipfile','Pipfile.lock','go.mod','go.sum','gradle-wrapper.properties'} or P(p).name.endswith('.lockfile') or P(p).name.startswith('requirements-') or P(p).suffix.lower() in {'.so','.a','.aar','.dll','.dylib','.jar'} or any(part.casefold() in {'vendor','vendored','third_party','third-party'} for part in P(p).parts)
+
+def no_change_allowed(t): return t.get('phase')=='final' or bool(t.get('resolves')) and (t.get('phase')=='cleanup' or t.get('type')=='TOR')
+
+def mission_scope(m):
+    plan=m.get('plan') or {}; return sorted({p for ticket in [*plan.get('tasks',[]),plan.get('final',{})] for p in ticket.get('scope',[])})
+
+def current(root,t,staged=False,guard=True):
+    snap=snapshot(root,staged); require(not any(protected(p) and p!='workflow/records/registry.json' for p in paths(root,staged)), 'Protected workflow or metadata changes: commit separately before task'); require(snap['base']==t['base'],'HEAD changed; resume/replan required')
+    require(all(any(fnmatch.fnmatchcase(p,g) or p==g.rstrip('/') or p.startswith(g.rstrip('/')+'/') for g in t['scope']) for p in snap['paths']),'Changes outside approved scope')
+    require(t.get('dependencies_approved') is True or not any(dependency_path(p) for p in snap['paths']),'Dependency/vendor changes require approved scope and explicit dependency approval')
+    if t.get('phase')=='cleanup' and t.get('mission'):
+        m=load(root)['missions'][t['mission']]; require(all(in_scope(p,mission_scope(m)) for p in snap['paths']),'Cleanup changes outside approved mission scope')
+    if guard:
+        from .guard import enforce
+        enforce(root,t,snap,"INDEX" if staged else None)
+    return snap
+
+def active(s): return [i for i,t in s['tasks'].items() if t['status'] in {'ACTIVE','READY','BLOCKED'}]
+def task(s,i):
+    require(i in s['tasks'],'Unknown task'); t=s['tasks'][i]; require(t.get('id')==i,'Task identity mismatch'); require(t['status'] in {'ACTIVE','READY','BLOCKED'},'Task is not active'); return t
+
+def mission(s,title):
+    i=f"M{s['next_mission']:03}"; s['next_mission']+=1; s['missions'][i]={'title':title,'status':'PLANNING','next_task':1,'plan':None}; return i
+
+TICKET_FIELDS=('title','scope','acceptance','checks','sensitive','dependencies_approved','change_budget')
+
+def ticket_contract(ticket):
+    from .guard import budget
+    return {k:budget(ticket) if k=='change_budget' else ticket.get(k,False) if k in {'sensitive','dependencies_approved'} else ticket.get(k) for k in TICKET_FIELDS}
+
+def validate_ticket(ticket):
+    from .guard import budget
+    budget(ticket)
+    require(isinstance(ticket.get('id'),str) and ticket['id'].strip(),'Ticket ID required')
+    require(all(ticket.get(k) for k in ('title','scope','acceptance','checks')),'Approved ticket must define title, scope, acceptance and checks')
+    require(isinstance(ticket['scope'],list) and all(isinstance(p,str) and p and p!='.' and not protected(p) and '..' not in P(p).parts and not P(p).is_absolute() for p in ticket['scope']),'Invalid ticket scope')
+    require(isinstance(ticket['acceptance'],list) and all(isinstance(x,str) and x.strip() for x in ticket['acceptance']),'Invalid ticket acceptance')
+    require(isinstance(ticket['checks'],list) and all(isinstance(c,dict) and isinstance(c.get('argv'),list) and c['argv'] and c.get('name') for c in ticket['checks']),'Invalid ticket checks')
+    require(all(type(ticket.get(k,False)) is bool for k in ('sensitive','dependencies_approved')),'Ticket flags must be boolean')
+
+def new_task(root,s,plan,mid=None,phase='implementation'):
+    require(phase in {'implementation','cleanup','final'},'Unknown mission phase')
+    require(not any(protected(p) and p!='workflow/records/registry.json' for p in paths(root)), 'Commit workflow setup separately before starting tasks'); require(not active(s),'One active task per registry/worktree; resume or cancel it')
+    require(not snapshot(root)['paths'],'Application working tree must be clean before reservation; existing work is not overwritten')
+    require(isinstance(plan,dict) and all(plan.get(k) for k in ('title','scope','acceptance','implementer','checks')),'Plan needs title, scope, acceptance, implementer, checks')
+    require(isinstance(plan['scope'],list) and all(isinstance(p,str) and p and p!='.' and not protected(p) and '..' not in P(p).parts and not P(p).is_absolute() for p in plan['scope']),'Explicit application scope required')
+    require(isinstance(plan['acceptance'],list) and all(isinstance(x,str) and x.strip() for x in plan['acceptance']),'Acceptance criteria required')
+    require(isinstance(plan['implementer'],str) and plan['implementer'].strip(),'Implementer required')
+    require(isinstance(plan['checks'],list) and all(isinstance(c,dict) and isinstance(c.get('argv'),list) and c['argv'] and all(isinstance(x,str) and x for x in c['argv']) and c.get('name') for c in plan['checks']),'Checks require name and argv list')
+    require(all(type(plan.get(k,False)) is bool for k in ('sensitive','dependencies_approved')),'Task flags must be boolean')
+    require(all(type(c.get('required',True)) is bool and type(c.get('allow_baseline_failure',False)) is bool for c in plan['checks']),'Check flags must be boolean')
+    require(len({c['name'] for c in plan['checks']})==len(plan['checks']),'Duplicate check names')
+    require(any(c.get('required',True) for c in plan['checks']),'At least one required check')
+    for c in plan['checks']:
+        require(not protected(c.get('cwd','.')),'Protected check cwd')
+        safe(root,c.get('cwd','.'))
+        for arg in c['argv']:
+            require(not protected(arg) and not re.search(r'(^|[/\\])workflow([/\\]|$)',arg,re.I),'Application checks must not target workflow/')
+        require(isinstance(c.get('timeout',900),(int,float)) and c.get('timeout',900)>0,'Invalid timeout')
+    if plan.get('resolves'):
+        require(isinstance(plan['resolves'],list) and all(fid in s['findings'] and s['findings'][fid]['status']=='OPEN' for fid in plan['resolves']),'Cleanup must reference open findings'); require(all(in_scope(s['findings'][fid]['path'],plan['scope']) for fid in plan['resolves']),'Finding outside approved scope')
+    if mid:
+        m=s['missions'][mid]; require(m['status'] in {'APPROVED','ACTIVE'},'Mission plan not approved');
+        if phase=='implementation':
+            tickets=m['plan']['tasks']; key=plan.get('ticket'); require(key and any(x['id']==key for x in tickets),'Task must match approved mission ticket');
+            done={t.get('ticket') for t in s['tasks'].values() if t.get('mission')==mid and t['status']=='COMMITTED'}; require(key not in done,'Ticket already completed'); ticket=next(x for x in tickets if x['id']==key); require(set(ticket.get('depends_on',[]))<=done,'Ticket dependencies incomplete'); validate_ticket(ticket); require(ticket_contract(ticket)==ticket_contract(plan),'Task must exactly match approved ticket title, scope, acceptance, checks and risk flags')
+        if phase=='cleanup':
+            require(plan.get('resolves'),'Cleanup task requires findings IDs'); require(set(plan['resolves'])<={f['id'] for f in cleanup_candidates(s,mid)},'Cleanup must use findings from this mission'); require(all(in_scope(s['findings'][fid]['path'],plan['scope']) and in_scope(s['findings'][fid]['path'],mission_scope(m)) for fid in plan['resolves']),'Cleanup findings outside task/mission scope')
+        if phase=='final':
+            done={t.get('ticket') for t in s['tasks'].values() if t.get('mission')==mid and t['status']=='COMMITTED'}; require({x['id'] for x in m['plan']['tasks']}<=done,'Approved mission tickets remain'); require(ticket_contract(m['plan']['final'])==ticket_contract(plan),'Final task must match approved integration contract')
+        i=f"{mid}-T{m['next_task']:03}"; m['next_task']+=1; m['status']='ACTIVE'
+        require(phase!='final' or not cleanup_candidates(s,mid),'Mission cleanup pending before final task')
+    else: require(phase=='implementation','Cleanup/final require a mission'); i=f"TOR{s['next_tor']:03}"; s['next_tor']+=1
+    allowed={'title','scope','acceptance','implementer','checks','ticket','sensitive','resolves','notes','dependencies_approved','change_budget'}
+    require(not (set(plan)-allowed),'Unknown task plan fields: '+str(set(plan)-allowed))
+    from .guard import budget
+    budget(plan)
+    s['tasks'][i]={**plan,'id':i,'type':'MISSION' if mid else 'TOR','mission':mid,'phase':phase,'status':'ACTIVE','base':git(root,'rev-parse','HEAD').decode().strip(),'created':now(),'reviews':[],'verification':None,'override':None,'recovery':None,'graph':None,'baseline':None}
+    return i
+
+def baseline(root,s,i):
+    t=task(s,i); snap=current(root,t); require(not snap['paths'],'Baseline must precede application edits'); t['baseline']=execute_checks(root,t,i,'baseline'); return t['baseline']
+
+def execute_checks(root,t,i,label):
+    from . import evidence as ev
+    snap=current(root,t); inputs=ev.digest(ev.manifest(root)); env=ev.environment(root,t['checks'])
+    results=[]; directory=safe(root,'.work/evidence/'+i+'/'+label); directory.mkdir(parents=True,exist_ok=True)
+    for idx,c in enumerate(t['checks']):
+        # Plan commands are explicitly approved by user; shell=False, no implicit download.
+        cwd=safe(root,c.get('cwd','.')); require(not protected(c.get('cwd','.')),'Protected check cwd'); start=time.monotonic()
+        code=None
+        try:
+            r=subprocess.run(c['argv'],cwd=cwd,capture_output=True,timeout=c.get('timeout',900),env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'}); code=r.returncode; status='PASS' if code==0 else 'FAIL'; data=r.stdout+b'\n'+r.stderr
+        except (OSError,subprocess.TimeoutExpired) as e: status='UNAVAILABLE'; data=str(e).encode()
+        log=directory/f'{idx:02}.log'; log.write_bytes(data)
+        fingerprint=hashlib.sha256(data).hexdigest()
+        base=t.get('baseline') or {}
+        if label=='verify' and status=='FAIL' and base.get('diff',{}).get('base')==snap['base'] and not base.get('diff',{}).get('paths') and base.get('checks_hash')==ev.digest(t['checks']) and ev.verify_logs(root,base):
+            if any(x.get('name')==c['name'] and x.get('status')=='FAIL' and x.get('sha256')==fingerprint and x.get('returncode')==code for x in base['results']): status='BASELINE_FAILURE'
+        results.append({'name':c['name'],'argv':c['argv'],'status':status,'returncode':code,'required':c.get('required',True),'log':str(log.relative_to(root)),'sha256':hashlib.sha256(data).hexdigest(),'seconds':round(time.monotonic()-start,3)})
+    require(current(root,t)==snap,'Verification changed application files; rerun after resolving')
+    require(inputs==ev.digest(ev.manifest(root)),'Application inputs changed during verification')
+    v={'diff':snap,'results':results,'at':now(),'checks_hash':ev.digest(t['checks']),'input_hash':inputs,'environment_hash':env}
+    v['record_hash']=ev.digest(v); return v
+
+def verify(root,s,i,reuse=False):
+    from . import evidence as ev
+    t=task(s,i); snap=current(root,t); require(snap['paths'] or no_change_allowed(t),'No application changes')
+    from .guard import enforce
+    t['implementation_guard']=enforce(root,t,snap)
+    v=t.get('verification') or {}
+    if reuse and verification_ok(t,snap) and ev.verify_logs(root,v) and v.get('input_hash')==ev.digest(ev.manifest(root)) and v.get('environment_hash')==ev.environment(root,t['checks']) and all(x['status']=='PASS' for x in v['results']):
+        return {**v,'cache':'REUSED_IDENTICAL_INPUTS'}
+    t['verification']=execute_checks(root,t,i,'verify'); t['status']='ACTIVE'; return t['verification']
+
+def verification_ok(t,snap):
+    from .evidence import verification_record_valid
+    return verification_record_valid(t,t.get('verification'),snap)
+
+def finding(s,i,f):
+    require(f.get('classification') in {'BLOCKING','NON_BLOCKING'},'Invalid classification'); require(all(isinstance(f.get(k),str) and f[k].strip() for k in ('path','description','evidence','fix')),'Finding requires path, description, evidence, fix'); require(not protected(f['path']) and not P(f['path']).is_absolute() and '..' not in P(f['path']).parts,'Protected or invalid finding path')
+    key='F-'+hashlib.sha256((f['path']+'\0'+f['description']).encode()).hexdigest()[:16]; old=s['findings'].get(key,{}); s['findings'][key]={**f,'id':key,'tasks':sorted(set(old.get('tasks',[])+[i])),'status':'OPEN','at':now(),'accepted_risk':False}; return key
+
+def review(root,s,i,r):
+    t=task(s,i); snap=current(root,t); require(r.get('diff_hash')==snap['hash'],'Review does not match current diff'); require(r.get('reviewer','').strip() and r['reviewer'].strip().casefold()!=t['implementer'].strip().casefold(),'Independent reviewer required'); require(r.get('session','').strip() and r['session'].strip().casefold()!=t['implementer'].strip().casefold(),'Independent session identifier required'); require(r.get('result') in {'PASS','NEEDS_FIXES','BLOCKED'} and r.get('summary','').strip(),'Review verdict and summary required')
+    require(r['result']!='PASS' or snap['paths'] or no_change_allowed(t),'No application changes'); require(r['result']!='PASS' or (verification_ok(t,snap) and __import__('core.evidence',fromlist=['verify_logs']).verify_logs(root,t.get('verification'))),'Required verification not passed or evidence modified'); require(r['result']!='PASS' or r.get('acceptance')==t['acceptance'],'Reviewer must explicitly attest all acceptance criteria'); require(r['result']!='PASS' or not any(f.get('classification')=='BLOCKING' for f in r.get('findings',[])),'Blocking finding prevents PASS')
+    from .evidence import valid_hash
+    artifact=r.get('review_artifact') or {}
+    require(valid_hash(artifact.get('sha256')) and artifact.get('path','').startswith(f'.work/evidence/{i}/reviews/'),'Review record must be preserved by the CLI')
+    require(isinstance(r.get('signed_review'),dict),'Independent reviewer signature required')
+    failures=[x for x in t['reviews'] if x['result']!='PASS']; repeated=len(failures)>=2 and failures[-1].get('root_cause') and failures[-1].get('root_cause')==failures[-2].get('root_cause')
+    if repeated: require(t.get('recovery') and t['recovery']['after_round']==len(t['reviews']),'Record a materially different recovery strategy before re-review')
+    if r['result']=='NEEDS_FIXES': require(r.get('root_cause') and r.get('approach') and any(f.get('classification')=='BLOCKING' for f in r.get('findings',[])),'Failed review requires a blocking finding, root cause and approach')
+    ids=[finding(s,i,f) for f in r.get('findings',[])];
+    if r['result']=='PASS':
+        pending=[f for f in s['findings'].values() if i in f['tasks'] and f['status']=='OPEN' and f['classification']=='BLOCKING'];
+        require(set(r.get('fixed_findings',[]))=={f['id'] for f in pending},'Explicitly verify resolution of prior blocking findings');
+        # Resolution is finalized only when the approved diff is committed.
+        t['blocking_resolutions']=[f['id'] for f in pending]
+        required_resolutions=set(t.get('resolves',[])); require(required_resolutions<=set(r.get('verified_resolutions',[])),'Reviewer must verify planned cleanup findings');
+        if required_resolutions:
+            evidence=r.get('resolution_evidence',{}); require(isinstance(evidence,dict) and required_resolutions<=set(evidence) and all(isinstance(evidence[x],str) and evidence[x].strip() for x in required_resolutions),'Each resolved finding needs independent resolution evidence')
+        require(t.get('graph') and (t['graph']['status']=='PASS' or t['graph'].get('manual_evidence')),'CGC evidence or documented manual fallback required')
+        if t.get('sensitive'):
+            from .evidence import bind_deep
+            bind_deep(root,i,t,r,snap)
+    r={**r,'at':now(),'findings_ids':ids,'diff':snap,'verification_hash':(t.get('verification') or {}).get('record_hash')}; t['reviews'].append(r); t['status']='BLOCKED' if r['result']=='BLOCKED' else 'ACTIVE'; t['override']=None; return r
+
+def approval(t,snap):
+    from .evidence import valid_hash, deep_record_valid
+    o=t.get('override'); r=t['reviews'][-1] if t['reviews'] else {}
+    if o and o.get('diff')==snap and isinstance(o.get('reason'),str) and o['reason'].strip() and o.get('authorization')=='owner Ed25519 signature' and o.get('signature'): return 'OVERRIDE_PASS'
+    if (r.get('signed_review') and r.get('result')=='PASS' and r.get('diff')==snap and r.get('diff_hash')==snap['hash'] and r.get('acceptance')==t['acceptance'] and r.get('reviewer','').strip() and r['reviewer'].strip().casefold()!=t['implementer'].strip().casefold() and r.get('session','').strip() and r['session'].strip().casefold()!=t['implementer'].strip().casefold() and not any(f.get('classification')=='BLOCKING' for f in r.get('findings',[])) and (snap['paths'] or no_change_allowed(t)) and t.get('graph') and (t['graph'].get('status')=='PASS' or t['graph'].get('manual_evidence')) and valid_hash((r.get('review_artifact') or {}).get('sha256')) and r.get('verification_hash')==(t.get('verification') or {}).get('record_hash') and verification_ok(t,snap) and deep_record_valid(t,r,snap)):
+        return 'PASS'
+    return None
+
+def complete(root,s,i):
+    t=task(s,i); snap=current(root,t); a=__import__('core.evidence',fromlist=['local_approval']).local_approval(root,t,snap); require(a,'No valid review/override for current diff'); graph_integrity(root); t['status']='READY'; t['approval']=a; return a
+
+def stage_and_commit(root,s,i):
+    t=task(s,i); require(t['status']=='READY','Complete the task first'); snap=current(root,t); require(__import__('core.evidence',fromlist=['local_approval']).local_approval(root,t,snap)==t.get('approval'),'Approval stale or evidence changed')
+    require(not any(protected(p) and p!='workflow/records/registry.json' for p in paths(root,True)),'Unrelated protected files staged')
+    graph_integrity(root)
+    if snap['paths']: git(root,'add','-A','--',*snap['paths'])
+    require(current(root,t,True)==snap,'Staged snapshot differs (filters/mode/partial staging); resolve explicitly')
+    # Commit a final registry record without a circular dependency on its own commit SHA.
+    previous=json.loads(json.dumps(s)); t.update(status='COMMITTED',delivery=snap,committed_at=now())
+    if t['approval']=='OVERRIDE_PASS':
+        for f in s['findings'].values():
+            if i in f['tasks'] and f['status']=='OPEN' and f['classification']=='BLOCKING': f['accepted_risk']=True
+    if t['approval']=='PASS':
+        for fid in t.get('blocking_resolutions',[]): s['findings'][fid].update(status='RESOLVED',resolved_by=i)
+        if t.get('resolves'): resolve(root,s,i,t['resolves'])
+    atomic(path(root),s)
+    try:
+        git(root,'add','--','workflow/records/registry.json')
+        git(root,'commit','-m',f"{i}: {t['title']}",'-m',f"Workflow-Diff: {snap['hash']}")
+    except subprocess.CalledProcessError:
+        atomic(path(root),previous); git(root,'add','--','workflow/records/registry.json',check=False); raise
+    result={'id':i,'commit':git(root,'rev-parse','HEAD').decode().strip(),'push':'NOT_RUN'}
+    return result
+
+def validate(s):
+    require(s.get('version')==1,'Unsupported registry version')
+    require(len(active(s))<=1,'Multiple active tasks')
+    for i,t in s['tasks'].items():
+        require(re.fullmatch(r'(?:M\d{3,}-T\d{3,}|TOR\d{3,})',i),'Invalid task ID: '+i)
+        require(t.get('id')==i and t.get('type')==('MISSION' if t.get('mission') else 'TOR') and t.get('phase') in ({'implementation','cleanup','final'} if t.get('mission') else {'implementation'}),'Invalid task identity/type/phase')
+        require(t['status'] in {'ACTIVE','READY','BLOCKED','COMMITTED','CANCELLED'},'Invalid status')
+        if t.get('mission'):
+            require(t['mission'] in s['missions'],'Unknown mission')
+            if t.get('phase')=='implementation':
+                plan=s['missions'][t['mission']].get('plan') or {}
+                approved=next((x for x in plan.get('tasks',[]) if x['id']==t.get('ticket')),None)
+                require(approved and ticket_contract(approved)==ticket_contract(t),'Task differs from approved mission contract: '+i)
+            elif t.get('phase')=='final': require(ticket_contract(s['missions'][t['mission']]['plan']['final'])==ticket_contract(t),'Final task differs from approved integration contract')
+        if t['status']=='COMMITTED':
+            require(t.get('approval') in {'PASS','OVERRIDE_PASS'} and t.get('delivery') and approval(t,t['delivery'])==t['approval'],'Missing or inconsistent delivery approval')
+    for f in s['findings'].values(): require(not protected(f['path']),'Protected finding')
+    return {'status':'PASS','tasks':len(s['tasks']),'missions':len(s['missions'])}
+
+def cleanup_candidates(s,mid):
+    return [f for f in s['findings'].values() if f['status']=='OPEN' and not any(s['tasks'][i].get('approval')=='OVERRIDE_PASS' and f['classification']=='BLOCKING' and s['tasks'][i]['status']=='COMMITTED' for i in f['tasks']) and any(s['tasks'][i].get('mission')==mid for i in f['tasks']) and f.get('mission_disposition',{}).get(mid)!='DEFERRED']
+
+def resolve(root,s,i,ids):
+    t=s['tasks'][i]; require(t['status']=='COMMITTED' and t.get('approval')=='PASS','Resolution requires independently approved committed task'); require(all(x in t.get('resolves',[]) for x in ids),'Finding was not in task plan')
+    require(set(ids)<=set(t['reviews'][-1].get('verified_resolutions',[])),'Missing reviewer resolution evidence')
+    for x in ids:
+        f=s['findings'][x]; f['status']='RESOLVED'; f['resolved_by']=i
+
+def manifest(root):
+    return {p.relative_to(root/'workflow').as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((root/'workflow/codegraph').rglob('*')) if p.is_file() and '__pycache__' not in p.parts} | {'state.py':hashlib.sha256((root/'workflow/state.py').read_bytes()).hexdigest()}
+
+def graph_integrity(root):
+    expected=json.loads((root/'workflow/CGC_SHA256.json').read_text()); require(manifest(root)==expected,'CGC protected files differ from original archive')
+
+def graph(root):
+    graph_integrity(root)
+    cmd=[sys.executable,str(root/'workflow/codegraph/code_tools.py'),'--root',str(root),'update']
+    try: r=subprocess.run(cmd,cwd=root,capture_output=True,timeout=3600)
+    except (OSError,subprocess.TimeoutExpired) as exc: return {'status':'UNAVAILABLE','output':str(exc)}
+    return {'status':'PASS' if r.returncode==0 else 'UNAVAILABLE','output':(r.stdout+r.stderr).decode(errors='replace')[-6000:]}
+
+def msg_is_task(message_file,root):
+    return P(message_file).read_text(encoding='utf-8').split(':',1)[0].strip() in load(root)['tasks']
+
+def hook(root,message_file):
+    staged=paths(root,True); app=[p for p in staged if not protected(p)]
+    if not app and not msg_is_task(message_file,root):
+        graph_integrity(root); require(not active(load(root)), 'Do not commit unrelated metadata during an active application task'); return {'status':'PASS','note':'Metadata-only commit; no application review claimed'}
+    require(all(not protected(p) or p=='workflow/records/registry.json' for p in staged),'Do not mix workflow maintenance with application changes')
+    msg=P(message_file).read_text(encoding='utf-8'); i=msg.split(':',1)[0].strip(); s=load(root); require(i in s['tasks'],'Commit requires a registered task ID'); t=s['tasks'][i]
+    snap=current(root,t,True); require(t['status']=='COMMITTED' and t.get('delivery')==snap and __import__('core.evidence',fromlist=['local_approval']).local_approval(root,t,snap)==t.get('approval'),'Use work.py commit after approved review'); require('Workflow-Diff: '+snap['hash'] in msg,'Missing diff binding'); require(git(root,'show',':workflow/records/registry.json')==path(root).read_bytes(),'Stage exact registry'); graph_integrity(root); return {'status':'PASS'}
