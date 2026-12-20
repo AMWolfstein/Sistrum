@@ -26,9 +26,7 @@ import 'package:mornye/screens/home_tab.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/library_row_mapper.dart';
-import 'package:mornye/services/link/link_client_api.dart';
 import 'package:mornye/services/library_mixes.dart';
-import 'package:mornye/services/link/link_protocol.dart';
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/playback_deck.dart';
@@ -63,26 +61,6 @@ class _Output extends HomeHiResOutput {
   bool build() => on;
 }
 
-class _Server implements LinkClientApi {
-  _Server(this.server);
-
-  @override
-  final LinkServerRecord server;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-LinkServerRecord _record(String name, {String platform = 'macos'}) =>
-    LinkServerRecord(
-      serverId: 'server',
-      name: name,
-      connectionId: 'connection',
-      address: 'https://192.0.2.10:4533',
-      fingerprint: 'fingerprint',
-      platform: platform,
-    );
-
 /// Home without extensions, a feed or a played song, in the situation the
 /// arguments describe.
 Widget _home({
@@ -90,7 +68,6 @@ Widget _home({
   bool hiResOutput = false,
   List<LibraryBrowseEntry> hiResAlbums = const [],
   void Function()? onHiResRead,
-  HomeLinkDevice? linkDevice,
   bool offline = false,
   List<Track> recommended = const [],
   List<WeeklyRelease> releases = const [],
@@ -108,7 +85,6 @@ Widget _home({
       onHiResRead?.call();
       return hiResAlbums;
     }),
-    homeLinkDeviceProvider.overrideWithValue(linkDevice),
     homeOfflineProvider.overrideWith((ref) => Stream.value(offline)),
     homeRecommendationsProvider.overrideWith((ref) async => recommended),
     homeNewReleasesProvider.overrideWith((ref) => Stream.value(releases)),
@@ -279,48 +255,6 @@ void main() {
     });
   });
 
-  group('a Link device', () {
-    test('is the host this phone is connected to', () {
-      final client = _Server(_record(' Studio PC '));
-      expect(
-        homeLinkDevice(
-          client: client,
-          connection: LinkConnectionState.connected,
-        ),
-        (name: 'Studio PC', count: 1, phone: false, hosting: false),
-      );
-      expect(
-        homeLinkDevice(
-          client: client,
-          connection: LinkConnectionState.connecting,
-        ),
-        isNull,
-      );
-      expect(
-        homeLinkDevice(
-          client: _Server(_record('Pocket', platform: 'android')),
-          connection: LinkConnectionState.connected,
-        )?.phone,
-        isTrue,
-      );
-    });
-
-    test('is the phones connected to this host', () {
-      const phones = [
-        LinkClientInfo(deviceId: 'a', name: 'Pocket', platform: 'android'),
-        LinkClientInfo(deviceId: 'b', name: 'Tablet', platform: 'ios'),
-      ];
-      expect(homeLinkDevice(hostRunning: true, hostClients: phones), (
-        name: 'Pocket',
-        count: 2,
-        phone: true,
-        hosting: true,
-      ));
-      expect(homeLinkDevice(hostRunning: false, hostClients: phones), isNull);
-      expect(homeLinkDevice(hostRunning: true), isNull);
-    });
-  });
-
   test('no network is offline, an unknown one is not', () {
     expect(homeIsOffline([ConnectivityResult.none]), isTrue);
     expect(homeIsOffline([ConnectivityResult.wifi]), isFalse);
@@ -416,54 +350,6 @@ void main() {
 
       expect(find.text(_hiResTitle), findsNothing);
       expect(reads, 0);
-    });
-
-    testWidgets('the $style Home names the attached Link device', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        _home(
-          mornye: mornye,
-          linkDevice: (
-            name: 'Studio PC',
-            count: 1,
-            phone: false,
-            hosting: false,
-          ),
-        ),
-      );
-      expect(tester.takeException(), isNull);
-
-      expect(find.text('Connected to Studio PC'), findsOneWidget);
-      await tester.tap(find.text('Connected to Studio PC'));
-      await tester.pumpAndSettle();
-      expect(find.text('Devices'), findsOneWidget);
-    });
-
-    testWidgets('the $style Home counts several connected phones', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        _home(
-          mornye: mornye,
-          linkDevice: (name: 'Pocket', count: 3, phone: true, hosting: true),
-        ),
-      );
-      expect(tester.takeException(), isNull);
-
-      expect(find.text('Connected to 3 devices'), findsOneWidget);
-    });
-
-    testWidgets('the $style Home has no Link row without a device', (
-      tester,
-    ) async {
-      await _open(tester, _home(mornye: mornye));
-      expect(tester.takeException(), isNull);
-
-      expect(find.byKey(const ValueKey('home-link-device')), findsNothing);
-      expect(find.textContaining('Connected to'), findsNothing);
     });
 
     for (final offline in [false, true]) {

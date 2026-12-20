@@ -19,7 +19,6 @@ import 'package:mornye/services/background_favorites.dart';
 import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/cast_playback_deck.dart';
-import 'package:mornye/services/discord_presence_service.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/download_file_recovery.dart';
 import 'package:mornye/services/library_collections_database.dart';
@@ -42,17 +41,12 @@ import 'package:mornye/services/media_session_desktop.dart';
 import 'package:mornye/services/media_session_filter.dart';
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/services/network_metadata_service.dart';
-import 'package:mornye/services/network_playback_cache.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/playback_notification.dart';
 import 'package:mornye/services/playback_output_volume.dart';
 import 'package:mornye/services/player_lyrics_persistence.dart';
 import 'package:mornye/services/player_widget_service.dart';
-import 'package:mornye/services/remote_media_session.dart';
-import 'package:mornye/services/remote_playback.dart';
 import 'package:mornye/services/scrobbling/scrobbler.dart';
 import 'package:mornye/services/song_analysis.dart';
 import 'package:mornye/services/song_tempo_store.dart';
@@ -67,10 +61,6 @@ import 'package:mornye/utils/file_access.dart' show fileExists;
 
 final _log = AppLogger('MusicPlayerRuntime');
 
-/// The handler the system media session talks to, and the player it shows
-/// unless a remote device plays in its place.
-({SwitchAudioHandler session, MusicPlayerHandler local})? _systemSession;
-
 /// A song the player could not play because of its [format]; [skipped]
 /// when the next song plays in its place.
 typedef UnplayableSong = ({String format, bool skipped});
@@ -84,11 +74,7 @@ class PlaybackDependencies {
     this.createPreviewDeck = _createPreviewDeck,
     this.audioSession = _getAudioSession,
     this.readMetadata = PlatformBridge.readFileMetadata,
-    this.readNetworkMetadata = _readNetworkMetadata,
-    this.resolveNetworkSource = _resolveNetworkSource,
     this.offlineCopy = _offlineCopy,
-    this.networkCache = _networkCache,
-    this.networkSourceReachable = _networkSourceReachable,
     this.recoverMissingFile = _recoverMissingFile,
     this.fileAccess = checkFileAccess,
     this.recoverMovedDownload = _recoverMovedDownload,
@@ -149,17 +135,7 @@ class PlaybackDependencies {
   final Future<AudioSession> Function() audioSession;
   final Future<Map<String, dynamic>> Function(String, {String? displayName})
   readMetadata;
-  final Future<Map<String, dynamic>> Function(String) readNetworkMetadata;
-  final Future<String> Function(String) resolveNetworkSource;
   final Future<String?> Function(String) offlineCopy;
-
-  /// The local copies of network songs around the one playing; null plays
-  /// every network song from its server.
-  final NetworkPlaybackCache? Function() networkCache;
-
-  /// Whether a `network://` Library song can play now, as autoplay asks
-  /// before queueing it.
-  final Future<bool> Function(String) networkSourceReachable;
 
   /// What plays in place of a local song file that is gone but can be
   /// fetched again, such as a song a paired phone sent that the received
@@ -321,24 +297,13 @@ class PlaybackDependencies {
       (await FFmpegExecution.arguments(arguments)).success;
   static SongAnalysis _createSongAnalysis(LibraryDatabase library) =>
       SongAnalysis(library: library);
-  static Future<Map<String, dynamic>> _readNetworkMetadata(String source) =>
-      NetworkMetadataService.instance.read(source);
-  static Future<String> _resolveNetworkSource(String source) =>
-      NetworkStorageService.instance.resolve(source, playback: true);
   static Future<String?> _offlineCopy(String source) async {
     final row = await HistoryDatabase.instance.findOfflineCopy(source);
     final path = row?['filePath'] as String?;
     return path != null && await fileExists(path) ? path : null;
   }
 
-  static NetworkPlaybackCache? _networkCache() => NetworkPlaybackCache.instance;
-
-  static Future<bool> _networkSourceReachable(String source) =>
-      NetworkStorageService.instance.reachable(source);
-  static Future<String?> _recoverMissingFile(String path) async {
-    final sources = NetworkStorageService.instance.virtualSources;
-    return sources is NetworkLocalCopies ? sources.recover(path) : null;
-  }
+  static Future<String?> _recoverMissingFile(String path) async => null;
 
   static Future<String?> _recoverMovedDownload(
     String source,
@@ -377,9 +342,8 @@ class PlaybackDependencies {
     LyricsOutputWatcher.instance.start();
     late final MusicPlayerHandler handler;
     final skips = _skipIntervals;
-    final session = await AudioService.init(
-      // The switch lets a remote device take over the system session.
-      builder: () => SwitchAudioHandler(handler = builder()),
+    await AudioService.init(
+      builder: () => handler = builder(),
       cacheManager: mediaSessionArtCache(),
       config: AudioServiceConfig(
         // iOS labels its skip buttons with these once, at start; a later
@@ -398,7 +362,6 @@ class PlaybackDependencies {
         androidBrowsableRootExtras: MediaLibraryBrowser.rootExtras,
       ),
     );
-    _systemSession = (session: session, local: handler);
     return handler;
   }
 }
@@ -471,9 +434,6 @@ class MusicPlayerRuntime {
   Future<bool> Function(MediaItem)? _toggleFavorite;
   StreamSubscription<MediaItem?>? _backgroundFavorites;
   Future<void> Function()? exclusiveAudioHook;
-  RemotePlayback? _remote;
-  RemoteMediaSession? _remoteSession;
-  bool _soundsBesideRemote = false;
   final _arriving = <String, ({String url, Future<void> done})>{};
   bool _coversPrepared = false;
   static const _coverTrimDelay = Duration(minutes: 2);
@@ -608,7 +568,7 @@ class MusicPlayerRuntime {
 
   /// Plays with [override] applied to every settings snapshot until it is
   /// cleared with null, without saving anything: a crash or restart forgets
-  /// it. Mornye Link Play together switches off what cannot stay in step.
+  /// it. Play together switches off what cannot stay in step.
   void overrideSettings(AppSettings Function(AppSettings settings)? override) {
     _override = override;
     configure(_requested ?? _settings);
@@ -855,10 +815,6 @@ class MusicPlayerRuntime {
           isLoved: (item) => _notification.isLoved(item),
         );
       }
-      // Desktop presence goes through the Rust IPC client instead of the SDK.
-      if (dependencies.isAndroid || dependencies.isIOS || isDesktopPlatform) {
-        DiscordPresenceService.instance.bind(handler);
-      }
       // Every service counts the same listen and keeps its own queue.
       for (final scrobbler in <Scrobbler>[lastfm, librefm, listenBrainz]) {
         scrobbler.bind(
@@ -914,50 +870,6 @@ class MusicPlayerRuntime {
   bool streamsArrivingFile(String url) =>
       _arriving.values.any((entry) => entry.url == url);
 
-  /// Hands the system media session (notification, lock screen, headset and
-  /// car buttons) to [remote] while it plays in this device's place, and
-  /// back to this device's player when null. A Library song picked in the
-  /// car plays here and takes the session back.
-  Future<void> showRemote(RemotePlayback? remote) async {
-    if (identical(remote, _remote)) return;
-    _remote = remote;
-    _handler?.refreshPlaybackOutput();
-    if (remote != null) {
-      try {
-        await initialize();
-      } on Object {
-        return;
-      }
-    }
-    if (identical(remote, _remote) && !_disposed) _showSession(remote);
-  }
-
-  void _showSession(RemotePlayback? remote) {
-    final system = _systemSession;
-    if (system == null || !identical(system.local, _handler)) return;
-    _remoteSession?.dispose();
-    _remoteSession = null;
-    system.session.inner = remote == null
-        ? system.local
-        : _remoteSession = RemoteMediaSession(
-            remote,
-            local: system.local,
-            onLocal: () => _showSession(null),
-            ownVolume: _soundsBesideRemote,
-          );
-  }
-
-  /// Whether this device sounds too while a remote one is shown, as when
-  /// the two play together: the system volume keys then stay on this device.
-  set soundsBesideRemote(bool value) {
-    _soundsBesideRemote = value;
-    _remoteSession?.ownVolume = value;
-    _handler?.refreshPlaybackOutput();
-  }
-
-  /// Whether a remote device plays in this one's place.
-  bool get playsElsewhere => _remote != null && !_soundsBesideRemote;
-
   /// The default runtime lives for the app lifetime. Scoped runtimes close
   /// subscriptions and reject new initialization when their owner disposes.
   Future<void> dispose() => _disposeFuture ??= _dispose();
@@ -968,8 +880,6 @@ class MusicPlayerRuntime {
     unawaited(_backgroundFavorites?.cancel());
     _backgroundFavorites = null;
     exclusiveAudioHook = null;
-    _remoteSession?.dispose();
-    _remoteSession = null;
     await _handler?.dispose();
     await Future.wait([
       for (final scrobbler in _createdScrobblers)

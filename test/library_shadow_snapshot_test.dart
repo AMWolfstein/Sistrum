@@ -498,7 +498,7 @@ void main() {
   }
 
   test(
-    'offline origins are shadowed in both query paths without physical aliases',
+    'legacy network origins stay hidden after their phone copy is removed',
     () async {
       await _seed();
       final db = await LibraryDatabase.instance.database;
@@ -554,7 +554,7 @@ void main() {
         localFts: false,
         shadowSnapshot: true,
       ).trackPage(const QueueLibraryDbQuery(searchQuery: 'album 40'));
-      expect((after.rows.single['item'] as Map)['id'], 'server-original');
+      expect(after.rows, isEmpty);
     },
   );
 

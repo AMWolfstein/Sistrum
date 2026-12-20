@@ -5,12 +5,6 @@ import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/providers/library_counts_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/connectivity_monitor.dart';
-import 'package:mornye/services/link/client/link_client_controller.dart'
-    show linkClientSupportedProvider;
-import 'package:mornye/services/link/desktop/link_desktop_host.dart';
-import 'package:mornye/services/link/features/link_phone_client.dart';
-import 'package:mornye/services/link/link_client_api.dart';
-import 'package:mornye/services/link/link_protocol.dart';
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -127,58 +121,6 @@ class HomeHiResOutput extends Notifier<bool> {
     return read();
   }
 }
-
-/// A Link device attached to this one: the computer or phone this phone is
-/// connected to, or the phones connected to this host.
-typedef HomeLinkDevice = ({String name, int count, bool phone, bool hosting});
-
-/// The attached Link device from what Link reports, or null. A session this
-/// phone opened comes before phones connected to it.
-@visibleForTesting
-HomeLinkDevice? homeLinkDevice({
-  LinkClientApi? client,
-  LinkConnectionState? connection,
-  bool hostRunning = false,
-  List<LinkClientInfo> hostClients = const [],
-}) {
-  if (client != null && connection == LinkConnectionState.connected) {
-    return (
-      name: linkDesktopName(client),
-      count: 1,
-      phone: client.server.isPhone,
-      hosting: false,
-    );
-  }
-  if (!hostRunning || hostClients.isEmpty) return null;
-  final name = hostClients.first.name.trim();
-  return (
-    name: name.isEmpty ? 'Mornye' : name,
-    count: hostClients.length,
-    phone: true,
-    hosting: true,
-  );
-}
-
-final homeLinkDeviceProvider = Provider.autoDispose<HomeLinkDevice?>((ref) {
-  final client = ref.watch(linkPhoneClientProvider);
-  final connection = client == null
-      ? null
-      : ref.watch(linkConnectionStateProvider).value;
-  // The host only runs where the app root already keeps it.
-  final host = isDesktopPlatform || ref.watch(linkClientSupportedProvider)
-      ? ref.watch(
-          linkDesktopHostProvider.select(
-            (state) => (running: state.running, clients: state.clients),
-          ),
-        )
-      : null;
-  return homeLinkDevice(
-    client: client,
-    connection: connection,
-    hostRunning: host?.running ?? false,
-    hostClients: host?.clients ?? const [],
-  );
-});
 
 /// Whether [results] say the device has no network at all.
 @visibleForTesting

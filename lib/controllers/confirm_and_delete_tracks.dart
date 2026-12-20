@@ -45,7 +45,7 @@ Future<int?> confirmAndDeleteTracks({
   final deletedIds = <String>[];
   final l10n = context.l10n;
   final work = BatchWork(
-    title: l10n.linkFileDeleting,
+    title: l10n.fileDeleting,
     total: ids.length,
     l10n: l10n,
   );

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mornye/services/cover_store.dart';
-import 'package:mornye/services/link/sync/link_history_sync_schema.dart';
 import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
 import 'package:mornye/utils/artist_utils.dart';
 import 'package:mornye/utils/logger.dart';
@@ -293,7 +292,7 @@ class ListeningStatisticsStore {
 
   final _database = sqlite.SingleFlightInitializer<Database>();
 
-  /// v2 adds Mornye Link change tracking beside the `listening` table.
+  /// v2 added change tracking beside the `listening` table.
   static const _version = 2;
 
   Future<Database> _open() => _database.getOrCreate(
@@ -321,10 +320,13 @@ class ListeningStatisticsStore {
       )
     ''');
     await _ensureIndexes(db);
-    await createLinkHistorySyncSchema(db);
   }
 
-  static Future<void> _onOpen(Database db) => _ensureIndexes(db);
+  static Future<void> _onOpen(Database db) async {
+    await db.execute('DROP TRIGGER IF EXISTS listening_sync_insert');
+    await db.execute('DROP TRIGGER IF EXISTS listening_sync_update');
+    await _ensureIndexes(db);
+  }
 
   static Future<void> _ensureIndexes(Database db) => db.execute(
     'CREATE INDEX IF NOT EXISTS idx_listening_album '
@@ -332,7 +334,11 @@ class ListeningStatisticsStore {
   );
 
   static Future<void> _upgrade(Database db, int oldVersion, int _) async {
-    if (oldVersion < 2) await createLinkHistorySyncSchema(db);
+    if (oldVersion < 2) {
+      // Link's sync table and rows stay; only its triggers are neutralized.
+      await db.execute('DROP TRIGGER IF EXISTS listening_sync_insert');
+      await db.execute('DROP TRIGGER IF EXISTS listening_sync_update');
+    }
   }
 
   /// Opens [path] with the statistics schema through [factory], for host
@@ -351,7 +357,7 @@ class ListeningStatisticsStore {
     ),
   );
 
-  /// The statistics database (Mornye Link history sync).
+  /// The statistics database.
   Future<Database> get database => _open();
 
   Future<void> add(List<ListeningDelta> deltas) async =>
@@ -395,7 +401,7 @@ class ListeningStatisticsStore {
   ) async => restoreListeningBackup(await _open(), tables);
 }
 
-const _backupTables = ['listening', listeningSyncTable];
+const _backupTables = ['listening'];
 
 /// The tables [restoreListeningBackup] puts back, by name.
 Future<Map<String, List<Map<String, Object?>>>> readListeningBackup(
@@ -405,16 +411,11 @@ Future<Map<String, List<Map<String, Object?>>>> readListeningBackup(
     table: await db.query(table, orderBy: 'rowid'),
 };
 
-/// Replaces the totals with [tables]. Link's triggers stay quiet, since
-/// restored totals are not new playback, and its sequence never goes back,
-/// so a paired device still receives later growth.
+/// Replaces the totals with [tables].
 Future<void> restoreListeningBackup(
   Database db,
   Map<String, List<Map<String, Object?>>> tables,
 ) => db.transaction((transaction) async {
-  await transaction.rawUpdate(
-    'UPDATE $listeningSyncStateTable SET applying = 1 WHERE id = 1',
-  );
   for (final table in _backupTables) {
     await sqlite.replaceRowsFromBackup(
       transaction,
@@ -422,11 +423,6 @@ Future<void> restoreListeningBackup(
       tables[table] ?? const [],
     );
   }
-  await transaction.rawUpdate(
-    'UPDATE $listeningSyncStateTable SET applying = 0, '
-    'seq = MAX(seq, COALESCE((SELECT MAX(seq) FROM $listeningSyncTable), 0)) '
-    'WHERE id = 1',
-  );
 });
 
 /// Adds [deltas] to the per-day totals in one transaction.

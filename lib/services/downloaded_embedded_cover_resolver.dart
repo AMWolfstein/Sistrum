@@ -117,7 +117,7 @@ class DownloadedEmbeddedCoverResolver {
   }
 
   /// Whether [filePath] names a song on this device to read artwork from:
-  /// a plain path or a SAF document, not network storage.
+  /// a plain path or a SAF document.
   static bool isLocalSource(String? filePath) {
     final cleanPath = cleanFilePath(filePath);
     return cleanPath.isNotEmpty &&

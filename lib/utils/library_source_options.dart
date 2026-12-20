@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -5,8 +6,15 @@ import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/library_source.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/widgets/network_offline_actions.dart'
-    show offlineDeviceFilterLabel;
+
+String _offlineDeviceFilterLabel(BuildContext context) {
+  final l10n = context.l10n;
+  return switch (defaultTargetPlatform) {
+    TargetPlatform.iOS => l10n.offlineOnIPhone,
+    TargetPlatform.android => l10n.offlineOnPhone,
+    _ => l10n.offlineOnDevice,
+  };
+}
 
 /// One choice of the Library's source picker.
 class LibrarySourceOption {
@@ -47,7 +55,7 @@ List<LibrarySourceOption> librarySourceOptions(
     LibrarySourceOption(null, l10n.librarySourceAll),
     LibrarySourceOption(
       LibrarySource.onDevice,
-      offlineDeviceFilterLabel(context),
+      _offlineDeviceFilterLabel(context),
     ),
     LibrarySourceOption(LibrarySource.downloaded, l10n.libraryFilterDownloaded),
     LibrarySourceOption(LibrarySource.local, l10n.libraryFilterLocal),

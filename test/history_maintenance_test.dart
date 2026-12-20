@@ -22,10 +22,14 @@ class _ReloadDatabase implements HistoryDatabase {
   Future<bool> migrateFromSharedPreferences() async => false;
 
   @override
-  Future<int> getCount() => count.future;
+  Future<int> getCount({bool includeNetwork = true}) => count.future;
 
   @override
-  Future<List<Map<String, dynamic>>> getAll({int? limit, int? offset}) async {
+  Future<List<Map<String, dynamic>>> getAll({
+    int? limit,
+    int? offset,
+    bool includeNetwork = true,
+  }) async {
     final snapshot = rows.values.map((item) => item.toJson()).toList();
     snapshotRead.complete();
     return snapshot;
@@ -99,7 +103,7 @@ class _MutationDatabase implements HistoryDatabase {
   }
 
   @override
-  Future<int> getCount() async => rows.length;
+  Future<int> getCount({bool includeNetwork = true}) async => rows.length;
 
   @override
   Future<Set<String>> updateExistingBatch(

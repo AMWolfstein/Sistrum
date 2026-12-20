@@ -127,36 +127,7 @@ extension _TrackMetadataFileActions on _TrackMetadataScreenState {
 
   Future<void> _syncNetworkLibraryMetadata(
     Map<String, dynamic> metadata,
-  ) async {
-    final item = _localLibraryItem;
-    if (item == null || !_isNetworkItem) return;
-    final name = Uri.parse(item.filePath).pathSegments.last;
-    var coverPath = item.coverPath;
-    final cover = metadata['cover_path'];
-    if (cover is String && cover.isNotEmpty) {
-      try {
-        coverPath = await promoteNetworkLibraryCover(
-          cover,
-          '${(await getApplicationSupportDirectory()).path}/library_covers',
-        );
-      } catch (error) {
-        _log.w('Could not retain the edited network cover: $error');
-      }
-    }
-    final row = {
-      ...item.toJson(),
-      ...networkLibraryRow(item.filePath, NetworkEntry(name, name), metadata),
-      'coverPath': coverPath,
-      // Force the next scan to verify the newly written remote file.
-      'networkFileVersion': null,
-    };
-    await LibraryDatabase.instance.upsertBatchExcludingHistory([
-      row,
-    ], sourceId: item.sourceId);
-    if (!mounted || cleanFilePath != item.filePath) return;
-    _setState(() => _currentLocalLibraryItem = LocalLibraryItem.fromJson(row));
-    await ref.read(localLibraryProvider.notifier).reloadFromStorage();
-  }
+  ) async {}
 
   Future<void> _confirmDelete(
     BuildContext screenContext,
@@ -172,8 +143,6 @@ extension _TrackMetadataFileActions on _TrackMetadataScreenState {
       title: l10n.trackDeleteConfirmTitle,
       message: _downloadItem?.originFilePath != null
           ? l10n.offlineRemoveMessage
-          : _isNetworkItem
-          ? l10n.trackDeleteNetworkConfirmMessage
           : l10n.trackDeleteConfirmMessage,
       confirmLabel: l10n.dialogDelete,
       destructive: true,

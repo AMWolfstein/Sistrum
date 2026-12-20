@@ -8,8 +8,6 @@ import 'package:mornye/services/autoplay_personalization.dart';
 import 'package:mornye/services/autoplay_ranker.dart';
 import 'package:mornye/services/autoplay_taste.dart';
 import 'package:mornye/services/learning_backup.dart';
-import 'package:mornye/services/link/sync/link_history_sync_schema.dart';
-import 'package:mornye/services/listening_statistics.dart';
 import 'package:mornye/services/sqlite_helpers.dart';
 import 'package:mornye/services/suggestion_outcomes.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -31,17 +29,6 @@ Future<Database> _database(
   addTearDown(db.close);
   return db;
 }
-
-Map<String, Object?> _listening(String key, {int plays = 1}) => {
-  'day': '2026-11-01',
-  'track_key': key,
-  'title': 'Title $key',
-  'artist': 'Artist',
-  'album': 'Album',
-  'artwork': null,
-  'milliseconds': plays * 1000,
-  'plays': plays,
-};
 
 void main() {
   test('the learning file keeps the model, rotation and every row', () async {
@@ -204,54 +191,6 @@ void main() {
       'impressions': [impression],
     });
   });
-
-  test(
-    'restored listening totals are not sent to Link as new playback',
-    () async {
-      final db = await _database(ListeningStatisticsStore.openWithFactory);
-      final device = (await db.query(
-        listeningSyncStateTable,
-      )).single['device_id'];
-      await db.insert('listening', _listening('before'));
-
-      await restoreListeningBackup(db, {
-        'listening': [_listening('restored', plays: 3)],
-        listeningSyncTable: [
-          {
-            ..._listening('restored', plays: 3),
-            'origin': 'other-phone',
-            'local_key': 'restored',
-            'seq': 40,
-          },
-        ],
-      });
-
-      expect((await readListeningBackup(db))['listening'], [
-        _listening('restored', plays: 3),
-      ]);
-      final synced = await db.query(listeningSyncTable);
-      expect(synced.map((row) => row['origin']), ['other-phone']);
-      final state = (await db.query(listeningSyncStateTable)).single;
-      expect(state['device_id'], device);
-      expect(state['applying'], 0);
-      expect(state['seq'], 40);
-
-      // Playback after the restore is this device's own growth again.
-      await db.update(
-        'listening',
-        {'plays': 4, 'milliseconds': 4000},
-        where: 'track_key = ?',
-        whereArgs: ['restored'],
-      );
-      final growth = await db.query(
-        listeningSyncTable,
-        where: 'origin = ?',
-        whereArgs: [device],
-      );
-      expect(growth.single['plays'], 1);
-      expect(growth.single['seq'], 41);
-    },
-  );
 
   test('the autoplay model is replaced, or emptied without one', () async {
     String? saved;

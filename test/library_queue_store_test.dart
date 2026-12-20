@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/services/library_queue_store.dart';
+import 'package:mornye/services/library_search.dart';
 import 'package:mornye/services/library_row_mapper.dart';
 import 'package:mornye/services/library_schema.dart';
 
@@ -192,7 +193,7 @@ void main() {
   );
 
   test(
-    'offline originals stay indexed, one row plays locally, removal reveals server',
+    'offline originals stay indexed, then the hidden legacy source stays hidden',
     () async {
       const origin = 'network://nas/Artist/Album/01.flac';
       await addLocal('server', 1, path: origin, album: 'Offline album');
@@ -243,7 +244,7 @@ void main() {
             const QueueLibraryDbQuery(searchQuery: 'offline album'),
           ),
         ),
-        ['local:server'],
+        isEmpty,
       );
       expect(
         (await store.trackPage(
@@ -265,7 +266,7 @@ void main() {
       await addLocal(
         'other-server',
         1,
-        path: 'network://other/01.flac',
+        path: '/other-server/01.flac',
         album: 'Offline album',
       );
       await addHistory(
@@ -290,14 +291,17 @@ void main() {
           searchQuery: 'offline album',
         ),
       );
-      expect(_tracks(after), ['downloaded:offline-copy']);
-      expect((after.rows.single['item'] as Map)['originAvailable'], isFalse);
-      expect((after.rows.single['item'] as Map)['filePath'], '/phone/01.flac');
+      expect(_tracks(after), ['downloaded:offline-copy', 'local:other-server']);
+      final offlineRow = after.rows
+          .map((row) => row['item'] as Map)
+          .firstWhere((item) => item['id'] == 'offline-copy');
+      expect(offlineRow['originAvailable'], isFalse);
+      expect(offlineRow['filePath'], '/phone/01.flac');
     },
   );
 
   test(
-    'network exclusion happens before paging and keeps local URI rows',
+    'legacy network rows are hidden before paging and local URI rows stay',
     () async {
       for (var i = 0; i < 50; i++) {
         await addLocal('remote$i', 1, path: 'network://server/song$i.flac');
@@ -319,7 +323,19 @@ void main() {
       final all = await store.trackPage(const QueueLibraryDbQuery(limit: 100));
       const request = QueueLibraryDbQuery(excludeNetwork: true, limit: 100);
       final filtered = await store.trackPage(request);
-      expect(all.rows.length - filtered.rows.length, 51);
+      expect(all.rows.length, filtered.rows.length);
+      expect(_tracks(all), isNot(contains('downloaded:remote-history')));
+      final hits =
+          await LibrarySearchStore(
+            db,
+            historyFts: false,
+            localFts: false,
+          ).search(
+            query: 'Remote',
+            kind: LibrarySearchKind.songs,
+            includeLocal: false,
+          );
+      expect(hits, isEmpty);
       expect(
         _tracks(filtered),
         containsAll([
@@ -685,6 +701,127 @@ void main() {
         'downloaded:single',
         'local:l2',
       });
+    },
+  );
+
+  test(
+    'hidden NAS history never reaches counts, lists, artists or genres',
+    () async {
+      await addLocal(
+        'local',
+        1,
+        path: '/phone/local.flac',
+        album: 'Local Album',
+        artist: 'Local Artist',
+      );
+      await addHistory(
+        'phone',
+        'Phone Album',
+        1,
+        path: '/phone/phone.flac',
+        artist: 'Phone Artist',
+      );
+      await addHistory(
+        'nas',
+        'NAS Album',
+        1,
+        path: 'network://nas/Album/01.flac',
+        artist: 'NAS Artist',
+      );
+
+      final counts = await store.counts(const QueueLibraryDbQuery());
+      final tracks = await store.trackPage(const QueueLibraryDbQuery());
+      final artists = await store.artistPage(const QueueLibraryDbQuery());
+      final genres = await store.genreSpellings(includeLocal: true);
+      expect(counts.allTrackCount, tracks.rows.length);
+      expect(_tracks(tracks), isNot(contains('downloaded:nas')));
+      final names = artists.map((row) => row['artist_name']).toList();
+      expect(names, containsAll(['Local Artist', 'Phone Artist']));
+      expect(names, isNot(contains('NAS Artist')));
+      expect(genres.single['track_count'], counts.allTrackCount);
+      expect(
+        await db.query(
+          'history_db.history',
+          where: 'id = ?',
+          whereArgs: ['nas'],
+        ),
+        hasLength(1),
+      );
+    },
+  );
+
+  test(
+    'hidden NAS history does not split a local album out of Singles',
+    () async {
+      await addLocal(
+        'shared-local',
+        1,
+        path: '/phone/local.flac',
+        album: 'Shared Album',
+        artist: 'Local Artist',
+      );
+      await addHistory(
+        'shared-nas',
+        'Shared Album',
+        1,
+        path: 'network://nas/Album/01.flac',
+        artist: 'Local Artist',
+      );
+
+      const query = QueueLibraryDbQuery(
+        albumKey: 'shared album|local artist',
+        filterMode: 'singles',
+        includeLocal: true,
+        combineAlbumSources: true,
+      );
+      final tracks = await store.trackPage(query);
+      expect(_tracks(tracks), contains('local:shared-local'));
+      expect(_tracks(tracks), isNot(contains('downloaded:shared-nas')));
+      final counts = await store.counts(query);
+      expect(counts.allTrackCount, 1);
+      expect(counts.singleTrackCount, 1);
+      expect(counts.albumCount, 0);
+    },
+  );
+
+  test(
+    'hidden NAS history never pads a filtered downloaded album page or count',
+    () async {
+      await addHistory(
+        'local-download',
+        'Shared Album',
+        1,
+        path: '/phone/shared.flac',
+        artist: 'Shared Artist',
+      );
+      await addHistory(
+        'hidden-nas',
+        'Shared Album',
+        1,
+        path: 'network://nas/Album/01.flac',
+        artist: 'Shared Artist',
+      );
+      const query = QueueLibraryDbQuery(
+        source: 'downloaded',
+        albumKey: 'shared album|shared artist',
+        includeLocal: false,
+      );
+      final counts = await store.counts(query);
+      expect(counts.allTrackCount, 1);
+      expect(counts.singleTrackCount, 1);
+      expect(counts.albumCount, 0);
+      expect((await store.albumPage(query)).rows, isEmpty);
+
+      final singles = await store.albumPage(
+        const QueueLibraryDbQuery(
+          source: 'downloaded',
+          albumKey: 'shared album|shared artist',
+          includeSingleTrackAlbums: true,
+          includeLocal: false,
+        ),
+      );
+      expect(singles.rows, hasLength(1));
+      expect(singles.rows.single['track_count'], 1);
     },
   );
 

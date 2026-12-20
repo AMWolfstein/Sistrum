@@ -117,10 +117,10 @@ class BatchWork {
         debugPrint('Could not close batch notification: $error');
       }
       final status = cancelled
-          ? l10n.linkFileJobCancelled
+          ? l10n.batchWorkCancelled
           : failed
-          ? l10n.linkDownloadStatusFailed
-          : l10n.linkFileJobCompleted;
+          ? l10n.batchWorkFailed
+          : l10n.batchWorkCompleted;
       try {
         final actionTitle = title.replaceFirst(RegExp(r'(\.{3}|…)$'), '');
         await _notifications.showBatchResult(
@@ -128,7 +128,7 @@ class BatchWork {
           title: '$status • $actionTitle',
           body:
               summary ??
-              l10n.linkFileJobProgress(
+              l10n.batchWorkProgress(
                 cancelled || failed ? (_current - 1).clamp(0, total) : total,
                 total,
               ),

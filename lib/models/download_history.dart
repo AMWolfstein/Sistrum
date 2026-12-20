@@ -55,6 +55,8 @@ class DownloadHistoryItem {
 
   /// File copies retain their scanned Library identity for playlists/likes.
   /// The legacy spotifyId column also stores foreign ids from other sources.
+  /// 'Mornye Link' names rows the removed Link feature wrote; it stays so
+  /// those old downloads keep their playlist identity.
   bool get _offlineLibraryFile =>
       originFilePath != null &&
       const {'Network offline', 'Mornye Link'}.contains(service);

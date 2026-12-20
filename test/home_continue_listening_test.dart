@@ -163,10 +163,7 @@ void main() {
     );
     final last = tester.getRect(
       find
-          .ancestor(
-            of: find.text('Network storage'),
-            matching: find.byType(InkWell),
-          )
+          .ancestor(of: find.text('Loved'), matching: find.byType(InkWell))
           .first,
     );
     expect(first.left, last.left);
@@ -185,10 +182,10 @@ void main() {
       greaterThan(tester.getRect(find.text('Saved song')).bottom),
     );
     // One row of shortcuts.
-    expect(
-      tester.getRect(find.text('Network storage')).top,
-      tester.getRect(find.text('Shuffle library')).top,
+    Rect tile(String label) => tester.getRect(
+      find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first,
     );
+    expect(tile('Loved').top, tile('Shuffle library').top);
   });
 
   testWidgets('desktop Home without a session shows the shortcuts in a row', (
@@ -203,7 +200,7 @@ void main() {
         'Shuffle library',
         'Equalizer',
         'Listening statistics',
-        'Network storage',
+        'Loved',
       ])
         tester.getRect(
           find
@@ -283,23 +280,23 @@ void main() {
       find.text('A shortcut already on Home swaps places with this one'),
       findsOneWidget,
     );
-    await tester.ensureVisible(find.text('Loved'));
+    await tester.ensureVisible(find.text('Wishlist'));
     await _settle(tester);
-    await tester.tap(find.text('Loved'));
+    await tester.tap(find.text('Wishlist'));
     await _settle(tester);
 
     // Loved takes the Equalizer's place beside Shuffle.
     expect(find.text('Equalizer'), findsNothing);
     expect(
-      tester.getRect(find.text('Loved')).top,
+      tester.getRect(find.text('Wishlist')).top,
       tester.getRect(find.text('Shuffle library')).top,
     );
 
-    await tester.longPress(find.text('Loved'));
+    await tester.longPress(find.text('Wishlist'));
     await _settle(tester);
     await tester.tap(find.text('Reset shortcuts'));
     await _settle(tester);
-    expect(find.text('Loved'), findsNothing);
+    expect(find.text('Wishlist'), findsNothing);
     expect(find.text('Equalizer'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -323,17 +320,17 @@ void main() {
     await _settle(tester);
     await tester.tap(find.text('Add shortcut'));
     await _settle(tester);
-    await tester.ensureVisible(find.text('Loved'));
+    await tester.ensureVisible(find.text('Wishlist'));
     await _settle(tester);
-    await tester.tap(find.text('Loved'));
+    await tester.tap(find.text('Wishlist'));
     await _settle(tester);
-    expect(find.text('Loved'), findsOneWidget);
+    expect(find.text('Wishlist'), findsOneWidget);
 
     for (final label in [
       'Shuffle library',
       'Listening statistics',
-      'Network storage',
       'Loved',
+      'Wishlist',
     ]) {
       await tester.ensureVisible(find.text(label));
       await _settle(tester);
@@ -353,7 +350,7 @@ void main() {
     await _open(tester, desktop: true);
     await _settle(tester);
     final click = await tester.startGesture(
-      tester.getCenter(find.text('Network storage')),
+      tester.getCenter(find.text('Loved')),
       kind: PointerDeviceKind.mouse,
       buttons: kSecondaryMouseButton,
     );

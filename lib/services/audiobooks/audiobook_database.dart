@@ -118,7 +118,9 @@ class AudiobookDatabase {
     final rows = await db.query('folders', orderBy: 'added_at');
     return [
       for (final row in rows)
-        ?AudiobookFolder.fromJson(_decode(row['folder_json']) ?? const {}),
+        if (AudiobookFolder.fromJson(_decode(row['folder_json']) ?? const {})
+            case final folder? when !folder.location.startsWith('network://'))
+          folder,
     ];
   }
 

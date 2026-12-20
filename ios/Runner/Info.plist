@@ -103,12 +103,11 @@
 	<true/>
 	
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Connect to your music servers and network storage, and cast to speakers and TVs, to browse and play your music.</string>
+	<string>Cast to speakers and TVs on your local network to browse and play your music.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Listen to music playing nearby to identify the song. Only a sound fingerprint leaves your device.</string>
 	<key>NSBonjourServices</key>
 	<array>
-		<string>_mornye._tcp</string>
 		<string>_googlecast._tcp</string>
 		<string>_fcast._tcp</string>
 	</array>
@@ -140,7 +139,6 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>mornye</string>
-				<string>discord-1549854098801692862</string>
 			</array>
 		</dict>
 	</array>
@@ -148,7 +146,6 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>spotify</string>
-		<string>discord</string>
 		<string>deezer</string>
 		<string>tidal</string>
 		<string>youtube-music</string>

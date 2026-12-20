@@ -409,45 +409,6 @@ void main() {
         await File(output).readAsString(),
         '#EXTM3U\n#EXTINF:180,Artist - Song\nfolder/a.flac\n#EXTINF:-1,Unknown length\nb.flac\n',
       );
-      final listing = await _job(
-        'parse_network_listing',
-        {'protocol': 'http', 'base_url': 'https://nas.test/music/', 'path': ''},
-        bytes: Uint8List.fromList(
-          utf8.encode(
-            "<a href='../'>parent</a><a href='Folder/'>folder</a><a href='A%20%2B%23%25.flac'>audio</a><a href='nested/a.flac'>nested</a><a href='https://other.test/music/b.flac'>other</a>",
-          ),
-        ),
-      );
-      expect(listing['entries'], [
-        {'path': 'Folder/', 'name': 'Folder', 'directory': true, 'size': null},
-        {
-          'path': 'A +#%.flac',
-          'name': 'A +#%.flac',
-          'directory': false,
-          'size': null,
-        },
-      ]);
-      final dav = await _job(
-        'parse_network_listing',
-        {
-          'protocol': 'webdav',
-          'base_url': 'https://nas.test/dav/Album/',
-          'path': 'Album/',
-        },
-        bytes: Uint8List.fromList(
-          utf8.encode(
-            "<d:multistatus xmlns:d='DAV:'><d:response><d:href>/dav/Album/A%20B.flac</d:href><d:propstat><d:prop><d:getcontentlength>123</d:getcontentlength></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>",
-          ),
-        ),
-      );
-      expect(dav['entries'], [
-        {
-          'path': 'Album/A B.flac',
-          'name': 'A B.flac',
-          'directory': false,
-          'size': 123,
-        },
-      ]);
     },
   );
 

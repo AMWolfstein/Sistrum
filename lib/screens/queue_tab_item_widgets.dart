@@ -179,18 +179,6 @@ extension _QueueTabItemWidgets on _QueueTabState {
                         ],
                       ),
                     ],
-                    if (item.status == DownloadStatus.finalizing &&
-                        item.preparationStage == 'network_upload') ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        '${context.l10n.networkUploading}${item.bytesTotal > 0 ? ' • ${(100 * item.bytesReceived / item.bytesTotal).round()}%' : ''}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                    ],
                     if (item.status == DownloadStatus.failed) ...[
                       const SizedBox(height: 4),
                       _buildDownloadFailureMessage(context, item, colorScheme),
@@ -343,16 +331,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
           ),
         );
       case DownloadStatus.finalizing:
-        final upload = item.preparationStage == 'network_upload';
-        final uploaded = upload && item.bytesTotal > 0
-            ? item.bytesReceived / item.bytesTotal
-            : null;
-        return withBar(
-          uploaded ?? 1,
-          upload
-              ? '${l10n.networkUploading}${uploaded == null ? '' : ' • ${(100 * uploaded).round()}%'}'
-              : l10n.queueFinalizingDownload,
-        );
+        return withBar(1, l10n.queueFinalizingDownload);
       case DownloadStatus.queued:
         return line(l10n.desktopDownloadsQueued);
       case DownloadStatus.failed:
@@ -500,7 +479,6 @@ extension _QueueTabItemWidgets on _QueueTabState {
 
   bool _requiresFolderReselection(DownloadItem item) =>
       item.status == DownloadStatus.failed &&
-      item.networkDownloadFolder.isEmpty &&
       !isExtensionSandboxPathError(item.error) &&
       (item.errorType == DownloadErrorType.permission ||
           item.error == safPermissionLostErrorMessage ||
@@ -671,20 +649,10 @@ extension _QueueTabItemWidgets on _QueueTabState {
     final canMove = isQueued && waiting.skip(1).isNotEmpty;
     final isNext = waiting.firstOrNull?.id == item.id;
     if (position != null && isDesktopPlatform) {
-      final history = item.status == DownloadStatus.completed
-          ? completed ??
-                ref
-                    .read(downloadHistoryProvider)
-                    .getByFilePath(item.filePath ?? '')
-          : null;
       return showContextMenu(
         context,
         position: position,
         groups: [
-          if (history != null)
-            desktopLinkTransferActions(context, ref, [
-              UnifiedLibraryItem.fromDownloadHistory(history),
-            ]),
           if (canMove)
             [
               if (!isNext)
@@ -955,24 +923,26 @@ extension _QueueTabItemWidgets on _QueueTabState {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppIconButton(
-              onPressed: requiresFolderReselection
-                  ? () => _showDownloadErrorDialog(context, item)
-                  : () => ref
-                        .read(downloadQueueProvider.notifier)
-                        .retryItem(item.id),
-              icon: Icon(
-                requiresFolderReselection ? Icons.folder_open : Icons.refresh,
-                color: colorScheme.onPrimaryContainer,
+            if (item.error != legacyNetworkDestinationError) ...[
+              AppIconButton(
+                onPressed: requiresFolderReselection
+                    ? () => _showDownloadErrorDialog(context, item)
+                    : () => ref
+                          .read(downloadQueueProvider.notifier)
+                          .retryItem(item.id),
+                icon: Icon(
+                  requiresFolderReselection ? Icons.folder_open : Icons.refresh,
+                  color: colorScheme.onPrimaryContainer,
+                ),
+                tooltip: requiresFolderReselection
+                    ? context.l10n.downloadFolderReselect
+                    : context.l10n.dialogRetry,
+                style: IconButton.styleFrom(
+                  backgroundColor: colorScheme.primaryContainer,
+                ),
               ),
-              tooltip: requiresFolderReselection
-                  ? context.l10n.downloadFolderReselect
-                  : context.l10n.dialogRetry,
-              style: IconButton.styleFrom(
-                backgroundColor: colorScheme.primaryContainer,
-              ),
-            ),
-            const SizedBox(width: 4),
+              const SizedBox(width: 4),
+            ],
             AppIconButton(
               onPressed: () =>
                   ref.read(downloadQueueProvider.notifier).removeItem(item.id),
@@ -1019,8 +989,6 @@ extension _QueueTabItemWidgets on _QueueTabState {
     double? size,
   ]) {
     final isDownloaded = item.source == LibraryItemSource.downloaded;
-    // Grid badges line up with the card's other corner overlays.
-    final badgeInset = size == null ? 4.0 : 0.0;
     Widget artwork(Widget child) => TrackArtworkThumbnail(
       source: item.historyItem?.originFilePath ?? item.filePath,
       title: item.trackName,
@@ -1033,29 +1001,21 @@ extension _QueueTabItemWidgets on _QueueTabState {
 
     // Scanned SAF tracks also recover artwork after a transient provider error.
     if (isDownloaded || item.filePath.startsWith('content://')) {
-      return OfflineAvailabilityCover(
-        item: item,
-        inset: badgeInset,
-        child: artwork(
-          ValueListenableBuilder<int>(
-            valueListenable: _embeddedCoverListenable(item.filePath),
-            builder: (context, _, child) => _buildUnifiedCoverImageInner(
-              item,
-              colorScheme,
-              isDownloaded,
-              size,
-            ),
+      return artwork(
+        ValueListenableBuilder<int>(
+          valueListenable: _embeddedCoverListenable(item.filePath),
+          builder: (context, _, child) => _buildUnifiedCoverImageInner(
+            item,
+            colorScheme,
+            isDownloaded,
+            size,
           ),
         ),
       );
     }
 
-    return OfflineAvailabilityCover(
-      item: item,
-      inset: badgeInset,
-      child: artwork(
-        _buildUnifiedCoverImageInner(item, colorScheme, isDownloaded, size),
-      ),
+    return artwork(
+      _buildUnifiedCoverImageInner(item, colorScheme, isDownloaded, size),
     );
   }
 
@@ -1517,7 +1477,6 @@ extension _QueueTabItemWidgets on _QueueTabState {
     return Builder(
       builder: (context) {
         final textColor = DefaultTextStyle.of(context).style.color;
-        final status = offlineAvailabilityLabel(context, item);
         // Artist lookups use the user's search provider, independent of the
         // history service the audio was downloaded from.
         Widget artist() => ClickableArtistName(
@@ -1564,17 +1523,6 @@ extension _QueueTabItemWidgets on _QueueTabState {
                 listStyle: true,
               ),
             ],
-            if (status != null) ...[
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  status,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-              ),
-            ],
           ],
         );
         // Skipped songs have the same text width and theme within a jump.
@@ -1585,7 +1533,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
           children: [
             measure?.reuse(item.artistName, artist) ?? artist(),
             const SizedBox(height: 2),
-            measure?.reuse((sourceLabel, dateStr, quality, status), details) ??
+            measure?.reuse((sourceLabel, dateStr, quality), details) ??
                 details(),
           ],
         );

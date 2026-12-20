@@ -86,6 +86,7 @@ class LibraryLyricsSearchStore {
         AS version,
       h.has_lyrics = 0 AND h.lyrics_metadata_scan_version >= 1 AS no_lyrics
     FROM history_db.history h WHERE COALESCE(h.file_path, '') != ''
+      AND h.file_path NOT LIKE 'network://%'
   ''';
 
   static final _localSongs =
@@ -334,7 +335,6 @@ class LibraryLyricsSearchStore {
     assert(sourceId == null || source == 'local');
     final search = LibrarySearchQuery(query);
     if (search.terms.isEmpty) return [];
-    final onDevice = source == 'on-device';
     final songs = [
       if (source != 'local')
         '''
@@ -345,7 +345,7 @@ class LibraryLyricsSearchStore {
           AND h.file_path = m.file_path
           AND (COALESCE(h.downloaded_at, '') || '|' || COALESCE(h.has_lyrics, 0)) = m.version
         WHERE COALESCE(h.file_path, '') != ''
-          ${onDevice ? "AND h.file_path NOT LIKE 'network://%'" : ''}
+          AND h.file_path NOT LIKE 'network://%'
         ''',
       if (includeLocal && source != 'downloaded')
         '''
@@ -357,7 +357,7 @@ class LibraryLyricsSearchStore {
           AND (COALESCE(l.file_mod_time, 0) || '|' || l.scanned_at || '|' ||
             COALESCE(l.network_file_version, '') || '|' || l.has_lyrics) = m.version
         WHERE ${libraryNotShadowedSql('l')}
-          ${onDevice ? "AND l.file_path NOT LIKE 'network://%'" : ''}
+          AND l.file_path NOT LIKE 'network://%'
           ${sourceId == null ? '' : 'AND l.source_id = ?'}
         ''',
     ];

@@ -29,7 +29,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:go_router/go_router.dart';
 import 'package:device_info_plus/device_info_plus.dart';
-import 'package:mornye/services/link/client/link_client_controller.dart';
 import 'package:mornye/services/local_network_access.dart';
 import 'package:mornye/services/saf_migration_prompt_store.dart';
 import 'package:mornye/services/setup_progress_store.dart';
@@ -96,8 +95,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
       ? (_asksNearby ? 6 : 5)
       : 4;
 
-  /// Android 17 asks for Nearby devices before LAN access, which Mornye Link
-  /// and network storage need. Earlier releases allow it without asking.
+  /// Android 17 asks for Nearby devices before LAN access, which network
+  /// storage needs. Earlier releases allow it without asking.
   bool get _asksNearby =>
       _platform == TargetPlatform.android &&
       !isAndroidTv &&
@@ -374,10 +373,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
     setState(() => _isLoading = true);
     try {
       await _saveProgress();
-      // Through Link, so discovery that found nothing without it starts over.
-      await ref
-          .read(linkClientControllerProvider.notifier)
-          .requestLocalNetworkAccess();
+      // Asking through the plugin also restarts discovery that found nothing
+      // before the grant.
+      await LocalNetworkAccess.instance.ensureGranted();
       if (mounted) setState(() => _nearbyGranted = true);
     } on LocalNetworkPermissionException {
       if (!mounted) return;

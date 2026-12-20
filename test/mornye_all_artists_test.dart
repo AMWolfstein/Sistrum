@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +31,8 @@ import 'package:mornye/widgets/desktop/track_table.dart'
     show SliverTrackTable, albumRowSelectionColor;
 import 'package:mornye/widgets/library_track_selection_bar.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'support/fixed_settings.dart';
 import 'support/tooltip_finder.dart';
 
@@ -43,14 +48,23 @@ class _Collections extends LibraryCollectionsNotifier {
 
 class _Player implements MusicPlayerController {
   final queues = <(List<String>, int)>[];
+  final _playWaiters = <Completer<void>>[];
+
+  Completer<void> nextPlay() {
+    final waiter = Completer<void>();
+    _playWaiters.add(waiter);
+    return waiter;
+  }
 
   @override
   Future<void> playAll(
     List<PlayableMedia> items, {
     int initialIndex = 0,
     Duration? initialPosition,
-  }) async =>
-      queues.add(([for (final media in items) media.source], initialIndex));
+  }) async {
+    queues.add(([for (final media in items) media.source], initialIndex));
+    if (_playWaiters.isNotEmpty) _playWaiters.removeAt(0).complete();
+  }
 
   @override
   Future<void> setShuffle(bool enabled) async {}
@@ -65,23 +79,30 @@ UnifiedLibraryItem _song(
   required String album,
   required int track,
   String? albumArtist,
-}) => UnifiedLibraryItem.fromLocalLibrary(
-  LocalLibraryItem(
-    id: title,
-    trackName: title,
-    artistName: artist,
-    albumName: album,
-    albumArtist: albumArtist,
-    // Network songs need no file on disk to play.
-    filePath: 'network://example/$title.flac',
-    trackNumber: track,
-    discNumber: 1,
-    duration: 200,
-    releaseDate: '2020',
-    genre: 'Pop',
-    scannedAt: DateTime(2026, 11, 30),
-  ),
-);
+}) {
+  final path = '${_music.path}/$title.flac';
+  File(path)
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(const [0]);
+  return UnifiedLibraryItem.fromLocalLibrary(
+    LocalLibraryItem(
+      id: title,
+      trackName: title,
+      artistName: artist,
+      albumName: album,
+      albumArtist: albumArtist,
+      filePath: path,
+      trackNumber: track,
+      discNumber: 1,
+      duration: 200,
+      releaseDate: '2020',
+      genre: 'Pop',
+      scannedAt: DateTime(2026, 11, 30),
+    ),
+  );
+}
+
+final _music = Directory.systemTemp.createTempSync('all-artists-ui');
 
 final _songs = [
   _song('Light', artist: 'Bea', album: 'Bright', track: 1),
@@ -180,6 +201,16 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+Future<void> _waitFor(WidgetTester tester, Completer<void> done) async {
+  for (var attempt = 0; attempt < 500 && !done.isCompleted; attempt++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+  }
+  expect(done.isCompleted, isTrue);
+}
+
 /// The 1 pt hairlines of the names and the albums, top to bottom.
 Finder get _hairlines => find.byWidgetPredicate(
   (widget) =>
@@ -187,6 +218,8 @@ Finder get _hairlines => find.byWidgetPredicate(
 );
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  tearDownAll(() => _music.deleteSync(recursive: true));
   setUp(() {
     DesktopDoubleClick.reset();
     debugDesktopPlatformOverride = true;
@@ -249,12 +282,14 @@ void main() {
     // Opening the song under either artist starts there, and the queue
     // has it once, followed by the rest of the page.
     for (final table in [0, 1]) {
+      final played = player.nextPlay();
       tester.widget<SliverTrackTable>(tables.at(table)).onActivate('Pair');
+      await _waitFor(tester, played);
       await _settle(tester);
       final (queue, index) = player.queues.removeLast();
       expect(queue, [
-        'network://example/Pair.flac',
-        'network://example/Solo.flac',
+        '${_music.path}/Pair.flac',
+        '${_music.path}/Solo.flac',
       ], reason: '$table');
       expect(index, 0, reason: '$table');
     }
@@ -302,13 +337,12 @@ void main() {
     expect(tester.getRect(_hairlines.at(2)).top, 512);
 
     // Play beside a name plays that artist alone.
+    final played = player.nextPlay();
     await tester.tap(findByTooltip('Play').at(1));
+    await _waitFor(tester, played);
     await _settle(tester);
     final (queue, start) = player.queues.single;
-    expect(queue, [
-      'network://example/Light.flac',
-      'network://example/Glow.flac',
-    ]);
+    expect(queue, ['${_music.path}/Light.flac', '${_music.path}/Glow.flac']);
     expect(start, 0);
     expect(tester.takeException(), isNull);
   });

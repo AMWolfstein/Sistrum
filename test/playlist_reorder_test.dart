@@ -1,10 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/services/library_collections_database.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'support/link_sync_support.dart';
+Track _track(String id) => Track(
+  id: id,
+  name: 'Song $id',
+  artistName: 'Artist',
+  albumName: 'Album',
+  duration: 200,
+  source: 'example',
+);
 
 ProviderContainer _container(LibraryCollectionsDatabase database) {
   final container = ProviderContainer(
@@ -27,21 +36,30 @@ List<String> _order(ProviderContainer container, String playlistId) => [
     entry.track.id,
 ];
 
+Future<LibraryCollectionsDatabase> _database() async {
+  sqfliteFfiInit();
+  final db = await LibraryCollectionsDatabase.openWithFactory(
+    databaseFactoryFfi,
+    inMemoryDatabasePath,
+  );
+  addTearDown(db.close);
+  return LibraryCollectionsDatabase.withDatabase(db);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(sqfliteFfiInit);
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('a reorder persists, syncs and keeps later additions last', () async {
-    final directory = await linkSyncTempDirectory();
-    final db = await openLinkCollectionsDatabase(directory, 'reorder');
-    final database = LibraryCollectionsDatabase.withDatabase(db);
+  test('a reorder persists and keeps later additions last', () async {
+    final database = await _database();
     final container = _container(database);
     final notifier = container.read(libraryCollectionsProvider.notifier);
 
     final id = await notifier.createPlaylist('Mix');
     // One batch shares a single stamp, so only rowid orders these tracks.
     await notifier.addTracksToPlaylist(id, [
-      for (final id in ['a', 'b', 'c', 'd']) linkTestTrack(id),
+      for (final id in ['a', 'b', 'c', 'd']) _track(id),
     ]);
     final keys = [
       for (final entry
@@ -51,11 +69,6 @@ void main() {
               .tracks)
         entry.key,
     ];
-    final syncedBefore =
-        (await db.rawQuery(
-              'SELECT MAX(seq) AS seq FROM link_sync_changes',
-            )).first['seq']!
-            as int;
 
     expect(
       await notifier.reorderPlaylistTracks(id, [
@@ -67,7 +80,7 @@ void main() {
       isTrue,
     );
     expect(_order(container, id), ['c', 'a', 'd', 'b']);
-    await notifier.addTrackToPlaylist(id, linkTestTrack('e'));
+    await notifier.addTrackToPlaylist(id, _track('e'));
     expect(_order(container, id), ['c', 'a', 'd', 'b', 'e']);
 
     final reloaded = _container(database);
@@ -75,31 +88,14 @@ void main() {
         .read(libraryCollectionsProvider.notifier)
         .ensurePlaylistLoaded(id);
     expect(_order(reloaded, id), ['c', 'a', 'd', 'b', 'e']);
-
-    final stamps = (await db.rawQuery(
-      'SELECT added_at FROM playlist_tracks WHERE playlist_id = ? '
-      'ORDER BY added_at, rowid',
-      [id],
-    )).map((row) => row['added_at']! as String).toList();
-    expect(stamps.toSet(), hasLength(5));
-    final changes = await db.rawQuery(
-      "SELECT key FROM link_sync_changes WHERE kind = 'playlistTrack' "
-      'AND scope = ? AND seq > ?',
-      [id, syncedBefore],
-    );
-    expect(changes, hasLength(5));
   });
 
   test('a reorder must name every track exactly once', () async {
-    final directory = await linkSyncTempDirectory();
-    final db = await openLinkCollectionsDatabase(directory, 'invalid');
-    final container = _container(LibraryCollectionsDatabase.withDatabase(db));
+    final database = await _database();
+    final container = _container(database);
     final notifier = container.read(libraryCollectionsProvider.notifier);
     final id = await notifier.createPlaylist('Mix');
-    await notifier.addTracksToPlaylist(id, [
-      linkTestTrack('a'),
-      linkTestTrack('b'),
-    ]);
+    await notifier.addTracksToPlaylist(id, [_track('a'), _track('b')]);
     final keys = [
       for (final entry
           in container
@@ -125,15 +121,13 @@ void main() {
     LibraryTracksFolderMode.wishlist,
   ]) {
     test(
-      '${mode.name} order survives reload, syncs and keeps new songs first',
+      '${mode.name} order survives reload and keeps new songs first',
       () async {
-        final directory = await linkSyncTempDirectory();
-        final db = await openLinkCollectionsDatabase(directory, mode.name);
-        final database = LibraryCollectionsDatabase.withDatabase(db);
+        final database = await _database();
         final container = _container(database);
         final notifier = container.read(libraryCollectionsProvider.notifier);
         final tracks = [
-          for (final id in ['a', 'b', 'c', 'd']) linkTestTrack(id),
+          for (final id in ['a', 'b', 'c', 'd']) _track(id),
         ];
         if (mode == LibraryTracksFolderMode.loved) {
           await notifier.toggleLovedTracks(tracks);
@@ -149,11 +143,6 @@ void main() {
         final byId = {
           for (final entry in entries(container)) entry.track.id: entry,
         };
-        final before =
-            (await db.rawQuery(
-                  'SELECT MAX(seq) AS seq FROM link_sync_changes',
-                )).first['seq']!
-                as int;
         expect(
           await notifier.reorderSavedTracks(mode, [
             for (final id in ['c', 'a', 'd', 'b']) byId[id]!.key,
@@ -162,9 +151,9 @@ void main() {
         );
         expect(entries(container).map((e) => e.track.id), ['c', 'a', 'd', 'b']);
         if (mode == LibraryTracksFolderMode.loved) {
-          await notifier.toggleLovedTracks([linkTestTrack('e')]);
+          await notifier.toggleLovedTracks([_track('e')]);
         } else {
-          await notifier.toggleWishlist(linkTestTrack('e'));
+          await notifier.toggleWishlist(_track('e'));
         }
         final reloaded = _container(database);
         await reloaded
@@ -177,11 +166,6 @@ void main() {
           'd',
           'b',
         ]);
-        final changes = await db.rawQuery(
-          'SELECT key FROM link_sync_changes WHERE kind = ? AND seq > ?',
-          [mode.name, before],
-        );
-        expect(changes, hasLength(5));
         final stable = entries(reloaded).map((e) => e.key).toList();
         final restored = reloaded.read(libraryCollectionsProvider.notifier);
         expect(

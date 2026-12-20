@@ -32,9 +32,6 @@ import 'package:mornye/providers/player_artwork_video_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/transcript_provider.dart';
 import 'package:mornye/services/motion_artwork_store.dart';
-import 'package:mornye/services/network_metadata_service.dart';
-import 'package:mornye/services/network_storage_service.dart';
-import 'package:mornye/services/remote_playback.dart';
 import 'package:video_player/video_player.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/screens/lyrics_share_screen.dart';
@@ -203,7 +200,6 @@ void main() {
     MotionArtwork? Function(PlayerArtworkAlbum album)? motionArtworkOf,
     MusicPlayerController? controller,
     List<MediaItem> queue = const [],
-    RemotePlayback? remote,
     bool? liquidGlass,
   }) async {
     tester.view.physicalSize = size;
@@ -225,8 +221,6 @@ void main() {
           speechModelInstalledProvider.overrideWith((ref) async => false),
           if (controller != null)
             musicPlayerControllerProvider.overrideWithValue(controller),
-          if (remote != null)
-            activeRemotePlaybackProvider.overrideWithValue(remote),
           if (liquidGlass != null)
             deviceSupportsLiquidGlassProvider.overrideWithValue(liquidGlass),
           currentMediaItemProvider.overrideWithBuild(
@@ -607,7 +601,7 @@ void main() {
       mediaItems.add(item('first'));
       await settlePlayer(tester);
       expect(find.byKey(const ValueKey('link-playing-on')), findsNothing);
-      final row = find.byKey(const ValueKey('link-playing-on-row'));
+      final row = find.byKey(const ValueKey('playing-on-row'));
       if (kept) {
         expect(tester.getSize(row).height, 36);
       } else {
@@ -631,7 +625,7 @@ void main() {
       );
       mediaItems.add(item('first'));
       await settlePlayer(tester);
-      final row = find.byKey(const ValueKey('link-playing-on-row'));
+      final row = find.byKey(const ValueKey('playing-on-row'));
       if (kept) {
         expect(tester.getSize(row).height, 36);
       } else {
@@ -655,7 +649,7 @@ void main() {
       },
     );
     final source = find.text('Playing from this device');
-    final row = find.byKey(const ValueKey('link-playing-on-row'));
+    final row = find.byKey(const ValueKey('playing-on-row'));
 
     testWidgets('the Playing on row names the song source ($style)', (
       tester,
@@ -667,21 +661,6 @@ void main() {
       expect(find.descendant(of: row, matching: source), findsOneWidget);
       expect(tester.getSize(row).height, 36);
       expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('a computer that plays replaces the song source ($style)', (
-      tester,
-    ) async {
-      await pumpNowPlaying(
-        tester,
-        theme: theme,
-        size: const Size(412, 915),
-        remote: _TestRemote(),
-      );
-      mediaItems.add(streamed());
-      await settlePlayer(tester);
-      expect(source, findsNothing);
-      expect(find.byKey(const ValueKey('link-playing-on')), findsOneWidget);
     });
 
     testWidgets('landscape keeps the song source in the header ($style)', (
@@ -726,40 +705,6 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
-
-    testWidgets('portrait stays put while a computer takes over '
-        '(${mornye ? 'Mornye' : 'Material'})', (tester) async {
-      Future<({Rect title, Rect toolbar})> measure(
-        RemotePlayback? remote,
-      ) async {
-        await pumpNowPlaying(
-          tester,
-          theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
-          size: const Size(412, 915),
-          remote: remote,
-        );
-        mediaItems.add(item('first'));
-        await settlePlayer(tester);
-        return (
-          title: tester.getRect(find.byType(PlayerMetadataTitle).first),
-          toolbar: tester.getRect(find.byType(AudioOutputButton)),
-        );
-      }
-
-      final idle = await measure(null);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 1));
-      final playing = await measure(_TestRemote());
-
-      expect(find.text('Playing on Studio PC'), findsOneWidget);
-      expect(playing.title, idle.title);
-      expect(playing.toolbar, idle.toolbar);
-      // The toolbar sits on the row in both styles. Mornye sets its title and
-      // timeline lower, where the reference phone has them.
-      expect(915 - idle.toolbar.bottom, 36);
-      expect(idle.title.top, closeTo(mornye ? 568 : 509, 0.5));
-      expect(tester.takeException(), isNull);
-    });
   }
 
   testWidgets(
@@ -776,9 +721,7 @@ void main() {
       );
       mediaItems.add(item('first'));
       await settlePlayer(tester);
-      final row = tester.getRect(
-        find.byKey(const ValueKey('link-playing-on-row')),
-      );
+      final row = tester.getRect(find.byKey(const ValueKey('playing-on-row')));
       expect(row.height, 36);
       // An iPhone keeps only the indicator's strip under the empty row;
       // Android's navigation inset stays clear of it.
@@ -5777,46 +5720,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('network lyrics use shared metadata instead of the audio URL', (
-    tester,
-  ) async {
-    final storage = NetworkStorageService.instance;
-    final source = NetworkStorageService.source('lyrics-test', 'song.flac');
-    await tester.runAsync(() async {
-      await storage.save(
-        const NetworkConnection(
-          id: 'lyrics-test',
-          name: 'Lyrics test',
-          protocol: NetworkProtocol.http,
-          address: 'https://nas.test/music/',
-        ),
-      );
-      await NetworkMetadataService.instance.read(source);
-    });
-    addTearDown(() async {
-      await storage.remove('lyrics-test');
-      await storage.dispose();
-    });
-    expect(metadataReads, hasLength(1));
-    await pumpNowPlaying(tester);
-    mediaItems.add(
-      MediaItem(
-        id: source,
-        title: 'Network song',
-        extras: {
-          'source': source,
-          'resolvedSource': 'http://127.0.0.1:9999/playback-only',
-        },
-      ),
-    );
-    await settlePlayer(tester);
-    await tester.tap(find.byKey(const ValueKey('material-lyrics-toggle')));
-    await settlePlayer(tester);
-    expect(find.text('First lyric'), findsOneWidget);
-    expect(metadataReads, hasLength(1));
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets(
     'automatic SAF track change refreshes lyrics while Lyrics page is active',
     (tester) async {
@@ -7327,22 +7230,6 @@ class _SeekController extends MusicPlayerController {
     completions.add(completion);
     return completion.future;
   }
-}
-
-/// A computer playing in the phone's place; the player reads only its name
-/// and the song on its way there.
-class _TestRemote implements RemotePlayback {
-  @override
-  String get name => 'Studio PC';
-
-  @override
-  Stream<RemoteTransfer?> get transfers => Stream.value(null);
-
-  @override
-  Stream<double> get volumes => const Stream.empty();
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// Notes each cover a scheme is asked for, and knows none ahead.

@@ -7,7 +7,6 @@ import 'package:http/testing.dart';
 import 'package:mornye/services/lyrics_ai_client.dart';
 import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/services/lyrics_translation_alignment.dart';
-import 'package:mornye/services/lyrics_translation_sharing.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/utils/lyrics_timeline.dart';
 
@@ -162,7 +161,7 @@ void main() {
   );
 
   test(
-    'AI pronunciation alignment survives cache and Link with peer-local timestamps',
+    'AI pronunciation alignment survives cache with peer-local timestamps',
     () async {
       final client = MockClient((request) async {
         final body = jsonDecode(request.body) as Map;
@@ -229,21 +228,13 @@ void main() {
       final cached = (await LyricsTranslationCache(
         directory: () async => directory,
       ).read('fixture'))!;
-      final shared = SharedLyricsTranslation.fromJson(
-        SharedLyricsTranslation(
-          sourceHash: 'a' * 64,
-          language: 'id',
-          result: cached,
-          updatedMs: 1,
-        ).toJson(),
-      )!;
       final peer = _japanese(offset: 20);
       final displayed = applyLyricsTranslation(
         peer,
         LyricsTranslationSource.of(peer),
-        shared.result.translations,
-        romanizations: shared.result.romanizations,
-        romanizationAlignments: shared.result.romanizationAlignments,
+        cached.translations,
+        romanizations: cached.romanizations,
+        romanizationAlignments: cached.romanizationAlignments,
       );
       expect(
         displayed.lines.single.romanizationWords.map(
@@ -251,15 +242,6 @@ void main() {
         ),
         [20, 21],
       );
-      final malformed = {
-        ...shared.toJson(),
-        'romanizationAlignments': [
-          [
-            {'text': 'other', 'source': 0},
-          ],
-        ],
-      };
-      expect(SharedLyricsTranslation.fromJson(malformed), isNull);
     },
   );
 
@@ -436,7 +418,7 @@ void main() {
   });
 
   test(
-    'AI alignment passes through a request, cache and Link without timestamps',
+    'AI alignment passes through a request and cache without timestamps',
     () async {
       final client = MockClient((request) async {
         final body = jsonDecode(request.body) as Map;
@@ -501,60 +483,15 @@ void main() {
         directory: () async => directory,
       ).read('fixture');
       expect(restored!.alignments.single.map((chunk) => chunk.source), [0, 1]);
-      final shared = SharedLyricsTranslation(
-        sourceHash: 'a' * 64,
-        language: 'id',
-        result: restored,
-        updatedMs: 1,
-      );
-      final json = jsonDecode(jsonEncode(shared.toJson()));
-      final received = SharedLyricsTranslation.fromJson(json)!;
-      expect(received.result.alignments.single.map((chunk) => chunk.text), [
-        'Halo ',
-        'dunia',
-      ]);
-      expect(jsonEncode(json), isNot(contains('time')));
-      final peer = _lyrics([_line(offset: 20)]);
-      final displayed = applyLyricsTranslation(
-        peer,
-        LyricsTranslationSource.of(peer),
-        received.result.translations,
-        alignments: received.result.alignments,
-      );
-      expect(displayed.lines.single.translationWords.last.time.inSeconds, 22);
     },
   );
 
-  test(
-    'legacy Link payload remains usable and malformed alignment is rejected',
-    () {
-      final shared = SharedLyricsTranslation(
-        sourceHash: 'a' * 64,
-        language: 'id',
-        result: const LyricsTranslationResult(['Halo dunia']),
-        updatedMs: 1,
-      );
-      expect(
-        SharedLyricsTranslation.fromJson(shared.toJson())!.result.alignments,
-        isEmpty,
-      );
-      expect(
-        SharedLyricsTranslation.fromJson({
-          ...shared.toJson(),
-          'alignments': [
-            [
-              {'text': 'Other', 'source': 0},
-            ],
-          ],
-        }),
-        isNull,
-      );
-      final parsed = parseLyricsTranslationReply(
-        '{"lines":[{"id":0,"text":"Halo dunia","alignment":[{"text":"wrong","source":0}]}]}',
-        {0},
-      );
-      expect(parsed[0]!.text, 'Halo dunia');
-      expect(parsed[0]!.alignment, isEmpty);
-    },
-  );
+  test('malformed alignment is rejected', () {
+    final parsed = parseLyricsTranslationReply(
+      '{"lines":[{"id":0,"text":"Halo dunia","alignment":[{"text":"wrong","source":0}]}]}',
+      {0},
+    );
+    expect(parsed[0]!.text, 'Halo dunia');
+    expect(parsed[0]!.alignment, isEmpty);
+  });
 }

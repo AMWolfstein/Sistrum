@@ -4,7 +4,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/system_volume_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -66,21 +65,13 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
   double? _volume;
   Object? _gestureRoute;
 
-  Object get _route {
-    final remote = ref.read(soundsBesideRemoteProvider)
-        ? null
-        : ref.read(activeRemotePlaybackProvider);
-    return remote ??
-        (
-          usbHardwareVolume.value?.token,
-          useFineVolume,
-          usbAudioStatus.value.device,
-          CastOutput.instance.deviceId,
-          fineVolumeAvailable
-              ? ref.read(wirelessOutputNameProvider).value
-              : null,
-        );
-  }
+  Object get _route => (
+    usbHardwareVolume.value?.token,
+    useFineVolume,
+    usbAudioStatus.value.device,
+    CastOutput.instance.deviceId,
+    fineVolumeAvailable ? ref.read(wirelessOutputNameProvider).value : null,
+  );
 
   void _startGesture() {
     _dragging = true;
@@ -88,22 +79,15 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
     _loud.startGesture();
   }
 
-  /// A change made on the bar, including one it sends to a paired device.
-  /// With Confirm loud volume on, a move past the level stops there and
-  /// asks. Volume buttons and commands from a paired device never come
-  /// through here.
+  /// A change made on the bar. With Confirm loud volume on, a move past the
+  /// level stops there and asks.
   void _request(double value) {
     if (_gestureRoute != null && _gestureRoute != _route) return;
-    final remote =
-        !ref.read(soundsBesideRemoteProvider) &&
-        ref.read(activeRemotePlaybackProvider) != null;
-    if (!remote) {
-      final usb = usbHardwareVolume.value;
-      if (usb != null) {
-        value = usb.snap(value);
-      } else if (useFineVolume) {
-        value = (value * 100).round() / 100;
-      }
+    final usb = usbHardwareVolume.value;
+    if (usb != null) {
+      value = usb.snap(value);
+    } else if (useFineVolume) {
+      value = (value * 100).round() / 100;
     }
     final settings = ref.read(settingsProvider);
     final level = settings.confirmLoudVolume
@@ -114,7 +98,7 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
       to: value,
       level: level,
     );
-    final intervals = remote ? null : usbHardwareVolume.value?.intervals;
+    final intervals = usbHardwareVolume.value?.intervals;
     final limited = step.value < value && intervals != null
         ? (step.value * intervals).floor() / intervals
         : step.value;
@@ -157,15 +141,10 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
 
   Future<void> _flushVolume() async {
     _writing = true;
-    final remote = ref.read(soundsBesideRemoteProvider)
-        ? null
-        : ref.read(activeRemotePlaybackProvider);
-    final Future<void> Function(double) write = remote != null
-        ? remote.setVolume
-        : (useFineVolume
-              ? (double value) =>
-                    FinePlayerVolume.instance.setPercent((value * 100).round())
-              : ref.read(systemVolumeWriterProvider));
+    final Future<void> Function(double) write = useFineVolume
+        ? (double value) =>
+              FinePlayerVolume.instance.setPercent((value * 100).round())
+        : ref.read(systemVolumeWriterProvider);
     final route = _route;
     try {
       // Send changes during the gesture. If the platform is still processing
@@ -192,20 +171,11 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
   @override
   Widget build(BuildContext context) {
     if (fineVolumeAvailable) ref.watch(wirelessOutputNameProvider);
-    // While another device plays in this one's place, the slider sets its
-    // volume. While this one sounds too, it sets this one's.
-    final remote =
-        ref.watch(activeRemotePlaybackProvider) != null &&
-        !ref.watch(soundsBesideRemoteProvider);
-    final usb = remote
-        ? null
-        : ref.watch(usbVolumeProvider).value ?? usbHardwareVolume.value;
-    final fine = !remote && usb == null && fineVolumeAvailable
+    final usb = ref.watch(usbVolumeProvider).value ?? usbHardwareVolume.value;
+    final fine = usb == null && fineVolumeAvailable
         ? ref.watch(fineVolumeProvider).value
         : null;
-    final volume = remote
-        ? ref.watch(activeRemoteVolumeProvider).value
-        : fine != null
+    final volume = fine != null
         ? fine / 100
         : usb == null
         ? ref.watch(systemVolumeProvider).value

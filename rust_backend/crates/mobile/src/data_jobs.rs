@@ -89,7 +89,6 @@ fn execute(
             string(request, "directory")?,
             check,
         ),
-        "parse_network_listing" => crate::native_listing::execute(request, Some(bytes)),
         "parse_playlist" | "build_m3u" => {
             crate::native_playlists::execute(request, Some(bytes), check)
         }

@@ -49,23 +49,19 @@ class _Extensions extends ExtensionNotifier {
   Future<void> ensureInitialized() async {}
 }
 
-DownloadItem _item(
-  String id, {
-  String service = 'example-provider',
-  String networkDownloadFolder = '',
-}) => DownloadItem(
-  id: id,
-  track: Track(
-    id: 'extension:example:$id',
-    name: id,
-    artistName: 'Artist',
-    albumName: 'Album',
-    duration: 180,
-  ),
-  service: service,
-  networkDownloadFolder: networkDownloadFolder,
-  createdAt: DateTime.utc(2026),
-);
+DownloadItem _item(String id, {String service = 'example-provider'}) =>
+    DownloadItem(
+      id: id,
+      track: Track(
+        id: 'extension:example:$id',
+        name: id,
+        artistName: 'Artist',
+        albumName: 'Album',
+        duration: 180,
+      ),
+      service: service,
+      createdAt: DateTime.utc(2026),
+    );
 
 class _Queue extends DownloadQueueNotifier {
   @override
@@ -75,11 +71,6 @@ class _Queue extends DownloadQueueNotifier {
       items: [
         _item('backend-failure'),
         _item('exception'),
-        _item(
-          'network-failure',
-          service: 'unavailable-provider',
-          networkDownloadFolder: 'smb://example.test/music',
-        ),
         _item('unavailable', service: 'unavailable-provider'),
         _item('cancelled'),
       ],
@@ -236,7 +227,7 @@ void main() {
       await finished.future.timeout(const Duration(seconds: 10));
       final first = container.read(downloadQueueProvider);
       expect(attempts, ['backend-failure', 'exception', 'cancelled']);
-      expect(first.lookup.failedCount, 4);
+      expect(first.lookup.failedCount, 3);
       expect(
         first.lookup.byItemId['cancelled']!.status,
         DownloadStatus.skipped,
@@ -254,16 +245,12 @@ void main() {
         contains('Fixture processing error'),
       );
       expect(
-        first.lookup.byItemId['network-failure']!.error,
-        startsWith('Network download failed. Retry keeps prepared audio:'),
-      );
-      expect(
         first.lookup.byItemId['unavailable']!.error,
         'Download provider is no longer available',
       );
       // A missing provider counts toward the session failure total; a
       // cancellation does not.
-      expect(summaries, ['0 downloaded, 4 failed']);
+      expect(summaries, ['0 downloaded, 3 failed']);
       expect(
         LogBuffer().entries.where(
           (entry) => entry.message.contains('Download queue processing failed'),
@@ -287,7 +274,7 @@ void main() {
         'backend-failure',
         'backend-failure',
       ]);
-      expect(container.read(downloadQueueProvider).lookup.failedCount, 4);
+      expect(container.read(downloadQueueProvider).lookup.failedCount, 3);
       expect(
         container
             .read(downloadQueueProvider)
@@ -296,7 +283,7 @@ void main() {
             .errorMessage,
         'Song not found on any service',
       );
-      expect(summaries, ['0 downloaded, 4 failed', '0 downloaded, 1 failed']);
+      expect(summaries, ['0 downloaded, 3 failed', '0 downloaded, 1 failed']);
       // On a later retry the previously unavailable item can use a newly
       // permitted fallback without rebuilding the queue.
       container.read(settingsProvider.notifier).setDownloadFallbackExtensionIds(

@@ -24,7 +24,6 @@ DownloadItem _item(
   service: 'extension.example',
   status: status,
   createdAt: DateTime.utc(2026).add(Duration(seconds: index)),
-  networkDownloadFolder: 'Albums',
   qualityOverride: 'HI_RES',
   preserveQualityVariant: true,
   playlistName: 'Playlist',
@@ -223,5 +222,26 @@ void main() {
     final decoded = jsonDecode(encoded.single) as Map<String, dynamic>;
     final track = decoded['track'] as Map<String, dynamic>;
     expect(track['comment'], item.track.comment);
+  });
+
+  test('a restored NAS request is retained but not run or rewritten', () async {
+    final local = _item(1);
+    final nasJson = {
+      ..._item(2).toJson(),
+      'networkDownloadFolder': 'nas/Music',
+      'networkDownloadLabel': 'NAS',
+    };
+    final nasPayload = jsonEncode(nasJson);
+    final restored = await decodeDownloadQueueRows([
+      {
+        'id': local.id,
+        'status': 'queued',
+        'item_json': encodeDownloadQueueItemForPersistence(local),
+      },
+      {'id': 'queue:2', 'status': 'queued', 'item_json': nasPayload},
+    ]);
+    expect(restored.items.map((item) => item.id), [local.id, 'queue:2']);
+    expect(restored.items.last.status, DownloadStatus.skipped);
+    expect(restored.saved['queue:2']?.payload, nasPayload);
   });
 }

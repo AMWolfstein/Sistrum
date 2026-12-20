@@ -4,11 +4,8 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/audiobook_provider.dart';
-import 'package:mornye/screens/audiobooks/audiobook_network_folder_screen.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/desktop_folders.dart';
 import 'package:mornye/utils/saf_display_path.dart';
@@ -33,11 +30,6 @@ typedef AudiobookDevicePicker =
 
 final audiobookDevicePickerProvider = Provider<AudiobookDevicePicker>(
   (ref) => pickAudiobookDeviceFolder,
-);
-
-/// The network storage the folder picker browses.
-final audiobookNetworkStorageProvider = Provider<NetworkStorageService>(
-  (ref) => NetworkStorageService.instance,
 );
 
 /// The folder picker each platform's Library settings use: a document tree
@@ -107,7 +99,7 @@ Future<AudiobookPickedFolder?> pickAudiobookDeviceFolder(
   );
 }
 
-enum _FolderPlace { device, network }
+enum _FolderPlace { device }
 
 /// Asks where the folder is, lets the listener pick it and adds it, which
 /// starts its scan. Returns the folder, or null when nothing was added.
@@ -129,12 +121,6 @@ Future<AudiobookFolder?> addAudiobookFolder(
               subtitle: Text(sheet.l10n.audiobookAddFolderOnDeviceSubtitle),
               onTap: () => Navigator.pop(sheet, _FolderPlace.device),
             ),
-            AppSheetOption(
-              leading: const AppIcon.adaptive(Icons.cloud_outlined),
-              title: Text(sheet.l10n.audiobookAddFolderOnNetwork),
-              subtitle: Text(sheet.l10n.audiobookAddFolderOnNetworkSubtitle),
-              onTap: () => Navigator.pop(sheet, _FolderPlace.network),
-            ),
           ],
         ),
       ),
@@ -143,7 +129,6 @@ Future<AudiobookFolder?> addAudiobookFolder(
   if (place == null || !context.mounted) return null;
   return switch (place) {
     _FolderPlace.device => addAudiobookDeviceFolder(context, ref),
-    _FolderPlace.network => addAudiobookNetworkFolder(context, ref),
   };
 }
 
@@ -169,20 +154,6 @@ Future<AudiobookFolder?> addAudiobookDeviceFolder(
     }
     return null;
   }
-  if (picked == null || !context.mounted) return null;
-  return _add(context, notifier, picked);
-}
-
-/// Browses the saved network storage for a folder and adds it.
-Future<AudiobookFolder?> addAudiobookNetworkFolder(
-  BuildContext context,
-  WidgetRef ref,
-) async {
-  final notifier = ref.read(audiobooksProvider.notifier);
-  final picked = await pushPage<AudiobookPickedFolder>(
-    context,
-    (_) => const AudiobookNetworkFolderScreen(),
-  );
   if (picked == null || !context.mounted) return null;
   return _add(context, notifier, picked);
 }

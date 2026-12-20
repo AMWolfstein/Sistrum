@@ -122,7 +122,8 @@ class LibraryQueueStore {
       '''
     SELECT album_key, SUM(n) AS total, COUNT(*) AS sources FROM (
       SELECT h.album_key, COUNT(*) AS n FROM history_db.history h
-      ${history.isEmpty ? '' : 'WHERE ${history.join(' AND ')}'} GROUP BY h.album_key
+      WHERE h.file_path NOT LIKE 'network://%'
+      ${history.isEmpty ? '' : 'AND ${history.join(' AND ')}'} GROUP BY h.album_key
       UNION ALL
       SELECT l.album_key, COUNT(*) AS n FROM ${LibrarySchema.visibleView} l
       WHERE ${[_notShadowedByHistory('l'), ...local].join(' AND ')} GROUP BY l.album_key
@@ -343,6 +344,7 @@ class LibraryQueueStore {
       h.saf_file_name
     FROM history_db.history h
     WHERE COALESCE(h.file_path, '') != ''
+      AND h.file_path NOT LIKE 'network://%'
     ${includeLocal ? '''
     UNION ALL
     SELECT
@@ -366,6 +368,7 @@ class LibraryQueueStore {
     SELECT 'downloaded' AS source, h.file_path, h.duration
     FROM history_db.history h
     WHERE COALESCE(h.file_path, '') != ''
+      AND h.file_path NOT LIKE 'network://%'
     UNION ALL
     SELECT 'local' AS source, l.file_path, l.duration
     FROM ${LibrarySchema.visibleView} l
@@ -392,7 +395,8 @@ class LibraryQueueStore {
           song.duration, song.release_date, song.downloaded_at AS added_at,
           NULL AS file_mod_time
         FROM history_db.history song
-        WHERE COALESCE(song.file_path, '') != '' $after
+        WHERE COALESCE(song.file_path, '') != ''
+          AND song.file_path NOT LIKE 'network://%' $after
         ''',
       'local' =>
         '''
@@ -450,6 +454,7 @@ class LibraryQueueStore {
         JOIN (
           SELECT album_key, COUNT(*) AS track_count
           FROM history_db.history
+          WHERE file_path NOT LIKE 'network://%'
           GROUP BY album_key
         ) grouped ON grouped.album_key = h.album_key
         ${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}'}
@@ -540,6 +545,7 @@ class LibraryQueueStore {
         FROM (
           SELECT album_key, COUNT(*) AS track_count
           FROM history_db.history
+          WHERE file_path NOT LIKE 'network://%'
           GROUP BY album_key
         )
       ''');
@@ -600,7 +606,7 @@ class LibraryQueueStore {
         '''
         SELECT ${LibraryArtistCounts.columns('h', local: false)}
         FROM history_db.history h
-        ${onDevice ? "WHERE h.file_path NOT LIKE 'network://%'" : ''}
+        WHERE h.file_path NOT LIKE 'network://%'
       ''',
       if (local)
         '''
@@ -640,6 +646,7 @@ class LibraryQueueStore {
           cover_url, NULL AS cover_path, file_path AS sample_file_path
         FROM history_db.history
         WHERE sort_genre != ''
+          AND file_path NOT LIKE 'network://%'
       ''',
       if (includeLocal)
         '''
@@ -720,7 +727,8 @@ class LibraryQueueStore {
         '''
           SELECT match_key, $columns
           FROM history_db.history
-          WHERE ${filter}match_key IN ($marks)
+          WHERE file_path NOT LIKE 'network://%'
+            AND ${filter}match_key IN ($marks)
         ''',
         if (includeLocal)
           '''
@@ -829,6 +837,7 @@ class LibraryQueueStore {
           h.album_key IN (
             SELECT album_key
             FROM history_db.history
+            WHERE file_path NOT LIKE 'network://%'
             GROUP BY album_key
             HAVING COUNT(*) = 1
           )
@@ -1110,7 +1119,8 @@ class LibraryQueueStore {
             COUNT(*) AS track_count,
             MAX(COALESCE(sort_added, 0)) AS latest_added
           FROM history_db.history
-          ${_albumKeysIn('history_db.history', 'h', albums)}
+          WHERE file_path NOT LIKE 'network://%'
+          ${_albumKeysIn('history_db.history', 'h', albums, and: true)}
           GROUP BY album_key
           HAVING COUNT(*) > $branchMinimum
         ) c
@@ -1281,9 +1291,9 @@ class LibraryQueueStore {
       where.add('h.album_key = ?');
       args.add(request.albumKey);
     }
-    if (request.source == 'on-device') {
-      where.add("h.file_path NOT LIKE 'network://%'");
-    }
+    // Rows left by Network Storage stay in the history database so an old
+    // local copy still resolves, but they are never listed as downloads.
+    where.add("h.file_path NOT LIKE 'network://%'");
     if (albumCompleteness) {
       _appendAlbumCompletenessFilter(
         where,

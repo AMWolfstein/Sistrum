@@ -4,8 +4,6 @@ import 'package:ffmpeg_kit_flutter_new_audio/ffmpeg_kit_config.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
 import 'package:mornye/services/ffmpeg_support.dart';
-import 'package:mornye/services/network_audio_analysis_input.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/logger.dart';
@@ -24,10 +22,6 @@ typedef _Stamp = ({int size, DateTime? modified});
 
 Future<_Stamp?> _stamp(String path) async {
   if (isCueVirtualPath(path)) return null;
-  if (NetworkAudioAnalysisInput.isNetwork(path)) {
-    final size = await NetworkAudioAnalysisInput().length(path);
-    return size > 0 ? (size: size, modified: null) : null;
-  }
   if (!isContentUri(path)) {
     // Removing the target of a retained symlink would also break the survivor.
     if (!isAbsoluteLocalPath(path) ||
@@ -44,17 +38,6 @@ Future<_Stamp?> _stamp(String path) async {
 
 Future<bool> _distinct(String kept, String removed) async {
   if (physicalFilePathsMatch(kept, removed)) return false;
-  if (NetworkAudioAnalysisInput.isNetwork(kept) &&
-      NetworkAudioAnalysisInput.isNetwork(removed)) {
-    final connections = {
-      for (final connection
-          in await NetworkStorageService.instance.connections())
-        connection.id: connection,
-    };
-    final a = NetworkStorageService.physicalFileKey(kept, connections);
-    final b = NetworkStorageService.physicalFileKey(removed, connections);
-    return a != null && b != null && a != b;
-  }
   if (isAbsoluteLocalPath(kept) && isAbsoluteLocalPath(removed)) {
     return !await FileSystemEntity.identical(kept, removed);
   }
@@ -77,23 +60,10 @@ Future<bool> _distinct(String kept, String removed) async {
   return true;
 }
 
-Future<Map<String, dynamic>> _metadata(String path) async {
-  if (NetworkAudioAnalysisInput.isNetwork(path)) {
-    return PlatformBridge.readFileMetadata(
-      await NetworkStorageService.instance.resolve(path),
-      displayName: Uri.parse(path).pathSegments.last,
-    );
-  }
-  return PlatformBridge.readFileMetadata(path);
-}
+Future<Map<String, dynamic>> _metadata(String path) =>
+    PlatformBridge.readFileMetadata(path);
 
 Future<bool> _decode(String path, String format, int duration) async {
-  if (NetworkAudioAnalysisInput.isNetwork(path)) {
-    return NetworkAudioAnalysisInput().withFile(
-      path,
-      (file) => _decode(file, format, duration),
-    );
-  }
   if (format == 'flac') {
     final result = await PlatformBridge.checkHiResAuthenticity(
       path,

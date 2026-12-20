@@ -7,7 +7,6 @@ import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/services/audio_analysis_jobs.dart';
 import 'package:mornye/services/batch_work.dart';
 import 'package:mornye/services/hires_check_service.dart';
-import 'package:mornye/services/network_audio_analysis_input.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -97,7 +96,6 @@ class HiResBatchCheck extends StatefulWidget {
 
 class _HiResBatchCheckState extends State<HiResBatchCheck> {
   late final _entries = [for (final item in widget.songs) _Entry(item)];
-  final _networkInput = NetworkAudioAnalysisInput();
 
   /// The song being read; the number of songs once all are done.
   int _current = 0;
@@ -122,7 +120,6 @@ class _HiResBatchCheckState extends State<HiResBatchCheck> {
       l10n: context.l10n,
       title: context.l10n.hiResCheckTitle,
       total: _entries.length,
-      onCancel: _networkInput.cancel,
     );
     unawaited(work.run(() => _run(work)));
   }
@@ -136,11 +133,7 @@ class _HiResBatchCheckState extends State<HiResBatchCheck> {
   Future<void> _run(BatchWork work) async {
     final check =
         widget.check ??
-        (String path) => HiResCheckService.check(
-          path,
-          networkInput: _networkInput,
-          detailed: true,
-        );
+        (String path) => HiResCheckService.check(path, detailed: true);
     for (final entry in _entries) {
       if (work.cancelled) return;
       work.update(current: _current + 1, detail: entry.item.trackName);

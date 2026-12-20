@@ -10,14 +10,12 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/cover_cache_manager.dart';
-import 'package:mornye/services/link/link_protocol.dart';
 import 'package:mornye/services/suggestion_outcomes.dart' show SuggestionAction;
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/controllers/local_playback.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/service_track_link.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/song_share_sheet.dart';
@@ -343,13 +341,6 @@ class _TrackOptionsSheet extends ConsumerWidget {
       allowQualityVariants: allowQualityVariants,
       hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
     );
-    final pairedClient = ref.watch(linkPhoneClientProvider);
-    // A phone host downloads nothing for other phones.
-    final linkClient =
-        pairedClient != null &&
-            pairedClient.server.supports(LinkHostFeatures.downloads)
-        ? pairedClient
-        : null;
 
     if (context.isMornye) {
       final l10n = context.l10n;
@@ -395,12 +386,6 @@ class _TrackOptionsSheet extends ConsumerWidget {
                 icon: CupertinoIcons.arrow_down_circle,
                 label: l10n.trackOptionDownloadQualityVariant,
                 onPressed: () => _downloadQualityVariant(context, ref),
-              ),
-            if (linkClient != null)
-              MornyeMenuAction(
-                icon: CupertinoIcons.desktopcomputer,
-                label: l10n.linkDownloadOnDesktop(linkDesktopName(linkClient)),
-                onPressed: () => _downloadOnDesktop(context, ref),
               ),
             MornyeMenuAction(
               icon: CupertinoIcons.square_stack,
@@ -551,14 +536,6 @@ class _TrackOptionsSheet extends ConsumerWidget {
                       title: context.l10n.trackOptionDownloadQualityVariant,
                       onTap: () => _downloadQualityVariant(context, ref),
                     ),
-                  if (linkClient != null)
-                    SettingsItem(
-                      icon: Icons.computer,
-                      title: context.l10n.linkDownloadOnDesktop(
-                        linkDesktopName(linkClient),
-                      ),
-                      onTap: () => _downloadOnDesktop(context, ref),
-                    ),
 
                   SettingsItem(
                     icon: Icons.content_copy_rounded,
@@ -635,13 +612,6 @@ class _TrackOptionsSheet extends ConsumerWidget {
     Navigator.pop(context);
     onAction?.call(SuggestionAction.downloaded);
     downloadSingleTrack(rootContext, ref, track, forceQualityPicker: true);
-  }
-
-  void _downloadOnDesktop(BuildContext context, WidgetRef ref) {
-    final rootContext = Navigator.of(context, rootNavigator: true).context;
-    Navigator.pop(context);
-    onAction?.call(SuggestionAction.downloaded);
-    linkDownloadTracksOnDesktop(rootContext, ref, [track]);
   }
 
   Future<void> _toggleCollection(

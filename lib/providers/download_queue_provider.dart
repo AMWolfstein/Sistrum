@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:mornye/services/network_download_staging.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/models/download_item.dart';
@@ -443,6 +442,9 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       final restoredItems = await _queuePersistence.restore();
       if (!ref.mounted) return;
       final pendingItems = restoredItems.map((item) {
+        // A paused legacy network-destination request must stay byte-for-byte
+        // as stored; swapping its provider would rewrite the row.
+        if (item.error == legacyNetworkDestinationError) return item;
         final service = _normalizeQueuedService(item.service);
         return service == item.service ? item : item.copyWith(service: service);
       }).toList();
@@ -603,11 +605,11 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       coverUrl: settings.embedMetadata ? (track.coverUrl ?? '') : '',
       coverMaxDimension: settings.embeddedCoverMaxDimension,
       outputDir: outputDir,
-      // A network download stages in a directory named for the queue item.
-      // Its album folder belongs on the share, outside this local request.
-      albumFolderTemplate: item.networkDownloadFolder.isNotEmpty
-          ? ''
-          : _unresolvedAlbumFolderTemplate(track, item, settings),
+      albumFolderTemplate: _unresolvedAlbumFolderTemplate(
+        track,
+        item,
+        settings,
+      ),
       filenameFormat: filenameFormat,
       quality: quality,
       embedMetadata: settings.embedMetadata,
@@ -775,7 +777,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       playlistName: playlistName,
       playlistPosition: playlistPosition,
       preserveQualityVariant: keepBoth || settings.allowQualityVariants,
-      networkDownloadFolder: settings.networkDownloadFolder,
     );
 
     state = state.copyWith(items: [...state.items, item]);
@@ -806,7 +807,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
           service: normalizedService,
           createdAt: DateTime.now(),
           preserveQualityVariant: settings.allowQualityVariants,
-          networkDownloadFolder: settings.networkDownloadFolder,
         ),
       );
     }
@@ -879,7 +879,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
                 (shouldAssignPlaylistPositions ? index + 1 : null),
             fromBatch: fromBatch,
             preserveQualityVariant: settings.allowQualityVariants,
-            networkDownloadFolder: settings.networkDownloadFolder,
           ),
         );
       }
@@ -1182,31 +1181,9 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     if (wasFailed) {
       _retriggerAlbumRgChecks();
     }
-    if (item.status != DownloadStatus.downloading &&
-        item.status != DownloadStatus.finalizing &&
-        item.networkDownloadFolder.isNotEmpty) {
-      unawaited(
-        NetworkDownloadStaging.instance.discard(id).catchError((Object e) {
-          _log.w('Could not remove network staging: $e');
-        }),
-      );
-    }
   }
 
   void clearAll() {
-    for (final item in state.items) {
-      if (item.networkDownloadFolder.isNotEmpty &&
-          item.status != DownloadStatus.downloading &&
-          item.status != DownloadStatus.finalizing) {
-        unawaited(
-          NetworkDownloadStaging.instance.discard(item.id).catchError((
-            Object e,
-          ) {
-            _log.w('Could not clear network staging: $e');
-          }),
-        );
-      }
-    }
     final wasProcessing = state.isProcessing;
     final activeIds = state.items
         .where(
@@ -1320,6 +1297,9 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     }
   }
 
+  bool _isLegacyNetworkRequest(DownloadItem item) =>
+      item.error == legacyNetworkDestinationError;
+
   Future<void> retryItem(String id) async {
     final item = state.items.where((i) => i.id == id).firstOrNull;
     if (item == null) {
@@ -1327,8 +1307,9 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       return;
     }
 
-    if (item.status != DownloadStatus.failed &&
-        item.status != DownloadStatus.skipped) {
+    if (_isLegacyNetworkRequest(item) ||
+        (item.status != DownloadStatus.failed &&
+            item.status != DownloadStatus.skipped)) {
       _log.w('retryItem: Item status is ${item.status}, not retrying');
       return;
     }
@@ -1348,6 +1329,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     if (!ref.mounted) return;
     final pending = _findItemById(id);
     if (pending == null ||
+        _isLegacyNetworkRequest(pending) ||
         (pending.status != DownloadStatus.failed &&
             pending.status != DownloadStatus.skipped)) {
       return;
@@ -1364,6 +1346,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     if (!ref.mounted) return;
     final current = state.items.where((i) => i.id == id).firstOrNull;
     if (current == null ||
+        _isLegacyNetworkRequest(current) ||
         (current.status != DownloadStatus.failed &&
             current.status != DownloadStatus.skipped)) {
       return;
@@ -1401,6 +1384,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     final failedIds = state.items
         .where(
           (item) =>
+              !_isLegacyNetworkRequest(item) &&
               (item.status == DownloadStatus.failed ||
                   item.status == DownloadStatus.skipped) &&
               !_retryingItemIds.contains(item.id) &&
@@ -1428,6 +1412,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     final pendingIds = failedIds.where((id) {
       final item = _findItemById(id);
       return item != null &&
+          !_isLegacyNetworkRequest(item) &&
           (item.status == DownloadStatus.failed ||
               item.status == DownloadStatus.skipped);
     }).toSet();
@@ -1730,10 +1715,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     var settings = ref.read(settingsProvider);
     updateSettings(settings);
     var isSafMode = _isSafMode(settings);
-    final networkOnlyQueue = state.items
-        .where((item) => item.status == DownloadStatus.queued)
-        .every((item) => item.networkDownloadFolder.isNotEmpty);
-    if (!networkOnlyQueue && settings.useExtensionProviders) {
+    if (settings.useExtensionProviders) {
       // Cold browser callbacks and restored downloads share initialization.
       // An empty list while loading must not be treated as removed providers.
       await ref.read(extensionProvider.notifier).ensureInitialized();
@@ -1747,9 +1729,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     // Validate SAF before handing the batch to either queue implementation.
     // Never silently redirect a user-selected SAF destination into private app
     // storage: keep the selection intact so the UI can request access again.
-    if (!networkOnlyQueue &&
-        Platform.isAndroid &&
-        settings.storageMode == 'saf') {
+    if (Platform.isAndroid && settings.storageMode == 'saf') {
       var safAccessible = settings.downloadTreeUri.isNotEmpty;
       if (safAccessible) {
         try {
@@ -1773,7 +1753,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       }
     }
     if (Platform.isAndroid &&
-        !networkOnlyQueue &&
         !isSafMode &&
         state.outputDir.isNotEmpty &&
         !await _isDirectoryWritable(Directory(state.outputDir))) {
@@ -1875,13 +1854,12 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     // iOS: Validate that outputDir is writable (not iCloud Drive which native code
     // can't access), unless a bookmark makes this app-Documents path-shape
     // check irrelevant (see shouldValidateIosOutputDir).
-    if (!networkOnlyQueue &&
-        shouldValidateIosOutputDir(
-          isIOS: Platform.isIOS,
-          isSafMode: isSafMode,
-          outputDir: state.outputDir,
-          downloadDirectoryBookmark: settings.downloadDirectoryBookmark,
-        )) {
+    if (shouldValidateIosOutputDir(
+      isIOS: Platform.isIOS,
+      isSafMode: isSafMode,
+      outputDir: state.outputDir,
+      downloadDirectoryBookmark: settings.downloadDirectoryBookmark,
+    )) {
       final isICloudPath =
           state.outputDir.contains('Mobile Documents') ||
           state.outputDir.contains('CloudDocs') ||
@@ -1915,7 +1893,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     _log.d('Download storage mode: ${isSafMode ? 'SAF' : 'filesystem'}');
 
     if (!isSafMode &&
-        !networkOnlyQueue &&
         Platform.isIOS &&
         settings.downloadDirectoryBookmark.isNotEmpty) {
       iosDownloadBookmarkAccess =

@@ -5,6 +5,10 @@ part 'download_item.g.dart';
 
 const Object _downloadItemUnset = Object();
 
+/// Marks an old queue request that targeted Network Storage. It must never be
+/// run again or rewritten by a local retry.
+const legacyNetworkDestinationError = 'legacy-network-destination';
+
 /// Tracks that share playlist naming and album-artist normalization rules.
 class DownloadQueueBatch {
   final List<Track> tracks;
@@ -62,7 +66,6 @@ class DownloadItem {
   final int? playlistPosition; // 1-based position in the source playlist
   final bool fromBatch;
   final bool preserveQualityVariant;
-  final String networkDownloadFolder;
 
   const DownloadItem({
     required this.id,
@@ -83,7 +86,6 @@ class DownloadItem {
     this.playlistPosition,
     this.fromBatch = false,
     this.preserveQualityVariant = false,
-    this.networkDownloadFolder = '',
   });
 
   DownloadItem copyWith({
@@ -105,7 +107,6 @@ class DownloadItem {
     int? playlistPosition,
     bool? fromBatch,
     bool? preserveQualityVariant,
-    String? networkDownloadFolder,
   }) {
     return DownloadItem(
       id: id ?? this.id,
@@ -133,8 +134,6 @@ class DownloadItem {
       fromBatch: fromBatch ?? this.fromBatch,
       preserveQualityVariant:
           preserveQualityVariant ?? this.preserveQualityVariant,
-      networkDownloadFolder:
-          networkDownloadFolder ?? this.networkDownloadFolder,
     );
   }
 

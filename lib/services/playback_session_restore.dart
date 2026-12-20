@@ -29,6 +29,8 @@ Future<PlaybackResumePreview?> loadPlaybackResumePreview(
       iosDocumentsPath: documents,
     );
     if (saved == null) return null;
+    // A session saved by the removed Network Storage cannot play any more.
+    if (saved.source.startsWith('network://')) return null;
     if (!saved.isNetwork && !await files.fileExists(saved.source)) {
       if (!runtime.dependencies.isAndroid) return null;
       final replacement = await runtime.dependencies.recoverMovedDownload(
@@ -115,6 +117,8 @@ prepareRestoredPlaybackMedia(
       iosDocumentsPath: iosDocumentsPath,
     );
     if (media == null) return null;
+    // A session saved by the removed Network Storage cannot play any more.
+    if (media.source.startsWith('network://')) return null;
     var sourceRelocated = false;
     if (!media.isContentUri &&
         !media.isNetwork &&

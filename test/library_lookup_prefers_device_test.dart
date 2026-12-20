@@ -80,29 +80,26 @@ void main() {
     );
   });
 
-  test(
-    'a song on this device answers before the same song elsewhere',
-    () async {
-      final found = await LibraryDatabase.instance.findExistingBatch(const [
-        LocalLibraryBatchLookupRequest(trackName: 'Song', artistName: 'Band'),
-        LocalLibraryBatchLookupRequest(
-          isrc: 'USAAA2600001',
-          trackName: 'Other',
-          artistName: 'Other',
-        ),
-        LocalLibraryBatchLookupRequest(
-          id: 'a-host',
-          trackName: 'Song',
-          artistName: 'Band',
-        ),
-      ]);
+  test('legacy network rows defer to the local copy', () async {
+    final found = await LibraryDatabase.instance.findExistingBatch(const [
+      LocalLibraryBatchLookupRequest(trackName: 'Song', artistName: 'Band'),
+      LocalLibraryBatchLookupRequest(
+        isrc: 'USAAA2600001',
+        trackName: 'Other',
+        artistName: 'Other',
+      ),
+      LocalLibraryBatchLookupRequest(
+        id: 'a-host',
+        trackName: 'Song',
+        artistName: 'Band',
+      ),
+    ]);
 
-      expect(found[0]?['filePath'], '/music/Band/Song.flac');
-      expect(found[1]?['filePath'], '/music/Band/Song.flac');
-      // A row asked for by its id is still that row.
-      expect(found[2]?['id'], 'a-host');
-    },
-  );
+    expect(found[0]?['filePath'], '/music/Band/Song.flac');
+    expect(found[1]?['filePath'], '/music/Band/Song.flac');
+    // A legacy network row requested by id falls back to the local copy.
+    expect(found[2]?['id'], 'b-device');
+  });
 
   test(
     'a scanned recording in another edition does not skip an album download',
@@ -130,7 +127,7 @@ void main() {
     },
   );
 
-  test('a song only another device has is still found', () async {
+  test('a song only a legacy network source has is not found', () async {
     final db = await LibraryDatabase.instance.database;
     await db.delete('library', where: 'id = ?', whereArgs: ['b-device']);
 
@@ -138,6 +135,6 @@ void main() {
       LocalLibraryBatchLookupRequest(trackName: 'Song', artistName: 'Band'),
     ]);
 
-    expect(found.single?['id'], 'a-host');
+    expect(found.single, isNull);
   });
 }

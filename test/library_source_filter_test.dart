@@ -97,8 +97,8 @@ void main() {
     );
     for (final (id, path, available) in [
       ('studio', '/music/studio', 1),
-      ('shelf', 'network://shelf/music', 1),
-      ('away', 'network://away/music', 0),
+      ('shelf', '/music/shelf', 1),
+      ('away', '/music/away', 0),
     ]) {
       await db.insert('library_sources', {
         'id': id,
@@ -128,18 +128,18 @@ void main() {
         'Shelf',
         number,
         folder: 'shelf',
-        path: 'network://shelf/music/n$number.flac',
+        path: '/music/shelf/n$number.flac',
       );
     }
-    // A download kept on a network folder, and a song of a folder that
-    // cannot be reached, which the Library hides everywhere.
-    await addDownload('d3', 'Far', 1, 'network://shelf/downloads/d3.flac');
+    // A downloaded song, and a song of a folder that cannot be reached,
+    // which the Library hides everywhere.
+    await addDownload('d3', 'Far', 1, '/downloads/d3.flac');
     await addScanned(
       'a1',
       'Away',
       1,
       folder: 'away',
-      path: 'network://away/music/a1.flac',
+      path: '/music/away/a1.flac',
     );
     store = LibraryQueueStore(db, historyFts: false, localFts: false);
   });
@@ -215,7 +215,7 @@ void main() {
       'd1', 'd2', 'd3', 'h1', 'h2', 'n1', 'n2', 's1', 's2', //
     ]);
     expect(await songs(LibrarySource.onDevice), [
-      'd1', 'd2', 'h1', 'h2', 's1', 's2', //
+      'd1', 'd2', 'd3', 'h1', 'h2', 'n1', 'n2', 's1', 's2', //
     ]);
     expect(await songs(LibrarySource.downloaded), ['d1', 'd2', 'd3']);
     expect(await songs(LibrarySource.local), [
@@ -262,7 +262,7 @@ void main() {
       'Down Album', 'Far Album', 'Home Album', 'Shelf Album', 'Studio Album', //
     ]);
     expect(await browse(LibrarySource.onDevice, artists: false), [
-      'Down Album', 'Home Album', 'Studio Album', //
+      'Down Album', 'Far Album', 'Home Album', 'Shelf Album', 'Studio Album', //
     ]);
     expect(await browse(LibrarySource.downloaded, artists: false), [
       'Down Album', 'Far Album', //
@@ -280,7 +280,8 @@ void main() {
       'Studio Artist', //
     ]);
     expect(await browse(LibrarySource.onDevice, artists: true), [
-      'Down Artist', 'Home Artist', 'Studio Artist', //
+      'Down Artist', 'Far Artist', 'Home Artist', 'Shelf Artist',
+      'Studio Artist', //
     ]);
     expect(await browse(LibrarySource.downloaded, artists: true), [
       'Down Artist', 'Far Artist', //
@@ -334,7 +335,7 @@ void main() {
       'Trio',
       1,
       folder: 'shelf',
-      path: 'network://shelf/music/g2.flac',
+      path: '/music/shelf/g2.flac',
       albumArtist: 'Guest; Shelf Artist',
     );
 
@@ -345,8 +346,8 @@ void main() {
       'Down Artist', 'Far Artist', 'Guest', 'Pair Artist', //
     ]);
     expect(await browse(LibrarySource.onDevice, artists: true), [
-      'Down Artist', 'Duo Artist', 'Guest', 'Home Artist', 'Pair Artist',
-      'Studio Artist', //
+      'Down Artist', 'Duo Artist', 'Far Artist', 'Guest', 'Home Artist',
+      'Pair Artist', 'Shelf Artist', 'Studio Artist', 'Trio Artist', //
     ]);
     expect(await search(studio, LibrarySearchKind.artists, 'duo'), [
       'Duo Artist',
@@ -375,7 +376,11 @@ void main() {
 
     for (final (source, albumNames, songIds) in [
       (null, ['Duo Album', 'Pair Album', 'Trio Album'], ['d9', 'g1', 'g2']),
-      (LibrarySource.onDevice, ['Duo Album', 'Pair Album'], ['d9', 'g1']),
+      (
+        LibrarySource.onDevice,
+        ['Duo Album', 'Pair Album', 'Trio Album'],
+        ['d9', 'g1', 'g2'],
+      ),
       (LibrarySource.downloaded, ['Pair Album'], ['d9']),
       (LibrarySource.local, ['Duo Album', 'Trio Album'], ['g1', 'g2']),
       (studio, ['Duo Album'], ['g1']),
@@ -398,7 +403,13 @@ void main() {
     ]);
     expect(
       await search(LibrarySource.onDevice, LibrarySearchKind.songs, 'song 1'),
-      ['Down Song 1', 'Home Song 1', 'Studio Song 1'],
+      [
+        'Down Song 1',
+        'Far Song 1',
+        'Home Song 1',
+        'Shelf Song 1',
+        'Studio Song 1',
+      ],
     );
     expect(
       await search(LibrarySource.downloaded, LibrarySearchKind.songs, 'song 1'),
@@ -419,7 +430,7 @@ void main() {
     ]);
     expect(
       await search(LibrarySource.onDevice, LibrarySearchKind.albums, 'album'),
-      ['Down Album', 'Home Album', 'Studio Album'],
+      ['Down Album', 'Far Album', 'Home Album', 'Shelf Album', 'Studio Album'],
     );
     // Scanned songs alone, while scanning is off: nothing to search.
     expect(

@@ -650,8 +650,6 @@ class _HomeSections extends ConsumerWidget {
             (mornye || _homeDesktop(context)) &&
             _HomePinsSection.hasContent(ref))
           HomeSection.pins: _HomePinsSection(inset: inset),
-        if (reads(HomeSection.link) && _HomeLinkSection.hasContent(ref))
-          HomeSection.link: _HomeLinkSection(inset: inset),
         if (reads(HomeSection.hiRes) && _HomeHiResSection.hasContent(ref))
           HomeSection.hiRes: _HomeHiResSection(inset: inset),
         // Built after startup settles when nothing is cached: the sections'
@@ -891,7 +889,6 @@ class _HomeSections extends ConsumerWidget {
 const _homeStandingSections = {
   HomeSection.downloads,
   HomeSection.shortcuts,
-  HomeSection.link,
   // Episodes, books and stations are no songs in the Library.
   HomeSection.spokenContinue,
   HomeSection.newEpisodes,
@@ -1127,10 +1124,9 @@ class _HomeContinueListeningCardState
         if (openPlayer) _openPlayer();
         return;
       }
-      // A paired device or a newer song also refuses; only a session whose
-      // songs are all gone is cleared.
-      if (ref.read(activeRemotePlaybackProvider) != null ||
-          ref.read(currentMediaItemProvider).value != null ||
+      // A newer song also refuses; only a session whose songs are all gone
+      // is cleared.
+      if (ref.read(currentMediaItemProvider).value != null ||
           ref.read(settingsProvider).playerMode != 'internal') {
         return;
       }
@@ -2989,11 +2985,6 @@ class _HomeShortcuts extends ConsumerWidget {
         icon: Icons.insights,
         onTap: () => open(const ListeningStatisticsScreen()),
       ),
-      HomeShortcut.networkStorage => (
-        label: l10n.networkStorage,
-        icon: Icons.lan_outlined,
-        onTap: () => open(const NetworkStorageScreen()),
-      ),
       HomeShortcut.loved => (
         label: l10n.collectionLoved,
         icon: Icons.favorite_border,
@@ -3019,18 +3010,6 @@ class _HomeShortcuts extends ConsumerWidget {
         label: l10n.weeklyReleases,
         icon: Icons.new_releases_outlined,
         onTap: () => open(const WeeklyReleasesScreen(days: homeReleaseDays)),
-      ),
-      // Pairing opens the other side's settings: the computer from a
-      // phone, the phone from a computer.
-      HomeShortcut.link when isDesktopPlatform => (
-        label: l10n.linkDesktopSettingsTitle,
-        icon: Icons.phone_android,
-        onTap: () => open(const LinkDesktopSettingsPage()),
-      ),
-      HomeShortcut.link => (
-        label: l10n.linkSettingsTitle,
-        icon: Icons.devices,
-        onTap: () => open(const LinkSettingsPage()),
       ),
     };
   }

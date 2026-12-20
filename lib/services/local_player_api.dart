@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:crypto/crypto.dart';
@@ -9,7 +10,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mornye/services/cover_cache_manager.dart';
-import 'package:mornye/services/link/link_cover_shrink.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/secure_storage_options.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -177,14 +177,38 @@ class LocalPlayerArtwork {
             ))?.file;
       if (file == null) return null;
       if (await file.length() > 16 * 1024 * 1024) return null;
-      final bytes = await shrinkLinkCover(
-        await file.readAsBytes(),
-        maxSize: 144,
-      );
+      final bytes = await _shrinkCover(await file.readAsBytes(), maxSize: 144);
       if (bytes != null) return 'data:image/png;base64,${base64Encode(bytes)}';
     } on Object {
       // Artwork can disappear between playback and a request.
     }
     return null;
+  }
+}
+
+Future<Uint8List?> _shrinkCover(Uint8List image, {int maxSize = 800}) async {
+  assert(maxSize > 0);
+  ui.Codec? codec;
+  ui.Image? frame;
+  try {
+    codec = await ui.instantiateImageCodecWithSize(
+      await ui.ImmutableBuffer.fromUint8List(image),
+      getTargetSize: (width, height) {
+        if (width <= maxSize && height <= maxSize) {
+          return ui.TargetImageSize();
+        }
+        return width >= height
+            ? ui.TargetImageSize(width: maxSize)
+            : ui.TargetImageSize(height: maxSize);
+      },
+    );
+    frame = (await codec.getNextFrame()).image;
+    final png = await frame.toByteData(format: ui.ImageByteFormat.png);
+    return png?.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
+  } on Object {
+    return null;
+  } finally {
+    frame?.dispose();
+    codec?.dispose();
   }
 }

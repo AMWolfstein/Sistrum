@@ -100,7 +100,6 @@ class DownloadFileRecovery {
       if (raw == null) return null;
       settings = AppSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     }
-    if (settings.networkDownloadFolder.isNotEmpty) return null;
     final relativePaths = <String>{};
     final name = item.safFileName;
     if (name != null && name.isNotEmpty && !name.contains('/')) {

@@ -50,30 +50,6 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
     }
   }
 
-  Future<LibraryScanNDJSONFile> _scanNetworkFolder(
-    String source, {
-    required String sourceId,
-    required bool forceFullScan,
-    required Future<void> Function() checkpoint,
-    required void Function(int processed, int errors, String name) onProgress,
-  }) async {
-    final scanner = NetworkLibraryScanner(
-      storage: _networkStorage,
-      readCachedRows: (paths) => _db.readNetworkScanRows(sourceId, paths),
-    );
-    _networkScanner = scanner;
-    try {
-      return await scanner.scan(
-        source,
-        forceFullScan: forceFullScan,
-        checkpoint: checkpoint,
-        onProgress: onProgress,
-      );
-    } finally {
-      if (identical(_networkScanner, scanner)) _networkScanner = null;
-    }
-  }
-
   Future<({int inserted, int skipped})?> _replaceFromFullScanStream({
     required String sourceId,
     required String folderPath,
@@ -81,49 +57,8 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
     required bool forceFullScan,
   }) async {
     if (_scanCancelRequested) return null;
-    final progressClock = Stopwatch()..start();
-    var lastProgressMs = -250;
     final scanFile = folderPath.startsWith('network://')
-        ? await _scanNetworkFolder(
-            folderPath,
-            sourceId: sourceId,
-            forceFullScan: forceFullScan,
-            checkpoint: () async {
-              while (_scanPauseRequested &&
-                  !_scanCancelRequested &&
-                  ref.mounted) {
-                await Future<void>.delayed(const Duration(milliseconds: 100));
-              }
-              if (_scanCancelRequested || !ref.mounted) {
-                throw StateError('Network library scan cancelled');
-              }
-            },
-            onProgress: (processed, errors, name) {
-              if (!ref.mounted) return;
-              final elapsedMs = progressClock.elapsedMilliseconds;
-              if (elapsedMs - lastProgressMs < 250) return;
-              lastProgressMs = elapsedMs;
-              state = state.copyWith(
-                scannedFiles: processed,
-                scanErrorCount: errors,
-                scanCurrentFile: name,
-              );
-              if (_shouldShowScanProgressNotification(
-                progress: 0,
-                totalFiles: 0,
-                isComplete: false,
-              )) {
-                unawaited(
-                  _showScanProgressNotification(
-                    progress: 0,
-                    scannedFiles: processed,
-                    totalFiles: 0,
-                    currentFile: name,
-                  ),
-                );
-              }
-            },
-          )
+        ? throw StateError('Network library is no longer supported')
         : isSaf
         ? await PlatformBridge.scanSafTreeToNDJSONFile(
             folderPath,

@@ -194,8 +194,8 @@ class PlaybackController extends Notifier<PlaybackState> {
     });
   }
 
-  /// A remote player receives its queue in one command. Here the selected
-  /// song can start on its own while the ordered list is still loading.
+  /// The selected song can start on its own while the ordered list is still
+  /// loading.
   Future<void> playWithQueue(
     PlayableMedia song,
     PlaybackQueueLoader load,
@@ -207,16 +207,6 @@ class PlaybackController extends Notifier<PlaybackState> {
       final handler = await player.ensureInitialized();
       if (!ref.mounted || request.isCompleted) return;
       if (handler == null) return await _openPath(song.source);
-      if (player.remote case final remote?) {
-        final queue = await load(request.future);
-        if (!ref.mounted || request.isCompleted || player.remote != remote) {
-          return;
-        }
-        return await remote.playAll(
-          queue?.items ?? [song],
-          initialIndex: queue?.index ?? 0,
-        );
-      }
       await handler.playWithQueue(song, load);
     } finally {
       if (identical(_queueRequest, request)) _queueRequest = null;

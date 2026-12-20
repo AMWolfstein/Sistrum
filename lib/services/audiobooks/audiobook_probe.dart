@@ -7,8 +7,6 @@ import 'package:mornye/models/ffmpeg_models.dart';
 import 'package:mornye/services/audiobooks/audiobook_names.dart';
 import 'package:mornye/services/ffmpeg_support.dart';
 import 'package:mornye/services/media_chapters.dart';
-import 'package:mornye/services/network_metadata_service.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/logger.dart';
 
@@ -126,9 +124,7 @@ Future<String?> audiobookProbeInput(String source) async {
   if (source.startsWith('content://')) {
     return FFmpegKitConfig.getSafParameterForRead(source);
   }
-  if (source.startsWith('network://')) {
-    return NetworkStorageService.instance.resolve(source);
-  }
+  if (source.startsWith('network://')) return null;
   return source;
 }
 
@@ -156,9 +152,8 @@ Future<AudiobookFileInfo?> probeAudiobookFile(String source) async {
 /// knows, else FFmpeg, which also reads `.m4b`.
 Future<bool> extractAudiobookCover(String source, File output) async {
   final extension = AudiobookNames.extension(Uri.decodeFull(source));
-  final network = source.startsWith('network://');
-  if (!network &&
-      const {'m4a', 'mp3', 'flac', 'ogg', 'opus'}.contains(extension)) {
+  if (source.startsWith('network://')) return false;
+  if (const {'m4a', 'mp3', 'flac', 'ogg', 'opus'}.contains(extension)) {
     try {
       final result = await PlatformBridge.extractCoverToFile(
         source,
@@ -173,9 +168,7 @@ Future<bool> extractAudiobookCover(String source, File output) async {
       // FFmpeg below reads what the tag reader cannot.
     }
   }
-  if (await _ffmpegCover(source, output)) return true;
-  if (network) return _networkCover(source, output);
-  return false;
+  return _ffmpegCover(source, output);
 }
 
 Future<bool> _ffmpegCover(String source, File output) async {
@@ -210,18 +203,6 @@ Future<bool> _ffmpegCover(String source, File output) async {
     return result.success && await _nonEmpty(output);
   } on Object catch (error) {
     _log.w('Audiobook cover extraction failed: $error');
-    return false;
-  }
-}
-
-Future<bool> _networkCover(String source, File output) async {
-  try {
-    final tags = await NetworkMetadataService.instance.read(source);
-    final cover = tags['cover_path'];
-    if (cover is! String || cover.isEmpty) return false;
-    await File(cover).copy(output.path);
-    return await _nonEmpty(output);
-  } on Object {
     return false;
   }
 }

@@ -133,7 +133,7 @@ class ReEnrichUndoResult {
 /// Saves what a re-enrich replaces and writes it back on request, through
 /// the metadata editor's write path: unlike the re-enrich write it can
 /// clear a tag and embed a cover file, and it serves the same storage
-/// (device paths, Android documents and network storage).
+/// (device paths and Android documents).
 class ReEnrichUndo {
   ReEnrichUndo({
     ReEnrichUndoStore? store,

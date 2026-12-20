@@ -74,9 +74,8 @@ void main() {
 
   test('folders and books round trip', () async {
     final folder = AudiobookFolder.create(
-      kind: AudiobookFolderKind.network,
-      location: 'network://nas/Audiobooks',
-      bookmark: 'abc',
+      kind: AudiobookFolderKind.localPath,
+      location: '/Audiobooks',
       now: DateTime(2026, 11, 2),
     );
     await store.upsertFolder(folder);
@@ -86,9 +85,8 @@ void main() {
     ]);
 
     final folders = await store.folders();
-    expect(folders.single.location, 'network://nas/Audiobooks');
-    expect(folders.single.kind, AudiobookFolderKind.network);
-    expect(folders.single.bookmark, 'abc');
+    expect(folders.single.location, '/Audiobooks');
+    expect(folders.single.kind, AudiobookFolderKind.localPath);
     expect(folders.single.name, 'Audiobooks');
 
     final books = await store.books(folderId: folder.id);

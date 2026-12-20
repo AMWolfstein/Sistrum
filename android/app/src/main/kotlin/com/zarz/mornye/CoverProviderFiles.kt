@@ -42,9 +42,8 @@ internal object CoverProviderFiles {
 
     /**
      * The app's cover folders that media browser lists name: covers the
-     * cover store fetched, Library thumbnails (scanned, Subsonic and other
-     * network covers), embedded artwork read from downloaded songs, and
-     * audiobook covers.
+     * cover store fetched, Library thumbnails, embedded artwork read from
+     * downloaded songs, and audiobook covers.
      */
     fun folders(files: File, cache: File): Map<String, Folder> = mapOf(
         "covers" to Folder(File(files, "covers"), listOf(".image")),
