@@ -1,0 +1,91 @@
+"""Application-only measured health reports. Original CGC remains unchanged."""
+import json, sys, subprocess, os, time
+from pathlib import Path
+from datetime import datetime, timezone
+from core import engine as e, evidence as ev
+from . import metrics
+WEIGHTS={'static_graph':35,'tests_correctness':30,'architecture':20,'simplicity':15}
+def score(assessment,audit_complete,automatic=None):
+    categories={}; automatic=automatic or {}
+    for name,weight in WEIGHTS.items():
+        v=assessment.get(name,{}) if name=='architecture' else automatic.get(name,{})
+        value=v.get('score'); evidence=v.get('evidence',[])
+        e.require(value is None or (type(value) in (int,float) and 0<=value<=100 and isinstance(evidence,list) and bool(evidence) and all(isinstance(x,str) and x.strip() for x in evidence)),'Invalid score/evidence: '+name)
+        if name=='static_graph' and not audit_complete: value=None
+        categories[name]={'score':value,'weight':weight,'evidence':evidence,'source':'independent reviewer assessment' if name=='architecture' else v.get('source','not measured')}
+    complete=all(v['score'] is not None for v in categories.values())
+    return {'categories':categories,'composite':round(sum(v['score']*v['weight']/100 for v in categories.values()),2) if complete else None,'coverage_weight':sum(v['weight'] for v in categories.values() if v['score'] is not None),'definition':'Measured proxies and architecture assessment; not proof of correctness/security.'}
+def run_checks(root,filename):
+    data=json.loads(Path(filename).read_text()); checks=data.get('checks'); e.require(isinstance(checks,list) and checks,'Nonempty owner-approved health checks required')
+    folder=e.safe(root,'.work/health/checks'); folder.mkdir(parents=True,exist_ok=True); tag=ev.digest(e.now())[:16]; rows=[]
+    for i,c in enumerate(checks):
+        argv=c.get('argv'); e.require(isinstance(argv,list) and argv and all(isinstance(x,str) and x for x in argv) and c.get('name'),'Invalid health check')
+        e.require(not any(e.protected(x) or set(Path(x.replace('\\','/')).parts)&{'workflow','.work','.agents','.specify','.git'} for x in argv),'Health checks must not target workflow/ or metadata')
+        cwd=c.get('cwd','.'); e.require(not e.protected(cwd),'Protected cwd'); cwd=e.safe(root,cwd); limit=c.get('timeout',900); e.require(type(limit) in (int,float) and 0<limit<=3600,'Invalid health check timeout')
+        start=time.monotonic(); code=None
+        try:
+            r=subprocess.run(argv,cwd=cwd,capture_output=True,timeout=limit,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'}); code=r.returncode; output=r.stdout+b'\n'+r.stderr; status='PASS' if code==0 else 'FAIL'
+        except (OSError,subprocess.TimeoutExpired) as exc: output=str(exc).encode(); status='UNAVAILABLE'
+        log=folder/f'{tag}-{i}.log'; log.write_bytes(output); rows.append({'name':c['name'],'argv':argv,'status':status,'returncode':code,'log':str(log.relative_to(root)),'sha256':ev.file_hash(log),'seconds':round(time.monotonic()-start,3)})
+    return {'checks_hash':ev.digest(checks),'results':rows,'note':'Owner-approved commands, not test-case coverage.'}
+def static_result(data):
+    files={p for group in data.get('file_list',{}).values() for p in group if not e.protected(p) and not metrics.is_test(Path(p))}; affected={f['path'] for f in data.get('findings',[]) if f['path'] in files and set(f.get('categories',[]))&{'dead-code','optimization','simplifier','architecture'}}
+    return {'score':round(100*(1-len(affected)/len(files)),2) if files else None,'source':'CGC/native audit: fraction of audited files without classified code findings','evidence':[f'{len(affected)}/{len(files)} audited files have classified code findings']}
+def candidate_id(f): return 'H-'+ev.digest({k:f.get(k) for k in ('path','code','line','message')})[:20]
+def run(root,a):
+    for p in a.path:
+        e.require(not e.protected(p) and p!='.' and not Path(p).is_absolute() and '..' not in Path(p).parts,'Protected/invalid health scope'); e.safe(root,p)
+    e.graph_integrity(root); scope={'paths':a.path,'languages':a.lang,'kind':a.kind}; input_hash=ev.digest(ev.manifest(root)) if not a.backlog_only else None
+    result={'status':'REPORT_ONLY','backlog':[f for f in e.load(root)['findings'].values() if f['status']=='OPEN' and not e.protected(f['path'])],'analysis':'NOT_RUN','scope':scope,'input_hash':input_hash,'note':'Candidates require independent verification; no automatic deletion or fake score.'}
+    complete=False; automatic={}; data={}; candidates=[]
+    if not a.backlog_only:
+        cmd=[sys.executable,str(root/'workflow/codegraph/audit.py'),'--root',str(root),'--kind',a.kind,'--record']
+        for p in a.path: cmd+=['--path',p]
+        if a.lang: cmd+=['--lang',*a.lang]
+        try:
+            r=subprocess.run(cmd,cwd=root,capture_output=True,text=True,timeout=3600)
+            try: report=json.loads(r.stdout)
+            except ValueError: report={'status':'INCOMPLETE','error':r.stderr[-2000:]}
+        except (OSError,subprocess.TimeoutExpired) as exc: report={'status':'INCOMPLETE','error':str(exc)}
+        result['analysis']=report
+        if report.get('report'):
+            p=Path(report['report']).with_suffix('.json'); p=p if p.is_absolute() else root/p
+            if p.exists() and p.resolve().is_relative_to((root/'.work/audit').resolve()):
+                data=json.loads(p.read_text()); candidates=[f for f in data.get('findings',[]) if not e.protected(f['path'])]; result.update(coverage_gaps=data.get('gaps',[]),tools=data.get('tools',{}),file_list=data.get('file_list'),report_hash=ev.file_hash(p)); complete=data.get('status') in {'PASS','FINDINGS'} and not data.get('gaps') and a.kind=='all' and bool(data.get('file_list')); automatic['static_graph']=static_result(data)
+        selected={p for group in (data.get('file_list') or {}).values() for p in group} if data.get('file_list') else None
+        m=metrics.collect(root,a.path,selected); structural=[f for f in candidates if f.get('code') in {'duplicate_body','oversized_function','oversized_class','high_fan_out'}]; m['cgc_structural_findings']=structural; affected=set(m.get('simplicity_flagged_files',[]))|{f['path'] for f in structural if f['path'] in m['sources']}; m['simplicity_score']=round(100*(1-len(affected)/len(m['sources'])),2) if m['sources'] and not m['coverage_gaps'] else None; m['definition']+=' Includes CGC structural flags where graph evidence exists.'; result['measurements']=m; result['guard_inventory']=metrics.guard_inventory(root); candidates.extend(m['findings']); automatic['simplicity']={'score':m['simplicity_score'],'source':'Mechanical clone and complexity/size proxies','evidence':[m['definition'],f"{m['duplicate_lines']} duplicate-window lines; {m['complex_file_count']} flagged files"]}
+        if getattr(a,'checks',None):
+            checks=run_checks(root,a.checks); result['test_run']=checks; rows=checks['results']; passed=sum(x['status']=='PASS' for x in rows); automatic['tests_correctness']={'score':round(100*passed/len(rows),2) if not any(x['status']=='UNAVAILABLE' for x in rows) else None,'source':'Measured check-command pass rate','evidence':[f'{passed}/{len(rows)} commands passed; not test-case coverage']}
+        result['dependency_security']='NOT_RUN — advisory network scanning removed'
+        e.require(input_hash==ev.digest(ev.manifest(root)),'Application changed during health measurement; discard results'); result['status']='REPORT_ONLY' if complete and not m['coverage_gaps'] else 'INCOMPLETE'
+    assessment=json.loads(Path(a.assessment).read_text()) if a.assessment else {}; result['score']=score(assessment,complete,automatic); result['ignored_manual_categories']=sorted(set(assessment)-{'architecture'}); result['candidates']=[{**f,'id':candidate_id(f)} for f in candidates if not e.protected(f['path'])]; result['at']=e.now(); result['head']=e.git(root,'rev-parse','HEAD').decode().strip()
+    history=e.safe(root,'.work/health'); history.mkdir(parents=True,exist_ok=True); old=history/'latest.json'
+    anchor=history/'guard-baseline.json'
+    if not a.backlog_only:
+        guard=result['guard_inventory']; previous=json.loads(anchor.read_text()) if anchor.exists() else None; flags=metrics.anti_gaming(previous.get('inventory') if previous else None,guard); result['anti_gaming']=flags
+        if guard.get('coverage_gaps'): result['anti_gaming_coverage_gaps']=guard['coverage_gaps']
+        if not flags and not guard.get('coverage_gaps'): e.atomic(anchor,{'inventory':guard,'at':e.now(),'reason':'No new guard violations'})
+        if flags or guard.get('coverage_gaps'): result['provisional_composite']=result['score']['composite']; result['score']['composite']=None; result['status']='INCOMPLETE'
+    if old.exists() and not a.backlog_only:
+        prev=json.loads(old.read_text()); same=prev.get('scope')==scope; flags=result['anti_gaming']
+        comparable=same and not flags and prev.get('file_list')==result.get('file_list') and prev.get('score',{}).get('composite') is not None and result['score']['composite'] is not None and set(prev.get('tools',{}))==set(result.get('tools',{})) and prev.get('test_run',{}).get('checks_hash')==result.get('test_run',{}).get('checks_hash')
+        if comparable: result['score_delta']=round(result['score']['composite']-prev['score']['composite'],2)
+        else: result['trend']='Not comparable: scope, inventory, tool/check coverage or anti-gaming guard differs'
+    e.atomic(history/(result['at'].replace(':','-')+'.json'),result)
+    if not a.backlog_only: e.atomic(old,result)
+    return result
+def promote(root,s,candidate,plan):
+    p=e.safe(root,'.work/health/latest.json'); data=json.loads(p.read_text()); e.require(data.get('input_hash')==ev.digest(ev.manifest(root)),'Stale health report; rescan'); f=next((x for x in data.get('candidates',[]) if x['id']==candidate),None); e.require(f is not None,'Unknown health candidate'); e.require(not e.protected(f['path']) and e.in_scope(f['path'],plan.get('scope',[])),'Candidate outside task scope')
+    key='F-'+ev.digest({'health_candidate':candidate})[:16]; existing=s['findings'].get(key)
+    if existing: e.require(existing['status']=='OPEN','Health candidate already closed')
+    else: s['findings'][key]={'id':key,'classification':'NON_BLOCKING','path':f['path'],'description':f['message'],'evidence':f"Health {candidate}, {f.get('code')} at line {f.get('line')}, report {ev.file_hash(p)}",'fix':'Independently verify candidate and make justified behavior-preserving improvement','tasks':[],'status':'OPEN','at':e.now(),'accepted_risk':False,'source':'CODE_HEALTH'}
+    plan={**plan,'resolves':sorted(set(plan.get('resolves',[])+[key]))}; i=e.new_task(root,s,plan); s['findings'][key]['tasks'].append(i); return {'id':i,'finding':key,'status':'ACTIVE','note':'Normal verification and independent review required; no code changed.'}
+
+
+def rebaseline(root,reason):
+    e.require(reason.strip(),'Explicit baseline-change reason required'); e.require(sys.stdin.isatty(),'Owner must confirm in interactive terminal')
+    inventory=metrics.guard_inventory(root); e.require(not inventory['coverage_gaps'],'Guard coverage incomplete; cannot reset baseline')
+    code='REBASELINE '+ev.digest(inventory)[:12]; print('Owner: type '+code+' after reviewing test/configuration changes.',file=sys.stderr); e.require(input().strip()==code,'Cancelled')
+    folder=e.safe(root,'.work/health'); folder.mkdir(parents=True,exist_ok=True); previous=folder/'guard-baseline.json'; record={'inventory':inventory,'at':e.now(),'reason':reason,'authorization':'interactive owner confirmation; identity not cryptographically verified'}
+    if previous.exists(): e.atomic(folder/('guard-previous-'+record['at'].replace(':','-')+'.json'),json.loads(previous.read_text()))
+    e.atomic(previous,record); return {'status':'PASS','reason':reason,'note':'Baseline changed explicitly; prior report history retained. Rescan required.'}
