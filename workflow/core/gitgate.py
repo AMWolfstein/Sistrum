@@ -39,6 +39,17 @@ def history_integrity(previous,current):
         e.require(current['missions'][i]['next_task']>=m['next_task'],'Mission task counter rewound')
 
 
+def key_transition(old,new):
+    """Signing-key rules: keys are initialized once, atomically, and then immutable.
+    old/new are (reviewer,owner) raw bytes, empty when absent. Registry presence is handled elsewhere."""
+    from .signing import public_key
+    present=[bool(x) for x in old]
+    if any(present): e.require(tuple(new)==tuple(old),'Trusted signing keys cannot change after installation'); return 'UNCHANGED'
+    if not any(new): return 'UNCHANGED'
+    e.require(all(new),'Both trusted signing keys must be registered together')
+    keys=[public_key(x) for x in new]; e.require(keys[0]!=keys[1],'Distinct signing keys required'); return 'INITIALIZED'
+
+
 def check_commit(root,rev):
     ids=e.git(root,'rev-list','--parents','-n','1',rev).decode().split(); rev=ids[0]; parents=ids[1:]
     current=registry_at(root,rev)
@@ -60,11 +71,11 @@ def check_commit(root,rev):
     e.require(actual==manifest,'CGC protected files changed in commit')
     if previous is not None:
         from .signing import KEYS
-        e.require(all(e.git(root,'show',parents[0]+':'+k,check=False)==e.git(root,'show',rev+':'+k,check=False) for k in KEYS),'Trusted signing keys cannot change after installation')
+        key_transition([e.git(root,'show',parents[0]+':'+k,check=False) for k in KEYS],[e.git(root,'show',rev+':'+k,check=False) for k in KEYS])
     history_integrity(previous,current)
     if previous is None:
-        from .signing import pinned
-        e.require(pinned(root,rev)!=pinned(root,rev,owner=True),'Distinct signing keys required')
+        from .signing import KEYS
+        key_transition([b'',b''],[e.git(root,'show',rev+':'+k,check=False) for k in KEYS])  # keys may be registered later, but never partially
         e.require(not snap['paths'] and not current['tasks'] and not current['missions'] and not current['findings'],'Installation must be separate from application changes and start empty'); return 'INSTALL'
     new_deliveries=[(i,t) for i,t in current['tasks'].items() if t['status']=='COMMITTED' and previous['tasks'].get(i,{}).get('status')!='COMMITTED']
     if not snap['paths'] and not new_deliveries: return 'METADATA'
@@ -119,7 +130,7 @@ def precommit(root):
     old=registry_at(root,'HEAD')
     if old is not None:
         from .signing import KEYS
-        e.require(not set(KEYS)&set(staged),'Trusted signing keys cannot change after installation')
+        key_transition([e.git(root,'show','HEAD:'+k,check=False) for k in KEYS],[e.git(root,'show',':'+k,check=False) for k in KEYS])
     else:
         from .signing import KEYS,public_key
         keys=[public_key(e.git(root,'show',':'+k)) for k in KEYS]; e.require(keys[0]!=keys[1],'Distinct signing keys required')

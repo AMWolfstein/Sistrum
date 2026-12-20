@@ -8,7 +8,7 @@ from core import runtime, engine as e
 class RuntimeTest(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name).resolve()
-        shutil.copytree(WF,self.root/'workflow',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+        shutil.copytree(WF,self.root/'workflow',ignore=shutil.ignore_patterns('__pycache__','*.pyc','reviewer.pub','owner.pub'))
         self.git('init','-q'); self.git('config','user.email','test@example.invalid'); self.git('config','user.name','Test')
         (self.root/'.git/info/exclude').write_text('/.work/\n')
         for name,data in {'lib/auth.py':'# shortcut: small cache, upgrade when large\nx=1\n','lib/main.dart':'void main() {}\n','workflow/hidden.py':'# shortcut: excluded\n','AGENTS.md':'# shortcut: excluded\n'}.items():

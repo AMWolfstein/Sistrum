@@ -6,7 +6,7 @@ from core import engine as e, guard, router, dependencies, signing
 
 class LeanTest(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name).resolve(); shutil.copytree(WF,self.root/'workflow',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+        self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name).resolve(); shutil.copytree(WF,self.root/'workflow',ignore=shutil.ignore_patterns('__pycache__','*.pyc','reviewer.pub','owner.pub'))
         for args in [('init','-q'),('config','user.name','Fixture'),('config','user.email','fixture@example.invalid')]: e.git(self.root,*args)
         (self.root/'.git/info/exclude').write_text('/.work/\n'); self.write('lib/a.dart','int value = 1;\n'); self.write('test/a_test.dart','void main() { test("behavior", () {}); }\n'); self.write('pubspec.yaml','name: fixture\n'); e.git(self.root,'add','.'); e.git(self.root,'commit','-qm','fixture')
         self.keys=tempfile.TemporaryDirectory(); self.owner_key=Path(self.keys.name)/'owner.pem'; reviewer_key=Path(self.keys.name)/'reviewer.pem'

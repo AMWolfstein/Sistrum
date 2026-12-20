@@ -9,7 +9,7 @@ from health.engine import score
 class WorkflowTest(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name).resolve()
-        shutil.copytree(WF,self.root/'workflow',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+        shutil.copytree(WF,self.root/'workflow',ignore=shutil.ignore_patterns('__pycache__','*.pyc','reviewer.pub','owner.pub'))
         self.git('init','-q'); self.git('config','user.email','test@example.invalid'); self.git('config','user.name','Test')
         (self.root/'app.py').write_text('value = 1\n'); self.git('add','app.py'); self.git('commit','-qm','Initial application')
         self.keys=tempfile.TemporaryDirectory(); self.reviewer_key=Path(self.keys.name)/'reviewer.pem'; self.owner_key=Path(self.keys.name)/'owner.pem'
@@ -178,5 +178,48 @@ class WorkflowTest(unittest.TestCase):
     def test_removed_runtime_and_two_task_types(self):
         for args in [('integrations','status'),('integrations','jury'),('task','reserve','--plan','.work/task.json'),('commit','TOR001','--no-push')]: self.call(*args,ok=False) if args[0] not in {'integrations','task','commit'} else self.assertNotEqual(subprocess.run([sys.executable,str(self.root/'workflow/work.py'),*args],cwd=self.root,capture_output=True).returncode,0)
         i=self.reserve(); self.assertEqual(self.call('status')['tasks'][i]['type'],'TOR')
+
+class KeyBootstrapTest(unittest.TestCase):
+    """Installation committed with a registry but without public keys, keys registered afterwards."""
+    PUBS=('workflow/records/reviewer.pub','workflow/records/owner.pub')
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name).resolve()
+        shutil.copytree(WF,self.root/'workflow',ignore=shutil.ignore_patterns('__pycache__','*.pyc','reviewer.pub','owner.pub'))
+        for n in self.PUBS: (self.root/n).unlink(missing_ok=True)
+        for n in ('workflow/records/registry.json',): (self.root/n).unlink(missing_ok=True)
+        self.git('init','-q'); self.git('config','user.email','t@example.invalid'); self.git('config','user.name','T')
+        (self.root/'app.py').write_text('v=1\n'); self.git('add','app.py'); self.git('commit','-qm','app')
+        self.k=Path(self.tmp.name+'-keys'); self.k.mkdir()
+        for n in ('reviewer','owner'):
+            subprocess.run(['openssl','genpkey','-algorithm','ED25519','-out',str(self.k/(n+'.pem'))],check=True,capture_output=True)
+            subprocess.run(['openssl','pkey','-in',str(self.k/(n+'.pem')),'-pubout','-out',str(self.k/(n+'.pub'))],check=True,capture_output=True)
+        # Legacy install: registry committed first, keys are not yet in HEAD.
+        self.call('setup','--offline','--reviewer-key',str(self.k/'reviewer.pub'),'--owner-key',str(self.k/'owner.pub'))
+        self.git('add','workflow'); self.git('reset','-q','--',*self.PUBS); self.git('-c','core.hooksPath=/dev/null','commit','-qm','Install without keys')  # fixture: legacy install predates hooks
+        self.assertNotEqual(self.git('cat-file','-e','HEAD:'+self.PUBS[0],ok=False).returncode,0)
+        self.git('add','AGENTS.md','.github/workflows/workflow-integrity.yml',*self.PUBS)
+    def tearDown(self): self.tmp.cleanup(); shutil.rmtree(self.k,ignore_errors=True)
+    def git(self,*a,ok=True):
+        r=subprocess.run(['git','-C',str(self.root),*a],capture_output=True,text=True)
+        if ok: self.assertEqual(r.returncode,0,r.stderr)
+        return r
+    def call(self,*a):
+        r=subprocess.run([sys.executable,str(self.root/'workflow/work.py'),*a],cwd=self.root,capture_output=True,text=True); self.assertEqual(r.returncode,0,r.stdout+r.stderr); return r
+    def test_initial_registration_hook_and_ci(self):
+        self.assertEqual(self.git('commit','-qm','keys',ok=False).returncode,0)
+        self.call('validate','--history')
+    def test_partial_registration_rejected(self):
+        self.git('reset','-q','--',self.PUBS[1]); self.assertNotEqual(self.git('commit','-qm','partial',ok=False).returncode,0)
+    def test_same_key_rejected(self):
+        (self.root/self.PUBS[1]).write_bytes((self.root/self.PUBS[0]).read_bytes()); self.git('add',self.PUBS[1]); self.assertNotEqual(self.git('commit','-qm','dup',ok=False).returncode,0)
+    def test_invalid_key_rejected(self):
+        (self.root/self.PUBS[1]).write_text('not a key\n'); self.git('add',self.PUBS[1]); self.assertNotEqual(self.git('commit','-qm','bad',ok=False).returncode,0)
+    def test_rsa_key_rejected(self):
+        subprocess.run(['openssl','genpkey','-algorithm','RSA','-pkeyopt','rsa_keygen_bits:2048','-out',str(self.k/'r.pem')],check=True,capture_output=True)
+        subprocess.run(['openssl','pkey','-in',str(self.k/'r.pem'),'-pubout','-out',str(self.root/self.PUBS[1])],check=True,capture_output=True); self.git('add',self.PUBS[1]); self.assertNotEqual(self.git('commit','-qm','rsa',ok=False).returncode,0)
+    def test_replacement_and_deletion_after_registration_rejected(self):
+        self.git('commit','-qm','keys'); p=self.root/self.PUBS[0]
+        p.write_bytes((self.root/self.PUBS[1]).read_bytes()); self.git('add',self.PUBS[0]); self.assertNotEqual(self.git('commit','-qm','replace',ok=False).returncode,0)
+        self.git('reset','-q','--hard'); self.git('rm','-q',self.PUBS[1]); self.assertNotEqual(self.git('commit','-qm','delete',ok=False).returncode,0)
 
 if __name__=='__main__': unittest.main()
