@@ -1,0 +1,32 @@
+{
+  "title": "Replace with the approved task title",
+  "scope": [
+    "lib/",
+    "test/"
+  ],
+  "acceptance": [
+    "Observable required behavior"
+  ],
+  "implementer": "unique-implementer-session",
+  "checks": [
+    {
+      "name": "targeted test",
+      "argv": [
+        "flutter",
+        "test",
+        "test/example_test.dart"
+      ],
+      "required": true,
+      "timeout": 900
+    }
+  ],
+  "sensitive": false,
+  "change_budget": {
+    "files": 20,
+    "lines": 800,
+    "new_files": 5,
+    "binary_files": 2
+  },
+  "dependencies_approved": false,
+  "test_removals": []
+}

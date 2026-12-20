@@ -1,0 +1,15 @@
+# Code Health — Desloppify alternative, on demand
+Use `health`/`refactor` for application-only scan and open review backlog. Start from current committed state. Run `work debt` on the approved application scope for the local Ponytail shortcut ledger. Run CGC graph first for structural evidence. Compare comparable scans only: same scope, rules and tools; absent/incomplete coverage is not a clean result. Separate measured results from judgment. Review CGC/static diagnostics as candidates, never proof of dead code. Check FFI, dynamic loading, resources and generated references before removal. Revalidate every open finding and merge duplicates by causal defect, not just wording. Prioritize actual behavior, safety and architectural leverage rather than cosmetic score gaming.
+
+Use Matt Pocock's architecture lens: module depth, narrow interfaces, locality, test seams and the deletion test. Does removal simplify callers or merely move complexity? Use Ponytail/ Cursor Deslop for unnecessary comments, casts, needless defensive layers, redundant wrappers, duplicated logic and speculative abstraction; never remove needed validation, tests or suppression safeguards. gstack Health provides the model for measured categories and comparable history. Mechanical scores come from CGC/native audit (35), actual owner-approved check pass rate (30), and clone/complexity/size/structural measurements (15). Only architecture (20) takes independent reviewer assessment; use the local template. Missing evidence produces null, not a reviewer guess. The score is a scoped proxy, not proof of correctness. Use the persistent guard baseline before refactor, and never reset it without the owner personally confirming a justified change. Do not issue composite score with missing evidence; no fake coverage. Validate candidate fixes before making changes. Promote measured candidates with `work health-promote H-... --plan FILE`; convert approved backlog findings to normal scoped TORs or Mission Cleanup tickets with resolves IDs, acceptance and checks; verify, independently review, commit and rescan. No autonomous edits from scan. Never scan/score workflow/ itself unless owner explicitly invokes maintenance mode. Do not inflate score by changing scope, deleting tests, disabling checks, excluding troubled source, or relabeling defects. No required global score target.
+
+## Full bundled skills — on-demand references
+Read the complete selected skills in the routed stage packet. Open additional relevant companions only as needed; do not load all links. Local policy takes precedence.
+
+- [gstack: health](gstack/health/SKILL.md)
+- [gstack: deslop-shared-libs](gstack/deslop-shared-libs/SKILL.md)
+- [matt-pocock: improve-codebase-architecture](matt-pocock/skills/engineering/improve-codebase-architecture/SKILL.md)
+- [matt-pocock: codebase-design](matt-pocock/skills/engineering/codebase-design/SKILL.md)
+- [ponytail: ponytail-audit](ponytail/skills/ponytail-audit/SKILL.md)
+- [ponytail: ponytail-debt](ponytail/skills/ponytail-debt/SKILL.md)
+- [cursor: deslop](cursor/cursor-team-kit/skills/deslop/SKILL.md)

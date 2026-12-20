@@ -1,0 +1,21 @@
+{
+  "reviewer": "independent-reviewer",
+  "session": "unique-reviewer-session",
+  "request": {
+    "replace": "Copy the exact request object from work review ID"
+  },
+  "diff_hash": "copy from review ID",
+  "result": "PASS",
+  "summary": "Evidence-based result",
+  "acceptance": [
+    "Observable required behavior"
+  ],
+  "fixed_findings": [],
+  "verified_resolutions": [],
+  "findings": [],
+  "resolution_evidence": {},
+  "deep_report": "",
+  "deep_dispositions": {},
+  "deep_report_sha256": "For sensitive PASS, SHA-256 of the exact validated report",
+  "test_removal_evidence": {}
+}

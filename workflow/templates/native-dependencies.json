@@ -1,0 +1,12 @@
+{
+  "complete": false,
+  "libraries": [
+    {
+      "purl": "pkg:conan/example-library",
+      "version": "REPLACE_WITH_VERIFIED_VERSION",
+      "paths": [
+        "android/app/src/main/jniLibs/REPLACE_WITH_ACTUAL_PATH"
+      ]
+    }
+  ]
+}

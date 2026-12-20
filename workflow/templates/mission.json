@@ -1,0 +1,71 @@
+{
+  "spec": "Requirements, non-goals, constraints and user-visible acceptance",
+  "plan": "Architecture, impact, implementation sequence and integration verification",
+  "decisions": [],
+  "tasks": [
+    {
+      "id": "slice-1",
+      "title": "First vertical slice",
+      "depends_on": [],
+      "scope": [
+        "lib/",
+        "test/"
+      ],
+      "acceptance": [
+        "Observable required behavior"
+      ],
+      "checks": [
+        {
+          "name": "targeted test",
+          "argv": [
+            "flutter",
+            "test",
+            "test/example_test.dart"
+          ],
+          "required": true,
+          "timeout": 900
+        }
+      ],
+      "sensitive": false,
+      "dependencies_approved": false,
+      "change_budget": {
+        "files": 20,
+        "lines": 800,
+        "new_files": 5,
+        "binary_files": 2
+      },
+      "test_removals": []
+    }
+  ],
+  "final": {
+    "title": "Final integration verification",
+    "scope": [
+      "lib/",
+      "test/"
+    ],
+    "acceptance": [
+      "All approved mission behaviors work together"
+    ],
+    "checks": [
+      {
+        "name": "targeted test",
+        "argv": [
+          "flutter",
+          "test",
+          "test/example_test.dart"
+        ],
+        "required": true,
+        "timeout": 900
+      }
+    ],
+    "sensitive": false,
+    "dependencies_approved": false,
+    "change_budget": {
+      "files": 20,
+      "lines": 800,
+      "new_files": 5,
+      "binary_files": 2
+    },
+    "test_removals": []
+  }
+}
