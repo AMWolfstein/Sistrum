@@ -31,7 +31,6 @@ import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/loaded_sliver_fade_in.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/cover_viewer.dart';
-import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/motion_header_banner.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_list_tile.dart';
@@ -411,36 +410,13 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
         ],
       ),
       appBarActions: [
-        if (isDesktopPlatform)
-          HeaderToolbarActions(
-            actions: (context, ref) => [
-              ?linkDownloadOnDesktopAction(
-                context,
-                ref,
-                _tracks,
-                service: _recommendedDownloadService(),
-                playlistName: _playlistName,
-              ),
-            ],
-          )
-        else
-          // Share stays a button; the playlist's other actions share More.
-          Consumer(
-            builder: (toolbar, ref, _) {
-              final onDesktop = linkDownloadOnDesktopAction(
-                toolbar,
-                ref,
-                _tracks,
-                service: _recommendedDownloadService(),
-                playlistName: _playlistName,
-              );
-              return HeaderShareMore(
-                onShare: _tracks.isEmpty ? null : () => _sharePlaylist(toolbar),
-                onMore: (button) =>
-                    _showPlaylistMenu(button, onDesktop: onDesktop),
-              );
-            },
+        // Share stays a button; the playlist's other actions share More.
+        Consumer(
+          builder: (toolbar, ref, _) => HeaderShareMore(
+            onShare: _tracks.isEmpty ? null : () => _sharePlaylist(toolbar),
+            onMore: (button) => _showPlaylistMenu(button),
           ),
+        ),
       ],
       actions: CollectionHeaderActions(
         tracks: _tracks,
@@ -469,10 +445,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
 
   /// The More menu of a phone header: shortcuts for the playlist's main
   /// actions, then the rest. Queue rows show once a song has a file.
-  Future<void> _showPlaylistMenu(
-    BuildContext button, {
-    ContextMenuAction? onDesktop,
-  }) async {
+  Future<void> _showPlaylistMenu(BuildContext button) async {
     final tracks = _tracks;
     final media = ref.read(playerUiEnabledProvider) && tracks.isNotEmpty
         ? await resolveCollectionTrackFiles(
@@ -547,7 +520,6 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
               onSelected: () => enqueue(playNext: false),
             ),
           ],
-        [?onDesktop],
       ],
     );
   }

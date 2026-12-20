@@ -281,7 +281,6 @@ void main() {
         recoverMovedDownload: (_, _, _) async => null,
         openPlaybackLease: (_) async => null,
         offlineCopy: (_) async => null,
-        networkCache: () => null,
         parseCueSheet: (path) async {
           sheetsRead.add(path);
           return parse();

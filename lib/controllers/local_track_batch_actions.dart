@@ -20,7 +20,6 @@ import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/metadata_cover_resources.dart';
 import 'package:mornye/services/metadata_persistence_service.dart';
-import 'package:mornye/services/network_file_editor.dart';
 import 'package:mornye/services/local_track_redownload_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/ffmpeg_reenrich.dart';
@@ -35,8 +34,6 @@ import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/re_enrich_field_dialog.dart';
 import 'package:mornye/widgets/re_enrich_candidate_sheet.dart';
 import 'package:mornye/widgets/re_enrich_review_sheet.dart';
-import 'package:mornye/widgets/link/link_library_actions.dart';
-import 'package:mornye/services/link/link_library_jobs.dart';
 
 final _reEnrichLog = AppLogger('BatchReEnrich');
 
@@ -139,25 +136,6 @@ Future<void> reEnrichLibraryTracks(
   required VoidCallback onComplete,
 }) async {
   if (selected.isEmpty) return;
-  final container = ProviderScope.containerOf(context, listen: false);
-  if (hasLinkLibrarySongs(container, selected)) {
-    final root = Navigator.of(context, rootNavigator: true).context;
-    await onSelectionHide();
-    if (!root.mounted || !isActive()) return;
-    var accepted = false;
-    await runLinkLibraryAction(
-      root,
-      container,
-      selected,
-      LinkLibraryAction.reEnrich,
-      onAccepted: () {
-        accepted = true;
-        if (isActive()) onComplete();
-      },
-    );
-    if (!accepted && root.mounted && isActive()) onSelectionRestore();
-    return;
-  }
   final downloads = selected
       .map((item) => item.historyItem)
       .whereType<DownloadHistoryItem>()
@@ -306,27 +284,6 @@ Future<void> _reEnrichLocalTracks(
 }) async {
   if (selected.isEmpty) return;
   final container = ProviderScope.containerOf(context, listen: false);
-  final items = [
-    for (final item in selected) UnifiedLibraryItem.fromLocalLibrary(item),
-  ];
-  if (hasLinkLibrarySongs(container, items)) {
-    final root = Navigator.of(context, rootNavigator: true).context;
-    await onSelectionHide();
-    if (!root.mounted || !isActive()) return;
-    var accepted = false;
-    await runLinkLibraryAction(
-      root,
-      container,
-      items,
-      LinkLibraryAction.reEnrich,
-      onAccepted: () {
-        accepted = true;
-        if (isActive()) onComplete();
-      },
-    );
-    if (!accepted && root.mounted && isActive()) onSelectionRestore();
-    return;
-  }
   // Capture a stable route context before a caller removes its overlay.
   context = Navigator.of(context, rootNavigator: true).context;
   await onSelectionHide();
@@ -604,7 +561,6 @@ Future<void> _undoReEnrichRun(
 /// injectable so cancellation, dispatch, and partial failure can be verified
 /// without writing media files or opening dialogs.
 class BatchReEnrichRunner {
-  final NetworkFileEditor? networkEditor;
   final Map<String, String> sourceTrackIds;
   final Future<AppSettings> Function() beginPhase;
   final Future<Map<String, dynamic>> Function(Map<String, dynamic>) reEnrich;
@@ -641,7 +597,6 @@ class BatchReEnrichRunner {
 
   BatchReEnrichRunner({
     required this.beginPhase,
-    this.networkEditor,
     this.sourceTrackIds = const {},
     this.reEnrich = PlatformBridge.reEnrichFile,
     this.writeSidecar = writeReEnrichSidecarLrc,
@@ -793,18 +748,6 @@ class BatchReEnrichRunner {
         // list as every field.
         final applied = preview.updateFields.isEmpty
             ? (written: true, result: const <String, dynamic>{})
-            : source.startsWith('network://')
-            ? await (networkEditor ?? NetworkFileEditor.instance).edit(
-                source,
-                (path) => write(
-                  LocalLibraryItem.fromJson({
-                    ...preview.item.toJson(),
-                    'filePath': path,
-                  }),
-                ),
-                succeeded: (result) => result.written,
-                publishLyricsSidecar: true,
-              )
             : await write(preview.item);
         if (applied.written) {
           successes++;
@@ -994,19 +937,6 @@ Future<void> deleteLibraryTracks(
   required VoidCallback onComplete,
 }) async {
   if (selected.isEmpty) return;
-  final actionContainer = ProviderScope.containerOf(context, listen: false);
-  if (hasLinkLibrarySongs(actionContainer, selected)) {
-    await runLinkLibraryAction(
-      context,
-      actionContainer,
-      selected,
-      LinkLibraryAction.delete,
-      onAccepted: () {
-        if (isActive()) onComplete();
-      },
-    );
-    return;
-  }
   final confirmed = await showAppConfirmDialog(
     context,
     title: context.l10n.dialogDeleteSelectedTitle,
@@ -1028,7 +958,7 @@ Future<void> deleteLibraryTracks(
   final leftovers = container.read(songLeftoversProvider);
   var deletedCount = 0;
   final work = BatchWork(
-    title: l10n.linkFileDeleting,
+    title: l10n.fileDeleting,
     total: selected.length,
     l10n: l10n,
   );

@@ -22,19 +22,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:mornye/services/file_access_check.dart';
-import 'package:mornye/services/network_file_editor.dart';
-import 'package:mornye/services/network_storage_service.dart';
-import 'package:mornye/services/network_library_scanner.dart';
 import 'package:mornye/services/metadata_cover_resources.dart';
-import 'package:mornye/services/metadata_persistence_service.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/lyrics_sidecar.dart';
 import 'package:mornye/services/cue_split_library_service.dart';
-import 'package:mornye/services/link/features/link_save_offline.dart';
-import 'package:mornye/widgets/network_offline_actions.dart';
-import 'package:mornye/widgets/network_upload_actions.dart';
-import 'package:mornye/providers/network_upload_provider.dart';
-import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/re_enrich_result.dart';
 import 'package:mornye/utils/service_track_link.dart';
@@ -93,7 +84,6 @@ import 'package:mornye/widgets/album_detail_header.dart'
         HeaderFilledButton;
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/desktop/desktop_info_section.dart';
-import 'package:mornye/widgets/desktop/desktop_link_transfer_actions.dart';
 import 'package:mornye/widgets/desktop/desktop_page_controls.dart'
     show DesktopHairline;
 import 'package:mornye/widgets/desktop/desktop_push_button.dart';
@@ -107,11 +97,6 @@ import 'package:mornye/widgets/desktop/detail_header.dart'
     show desktopDetailBottomInset, desktopDetailSubtitleStyle;
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
-import 'package:mornye/widgets/link/link_actions.dart';
-import 'package:mornye/widgets/link/link_library_actions.dart';
-import 'package:mornye/services/link/features/link_track_refs.dart';
-import 'package:mornye/services/link/link_library_jobs.dart';
-import 'package:mornye/services/link/link_protocol.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/mornye_metadata_row.dart';
 import 'package:mornye/widgets/audio_analysis_widget.dart';
@@ -233,14 +218,11 @@ class _TrackMetadataScreenState extends ConsumerState<TrackMetadataScreen>
   FileAccessCheck? _fileAccess;
   bool get _fileExists => _fileAccess is FileAccessFound;
   bool get _isNetworkItem => cleanFilePath.startsWith('network://');
-  bool _networkFileDeletable = false;
-  bool get _canDeleteFile => !_isNetworkItem || _networkFileDeletable;
-  bool get _canEditMetadataFile =>
-      _fileExists && (!_isNetworkItem || _networkFileDeletable);
+  bool get _canDeleteFile => !_isNetworkItem;
+  bool get _canEditMetadataFile => _fileExists && !_isNetworkItem;
 
-  /// Save Cover Art and Save Lyrics write beside the song, so a NAS song
-  /// needs a connection that accepts writes (SMB or WebDAV).
-  bool get _canSaveSidecarFiles => !_isNetworkItem || _networkFileDeletable;
+  /// Legacy network rows cannot write beside the song or edit its metadata.
+  bool get _canSaveSidecarFiles => !_isNetworkItem;
   bool _isDeleting = false;
   int? get _fileSize => switch (_fileAccess) {
     FileAccessFound(:final stat) => stat.size,
@@ -391,9 +373,6 @@ class _TrackMetadataScreenState extends ConsumerState<TrackMetadataScreen>
     final filePath = cleanFilePath;
 
     final check = await checkFileAccess(filePath);
-    final networkFileDeletable =
-        filePath.startsWith('network://') &&
-        await NetworkStorageService.instance.canDeleteFile(filePath);
     if (!_entered.isCompleted) await _entered.future;
     if (!mounted ||
         generation != _metadataLoadGeneration ||
@@ -405,7 +384,6 @@ class _TrackMetadataScreenState extends ConsumerState<TrackMetadataScreen>
     }
     setState(() {
       _fileAccess = check;
-      _networkFileDeletable = networkFileDeletable;
     });
     unawaited(_refreshReEnrichUndo());
     if (!_fileExists) return;
@@ -826,7 +804,6 @@ class _TrackMetadataScreenState extends ConsumerState<TrackMetadataScreen>
           _currentLocalLibraryItem = widget.localNavigationItems![targetIndex];
         }
         _fileAccess = null;
-        _networkFileDeletable = false;
         _lyrics = null;
         _rawLyrics = null;
         _lyricsLoading = false;

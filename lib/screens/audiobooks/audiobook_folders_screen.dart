@@ -157,7 +157,6 @@ Widget _buildDesktop(
 String _place(AudiobookFolder folder) => switch (folder.kind) {
   AudiobookFolderKind.documentTree => formatSafUriForDisplay(folder.location),
   AudiobookFolderKind.localPath => folder.location,
-  AudiobookFolderKind.network => '',
 };
 
 class _FolderRow extends ConsumerWidget {
@@ -197,7 +196,6 @@ class _FolderRow extends ConsumerWidget {
     final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final place = _place(folder);
-    final network = folder.kind == AudiobookFolderKind.network;
     final status = scanning
         ? (scan.total > 0
               ? l10n.audiobookScanReading(scan.read, scan.total)
@@ -208,10 +206,10 @@ class _FolderRow extends ConsumerWidget {
         // The Downloads page's row height.
         constraints: const BoxConstraints(minHeight: 48),
         child: DesktopPlainRow(
-          icon: network ? CupertinoIcons.cloud : CupertinoIcons.folder,
+          icon: CupertinoIcons.folder,
           title: folder.name,
           subtitle: [
-            network ? l10n.networkStorage : place,
+            place,
             status,
           ].where((part) => part.isNotEmpty).join(' · '),
           rule: showDivider,
@@ -231,14 +229,11 @@ class _FolderRow extends ConsumerWidget {
       );
     }
     return SettingsItem(
-      icon: network ? Icons.cloud_outlined : Icons.folder_outlined,
+      icon: Icons.folder_outlined,
       showIconInMornye: true,
       iconColor: failure == null ? null : colorScheme.error,
       title: folder.name,
-      subtitle: [
-        network ? l10n.networkStorage : place,
-        status,
-      ].where((part) => part.isNotEmpty).join(' · '),
+      subtitle: [place, status].where((part) => part.isNotEmpty).join(' · '),
       showDivider: showDivider,
       footer: failure == null
           ? null
@@ -273,7 +268,7 @@ class _FolderProblem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final onDevice = folder.kind != AudiobookFolderKind.network;
+    final onDevice = true;
     void retry() => unawaited(
       ref.read(audiobooksProvider.notifier).rescan(folderId: folder.id),
     );

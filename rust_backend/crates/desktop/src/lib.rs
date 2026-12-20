@@ -3,22 +3,19 @@
 //! one callback, JSON method dispatch with the MethodChannel method names and
 //! argument shapes, a worker pool per call, pushed event streams, and an
 //! FFmpeg command pump that runs the bundled `ffmpeg` executable. Desktop OS
-//! services live here too: keep-awake during downloads, Discord Rich
-//! Presence over local IPC, library folder watching, a panic log, the
-//! Mornye Link server for the phone app, and Google Cast output.
+//! services live here too: keep-awake during downloads, library folder
+//! watching, a panic log, and Google Cast output.
 
 mod backend;
 mod call;
 mod callback_url;
 mod cast;
 mod crash_log;
-mod discord;
 mod dispatch;
 mod events;
 mod ffi;
 mod ffmpeg;
 mod keep_awake;
-mod link;
 mod local_player;
 mod paths;
 mod pool;

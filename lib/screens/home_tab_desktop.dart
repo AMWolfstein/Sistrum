@@ -16,7 +16,6 @@ Color _homeDesktopRule(ColorScheme scheme) =>
 /// optional 11 pt gray line and [trailing]. A press dims it.
 class _HomeDesktopRow extends StatelessWidget {
   const _HomeDesktopRow({
-    super.key,
     required this.icon,
     required this.title,
     this.subtitle,

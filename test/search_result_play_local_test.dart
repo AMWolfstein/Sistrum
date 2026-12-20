@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/models/settings.dart';
@@ -8,7 +10,7 @@ import 'package:mornye/widgets/desktop/track_list_table.dart';
 
 import 'support/search_results_fixture.dart';
 
-const _path = 'network://nas/found-track-0.flac';
+late String _path;
 const _notice = 'No extensions with download provider';
 
 /// The first found song has a download.
@@ -111,9 +113,15 @@ void main() {
       expect(rebuilt, ['Found track 0', if (wide) 'Found track 0']);
       if (wide) {
         await tester.tap(song.first);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
         await tester.pumpAndSettle();
       }
       await tester.tap(song.last);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
       await tester.pumpAndSettle();
       expect(playback.played, [if (wide) _path, _path]);
     });
@@ -140,6 +148,14 @@ void main() {
       expect(tester.widget<Text>(album), same(title));
     },
   );
+
+  late Directory directory;
+  setUp(() {
+    directory = Directory.systemTemp.createTempSync('search-play-local-');
+    _path = '${directory.path}/found-track-0.flac';
+    File(_path).writeAsBytesSync(const [0]);
+  });
+  tearDown(() => directory.deleteSync(recursive: true));
 
   Future<_Playback> pump(
     WidgetTester tester, {
@@ -173,6 +189,9 @@ void main() {
       final playback = await pump(tester, mornye: mornye);
 
       await tester.tap(find.text('Found track 0'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
       await tester.pumpAndSettle();
       expect(playback.played, [_path]);
       expect(find.text(_notice), findsNothing);

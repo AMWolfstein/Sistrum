@@ -13,7 +13,6 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 mornye-mobile = { path = "../mobile", default-features = false }
-mornye-link.workspace = true
 mornye-cast.workspace = true
 chrono.workspace = true
 getrandom.workspace = true

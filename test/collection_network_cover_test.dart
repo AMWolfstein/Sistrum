@@ -8,11 +8,7 @@ import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/screens/extension_collection_screens.dart'
     show ExtensionAlbumScreen;
-import 'package:mornye/services/background_favorites.dart';
 import 'package:mornye/services/cover_store.dart';
-import 'package:mornye/services/history_database.dart';
-import 'package:mornye/services/library_collections_database.dart';
-import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/library_media_identity.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/utils/playback_artwork.dart';
@@ -49,46 +45,8 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  const media = PlayableMedia(
-    id: _source,
-    source: _source,
-    title: 'Song',
-    artist: 'Artist',
-    networkArtworkSource: _ref,
-  );
   Track loved(MediaItem item) =>
       collectionTrackForMedia(item, null, covers: covers);
-
-  test('a loved network song keeps the reference of its cover', () async {
-    final pending = media.toMediaItem(covers: covers);
-    expect(pending.artUri, isNull);
-    expect(_stored(loved(pending)).coverUrl, _ref);
-
-    final file = await covers.file(_ref);
-    final shown = media.toMediaItem(covers: covers);
-    expect(shown.artUri, Uri.file(file!));
-    expect(_stored(loved(shown)).coverUrl, _ref);
-  });
-
-  test(
-    'the media controls love a network song with the player store',
-    () async {
-      await covers.file(_ref);
-      final collections = _LovedRows();
-      final favorites = BackgroundFavorites(
-        library: _NoLibrary(),
-        history: _NoHistory(),
-        collections: collections,
-        covers: covers,
-      );
-      expect(await favorites.toggle(media.toMediaItem(covers: covers)), isTrue);
-      expect(
-        (jsonDecode(collections.rows.values.single)
-            as Map<String, dynamic>)['coverUrl'],
-        _ref,
-      );
-    },
-  );
 
   test('a song showing another cover keeps that cover as before', () async {
     await covers.file(_ref);
@@ -167,28 +125,17 @@ void main() {
     expect(fetches, 2);
   });
 
-  test('collection playback shows a network cover from the store', () async {
+  test('older collection cover rows play as before', () async {
     const track = Track(
-      id: _source,
+      id: '/music/song.flac',
       name: 'Song',
       artistName: 'Artist',
       albumName: 'Album',
-      coverUrl: _ref,
+      coverUrl: '/data/user/0/app/files/covers/a_b.image',
       duration: 180,
       source: 'local',
     );
-    final playable = playableFromTrack(track, _source);
-    expect(playable.coverReference, _ref);
-    final pending = playable.toMediaItem(covers: covers);
-    expect(pending.artUri, isNull);
-    expect(pending.extras?['artworkRef'], _ref);
-
-    final file = await covers.file(_ref);
-    final shown = playable.toMediaItem(covers: covers);
-    expect(shown.artUri, Uri.file(file!));
-    expect(shown.extras?['artworkRef'], _ref);
-
-    // Older rows play exactly as before.
+    // Older rows carry the cover itself, not a cover reference.
     for (final (cover, artUri) in [
       (
         '/data/user/0/app/files/covers/a_b.image',
@@ -199,7 +146,7 @@ void main() {
     ]) {
       final older = playableFromTrack(
         Track.fromJson({...track.toJson(), 'coverUrl': cover}),
-        _source,
+        '/music/song.flac',
       );
       expect(older.artUri, artUri);
       expect(older.coverReference, isNull);
@@ -238,7 +185,7 @@ void main() {
     },
   );
 
-  testWidgets('Go to album leaves a network cover behind', (tester) async {
+  testWidgets('Go to album passes a web cover', (tester) async {
     final pushed = <Route<dynamic>>[];
     late BuildContext context;
     await tester.pumpWidget(
@@ -253,22 +200,20 @@ void main() {
       ),
     );
     const web = 'https://example.com/cover.jpg';
-    for (final cover in [_ref, web]) {
-      await navigateToTrackAlbum(
-        context,
-        Track(
-          id: 'song',
-          name: 'Song',
-          artistName: 'Artist',
-          albumName: 'Album',
-          albumId: 'album',
-          coverUrl: cover,
-          duration: 180,
-          source: 'example',
-        ),
-      );
-    }
-    // The pages are never shown: the test ends before the next frame.
+    await navigateToTrackAlbum(
+      context,
+      Track(
+        id: 'song',
+        name: 'Song',
+        artistName: 'Artist',
+        albumName: 'Album',
+        albumId: 'album',
+        coverUrl: web,
+        duration: 180,
+        source: 'example',
+      ),
+    );
+    // The page is never shown: the test ends before the next frame.
     expect(
       [
         for (final route in pushed)
@@ -276,50 +221,9 @@ void main() {
                   as ExtensionAlbumScreen)
               .coverUrl,
       ],
-      [null, web],
+      [web],
     );
   });
-}
-
-class _NoLibrary implements LibraryDatabase {
-  @override
-  Future<Map<String, dynamic>?> getById(String id) async => null;
-
-  @override
-  Future<List<Map<String, dynamic>>> findByTrackAndArtist(
-    String trackName,
-    String artistName,
-  ) async => const [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _NoHistory implements HistoryDatabase {
-  @override
-  Future<Map<String, dynamic>?> findByFilePath(String filePath) async => null;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-/// Loved rows by track key.
-class _LovedRows implements LibraryCollectionsDatabase {
-  final rows = <String, String>{};
-
-  @override
-  Future<bool> containsLovedTrack(String trackKey) async =>
-      rows.containsKey(trackKey);
-
-  @override
-  Future<void> upsertLovedEntry({
-    required String trackKey,
-    required String trackJson,
-    required String addedAt,
-  }) async => rows[trackKey] = trackJson;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// Records pushed routes after the first.

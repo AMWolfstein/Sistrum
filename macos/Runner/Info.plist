@@ -61,7 +61,6 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>mornye</string>
-				<string>discord-1549854098801692862</string>
 			</array>
 		</dict>
 	</array>
@@ -80,7 +79,6 @@
 	</dict>
 	<key>NSBonjourServices</key>
 	<array>
-		<string>_mornye._tcp</string>
 		<string>_googlecast._tcp</string>
 		<string>_fcast._tcp</string>
 	</array>

@@ -185,7 +185,10 @@ class LibrarySearchStore {
       final album = local ? 'album_name_norm' : 'sort_album';
       final title = local ? 'track_name_norm' : 'sort_track';
       final where = <String>[
-        if (local) libraryNotShadowedSql('l', snapshot: shadowSnapshot),
+        if (local)
+          libraryNotShadowedSql('l', snapshot: shadowSnapshot)
+        else
+          "h.file_path NOT LIKE 'network://%'",
       ];
       final column = switch (kind) {
         LibrarySearchKind.songs ||

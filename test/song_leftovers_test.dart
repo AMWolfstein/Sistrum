@@ -104,7 +104,6 @@ void main() {
     )?
     documentPlace,
     Future<bool> Function(String? source)? deleteSong,
-    Future<bool> Function(String source)? orphanedNetworkSong,
     List<String> libraryFolders = const [],
   }) {
     final queue = _Queue();
@@ -113,7 +112,6 @@ void main() {
         ref,
         home: p.join(temp.path, 'home'),
         deleteSong: deleteSong,
-        orphanedNetworkSong: orphanedNetworkSong,
         documents: documents ?? const DocumentSongFolderStore(),
         documentPlace: documentPlace,
       ),
@@ -280,35 +278,20 @@ void main() {
     expect(exists('Album/Track.lrc'), isFalse);
   });
 
-  test('a missing server cannot authorize duplicate cleanup', () async {
-    final (:leftovers, queue: _) = setUpLeftovers(
-      orphanedNetworkSong: (_) async => true,
-    );
-    expect(
-      await leftovers.deleteDuplicate(
-        'network://gone/song.flac',
-        () async => true,
-      ),
-      isFalse,
-    );
-  });
-
-  test('a song of a removed network server counts as gone', () async {
+  test('a stored network song is left untouched', () async {
     final deleted = <String?>[];
     final (:leftovers, queue: _) = setUpLeftovers(
       deleteSong: (source) async {
         deleted.add(source);
         return false;
       },
-      orphanedNetworkSong: (source) async =>
-          Uri.parse(source).host == 'removed',
     );
-
-    expect(await leftovers.delete('network://removed/Album/Song.flac'), isTrue);
-    expect(deleted, isEmpty);
-    // A server the app still has is asked to delete the file.
+    expect(
+      await leftovers.delete('network://removed/Album/Song.flac'),
+      isFalse,
+    );
     expect(await leftovers.delete('network://saved/Album/Song.flac'), isFalse);
-    expect(deleted, ['network://saved/Album/Song.flac']);
+    expect(deleted, isEmpty);
   });
 
   test('removes document folders up to the granted folder', () async {

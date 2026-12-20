@@ -100,7 +100,7 @@ class EqualizerController extends Notifier<EqualizerState> {
 
   void update(EqualizerSettings settings) => _commit(settings, state.presets);
 
-  /// Replaces the custom presets with [presets] (Mornye Link sound sync).
+  /// Replaces the custom presets with [presets] (sound sync).
   /// The curve playing now stays as it is.
   void replacePresets(List<EqualizerPreset> presets) {
     final names = {for (final preset in presets) preset.name};

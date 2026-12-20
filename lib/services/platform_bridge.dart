@@ -213,26 +213,12 @@ class PlatformBridge {
   static final StreamController<List<String>>
   _iosBackgroundDownloadExpirationEvents =
       StreamController<List<String>>.broadcast();
-  static final StreamController<String> _discordPresenceStatusEvents =
-      StreamController<String>.broadcast();
   static final StreamController<String> _libraryFolderChangeEvents =
       StreamController<String>.broadcast();
-  static final StreamController<Map<String, dynamic>> _linkRequestEvents =
-      StreamController<Map<String, dynamic>>.broadcast();
-  static final _localPlayerRequests =
-      StreamController<Map<String, dynamic>>.broadcast();
-  static final StreamController<Map<String, dynamic>> _linkMessageEvents =
-      StreamController<Map<String, dynamic>>.broadcast();
-  static final StreamController<Map<String, dynamic>> _linkClientEvents =
-      StreamController<Map<String, dynamic>>.broadcast();
-  static final StreamController<Map<String, dynamic>> _linkPairedEvents =
-      StreamController<Map<String, dynamic>>.broadcast();
-  static final StreamController<String> _linkPairingEndedEvents =
-      StreamController<String>.broadcast();
-  static final StreamController<Map<String, dynamic>> _linkPairRequestEvents =
-      StreamController<Map<String, dynamic>>.broadcast();
   static final StreamController<Map<Object?, Object?>> _castEvents =
       StreamController<Map<Object?, Object?>>.broadcast();
+  static final StreamController<Map<String, dynamic>> _localPlayerRequests =
+      StreamController<Map<String, dynamic>>.broadcast();
   static bool _backendEventHandlerInstalled = false;
 
   /// The Rust backend answers on Android and iOS through the MethodChannel
@@ -294,17 +280,6 @@ class PlatformBridge {
     await _channel.invokeMethod<bool>('endKeepAwake');
   }
 
-  /// Desktop Discord Rich Presence (`discordPresenceInitialize`, `Update`,
-  /// `Clear`, `Shutdown`) over Discord's local IPC in the Rust backend.
-  static Future<T?> invokeDiscordPresence<T>(
-    String method, [
-    Object? arguments,
-  ]) => _channel.invokeMethod<T>(method, arguments);
-
-  /// Desktop Discord status changes: `active` or `unavailable`.
-  static Stream<String> discordPresenceStatusEvents() =>
-      _events(_discordPresenceStatusEvents);
-
   /// Desktop only: replaces the watched library folders. Returns the folders
   /// that are being watched.
   static Future<List<String>> watchLibraryFolders(List<String> paths) async {
@@ -331,28 +306,6 @@ class PlatformBridge {
   static Stream<List<String>> iosBackgroundDownloadExpirationEvents() =>
       _events(_iosBackgroundDownloadExpirationEvents);
 
-  // Mornye Link, the desktop server phones connect to. The Rust backend owns
-  // the server; these calls and events follow the bridge table of the link
-  // contract.
-
-  /// Starts the server as [name]; returns `port`, `fingerprint`, `serverId`,
-  /// `name` and `addresses`.
-  static Future<Map<String, dynamic>> linkStart({
-    required String name,
-    int? port,
-    String platform = '',
-    List<String>? features,
-  }) async => _linkMap(
-    await _channel.invokeMethod('linkStart', {
-      'name': name,
-      'port': ?port,
-      if (platform.isNotEmpty) 'platform': platform,
-      'features': ?features,
-    }),
-  );
-
-  static Future<void> linkStop() => _invokeVoid('linkStop');
-
   // Desktop Google Cast (rust_backend/crates/cast): one call per service
   // method, and the session and device list as events.
 
@@ -367,118 +320,6 @@ class PlatformBridge {
   /// Session snapshots, and `{"devices": [...]}` when the list changes.
   static Stream<Map<Object?, Object?>> castEvents() => _events(_castEvents);
 
-  /// `running`, `port`, `fingerprint`, `serverId`, `name`, `addresses` and
-  /// the connected `clients`.
-  static Future<Map<String, dynamic>> linkStatus() async =>
-      _linkMap(await _channel.invokeMethod('linkStatus'));
-
-  /// Hands the NDJSON catalog at [path] to the server; returns `songs` and
-  /// `version`.
-  static Future<Map<String, dynamic>> linkSetCatalog(String path) async =>
-      _linkMap(await _channel.invokeMethod('linkSetCatalog', {'path': path}));
-
-  /// Opens a pairing window: `pin`, `expiresMs` and `fingerprint`.
-  static Future<Map<String, dynamic>> linkBeginPairing() async =>
-      _linkMap(await _channel.invokeMethod('linkBeginPairing'));
-
-  static Future<void> linkEndPairing() => _invokeVoid('linkEndPairing');
-
-  /// Paired devices and Subsonic app keys.
-  static Future<List<Map<String, dynamic>>> linkDevices() async {
-    final result = await _channel.invokeMethod<List<dynamic>>('linkDevices');
-    return [
-      for (final device in result ?? const [])
-        if (device is Map) _linkMap(device),
-    ];
-  }
-
-  static Future<void> linkRevoke(String deviceId) =>
-      _invokeVoid('linkRevoke', {'deviceId': deviceId});
-
-  /// Mints a key for a third-party Subsonic app: `deviceId` and `apiKey`.
-  static Future<Map<String, dynamic>> linkCreateKey(String name) async =>
-      _linkMap(await _channel.invokeMethod('linkCreateKey', {'name': name}));
-
-  /// Answers a `linkRequest` with [result], or with [error] (`code`,
-  /// `message`).
-  static Future<void> linkReply(
-    String requestId, {
-    Object? result,
-    Map<String, dynamic>? error,
-  }) => _invokeVoid('linkReply', {
-    'requestId': requestId,
-    if (error != null) 'error': error else 'result': result,
-  });
-
-  /// Sends [message] over the WebSocket of [deviceId], or of every connected
-  /// phone when null. Returns how many received it.
-  static Future<int> linkSend(
-    Map<String, dynamic> message, {
-    String? deviceId,
-  }) async {
-    final result = _linkMap(
-      await _channel.invokeMethod('linkSend', {
-        'deviceId': ?deviceId,
-        'message': message,
-      }),
-    );
-    return (result['delivered'] as num?)?.toInt() ?? 0;
-  }
-
-  /// Whether each audio file of [paths] embeds a picture the server would
-  /// serve; null for one that is not a readable file. Works while stopped.
-  static Future<List<bool?>> linkEmbeddedPictures(List<String> paths) async {
-    final result = _linkMap(
-      await _channel.invokeMethod('linkEmbeddedPictures', {'paths': paths}),
-    );
-    final pictures = result['pictures'];
-    return [
-      for (var i = 0; i < paths.length; i++)
-        pictures is List && i < pictures.length && pictures[i] is bool
-            ? pictures[i] as bool
-            : null,
-    ];
-  }
-
-  /// "Trust this network" on or off; [subnets] restores saved networks.
-  /// Returns the subnets now trusted.
-  static Future<List<String>> linkSetTrustNetwork(
-    bool trust, {
-    List<String>? subnets,
-  }) async {
-    final result = _linkMap(
-      await _channel.invokeMethod('linkSetTrustNetwork', {
-        'trust': trust,
-        'subnets': ?subnets,
-      }),
-    );
-    final trusted = result['subnets'];
-    return [
-      if (trusted is List)
-        for (final subnet in trusted)
-          if (subnet is String) subnet,
-    ];
-  }
-
-  /// Allows or denies a `linkPairRequest`; false when it already expired or
-  /// was answered.
-  static Future<bool> linkAnswerPairRequest(
-    String requestId, {
-    required bool allow,
-  }) async {
-    final result = _linkMap(
-      await _channel.invokeMethod('linkAnswerPairRequest', {
-        'requestId': requestId,
-        'allow': allow,
-      }),
-    );
-    return result['answered'] == true;
-  }
-
-  /// Forwarded requests: `requestId`, `op`, `deviceId` and `args`.
-  static Stream<Map<String, dynamic>> linkRequestEvents() =>
-      _events(_linkRequestEvents);
-
   static Stream<Map<String, dynamic>> localPlayerRequests() =>
       _events(_localPlayerRequests);
 
@@ -489,33 +330,6 @@ class PlatformBridge {
 
   static Future<void> replyLocalPlayer(int id, Object? result) =>
       _invokeVoid('localPlayerReply', {'id': id, 'result': result});
-
-  /// WebSocket messages from phones: `deviceId` and `message`.
-  static Stream<Map<String, dynamic>> linkMessageEvents() =>
-      _events(_linkMessageEvents);
-
-  /// The connected phones whenever one connects or disconnects: `clients`.
-  static Stream<Map<String, dynamic>> linkClientEvents() =>
-      _events(_linkClientEvents);
-
-  /// A phone finished pairing: `deviceId`, `name` and `platform`.
-  static Stream<Map<String, dynamic>> linkPairedEvents() =>
-      _events(_linkPairedEvents);
-
-  /// Why a pairing window closed: `paired`, `expired`, `attempts` or
-  /// `cancelled`.
-  static Stream<String> linkPairingEndedEvents() =>
-      _events(_linkPairingEndedEvents);
-
-  /// Phones asking to pair without a PIN: `requestId`, `deviceId`, `name`,
-  /// `platform`, `address` and `expiresMs`; a request that expired
-  /// unanswered comes again as `requestId` with `ended: true`.
-  static Stream<Map<String, dynamic>> linkPairRequestEvents() =>
-      _events(_linkPairRequestEvents);
-
-  static Map<String, dynamic> _linkMap(Object? value) => value is Map
-      ? value.map((key, value) => MapEntry(key.toString(), value))
-      : <String, dynamic>{};
 
   static void _ensureBackendEventHandler() {
     if (_backendEventHandlerInstalled) return;
@@ -554,10 +368,6 @@ class PlatformBridge {
         case 'libraryStorageChanged':
           _libraryStorageEvents.add(null);
           return null;
-        case 'discordPresenceStatus':
-          final status = call.arguments;
-          if (status is String) _discordPresenceStatusEvents.add(status);
-          return null;
         case 'libraryFolderChanged':
           final args = call.arguments;
           final root = args is Map ? args['root']?.toString() ?? '' : '';
@@ -565,45 +375,9 @@ class PlatformBridge {
           return null;
         case 'localPlayerRequest':
           if (call.arguments is Map) {
-            _localPlayerRequests.add(_linkMap(call.arguments));
-          }
-          return null;
-        case 'linkRequest':
-          if (call.arguments is Map) {
-            _linkRequestEvents.add(_linkMap(call.arguments));
-          }
-          return null;
-        case 'linkMessage':
-          if (call.arguments is Map) {
-            _linkMessageEvents.add(_linkMap(call.arguments));
-          }
-          return null;
-        case 'linkClients':
-          if (call.arguments is Map) {
-            _linkClientEvents.add(_linkMap(call.arguments));
-          }
-          return null;
-        case 'linkPaired':
-          if (call.arguments is Map) {
-            _linkPairedEvents.add(_linkMap(call.arguments));
-          }
-          return null;
-        case 'linkPairingEnded':
-          final args = call.arguments;
-          final reason = args is Map ? args['reason']?.toString() : null;
-          _linkPairingEndedEvents.add(reason ?? 'cancelled');
-          return null;
-        case 'linkPairRequest':
-          if (call.arguments is Map) {
-            _linkPairRequestEvents.add(_linkMap(call.arguments));
-          }
-          return null;
-        case 'linkPairRequestEnded':
-          if (call.arguments is Map) {
-            _linkPairRequestEvents.add({
-              ..._linkMap(call.arguments),
-              'ended': true,
-            });
+            _localPlayerRequests.add(
+              Map<String, dynamic>.from(call.arguments as Map),
+            );
           }
           return null;
         case 'castStatus' || 'castDevices' || 'castLog':
@@ -1970,16 +1744,6 @@ class PlatformBridge {
       'success': success,
     });
   }
-
-  /// Keeps a paired Android phone available as a Link playback target.
-  static Future<bool> startLinkConnectionService(String name) async =>
-      await _channel.invokeMethod<bool>('startLinkConnectionService', {
-        'name': name,
-      }) ??
-      false;
-
-  static Future<void> stopLinkConnectionService() =>
-      _invokeVoid('stopLinkConnectionService');
 
   static Future<void> updateDownloadServiceProgress({
     required String trackName,

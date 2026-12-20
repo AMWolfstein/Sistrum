@@ -126,7 +126,6 @@ class AudiobookScanner {
         AudiobookFolderKind.localPath => const LocalAudiobookListing(),
         AudiobookFolderKind.documentTree =>
           const DocumentTreeAudiobookListing(),
-        AudiobookFolderKind.network => NetworkAudiobookListing(),
       };
 
   /// Opens an iOS folder through its bookmark; others open as they are.

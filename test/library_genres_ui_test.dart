@@ -1,5 +1,8 @@
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/l10n/app_localizations.dart';
@@ -42,18 +45,25 @@ const _jazz = LibraryBrowseEntry(
   trackCount: 1,
 );
 
-UnifiedLibraryItem _song(String id) => UnifiedLibraryItem.fromLocalLibrary(
-  LocalLibraryItem(
-    id: id,
-    trackName: 'Song $id',
-    artistName: 'Artist $id',
-    albumName: 'Album $id',
-    // Network songs need no file on disk to play.
-    filePath: 'network://example/$id.flac',
-    scannedAt: DateTime(2026, 11, 16),
-    duration: 200,
-  ),
-);
+UnifiedLibraryItem _song(String id) {
+  final path = '${_music.path}/$id.flac';
+  File(path)
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(const [0]);
+  return UnifiedLibraryItem.fromLocalLibrary(
+    LocalLibraryItem(
+      id: id,
+      trackName: 'Song $id',
+      artistName: 'Artist $id',
+      albumName: 'Album $id',
+      filePath: path,
+      scannedAt: DateTime(2026, 11, 16),
+      duration: 200,
+    ),
+  );
+}
+
+final _music = Directory.systemTemp.createTempSync('genre-ui');
 
 final _songs = {
   'rock': [_song('r1'), _song('r2'), _song('r3')],
@@ -69,6 +79,24 @@ class _Player implements MusicPlayerController {
   final queues = <List<String>>[];
   final starts = <int>[];
   final shuffles = <bool>[];
+  final _playWaiters = <Completer<void>>[];
+  final _shuffleWaiters = <Completer<void>>[];
+
+  Completer<void> nextPlay() {
+    final waiter = Completer<void>();
+    _playWaiters.add(waiter);
+    return waiter;
+  }
+
+  Completer<void> nextShuffle() {
+    final waiter = Completer<void>();
+    _shuffleWaiters.add(waiter);
+    return waiter;
+  }
+
+  void _complete(List<Completer<void>> waiters) {
+    if (waiters.isNotEmpty) waiters.removeAt(0).complete();
+  }
 
   @override
   Future<void> playAll(
@@ -78,10 +106,14 @@ class _Player implements MusicPlayerController {
   }) async {
     queues.add([for (final media in items) media.source]);
     starts.add(initialIndex);
+    _complete(_playWaiters);
   }
 
   @override
-  Future<void> setShuffle(bool enabled) async => shuffles.add(enabled);
+  Future<void> setShuffle(bool enabled) async {
+    shuffles.add(enabled);
+    _complete(_shuffleWaiters);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -141,6 +173,16 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+Future<void> _waitFor(WidgetTester tester, Completer<void> done) async {
+  for (var attempt = 0; attempt < 500 && !done.isCompleted; attempt++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+  }
+  expect(done.isCompleted, isTrue);
+}
+
 void main() {
   testWidgets(
     'a mixed album plays the downloaded and scanned songs in displayed order',
@@ -153,13 +195,17 @@ void main() {
         samplePath: '',
         trackCount: 2,
       );
+      final downloadPath = '${_music.path}/d1.flac';
+      File(downloadPath)
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(const [0]);
       final download = UnifiedLibraryItem.fromDownloadHistory(
         DownloadHistoryItem(
           id: 'd1',
           trackName: 'First song',
           artistName: album.artist,
           albumName: album.name,
-          filePath: 'network://example/d1.flac',
+          filePath: downloadPath,
           service: 'example',
           downloadedAt: DateTime(2026),
         ),
@@ -174,12 +220,15 @@ void main() {
       await _settle(tester);
       expect(find.text('Release'), findsWidgets);
       expect(find.text('2 tracks'), findsOneWidget);
+      final played = player.nextPlay();
       await tester.tap(find.text('Play'));
+      await _waitFor(tester, played);
       await _settle(tester);
       expect(player.queues.single, [for (final item in items) item.filePath]);
       expect(tester.takeException(), isNull);
     },
   );
+  tearDownAll(() => _music.deleteSync(recursive: true));
   for (final desktop in [false, true]) {
     testWidgets('the Mornye Library lists genres and opens one '
         '(desktop: $desktop)', (tester) async {
@@ -296,18 +345,22 @@ void main() {
           expect(find.byType(TrackCard), findsNWidgets(3));
         }
 
+        final played = player.nextPlay();
         await tester.tap(find.text('Play'));
+        await _waitFor(tester, played);
         await _settle(tester);
-        const queue = [
-          'network://example/r1.flac',
-          'network://example/r2.flac',
-          'network://example/r3.flac',
+        final queue = [
+          '${_music.path}/r1.flac',
+          '${_music.path}/r2.flac',
+          '${_music.path}/r3.flac',
         ];
         expect(player.queues.single, queue);
         expect(player.starts.single, 0);
         expect(player.shuffles, [false]);
 
+        final shuffled = player.nextShuffle();
         await tester.tap(findByTooltip('Shuffle').hitTestable().first);
+        await _waitFor(tester, shuffled);
         await _settle(tester);
         expect(player.queues.last, queue);
         expect(player.shuffles.last, isTrue);

@@ -91,23 +91,11 @@ directly; without a revision, the footer shows only the copyright.
 
 ### Android APKs
 
-For production releases, stage the official Discord Social SDK with
-`bash scripts/setup_discord_sdk.sh /path/to/discord_social_sdk`, then build:
+Build release APKs with:
 
 ```bash
-bash scripts/build_android.sh --production
+bash scripts/build_android.sh
 ```
-
-Production mode requires the staged SDK and rejects `--lite`. Release CI uses
-this mode and requires Discord on both Android and iOS. Fresh hosted runners
-must prepare the SDK before the release checks can pass. See
-[Discord build setup](third_party/mornye_discord/README.md#build-setup) for
-local staging and the CI decryption secret. Unencrypted SDK files are not
-committed to the repository.
-
-For development release APKs, use `bash scripts/build_android.sh`. Full builds
-remain the default; add `--lite` to omit the optional Discord SDK while keeping
-playback and downloads. Debug builds can also run without the SDK.
 
 To build only ARM64, set `MORNYE_RUST_ANDROID_ABIS=arm64-v8a`. The script uses
 the Flutter version in `.fvmrc` and audits the selected split APKs and universal
@@ -115,15 +103,10 @@ APK. Android Gradle builds the Rust native artifacts automatically.
 
 ### iOS Builds
 
-The app targets iOS 15.0 and later. The player widget requires iOS 17, and
-the Mornye Link remote Now Playing extension requires iOS 27.
+The app targets iOS 15.0 and later. The player widget requires iOS 17.
 
 On macOS, run `bash scripts/build_ios.sh`, then `(cd ios && pod install)` before
 opening `ios/Runner.xcworkspace`. The application uses the Rust backend.
-
-For iOS Lite, run CocoaPods and the app build with `MORNYE_DISCORD_SDK=0`.
-An existing Pods installation must be regenerated with that setting. Production
-release CI requires the staged Discord SDK on iOS as well.
 
 For native iOS codec checks, see the
 [FFmpeg capability probe](scripts/README_ios_ffmpeg_capabilities.md).
@@ -171,8 +154,8 @@ connection finishes when the app comes back from the browser, also after the
 system ended the app meanwhile.
 
 The controls are in Settings > Playback > Last.fm. Only the local built-in
-player is observed, including music a paired device asks it to play. A Link
-remote session and catalog previews do not submit listening history.
+player is observed, including music a paired device asks it to play. Catalog
+previews do not submit listening history.
 
 ## Project Boundaries
 
@@ -183,8 +166,7 @@ android/      Android platform bridge and foreground worker
 ios/          iOS platform bridge and application project
 test/         Flutter unit and widget tests
 integration_test/ Device and emulator tests (including performance drivers)
-third_party/  Vendored and patched packages (audio_service, audioplayers forks,
-              Discord bridge and encrypted SDK)
+third_party/  Vendored and patched packages (audio_service, audioplayers forks)
 assets/       Images, fonts, and bundled resources
 docs/         Local documentation and migration archives (gitignored)
 scripts/      Reproducible project build helpers
@@ -222,7 +204,7 @@ ones.
 | `widgets/` | Reusable widgets and design-system components | Any folder except `screens/`; exceptions: `library_search_results.dart`, `artist_concerts_button.dart`, `mini_player.dart` |
 | `controllers/` | UI logic shared by screens and widgets: selection mixins, batch actions, the metadata editor | controllers, widgets, providers, services, models, utils, theme, l10n; `clickable_metadata.dart` also imports `screens/` |
 | `providers/` | Riverpod notifiers and state; large notifiers split into `part` files | providers, services, models, utils, constants |
-| `services/` | `PlatformBridge`, SQLite stores, the music player, FFmpeg, network storage, notifications | services, models, utils, constants; exceptions: re-export stubs into `providers/` and `controllers/`, and `notification_service.dart` imports `l10n/` |
+| `services/` | `PlatformBridge`, SQLite stores, the music player, FFmpeg, notifications | services, models, utils, constants; exceptions: re-export stubs into `providers/` and `controllers/`, and `notification_service.dart` imports `l10n/` |
 | `models/` | Data classes and their `json_serializable` output (`*.g.dart`) | models, utils; `library_database_models.dart` imports `sqlite_helpers.dart` from `services/` |
 | `utils/` | Small helpers, pure policies, and the settings search catalog | utils, models, constants, l10n; seven files import `services/` (for example `file_access.dart`, `logger.dart`), `saf_download_tree.dart` imports `providers/`, three re-export stubs point into `controllers/` |
 | `theme/` | `AppTheme`, `AppTokens`, motion, icons, and the Mornye theme | theme, models; `dynamic_color_wrapper.dart` imports `providers/`, `cover_palette.dart` imports `widgets/` and `services/` |

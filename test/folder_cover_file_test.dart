@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/folder_cover_file.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/song_folder_file.dart';
 import 'package:path/path.dart' as p;
 
@@ -12,6 +12,8 @@ const _webp = [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50];
 const _url = 'https://example.test/cover';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   late Directory root;
   late Directory album;
   final requests = <String>[];
@@ -101,18 +103,13 @@ void main() {
     expect(names(), ['folder.jpg']);
   });
 
-  test('documents and network songs go through their storage', () async {
+  test('documents go through their storage', () async {
     final created = <String>[];
-    final uploads = <String>[];
     FolderCoverFile store() => covers(
       _jpeg,
       folder: SongFolderFile(
         createDocument: (treeUri, relativeDir, name, mimeType, path) async {
           created.add('$treeUri|$relativeDir|$name|$mimeType');
-          return true;
-        },
-        upload: (target, file) async {
-          uploads.add(target);
           return true;
         },
       ),
@@ -128,16 +125,5 @@ void main() {
       isTrue,
     );
     expect(created, ['content://tree|Artist/Album|folder.jpg|image/jpeg']);
-    expect(
-      await store().save(
-        _url,
-        maxDimension: 0,
-        song: NetworkStorageService.source('nas', 'Music/Album/01.flac'),
-      ),
-      isTrue,
-    );
-    expect(uploads, [
-      NetworkStorageService.source('nas', 'Music/Album/folder.jpg'),
-    ]);
   });
 }

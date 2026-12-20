@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -552,52 +551,6 @@ void main() {
         ),
       );
       expect(random.map((song) => song.id), ['other']);
-    },
-  );
-
-  test(
-    'Autoplay draws on network Library songs while their host is reachable',
-    () async {
-      final dir = await Directory.systemTemp.createTemp('autoplay_library');
-      addTearDown(() => dir.delete(recursive: true));
-      final local = File('${dir.path}/local.flac')..writeAsStringSync('x');
-      Map<String, dynamic> row(String id, String path) => {
-        'item': {
-          'id': id,
-          'filePath': path,
-          'trackName': id,
-          'artistName': 'A',
-          if (id == 'local') 'coverPath': r'C:\covers\local.jpg',
-        },
-      };
-      final asked = <String>[];
-      final runtime = MusicPlayerRuntime(
-        settings: const AppSettings(localLibraryEnabled: true),
-        dependencies: PlaybackDependencies(
-          libraryDatabase: _Library([
-            row('local', local.path),
-            row('missing', '${dir.path}/missing.flac'),
-            row('phone 1', 'network://link-phone-1/a.flac'),
-            row('phone 2', 'network://link-phone-1/b.flac'),
-            row('away', 'network://link-phone-2/c.flac'),
-            row('web', 'https://example.com/d.flac'),
-          ]),
-          networkSourceReachable: (source) async {
-            asked.add(source);
-            return source.contains('link-phone-1');
-          },
-        ),
-      );
-
-      final songs = await loadAutoplayLibrary(track('seed'), runtime);
-      expect(songs.map((song) => song.id), ['local', 'phone 1', 'phone 2']);
-      // A cover on a Windows drive is a file, as on the other systems.
-      expect(songs.first.artUri, Uri.file(r'C:\covers\local.jpg').toString());
-      // One question per host.
-      expect(asked, [
-        'network://link-phone-1/a.flac',
-        'network://link-phone-2/c.flac',
-      ]);
     },
   );
 }

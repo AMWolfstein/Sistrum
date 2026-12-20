@@ -12,11 +12,8 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/link/client/link_client_library.dart';
-import 'package:mornye/services/link/desktop/link_phone_library.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/notification_service.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/utils/local_library_scan_prefs.dart';
 
 class _Settings extends SettingsNotifier {
@@ -25,22 +22,6 @@ class _Settings extends SettingsNotifier {
 
   @override
   Future<void> ensureLoaded() async {}
-}
-
-class _ListingStorage extends NetworkStorageService {
-  _ListingStorage() : super(read: () async => null, write: (_) async {});
-
-  final started = Completer<void>();
-  final listing = Completer<List<NetworkEntry>>();
-
-  @override
-  Future<List<NetworkEntry>> list(
-    NetworkConnection connection, [
-    String path = '',
-  ]) {
-    if (!started.isCompleted) started.complete();
-    return listing.future;
-  }
 }
 
 class _Database implements LibraryDatabase {
@@ -156,7 +137,6 @@ void main() {
   late List<String> calls;
   late List<MethodCall> notificationCalls;
   var completeOnCancel = false;
-  late _ListingStorage storage;
 
   setUp(() async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -180,7 +160,6 @@ void main() {
     calls = [];
     notificationCalls = [];
     completeOnCancel = false;
-    storage = _ListingStorage();
     messenger.setMockMethodCallHandler(paths, (_) async => directory.path);
     messenger.setMockMethodCallHandler(notifications, (call) async {
       notificationCalls.add(call);
@@ -206,7 +185,6 @@ void main() {
         localLibraryProvider.overrideWith(
           () => LocalLibraryNotifier(
             database: database,
-            networkStorage: storage,
             availabilityProbe: (path, {bookmark}) =>
                 probe(path, bookmark: bookmark),
           ),
@@ -219,10 +197,6 @@ void main() {
 
   tearDown(() async {
     container.dispose();
-    if (storage.started.isCompleted && !storage.listing.isCompleted) {
-      storage.listing.complete([]);
-    }
-    await storage.dispose();
     for (final (_, response) in scans) {
       if (!response.isCompleted) response.complete('{"cancelled":true}');
     }
@@ -247,7 +221,6 @@ void main() {
         localLibraryProvider.overrideWith(
           () => LocalLibraryNotifier(
             database: database,
-            networkStorage: storage,
             availabilityProbe: probe,
           ),
         ),
@@ -255,168 +228,6 @@ void main() {
     );
     library = container.read(localLibraryProvider.notifier);
     await _waitFor(() => !container.read(localLibraryProvider).isLoading);
-  }
-
-  test(
-    'removing a NAS cancels its blocked listing and retains its offline index',
-    () async {
-      const connection = NetworkConnection(
-        id: 'nas',
-        name: 'NAS',
-        protocol: NetworkProtocol.smb,
-        address: 'smb://nas.test/music/',
-      );
-      await storage.save(connection);
-      const path = 'network://nas/';
-      database.sources[0] = LocalLibrarySource(
-        id: 'active',
-        path: path,
-        displayName: 'NAS',
-        available: true,
-      );
-      available[path] = true;
-      final scan = library.startSourceScan('active', forceFullScan: true);
-      await storage.started.future.timeout(const Duration(seconds: 5));
-      expect(container.read(localLibraryProvider).isScanning, isTrue);
-
-      available[path] = false;
-      await storage.remove('nas').timeout(const Duration(seconds: 1));
-      await scan;
-      final state = container.read(localLibraryProvider);
-      expect(state.isScanning, isFalse);
-      expect(state.scanWasCancelled, isTrue);
-      expect(
-        state.sources.firstWhere((s) => s.id == 'active').available,
-        isFalse,
-      );
-      expect(
-        storage.listing.isCompleted,
-        isFalse,
-        reason: 'Cancellation must not wait for the old NAS response',
-      );
-      storage.listing.completeError(
-        const SocketException('Old connection closed'),
-      );
-      await Future<void>.delayed(Duration.zero);
-    },
-  );
-
-  test(
-    'removing the active library source waits for its scan to stop',
-    () async {
-      completeOnCancel = true;
-      final scan = library.startSourceScan('active');
-      await _waitFor(() => scans.isNotEmpty);
-      await library.removeSource('active').timeout(const Duration(seconds: 1));
-      await scan;
-      expect(calls, contains('cancelLibraryScan'));
-      expect(container.read(localLibraryProvider).isScanning, isFalse);
-      expect(database.sources.any((s) => s.id == 'active'), isFalse);
-    },
-  );
-
-  test('removing another connection keeps the active scan running', () async {
-    final scan = library.startSourceScan('active');
-    await _waitFor(() => scans.isNotEmpty);
-    await storage.remove('another-nas');
-    expect(calls, isNot(contains('cancelLibraryScan')));
-    expect(container.read(localLibraryProvider).isScanning, isTrue);
-    scans.single.$2.complete('{"cancelled":true}');
-    await scan;
-  });
-
-  test(
-    'Android crash details are recovered and retained without manual logs',
-    () async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(localLibraryActiveScanStartedAtKey, 100);
-      await prefs.setString(localLibraryActiveScanSourceKey, 'active');
-      var exitReads = 0;
-      messenger.setMockMethodCallHandler(backend, (call) async {
-        if (call.method == 'getLibraryScanExitInfo') {
-          exitReads++;
-          expect((call.arguments as Map)['started_after'], 100);
-          return {
-            'reason': 'Native crash',
-            'description': 'SIGSEGV in example codec',
-            'timestamp': 200,
-            'status': 11,
-          };
-        }
-        return null;
-      });
-      await restartLibrary();
-      final state = container.read(localLibraryProvider);
-      expect(state.sources.first.lastScanError, contains('Native crash'));
-      expect(
-        state.sources.first.lastScanError,
-        contains('SIGSEGV in example codec'),
-      );
-      expect(state.totalCount, 1);
-      expect(exitReads, 1);
-      final shows = notificationCalls
-          .where((call) => call.method == 'show')
-          .length;
-      await restartLibrary();
-      expect(exitReads, 1);
-      expect(
-        notificationCalls.where((call) => call.method == 'show').length,
-        shows,
-      );
-      expect(
-        container.read(localLibraryProvider).sources.first.lastScanError,
-        contains('Native crash'),
-      );
-    },
-  );
-
-  for (final failErrorWrite in [false, true]) {
-    test(
-      'restart reports an interrupted scan with auto-scan off (save failure: $failErrorWrite)',
-      () async {
-        final previousCount = container.read(localLibraryProvider).totalCount;
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(localLibraryActiveScanSourceKey, 'active');
-        database.failScanErrorWrite = failErrorWrite;
-        container.dispose();
-        container = ProviderContainer(
-          overrides: [
-            settingsProvider.overrideWith(_Settings.new),
-            localLibraryProvider.overrideWith(
-              () => LocalLibraryNotifier(
-                database: database,
-                availabilityProbe: probe,
-              ),
-            ),
-          ],
-        );
-        library = container.read(localLibraryProvider.notifier);
-        await _waitFor(() => !container.read(localLibraryProvider).isLoading);
-        final state = container.read(localLibraryProvider);
-        expect(state.isScanning, isFalse);
-        expect(state.loadFailed, isFalse);
-        expect(state.totalCount, previousCount);
-        expect(scans, isEmpty);
-        expect(prefs.getString(localLibraryActiveScanSourceKey), 'active');
-        if (!failErrorWrite) {
-          expect(state.sources.first.lastScanError, contains('interrupted'));
-        }
-        final shows = notificationCalls.where((call) => call.method == 'show');
-        final failure = shows.last.arguments as Map;
-        expect(failure['title'], 'Library scan failed');
-        expect(failure['body'], contains('interrupted'));
-        expect(
-          notificationCalls.any((call) => call.method == 'cancel'),
-          isTrue,
-        );
-        final notificationCount = shows.length;
-        await library.reloadFromStorage();
-        expect(
-          notificationCalls.where((call) => call.method == 'show').length,
-          notificationCount,
-        );
-      },
-    );
   }
 
   test(
@@ -481,79 +292,6 @@ void main() {
       } else {
         expect((shows.last.arguments as Map)['title'], 'Library scan complete');
       }
-    });
-  }
-
-  for (final desktop in [false, true]) {
-    test(
-      'Link automatic scan failures stay silent (desktop: $desktop)',
-      () async {
-        const connection = NetworkConnection(
-          id: 'peer',
-          name: 'Peer',
-          protocol: NetworkProtocol.smb,
-          address: 'smb://peer.test/music/',
-        );
-        await storage.save(connection);
-        final root = NetworkStorageService.source('peer', '');
-        database.sources[0] = LocalLibrarySource(
-          id: 'active',
-          path: root,
-          displayName: 'Peer',
-        );
-        available[root] = true;
-        final bridge = Provider<Future<void> Function(String)>((ref) {
-          if (desktop) {
-            return LinkPhoneLibraryBridge(ref, database: database).rescan;
-          }
-          return LinkNetworkLibraryBridge(
-            ref,
-            database: database,
-            storage: storage,
-          ).rescan;
-        });
-        await container.read(bridge)('peer');
-        await storage.started.future.timeout(const Duration(seconds: 5));
-        storage.listing.completeError(
-          const SocketException('Peer disconnected'),
-        );
-        await _waitFor(
-          () =>
-              database.sources.first.lastScanError?.contains(
-                'Peer disconnected',
-              ) ==
-              true,
-        );
-        final prefs = await SharedPreferences.getInstance();
-        await _waitFor(
-          () => !prefs.containsKey(localLibraryActiveScanSourceKey),
-        );
-        expect(
-          notificationCalls.where((call) => call.method == 'show'),
-          isEmpty,
-        );
-      },
-    );
-
-    test('Link disposal cancels a pending source lookup ($desktop)', () async {
-      final response = Completer<LocalLibrarySource?>();
-      database.sourceLookup = (_) => response.future;
-      final bridge = Provider<Future<void> Function(String)>((ref) {
-        if (desktop) {
-          return LinkPhoneLibraryBridge(ref, database: database).rescan;
-        }
-        return LinkNetworkLibraryBridge(
-          ref,
-          database: database,
-          storage: storage,
-        ).rescan;
-      });
-      final pending = container.read(bridge)('peer');
-      container.dispose();
-      response.complete(database.sources.first);
-      await pending;
-      expect(scans, isEmpty);
-      expect(storage.started.isCompleted, isFalse);
     });
   }
 

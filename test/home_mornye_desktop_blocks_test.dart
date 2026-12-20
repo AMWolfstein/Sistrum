@@ -13,7 +13,6 @@ import 'package:mornye/providers/app_crash_provider.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/explore_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/home_context_provider.dart';
 import 'package:mornye/providers/home_recommendations_provider.dart';
 import 'package:mornye/providers/home_status_provider.dart';
 import 'package:mornye/providers/home_top_picks_provider.dart';
@@ -131,7 +130,6 @@ Widget _home({
   bool mornye = true,
   bool player = true,
   bool resume = false,
-  bool linkDevice = false,
   bool downloading = false,
   HomeArrivals arrivals = (count: 0, sinceYesterday: false),
   _Queue? queue,
@@ -190,11 +188,6 @@ Widget _home({
     downloadQueueProvider.overrideWith(() => queue ?? _Queue(const [])),
     homeIncompleteAlbumCountProvider.overrideWith((ref) async => 0),
     homeRecognizedMissingProvider.overrideWith((ref) async => 0),
-    homeLinkDeviceProvider.overrideWithValue(
-      linkDevice
-          ? (name: 'Example phone', count: 1, phone: true, hosting: true)
-          : null,
-    ),
     homeArrivalsProvider.overrideWithValue(arrivals),
     homeActiveDownloadsProvider.overrideWithValue(0),
     homeQueueSummaryProvider.overrideWithValue(
@@ -281,12 +274,6 @@ void main() {
         find.byType(AppProgressIndicator),
       );
       expect(progress.minHeight, 3);
-    });
-
-    testWidgets('names the Link device in a flat row', (tester) async {
-      await _open(tester, _home(linkDevice: true));
-      expect(find.byType(SettingsGroup), findsNothing);
-      expect(_fontSize(tester, 'Connected to Example phone'), 13);
     });
 
     testWidgets('shows the queue as flat rows with a thin track', (

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
@@ -25,8 +26,6 @@ import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/library_schema.dart';
 import 'package:mornye/services/listening_statistics.dart';
 import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/services/network_metadata_service.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/source_metadata_events.dart';
@@ -328,6 +327,26 @@ Future<File> _taggedAudio(Directory root) async {
   return flac;
 }
 
+/// Inclusive byte range; a null header means the entire representation.
+({int start, int end}) _byteRange(String? header, int size) {
+  if (header == null) return (start: 0, end: size - 1);
+  final match = RegExp(r'^bytes=(\d*)-(\d*)$').firstMatch(header);
+  if (match == null || size <= 0 || (match[1]!.isEmpty && match[2]!.isEmpty)) {
+    throw const FormatException('Invalid range');
+  }
+  final suffix = match[1]!.isEmpty;
+  final start = suffix
+      ? math.max(0, size - int.parse(match[2]!))
+      : int.parse(match[1]!);
+  final end = suffix || match[2]!.isEmpty
+      ? size - 1
+      : math.min(size - 1, int.parse(match[2]!));
+  if (start >= size || start > end) {
+    throw const FormatException('Invalid range');
+  }
+  return (start: start, end: end);
+}
+
 void main() {
   final binding = PerformanceTestBinding.ensureInitialized();
   testWidgets('native playback pipeline, churn, seek and paused tail', (
@@ -374,32 +393,21 @@ void main() {
     PlayerMetadataController? metadata;
     StreamSubscription<MediaItem?>? items;
     HttpServer? server;
-    NetworkStorageService? storage;
-    NetworkMetadataService? networkMetadata;
     var backendInitialized = false;
     try {
       final media = await Directory('${root.path}/media').create();
       final extensions = await Directory('${root.path}/extensions').create();
       final data = await Directory('${root.path}/data').create();
       final covers = await Directory('${root.path}/covers').create();
-      final networkCache = await Directory(
-        '${root.path}/network_metadata',
-      ).create();
       await PlatformBridge.initExtensionSystem(
         extensions.path,
         data.path,
         masterKey: base64Encode(List<int>.filled(32, 1)),
         lyricsProviders: const [],
         lyricsFetchOptions: const {},
-        allowedDirectories: [
-          media.path,
-          cache.path,
-          covers.path,
-          networkCache.path,
-        ],
+        allowedDirectories: [media.path, cache.path, covers.path],
       );
       backendInitialized = true;
-      await PlatformBridge.setAllowPrivateNetwork(true);
       final audio = await _taggedAudio(media);
       final setupCover = File('${cache.path}/fixture-cover-check.png');
       final coverResult = await PlatformBridge.extractCoverToFile(
@@ -447,17 +455,6 @@ void main() {
       final native = const PlaybackDependencies();
       final decks = <_MeasuredDeck>[];
       final recorderClock = Stopwatch()..start();
-      storage = NetworkStorageService(
-        read: () async => null,
-        write: (_) async {},
-        ensureAccess: (_) async {},
-      );
-      final network = storage;
-      networkMetadata = NetworkMetadataService(
-        storage: network,
-        cacheDirectory: () async => root,
-      );
-      final networkReader = networkMetadata;
       Future<Map<String, dynamic>> readFile(
         String path, {
         String? displayName,
@@ -483,10 +480,6 @@ void main() {
             return deck;
           },
           readMetadata: readFile,
-          readNetworkMetadata: (source) =>
-              trace.call('network_metadata', () => networkReader.read(source)),
-          resolveNetworkSource: (source) =>
-              trace.call('resolve_network', () => network.resolve(source)),
           recoverMissingFile: (_) async => null,
           sessionDatabase: AppStateDatabase.withDatabase(sessionDb),
           libraryDatabase: LibraryDatabase.withDatabase(
@@ -522,9 +515,7 @@ void main() {
         metadataEvents: SourceMetadataEvents(),
         readMetadata: (path) => trace.call(
           'player_metadata',
-          () => path.startsWith('network://')
-              ? networkReader.read(path)
-              : readPlaybackFileMetadataWithRetry(path),
+          () => readPlaybackFileMetadataWithRetry(path),
         ),
         parseLyrics: (raw) => trace.call(
           'lyrics_parse',
@@ -689,77 +680,6 @@ void main() {
         repetitions: 3,
       );
 
-      final payload = await audio.readAsBytes();
-      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      final requests = <Map<String, Object?>>[];
-      var transferred = 0;
-      Completer<void>? slowResponse;
-      server.listen((request) async {
-        final range = request.headers.value('range');
-        final part = networkByteRange(range, payload.length);
-        final length = part.end - part.start + 1;
-        requests.add({
-          'method': request.method,
-          'range': range,
-          'path': request.uri.path,
-          'elapsed_ms': trace.clock.elapsedMicroseconds / 1000,
-          'bytes': request.method == 'HEAD' ? 0 : length,
-        });
-        if (request.uri.path.startsWith('/slow-')) {
-          await slowResponse?.future;
-        }
-        request.response.statusCode = range == null ? 200 : 206;
-        request.response.headers.set('Content-Type', 'audio/flac');
-        request.response.headers.set('Accept-Ranges', 'bytes');
-        if (range != null) {
-          request.response.headers.set(
-            'Content-Range',
-            'bytes ${part.start}-${part.end}/${payload.length}',
-          );
-        }
-        request.response.contentLength = length;
-        if (request.method != 'HEAD') {
-          transferred += length;
-          request.response.add(
-            Uint8List.sublistView(payload, part.start, part.end + 1),
-          );
-        }
-        try {
-          await request.response.close();
-        } on IOException {
-          // Replaced sources may close their HTTP reader during cancellation.
-        }
-      });
-      await network.save(
-        NetworkConnection(
-          id: 'pipeline',
-          name: 'Pipeline fixture',
-          protocol: NetworkProtocol.http,
-          address: 'http://127.0.0.1:${server.port}/',
-        ),
-      );
-      var networkRun = 0;
-      await probe.measure(
-        'network_resolve_native_prepare_shared_metadata_and_tail',
-        () async {
-          final requestStart = requests.length;
-          final bytesBefore = transferred;
-          final source = NetworkStorageService.source(
-            'pipeline',
-            'network-${networkRun++}.flac',
-          );
-          await clickAndWait('network_cold_$networkRun', [
-            track('network-$networkRun', source),
-          ]);
-          runs.last.addAll({
-            'http_requests': requests.skip(requestStart).toList(),
-            'http_bytes': transferred - bytesBefore,
-          });
-        },
-        warmup: () async {},
-        repetitions: 3,
-      );
-
       await probe.measure(
         'rapid_track_change_and_seek',
         () async {
@@ -802,6 +722,50 @@ void main() {
         warmup: () async {},
         repetitions: 3,
       );
+
+      // A local HTTP source whose response can be held to test cancelling
+      // an in-flight native preparation, independent of any network storage.
+      final payload = await audio.readAsBytes();
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final requests = <Map<String, Object?>>[];
+      var transferred = 0;
+      Completer<void>? slowResponse;
+      server.listen((request) async {
+        final range = request.headers.value('range');
+        final part = _byteRange(range, payload.length);
+        final length = part.end - part.start + 1;
+        requests.add({
+          'method': request.method,
+          'range': range,
+          'path': request.uri.path,
+          'elapsed_ms': trace.clock.elapsedMicroseconds / 1000,
+          'bytes': request.method == 'HEAD' ? 0 : length,
+        });
+        if (request.uri.path.startsWith('/slow-')) {
+          await slowResponse?.future;
+        }
+        request.response.statusCode = range == null ? 200 : 206;
+        request.response.headers.set('Content-Type', 'audio/flac');
+        request.response.headers.set('Accept-Ranges', 'bytes');
+        if (range != null) {
+          request.response.headers.set(
+            'Content-Range',
+            'bytes ${part.start}-${part.end}/${payload.length}',
+          );
+        }
+        request.response.contentLength = length;
+        if (request.method != 'HEAD') {
+          transferred += length;
+          request.response.add(
+            Uint8List.sublistView(payload, part.start, part.end + 1),
+          );
+        }
+        try {
+          await request.response.close();
+        } on IOException {
+          // Replaced sources may close their HTTP reader during cancellation.
+        }
+      });
 
       runtime.configure(
         runtime.settings.copyWith(playbackNormalization: false),
@@ -886,7 +850,7 @@ void main() {
         metadata: {
           'scope':
               'Widget click through real MusicPlayerHandler, real default native deck, Rust metadata and lyric parsing, embedded artwork, private native SQLite and loopback range HTTP. AudioService system-session initialization and the full app shell are excluded. Playback volume is zero; exclusive output, AutoMix, gapless and online lyrics are disabled.',
-          'audio_bytes': payload.length,
+          'local_audio_bytes': await audio.length(),
           'native_output_preflight': output,
           'fixture_cover_extraction_verified': true,
           'operation_runs': runs,
@@ -903,8 +867,6 @@ void main() {
       await items?.cancel();
       metadata?.dispose();
       await runtime?.dispose();
-      await networkMetadata?.cancelPending();
-      await storage?.dispose();
       await server?.close(force: true);
       await DownloadedEmbeddedCoverResolver.resetMemoryStateForTesting();
       DownloadedEmbeddedCoverResolver.setPersistentCacheDirectoryForTesting(

@@ -64,8 +64,8 @@ and run `flutter test --no-pub test/local_player_api_test.dart`.
 
 ## Local API v1
 
-The server listens only on `http://127.0.0.1:47821`. It does not require
-Mornye Link. Every request needs the header `Authorization: Bearer <token>`.
+The server listens only on `http://127.0.0.1:47821`. Every request needs the
+header `Authorization: Bearer <token>`.
 The token grants access to current playback information and player controls.
 Use a local application, with no browser Origin header, query string or
 request body. Disable **Local player API** to close the listener.

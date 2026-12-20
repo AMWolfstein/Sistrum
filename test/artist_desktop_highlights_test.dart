@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +33,10 @@ class _Queue extends DownloadQueueNotifier {
 }
 
 class _History extends DownloadHistoryNotifier {
+  _History(this.filePath);
+
+  final String filePath;
+
   @override
   DownloadHistoryState build() => DownloadHistoryState();
 
@@ -42,7 +49,7 @@ class _History extends DownloadHistoryNotifier {
           trackName: item.track.name,
           artistName: item.track.artistName,
           albumName: item.track.albumName,
-          filePath: 'network://nas/song.flac',
+          filePath: filePath,
           service: item.service,
           downloadedAt: item.createdAt,
         ),
@@ -112,13 +119,30 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
+  Future<void> waitFor(WidgetTester tester, Completer<void> done) async {
+    for (var attempt = 0; attempt < 500 && !done.isCompleted; attempt++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    expect(done.isCompleted, isTrue);
+  }
+
   for (final desktop in [false, true]) {
     testWidgets(
       'only the downloaded popular song rebuilds (desktop=$desktop)',
       (tester) async {
+        final directory = Directory.systemTemp.createTempSync(
+          'artist-highlight-',
+        );
+        addTearDown(() => directory.deleteSync(recursive: true));
+        final file = File('${directory.path}/song.flac')
+          ..writeAsBytesSync(const []);
         final queue = _Queue();
-        final history = _History();
+        final history = _History(file.path);
         final played = <String>[];
+        final opened = Completer<void>();
         await pumpArtist(
           tester,
           desktop: desktop,
@@ -135,7 +159,10 @@ void main() {
             ),
             playbackProvider.overrideWith(
               () => PlaybackController(
-                openExternal: (path) async => played.add(path),
+                openExternal: (path) async {
+                  played.add(path);
+                  opened.complete();
+                },
               ),
             ),
           ],
@@ -178,8 +205,9 @@ void main() {
         queue.publish(null);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Song 1'));
+        await waitFor(tester, opened);
         await tester.pumpAndSettle();
-        expect(played, ['network://nas/song.flac']);
+        expect(played, [file.path]);
         await dispose(tester);
       },
     );

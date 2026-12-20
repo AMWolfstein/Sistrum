@@ -644,7 +644,7 @@ pub(crate) static METHODS: &[Entry] = &[
         }
         Ok(true.into())
     }),
-    // Desktop only: OS services (keep_awake.rs, discord.rs, watcher.rs).
+    // Desktop only: OS services (keep_awake.rs, watcher.rs).
     pool("beginKeepAwake", |c, a| {
         let reason = a.string("reason", "Downloading music");
         match c.rt.keep_awake.begin(&reason) {
@@ -656,21 +656,6 @@ pub(crate) static METHODS: &[Entry] = &[
         }
     }),
     pool("endKeepAwake", |c, _| Ok(c.rt.keep_awake.end().into())),
-    pool("discordPresenceInitialize", |c, _| {
-        Ok(c.rt.discord.initialize().into())
-    }),
-    pool("discordPresenceUpdate", |c, a| {
-        c.rt.discord.update(a.value().clone());
-        Ok(Reply::null())
-    }),
-    pool("discordPresenceClear", |c, _| {
-        c.rt.discord.clear();
-        Ok(Reply::null())
-    }),
-    pool("discordPresenceShutdown", |c, _| {
-        c.rt.discord.shutdown();
-        Ok(Reply::null())
-    }),
     pool("watchLibraryFolders", |c, a| {
         let folders = match a.string_list("paths") {
             Some(Ok(folders)) => folders,
@@ -701,33 +686,6 @@ pub(crate) static METHODS: &[Entry] = &[
     inline("localPlayerReply", |c, a| {
         c.rt.local_player.reply(a.value());
         Ok(Reply::null())
-    }),
-    // Desktop only: the Mornye Link server (link.rs, LINK_CONTRACT.md 6).
-    pool("linkStart", |c, a| c.rt.link.start(&c.rt.config, a)),
-    pool("linkStop", |c, _| {
-        c.rt.link.stop();
-        Ok(Reply::null())
-    }),
-    pool("linkStatus", |c, _| {
-        Ok(c.rt.link.status(&c.rt.config).into())
-    }),
-    pool("linkSetCatalog", |c, a| c.rt.link.set_catalog(a)),
-    pool("linkBeginPairing", |c, _| c.rt.link.begin_pairing()),
-    pool("linkEndPairing", |c, _| {
-        c.rt.link.end_pairing();
-        Ok(Reply::null())
-    }),
-    pool("linkDevices", |c, _| c.rt.link.devices(&c.rt.config)),
-    pool("linkRevoke", |c, a| c.rt.link.revoke(&c.rt.config, a)),
-    pool("linkCreateKey", |c, a| c.rt.link.create_key(a)),
-    pool("linkReply", |c, a| c.rt.link.reply(a)),
-    pool("linkSend", |c, a| c.rt.link.send(a)),
-    pool("linkSetTrustNetwork", |c, a| c.rt.link.set_trust_network(a)),
-    pool("linkAnswerPairRequest", |c, a| {
-        c.rt.link.answer_pair_request(a)
-    }),
-    pool("linkEmbeddedPictures", |c, a| {
-        c.rt.link.embedded_pictures(a)
     }),
     // Desktop only: Google Cast output (cast.rs).
     pool("castCall", |c, a| c.rt.cast.call(a)),

@@ -11,7 +11,6 @@ import 'package:mornye/providers/player_motion_artwork_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/routes/now_playing_route.dart';
 import 'package:mornye/services/motion_artwork_store.dart';
-import 'package:mornye/services/remote_playback.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/mini_player.dart';
@@ -48,17 +47,6 @@ class _Controller implements MusicPlayerController {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _RemotePlayback implements RemotePlayback {
-  @override
-  String get name => 'Desktop';
-
-  @override
-  Stream<RemoteTransfer?> get transfers => const Stream.empty();
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
 class _PushObserver extends NavigatorObserver {
   final pushed = <Route<dynamic>>[];
 
@@ -81,7 +69,6 @@ void main() {
       Stream<MediaItem?>? mediaItems,
       bool playing = false,
       bool loading = false,
-      RemotePlayback? remote,
       VoidCallback? onDismiss,
       NavigatorObserver? observer,
       MotionArtwork? motion,
@@ -108,7 +95,6 @@ void main() {
             playbackStateProvider.overrideWith((ref) => const Stream.empty()),
             playbackPlayingProvider.overrideWithValue(playing),
             playbackLoadingProvider.overrideWithValue(loading),
-            activeRemotePlaybackProvider.overrideWithValue(remote),
             musicPlayerControllerProvider.overrideWithValue(controller),
             mornyeLiquidGlassProvider.overrideWithValue(false),
             backdropBlurEnabledProvider.overrideWithValue(false),
@@ -263,71 +249,53 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    {
-      for (final dx in [-100.0, 100.0]) {
-        testWidgets('${configuration.name}: paused swipe $dx closes the '
-            'player and a new song shows it again', (tester) async {
-          final mediaItems = StreamController<MediaItem?>();
-          addTearDown(mediaItems.close);
-          final controller = await pumpPlayer(
-            tester,
-            mediaItems: mediaItems.stream,
-            onDismiss: () => mediaItems.add(null),
-          );
-          mediaItems.add(const MediaItem(id: 'song', title: 'Song'));
-          await tester.pumpAndSettle();
+    for (final dx in [-100.0, 100.0]) {
+      testWidgets('${configuration.name}: paused swipe $dx closes the '
+          'player and a new song shows it again', (tester) async {
+        final mediaItems = StreamController<MediaItem?>();
+        addTearDown(mediaItems.close);
+        final controller = await pumpPlayer(
+          tester,
+          mediaItems: mediaItems.stream,
+          onDismiss: () => mediaItems.add(null),
+        );
+        mediaItems.add(const MediaItem(id: 'song', title: 'Song'));
+        await tester.pumpAndSettle();
 
-          expect(findByTooltip('Dismiss'), findsNothing);
-          await tester.timedDrag(
-            find.text('Song'),
-            Offset(dx, 0),
-            const Duration(milliseconds: 600),
-          );
-          await tester.pumpAndSettle();
-          expect(controller.calls, ['dismiss']);
-          expect(find.text('Song'), findsNothing);
-          expect(tester.getSize(find.byType(MiniPlayer)).height, 0);
+        expect(findByTooltip('Dismiss'), findsNothing);
+        await tester.timedDrag(
+          find.text('Song'),
+          Offset(dx, 0),
+          const Duration(milliseconds: 600),
+        );
+        await tester.pumpAndSettle();
+        expect(controller.calls, ['dismiss']);
+        expect(find.text('Song'), findsNothing);
+        expect(tester.getSize(find.byType(MiniPlayer)).height, 0);
 
-          mediaItems.add(const MediaItem(id: 'next', title: 'Next song'));
-          await tester.pumpAndSettle();
-          expect(find.text('Next song'), findsOneWidget);
-          expect(tester.takeException(), isNull);
-          await tester.pumpWidget(const SizedBox.shrink());
-        });
-      }
-
-      testWidgets('${configuration.name}: loading swipes leave the player '
-          'open', (tester) async {
-        final controller = await pumpPlayer(tester, loading: true);
-        for (final dx in [-100.0, 100.0]) {
-          await tester.timedDrag(
-            find.text('Song'),
-            Offset(dx, 0),
-            const Duration(milliseconds: 600),
-          );
-          await tester.pump(const Duration(milliseconds: 300));
-        }
-        expect(controller.calls, isEmpty);
-        expect(find.text('Song'), findsOneWidget);
+        mediaItems.add(const MediaItem(id: 'next', title: 'Next song'));
+        await tester.pumpAndSettle();
+        expect(find.text('Next song'), findsOneWidget);
         expect(tester.takeException(), isNull);
-      });
-
-      testWidgets('${configuration.name}: paused remote swipes keep track '
-          'navigation', (tester) async {
-        final controller = await pumpPlayer(tester, remote: _RemotePlayback());
-        for (final dx in [-100.0, 100.0]) {
-          await tester.timedDrag(
-            find.text('Song'),
-            Offset(dx, 0),
-            const Duration(milliseconds: 600),
-          );
-          await tester.pumpAndSettle();
-        }
-        expect(controller.calls, ['next', 'previous']);
-        expect(find.text('Song'), findsOneWidget);
-        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
       });
     }
+
+    testWidgets('${configuration.name}: loading swipes leave the player '
+        'open', (tester) async {
+      final controller = await pumpPlayer(tester, loading: true);
+      for (final dx in [-100.0, 100.0]) {
+        await tester.timedDrag(
+          find.text('Song'),
+          Offset(dx, 0),
+          const Duration(milliseconds: 600),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(controller.calls, isEmpty);
+      expect(find.text('Song'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
 
     for (final reducedMotion in [false, true]) {
       testWidgets('${configuration.name}: the title lines follow a sideways '

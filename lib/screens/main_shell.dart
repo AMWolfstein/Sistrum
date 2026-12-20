@@ -18,7 +18,6 @@ import 'package:mornye/providers/explore_provider.dart';
 import 'package:mornye/providers/extension_auto_update_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/network_upload_provider.dart';
 import 'package:mornye/providers/media_kinds_wiring.dart' show podcastFeedLink;
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
@@ -42,7 +41,6 @@ import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/services/share_intent_service.dart';
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/listening_statistics.dart';
-import 'package:mornye/services/discord_presence_service.dart';
 import 'package:mornye/services/notification_service.dart';
 import 'package:mornye/services/app_remote_config_service.dart';
 import 'package:mornye/services/update_checker.dart';
@@ -59,7 +57,6 @@ import 'package:mornye/widgets/tv_shell.dart';
 import 'package:mornye/widgets/lazy_tab_view.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/screens/radio_tab.dart';
-import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/expressive_navigation_bar.dart';
 import 'package:mornye/widgets/mornye_bottom_bar.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -75,7 +72,6 @@ import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/widgets/selection_bottom_bar.dart';
 import 'package:mornye/widgets/search_moved_hint.dart';
 import 'package:mornye/widgets/desktop/desktop_inspector.dart';
-import 'package:mornye/widgets/desktop/desktop_link_transfer_actions.dart';
 import 'package:mornye/widgets/desktop/desktop_navigation.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -291,11 +287,6 @@ class _MainShellState extends ConsumerState<MainShell>
     );
     final settings = ref.read(settingsProvider);
     playback.configure(settings);
-    unawaited(
-      DiscordPresenceService.instance.setEnabled(
-        settings.discordRichPresenceEnabled,
-      ),
-    );
     listeningRecorder.setEnabled(settings.listeningStatisticsEnabled);
     // Deezer & co. localize artist/genre names by IP unless told the app's
     // language (issue #480).
@@ -380,7 +371,6 @@ class _MainShellState extends ConsumerState<MainShell>
       unawaited(_autoBackupAfterStartup());
       // Library menus are built synchronously and offer an upload only once
       // the writable connections are known.
-      ref.read(networkUploadConnectionsProvider);
       _setupShareListener();
       await _checkSafMigration();
       if (!mounted) return;
@@ -531,20 +521,7 @@ class _MainShellState extends ConsumerState<MainShell>
     if (!mounted) return;
     ref.read(settingsProvider.notifier).setHasSearchedBefore();
     if (mounted) {
-      final linkClient = ref.read(linkPhoneClientProvider);
-      showAppSnackBar(
-        context,
-        content: Text(context.l10n.loadingSharedLink),
-        // A paired desktop can take the link instead.
-        action: linkClient == null || !linkTakesSharedUrls(linkClient)
-            ? null
-            : SnackBarAction(
-                label: context.l10n.linkSendToDesktop(
-                  linkDesktopName(linkClient),
-                ),
-                onPressed: () => showLinkSharedUrlSheet(context, ref, url),
-              ),
-      );
+      showAppSnackBar(context, content: Text(context.l10n.loadingSharedLink));
     }
     await ref.read(trackProvider.notifier).fetchFromUrl(url);
     final trackState = ref.read(trackProvider);
@@ -1148,18 +1125,6 @@ class _MainShellState extends ConsumerState<MainShell>
     ref.listen(settingsProvider, (_, settings) {
       ref.read(musicPlayerRuntimeProvider).configure(settings);
     });
-    ref.listen(activeRemotePlaybackProvider, (_, remote) {
-      unawaited(ref.read(musicPlayerRuntimeProvider).showRemote(remote));
-    });
-    ref.listen(soundsBesideRemoteProvider, (_, beside) {
-      ref.read(musicPlayerRuntimeProvider).soundsBesideRemote = beside;
-    });
-    ref.listen(settingsProvider.select((s) => s.discordRichPresenceEnabled), (
-      _,
-      enabled,
-    ) {
-      unawaited(DiscordPresenceService.instance.setEnabled(enabled));
-    });
     ref.listen(
       settingsProvider.select((s) => s.listeningStatisticsEnabled),
       (_, enabled) => listeningRecorder.setEnabled(enabled),
@@ -1380,18 +1345,16 @@ class _MainShellState extends ConsumerState<MainShell>
           ? _desktopLibraryLinks()
           : const <DesktopSidebarLink>[];
       return DownloadQueueFeedback(
-        child: DesktopLinkTransferNotices(
-          child: Scaffold(
-            body: _withSelection(
-              (index) => DesktopShellLayout(
-                destinations: destinations,
-                selected: order[index.clamp(0, maxIndex)],
-                onSelected: _onShellTabRequested,
-                libraryLinks: links,
-                onOpenLibraryLink: _openDesktopLibraryLink,
-                onOpenProfile: mornye ? _openDesktopProfile : null,
-                body: body,
-              ),
+        child: Scaffold(
+          body: _withSelection(
+            (index) => DesktopShellLayout(
+              destinations: destinations,
+              selected: order[index.clamp(0, maxIndex)],
+              onSelected: _onShellTabRequested,
+              libraryLinks: links,
+              onOpenLibraryLink: _openDesktopLibraryLink,
+              onOpenProfile: mornye ? _openDesktopProfile : null,
+              body: body,
             ),
           ),
         ),

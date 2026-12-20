@@ -77,7 +77,7 @@ void main() {
       );
       expect(shown, hasLength(HomeShortcut.slotCount));
       expect(shown.toSet().intersection(HomeShortcut.playerOnly), isEmpty);
-      expect(shown.first, HomeShortcut.networkStorage);
+      expect(shown.first, HomeShortcut.loved);
     });
 
     test('a saved choice keeps its usable shortcuts in order', () {
@@ -85,10 +85,10 @@ void main() {
         HomeShortcut.resolve([
           'loved',
           'equalizer',
-          'link',
+          'wishlist',
           'shuffle',
         ], player: false).take(2),
-        [HomeShortcut.loved, HomeShortcut.link],
+        [HomeShortcut.loved, HomeShortcut.wishlist],
       );
     });
   });

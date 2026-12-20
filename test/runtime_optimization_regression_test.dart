@@ -5,9 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/services/lastfm/lastfm_service.dart';
-import 'package:mornye/services/lyrics_translation.dart';
-import 'package:mornye/services/lyrics_translation_alignment.dart';
-import 'package:mornye/services/lyrics_translation_sharing.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/romanization/text_romanizer.dart';
 import 'package:mornye/services/weekly_releases.dart';
@@ -165,37 +162,6 @@ void main() {
     expect(romanizer.canRomanize('5 µm'), isFalse);
     expect(romanizer.canRomanize('10 Ω'), isFalse);
     expect(romanizer.canRomanize('〆'), isFalse);
-  });
-
-  test('LyricsTranslationSharing.receive deduplicates via direct equality', () {
-    final sharing = LyricsTranslationSharing();
-    addTearDown(sharing.dispose);
-    final hash = List.filled(64, 'a').join();
-    SharedLyricsTranslation buildUpdate({
-      String line = 'Hello',
-      String romaji = 'konnichiwa',
-      int source = 0,
-      int updatedMs = 1000,
-    }) => SharedLyricsTranslation(
-      sourceHash: hash,
-      language: 'en',
-      updatedMs: updatedMs,
-      result: LyricsTranslationResult(
-        [line],
-        romanizations: [romaji],
-        alignments: [
-          [LyricsTranslationChunk(line, source)],
-        ],
-        romanizationAlignments: [
-          [LyricsTranslationChunk(romaji, source)],
-        ],
-      ),
-    );
-
-    expect(sharing.receive(buildUpdate()), isTrue);
-    expect(sharing.receive(buildUpdate()), isFalse);
-    expect(sharing.receive(buildUpdate(line: 'Hello!')), isTrue);
-    expect(sharing.receive(buildUpdate(line: 'Hello!', source: 1)), isTrue);
   });
 
   test(

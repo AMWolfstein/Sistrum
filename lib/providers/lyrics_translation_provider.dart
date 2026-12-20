@@ -13,7 +13,6 @@ import 'package:mornye/services/lyrics_language_guess.dart';
 import 'package:mornye/services/lyrics_romanization.dart';
 import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/services/lyrics_translation_languages.dart';
-import 'package:mornye/services/lyrics_translation_sharing.dart';
 import 'package:mornye/services/lyrics_translation_song_languages.dart';
 import 'package:mornye/services/romanization/pinyin.dart';
 import 'package:mornye/services/romanization/text_romanizer.dart';
@@ -215,7 +214,6 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
   LyricsTranslationCancelToken? _cancel;
   Object? _owner;
   int _jobIds = 0;
-  late LyricsTranslationSharing _sharing;
   late LyricsTranslationSongLanguages _songLanguages;
   late PinyinDataLoader _pinyin;
   final _shown =
@@ -225,23 +223,12 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
   @override
   LyricsTranslationState build() {
     _pinyin = ref.watch(pinyinDataLoaderProvider);
-    _sharing = ref.watch(lyricsTranslationSharingProvider);
     _songLanguages = ref.watch(lyricsTranslationSongLanguagesProvider);
     unawaited(
       _songLanguages.load().then((loaded) {
         if (loaded && ref.mounted) _refreshLanguage();
       }),
     );
-    final incoming = _sharing.incoming.listen((update) {
-      if (!ref.mounted) return;
-      state = LyricsTranslationState(
-        // The sharing store owns the bounded overlays. This entry only
-        // invalidates views that watch results, without retaining every song.
-        results: {...state.results, 'link:latest': update.result},
-        job: state.job,
-      );
-    });
-    ref.onDispose(incoming.cancel);
     ref.listen(
       settingsProvider.select(
         (settings) => (
@@ -254,7 +241,6 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
         ),
       ),
       (_, _) {
-        _sharing.clearReceived();
         _lookedUp.clear();
       },
     );
@@ -319,12 +305,8 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
     if (source.isEmpty) return false;
     final settings = ref.read(settingsProvider);
     final target = _targetOf(source, settings).code;
-    // A linked device's translation is the one [display] shows, if any.
-    final shared = _sharing.receivedFor(source.hash);
     final key = _cacheKey(source, settings, language: target);
-    final shown = shared != null
-        ? shared.language == target
-        : key != null && state.results.containsKey(key);
+    final shown = key != null && state.results.containsKey(key);
     return shown || _alreadyIn(source, target);
   }
 
@@ -351,7 +333,6 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
   }
 
   void _refreshLanguage() {
-    _sharing.clearReceived();
     _lookedUp.clear();
     state = LyricsTranslationState(results: state.results, job: state.job);
   }
@@ -364,9 +345,6 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
     final settings = ref.read(settingsProvider);
     final source = LyricsTranslationSource.cached(lyrics);
     if (source.isEmpty) return lyrics;
-    _sharing.request(source.hash);
-    final shared = _sharing.receivedFor(source.hash);
-    if (shared != null) return _apply(lyrics, source, shared.result);
     final key = _cacheKey(source, settings);
     if (key == null) return lyrics;
     final result = state.results[key];
@@ -462,21 +440,6 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
     return merged;
   }
 
-  void _publish(
-    String sourceHash,
-    String language,
-    LyricsTranslationResult result,
-  ) {
-    _sharing.publish(
-      SharedLyricsTranslation(
-        sourceHash: sourceHash,
-        language: language,
-        result: result,
-        updatedMs: DateTime.now().millisecondsSinceEpoch,
-      ),
-    );
-  }
-
   Future<void> _lookUp(
     String key,
     ParsedLyrics lyrics,
@@ -486,16 +449,11 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
     final cached = await ref.read(lyricsTranslationCacheProvider).read(key);
     if (!ref.mounted) return;
     final source = LyricsTranslationSource.cached(lyrics);
-    // A peer can finish while the local disk lookup is still pending.
-    if (_sharing.receivedFor(source.hash) != null) return;
     if (cached != null) {
       state = LyricsTranslationState(
         results: {...state.results, key: cached},
         job: state.job,
       );
-      if (_cacheKey(source, ref.read(settingsProvider)) == key) {
-        _publish(source.hash, _targetOf(source, settings).code, cached);
-      }
       return;
     }
     // Automatic translation is for synced lyrics, as its setting says;
@@ -514,9 +472,7 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
     final apiKey = await ref.read(
       lyricsAiKeyProvider(settings.lyricsAiProvider).future,
     );
-    if (!ref.mounted ||
-        !lyricsAiReady(settings, apiKey) ||
-        _sharing.receivedFor(source.hash) != null) {
+    if (!ref.mounted || !lyricsAiReady(settings, apiKey)) {
       return;
     }
     final outcome = await translate(lyrics);
@@ -597,7 +553,6 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
           (!wordSync || cached.wordSynced);
       if (reusable && cached.missing == 0) {
         _finish(id, key, cached);
-        _publish(source.hash, target.code, cached);
         return const LyricsTranslationOutcome.success();
       }
       final apiKey = await ref.read(
@@ -647,7 +602,6 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
       await cache.write(key, result);
       cancel.throwIfCancelled();
       _finish(id, key, result);
-      _publish(source.hash, target.code, result);
       return LyricsTranslationOutcome.success(
         missing: result.missing,
         unchanged: lyricsTranslationUnchanged(source, result.translations),
@@ -711,7 +665,6 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
       results: {...state.results, key: result},
       job: state.job,
     );
-    _publish(source.hash, target.code, result);
   }
 
   /// Stops the running job. With [owner], only a job that owner started.
@@ -767,7 +720,6 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
 
   Future<void> clearCache() async {
     await ref.read(lyricsTranslationCacheProvider).clear();
-    _sharing.clear();
     _lookedUp.clear();
     _autoAttempted.clear();
     if (ref.mounted) state = LyricsTranslationState(job: state.job);

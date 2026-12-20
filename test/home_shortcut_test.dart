@@ -13,10 +13,10 @@ void main() {
 
     test('keeps a saved choice in its order', () {
       expect(
-        HomeShortcut.resolve(['loved', 'link', 'shuffle', 'newReleases']),
+        HomeShortcut.resolve(['loved', 'wishlist', 'shuffle', 'newReleases']),
         [
           HomeShortcut.loved,
-          HomeShortcut.link,
+          HomeShortcut.wishlist,
           HomeShortcut.shuffle,
           HomeShortcut.newReleases,
         ],
@@ -28,7 +28,7 @@ void main() {
         HomeShortcut.equalizer,
         HomeShortcut.shuffle,
         HomeShortcut.listeningStats,
-        HomeShortcut.networkStorage,
+        HomeShortcut.loved,
       ]);
     });
 
@@ -59,11 +59,11 @@ void main() {
       expect(
         HomeShortcut.resolve([
           'shuffle',
-          'networkStorage',
+          'removedTool',
           'none',
           'none',
         ], player: false),
-        [HomeShortcut.networkStorage, HomeShortcut.loved],
+        [HomeShortcut.loved, HomeShortcut.wishlist],
       );
     });
   });
@@ -85,7 +85,7 @@ void main() {
     test('round trips through resolve', () {
       for (final shortcuts in [
         <HomeShortcut>[],
-        [HomeShortcut.link, HomeShortcut.shuffle],
+        [HomeShortcut.wishlist, HomeShortcut.shuffle],
         HomeShortcut.defaults,
       ]) {
         expect(HomeShortcut.resolve(HomeShortcut.names(shortcuts)), shortcuts);
@@ -99,7 +99,7 @@ void main() {
         HomeShortcut.shuffle,
         HomeShortcut.loved,
         HomeShortcut.listeningStats,
-        HomeShortcut.networkStorage,
+        HomeShortcut.equalizer,
       ]);
     });
 
@@ -107,7 +107,7 @@ void main() {
       expect(
         HomeShortcut.place(HomeShortcut.defaults, 3, HomeShortcut.shuffle),
         [
-          HomeShortcut.networkStorage,
+          HomeShortcut.loved,
           HomeShortcut.equalizer,
           HomeShortcut.listeningStats,
           HomeShortcut.shuffle,

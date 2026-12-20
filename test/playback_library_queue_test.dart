@@ -11,7 +11,6 @@ import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/services/remote_playback.dart';
 
 class _Settings extends SettingsNotifier {
   @override
@@ -25,23 +24,8 @@ class _ExternalSettings extends SettingsNotifier {
 
 class _Handler extends Fake implements MusicPlayerHandler {}
 
-class _Remote extends Fake implements RemotePlayback {
-  final calls = <(String, int)>[];
-
-  @override
-  Future<void> playAll(
-    List<PlayableMedia> items, {
-    int initialIndex = 0,
-  }) async {
-    calls.add((items.map((item) => item.id).join(' '), initialIndex));
-  }
-}
-
 class _Player extends MusicPlayerController {
   final calls = <(String, int)>[];
-
-  @override
-  RemotePlayback? remote;
 
   @override
   Future<MusicPlayerHandler?> ensureInitialized() async => _Handler();
@@ -137,65 +121,6 @@ void main() {
       await session.pump();
       expect(disposed, 1);
       ready.complete([libraryPlaybackSong(song('a'))]);
-    },
-  );
-
-  test(
-    'a remote search sends one complete queue and matches by file',
-    () async {
-      final remote = _Remote();
-      player.remote = remote;
-      final ready = Completer<List<LibraryPlaybackSong>>();
-      final session = ProviderContainer(
-        overrides: [
-          settingsProvider.overrideWith(_Settings.new),
-          musicPlayerControllerProvider.overrideWithValue(player),
-          librarySongListProvider.overrideWith((ref, request) => ready.future),
-        ],
-      );
-      addTearDown(session.dispose);
-      final controller = session.read(playbackProvider.notifier);
-      final first = controller.playLibrarySong(song('a'), list: list);
-      await pumpEventQueue();
-      final last = controller.playLibrarySong(song('b'), list: list);
-      await first;
-      expect(remote.calls, isEmpty);
-      ready.complete([
-        libraryPlaybackSong(song('blank')),
-        libraryPlaybackSong(song('a')),
-        libraryPlaybackSong(song('other', path: _paths['b'])),
-        libraryPlaybackSong(song('c')),
-      ]);
-      await last;
-      expect(remote.calls, [('a b c', 1)]);
-      expect(player.calls, isEmpty);
-    },
-  );
-
-  test(
-    'a failed list lookup keeps the visible matches around the song',
-    () async {
-      final remote = _Remote();
-      player.remote = remote;
-      final session = ProviderContainer(
-        overrides: [
-          settingsProvider.overrideWith(_Settings.new),
-          musicPlayerControllerProvider.overrideWithValue(player),
-          librarySongListProvider.overrideWith(
-            (ref, request) async => throw StateError('unavailable'),
-          ),
-        ],
-        retry: (_, _) => null,
-      );
-      addTearDown(session.dispose);
-      await session
-          .read(playbackProvider.notifier)
-          .playLibrarySong(
-            song('b'),
-            list: list,
-            fallback: [song('a'), song('blank'), song('b')],
-          );
-      expect(remote.calls, [('a b', 1)]);
     },
   );
 

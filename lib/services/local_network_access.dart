@@ -9,7 +9,8 @@ class LocalNetworkPermissionException implements Exception {
   String toString() => 'Local network permission is required';
 }
 
-/// Android 17 gates LAN sockets, including SMB and local WebDAV/HTTP servers.
+/// Android 17 gates LAN sockets, including Cast discovery and local extension
+/// servers.
 class LocalNetworkAccess {
   LocalNetworkAccess({
     bool? isAndroid,

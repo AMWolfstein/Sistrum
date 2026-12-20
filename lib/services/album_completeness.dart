@@ -41,6 +41,7 @@ String albumInventorySql({
       h.track_number, h.total_tracks, h.disc_number, h.total_discs,
       $historyUnavailable AS unavailable
     FROM history_db.history h
+    WHERE h.file_path NOT LIKE 'network://%'
     ${includeLocal ? '''
     UNION ALL
     SELECT l.album_key, LOWER(TRIM(l.track_name)) AS title,
@@ -48,6 +49,7 @@ String albumInventorySql({
       CASE WHEN source.available = 0 THEN 1 ELSE 0 END AS unavailable
     FROM library l LEFT JOIN library_sources source ON source.id = l.source_id
     WHERE COALESCE(source.enabled, 1) = 1 AND $notShadowed
+      AND l.file_path NOT LIKE 'network://%'
     ''' : ''}
   ''';
 }

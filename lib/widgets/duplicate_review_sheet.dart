@@ -199,7 +199,7 @@ class _DuplicateReviewSheetState extends ConsumerState<DuplicateReviewSheet> {
     final route = ModalRoute.of(context);
     final l10n = context.l10n;
     final work = BatchWork(
-      title: l10n.linkFileDeleting,
+      title: l10n.fileDeleting,
       total: plan.groupCount,
       single: plan.entriesToDelete.length > 1,
       l10n: l10n,

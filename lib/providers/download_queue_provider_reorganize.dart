@@ -312,7 +312,7 @@ extension DownloadQueueLibraryReorganization on DownloadQueueNotifier {
 
   /// The folder the Files settings give [item], a song already in the
   /// Library, inside a download folder: where a download of it would go,
-  /// from its tags. Uploads to network storage lay out their copies with it.
+  /// from its tags.
   /// Rules that name the source playlist, which the Library does not keep,
   /// give the song the folder it has inside the download folder, else none.
   ///

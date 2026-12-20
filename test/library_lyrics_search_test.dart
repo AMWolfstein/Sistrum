@@ -73,12 +73,14 @@ void main() {
       Future<List<String>> search(
         String query, {
         bool local = true,
+        String? source,
         int limit = 40,
         int offset = 0,
       }) async => [
         for (final hit in await store.search(
           query: query,
           includeLocal: local,
+          source: source,
           limit: limit,
           offset: offset,
         ))
@@ -235,6 +237,37 @@ void main() {
           );
           expect(reads.toSet().length, 42);
           expect((await search('shared', limit: 100)).length, 40);
+        },
+      );
+
+      test(
+        'pre-upgrade indexed network rows stay hidden in every filter',
+        () async {
+          await index();
+          await db.insert('history_db.history', {
+            'id': 'legacy-stream',
+            'file_path': 'network://legacy/stream.flac',
+            'track_name': 'Legacy stream',
+            'artist_name': 'Artist',
+            'downloaded_at': '2026-11-02',
+            'has_lyrics': 1,
+          });
+          await db.insert('library_lyrics_search_v1', {
+            'source': 'downloaded',
+            'id': 'legacy-stream',
+            'file_path': 'network://legacy/stream.flac',
+            'version': '2026-11-02|1',
+            'search_text': 'forgotten chorus',
+          });
+          await index();
+          for (final source in [null, 'downloaded', 'on-device', 'local']) {
+            expect(
+              await search('forgotten', source: source),
+              isEmpty,
+              reason: '$source',
+            );
+          }
+          expect(await search('moonlight'), ['download']);
         },
       );
 
