@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 
 /// True on low-end hardware (arm32-only or low-RAM, resolved at startup in
@@ -58,7 +57,6 @@ final mornyeGlassLevelProvider = Provider<MornyeGlassLevel>((ref) {
 
 bool get usesMornyePhoneGlassSettings =>
     !isDesktopPlatform &&
-    !isAndroidTv &&
     (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
 

@@ -6,7 +6,7 @@
     "M001": {
       "title": "Android arm64-only Mornye",
       "status": "ACTIVE",
-      "next_task": 2,
+      "next_task": 3,
       "plan": {
         "spec": "Android arm64-only Mornye. Remove Discord Rich Presence and SDK, Mornye Link, Network Storage including Subsonic, Android TV support, and all non-Android platform targets (Windows, Linux, macOS, iOS). Restrict builds, signing, release assets and in-app updates to a single Android arm64-v8a APK. Preserve existing 5.5.5 behavior and persisted user data for features that remain, including local library, playback, queue, lyrics, downloads, Cast, Android Auto, extensions, notifications and backup. Acceptance: no removed feature identifiers, UI, settings, permissions, dependencies, assets, localization keys, build branches or CI jobs remain; flutter analyze passes; remaining Dart and Rust tests pass; an Android arm64 release APK builds and is audited as arm64-v8a only.",
         "plan": "Execute as five sequential, independently reviewed tickets with clean worktree boundaries. Ticket 1 removes Discord, Link, Network Storage and Subsonic across Dart, Kotlin, Rust, scripts, manifests, localization, assets, docs and CI, retaining shared code and stored-data compatibility. Ticket 2 removes Android TV resources, manifest declarations, navigation and branches. Ticket 3 removes Windows, Linux, macOS and iOS trees, native code, plugins, build scripts, packaging and platform branches while preserving Android behavior. Ticket 4 makes the Android build, signing, release and updater arm64-v8a only with one APK artifact. Ticket 5 completes repository-wide dead-code, localization, asset, documentation and platform-branch cleanup and makes the app standalone and Android-only. Each ticket refreshes the code graph, runs project-native checks, receives independent review, commits with workflow metadata, and is pushed before the next ticket.",
@@ -6506,6 +6506,513 @@
         "base": "73a9a7aba05e24517dd52379a183b24b4494c7c3"
       },
       "committed_at": "2026-12-20T09:11:09.524275+00:00"
+    },
+    "M001-T002": {
+      "title": "refactor(android): remove Android TV support",
+      "scope": [
+        "*"
+      ],
+      "acceptance": [
+        "Android TV manifest entries, leanback resources, TV navigation and shell branches are removed.",
+        "The Android phone and tablet experience remains analyzable without TV-specific code.",
+        "flutter analyze passes."
+      ],
+      "checks": [
+        {
+          "name": "flutter analyze",
+          "argv": [
+            "flutter",
+            "analyze"
+          ],
+          "required": true,
+          "timeout": 1800
+        }
+      ],
+      "sensitive": false,
+      "dependencies_approved": true,
+      "change_budget": {
+        "files": 300,
+        "lines": 50000,
+        "new_files": 50,
+        "binary_files": 30
+      },
+      "implementer": "Ptah",
+      "ticket": "remove-android-tv",
+      "id": "M001-T002",
+      "type": "MISSION",
+      "mission": "M001",
+      "phase": "implementation",
+      "status": "COMMITTED",
+      "base": "8f87b83c09d9330bc9218099722f02dbb9c5f852",
+      "created": "2026-12-20T09:12:29.226856+00:00",
+      "reviews": [
+        {
+          "reviewer": "Anubis",
+          "session": "5561f4eb-d09f-4b0b-b82c-9fa1f41f89e6",
+          "request": {
+            "task": "M001-T002",
+            "base": "8f87b83c09d9330bc9218099722f02dbb9c5f852",
+            "diff_hash": "e59f464d7818a079405bbe922572b9105d39e8c4ac136c5d8a4ff4622d0b04d5",
+            "contract": "e01a7131a013e559d429ed4a9da901d685797500da9b64f244fd35fc7a5b025a",
+            "verification_hash": "30f581c9d65f62c5864da6d92a420c9eb0979b2eb0401c15977db4faea459dbd",
+            "graph_hash": "3737d6f5d2d3308683bab547a6cf1daa28292c9585c8614901432940b74d6740",
+            "round": 1
+          },
+          "diff_hash": "e59f464d7818a079405bbe922572b9105d39e8c4ac136c5d8a4ff4622d0b04d5",
+          "result": "PASS",
+          "summary": "Reviewed the exact 46-file alpha1 snapshot. The Android TV launcher category, Leanback feature, banner and wordmark, native detection and Dart navigation and settings branches are removed. No Android TV-specific localization keys or source repository references were found. Cast strings remain for casting. Phone and tablet startup, orientation, touch actions, keyboard handling and navigation retain their prior non-TV code paths. The search tab preload still provides a Set<Key> containing the same constant ValueKey as before. The flagged keyboard and queue swipe tests retain their existing desktop assertions, and the other deleted tests cover removed TV cases. The required flutter analyze result and log hash match the export, and git diff --check passes. Widget tests and native behavior on a device were not rerun during review.",
+          "acceptance": [
+            "Android TV manifest entries, leanback resources, TV navigation and shell branches are removed.",
+            "The Android phone and tablet experience remains analyzable without TV-specific code.",
+            "flutter analyze passes."
+          ],
+          "fixed_findings": [],
+          "verified_resolutions": [],
+          "findings": [],
+          "resolution_evidence": {},
+          "review_artifact": {
+            "path": ".work/evidence/M001-T002/reviews/bd02c8363b524df7af144716eebb2142.json",
+            "sha256": "af446a47fcb531346461eac5c2433348b8bcfe289e1428f030dd301043838ad5"
+          },
+          "review_payload": "ewogICJyZXZpZXdlciI6ICJBbnViaXMiLAogICJzZXNzaW9uIjogIjU1NjFmNGViLWQwOWYtNGIwYi1iODJjLTlmYTFmNDFmODllNiIsCiAgInJlcXVlc3QiOiB7CiAgICAidGFzayI6ICJNMDAxLVQwMDIiLAogICAgImJhc2UiOiAiOGY4N2I4M2MwOWQ5MzMwYmM5MjE4MDk5NzIyZjAyZGJiOWM1Zjg1MiIsCiAgICAiZGlmZl9oYXNoIjogImU1OWY0NjRkNzgxOGEwNzk0MDViYmU5MjI1NzJiOTEwNWQzOWU4YzRhYzEzNmM1ZDhhNGZmNDYyMmQwYjA0ZDUiLAogICAgImNvbnRyYWN0IjogImUwMWE3MTMxYTAxM2U1NTlkNDI5ZWQ0YTlkYTkwMWQ2ODU3OTc1MDBkYTliNjRmMjQ0ZmQzNWZjN2E1YjAyNWEiLAogICAgInZlcmlmaWNhdGlvbl9oYXNoIjogIjMwZjU4MWM5ZDY1ZjYyYzU4NjRkYTZkOTJhNDIwYzllYjA5NzliMmViMDQwMWMxNTk3N2RiNGZhZWE0NTlkYmQiLAogICAgImdyYXBoX2hhc2giOiAiMzczN2Q2ZjVkMmQzMzA4NjgzYmFiNTQ3YTZjZjFkYWEyODI5MmM5NTg1Yzg2MTQ5MDE0MzI5NDBiNzRkNjc0MCIsCiAgICAicm91bmQiOiAxCiAgfSwKICAiZGlmZl9oYXNoIjogImU1OWY0NjRkNzgxOGEwNzk0MDViYmU5MjI1NzJiOTEwNWQzOWU4YzRhYzEzNmM1ZDhhNGZmNDYyMmQwYjA0ZDUiLAogICJyZXN1bHQiOiAiUEFTUyIsCiAgInN1bW1hcnkiOiAiUmV2aWV3ZWQgdGhlIGV4YWN0IDQ2LWZpbGUgYWxwaGExIHNuYXBzaG90LiBUaGUgQW5kcm9pZCBUViBsYXVuY2hlciBjYXRlZ29yeSwgTGVhbmJhY2sgZmVhdHVyZSwgYmFubmVyIGFuZCB3b3JkbWFyaywgbmF0aXZlIGRldGVjdGlvbiBhbmQgRGFydCBuYXZpZ2F0aW9uIGFuZCBzZXR0aW5ncyBicmFuY2hlcyBhcmUgcmVtb3ZlZC4gTm8gQW5kcm9pZCBUVi1zcGVjaWZpYyBsb2NhbGl6YXRpb24ga2V5cyBvciBzb3VyY2UgcmVwb3NpdG9yeSByZWZlcmVuY2VzIHdlcmUgZm91bmQuIENhc3Qgc3RyaW5ncyByZW1haW4gZm9yIGNhc3RpbmcuIFBob25lIGFuZCB0YWJsZXQgc3RhcnR1cCwgb3JpZW50YXRpb24sIHRvdWNoIGFjdGlvbnMsIGtleWJvYXJkIGhhbmRsaW5nIGFuZCBuYXZpZ2F0aW9uIHJldGFpbiB0aGVpciBwcmlvciBub24tVFYgY29kZSBwYXRocy4gVGhlIHNlYXJjaCB0YWIgcHJlbG9hZCBzdGlsbCBwcm92aWRlcyBhIFNldDxLZXk+IGNvbnRhaW5pbmcgdGhlIHNhbWUgY29uc3RhbnQgVmFsdWVLZXkgYXMgYmVmb3JlLiBUaGUgZmxhZ2dlZCBrZXlib2FyZCBhbmQgcXVldWUgc3dpcGUgdGVzdHMgcmV0YWluIHRoZWlyIGV4aXN0aW5nIGRlc2t0b3AgYXNzZXJ0aW9ucywgYW5kIHRoZSBvdGhlciBkZWxldGVkIHRlc3RzIGNvdmVyIHJlbW92ZWQgVFYgY2FzZXMuIFRoZSByZXF1aXJlZCBmbHV0dGVyIGFuYWx5emUgcmVzdWx0IGFuZCBsb2cgaGFzaCBtYXRjaCB0aGUgZXhwb3J0LCBhbmQgZ2l0IGRpZmYgLS1jaGVjayBwYXNzZXMuIFdpZGdldCB0ZXN0cyBhbmQgbmF0aXZlIGJlaGF2aW9yIG9uIGEgZGV2aWNlIHdlcmUgbm90IHJlcnVuIGR1cmluZyByZXZpZXcuIiwKICAiYWNjZXB0YW5jZSI6IFsKICAgICJBbmRyb2lkIFRWIG1hbmlmZXN0IGVudHJpZXMsIGxlYW5iYWNrIHJlc291cmNlcywgVFYgbmF2aWdhdGlvbiBhbmQgc2hlbGwgYnJhbmNoZXMgYXJlIHJlbW92ZWQuIiwKICAgICJUaGUgQW5kcm9pZCBwaG9uZSBhbmQgdGFibGV0IGV4cGVyaWVuY2UgcmVtYWlucyBhbmFseXphYmxlIHdpdGhvdXQgVFYtc3BlY2lmaWMgY29kZS4iLAogICAgImZsdXR0ZXIgYW5hbHl6ZSBwYXNzZXMuIgogIF0sCiAgImZpeGVkX2ZpbmRpbmdzIjogW10sCiAgInZlcmlmaWVkX3Jlc29sdXRpb25zIjogW10sCiAgImZpbmRpbmdzIjogW10sCiAgInJlc29sdXRpb25fZXZpZGVuY2UiOiB7fQp9Cg==",
+          "at": "2026-12-20T09:42:38.394295+00:00",
+          "findings_ids": [],
+          "diff": {
+            "hash": "e59f464d7818a079405bbe922572b9105d39e8c4ac136c5d8a4ff4622d0b04d5",
+            "paths": [
+              "README.md",
+              "android/app/src/main/AndroidManifest.xml",
+              "android/app/src/main/kotlin/com/zarz/mornye/MainActivity.kt",
+              "android/app/src/main/res/drawable-nodpi/tv_wordmark.png",
+              "android/app/src/main/res/drawable/tv_banner.xml",
+              "integration_test/android_tv_navigation_test.dart",
+              "lib/app.dart",
+              "lib/main.dart",
+              "lib/providers/runtime_profile_provider.dart",
+              "lib/screens/home_tab.dart",
+              "lib/screens/home_tab_explore.dart",
+              "lib/screens/main_shell.dart",
+              "lib/screens/main_shell_startup_prompts.dart",
+              "lib/screens/mornye_library_screen.dart",
+              "lib/screens/settings/playback_settings_page.dart",
+              "lib/screens/setup_screen.dart",
+              "lib/screens/tutorial_screen.dart",
+              "lib/services/app_orientation.dart",
+              "lib/services/music_player_service.dart",
+              "lib/services/shell_navigation_service.dart",
+              "lib/utils/adaptive_layout.dart",
+              "lib/utils/android_tv.dart",
+              "lib/utils/settings_search_catalog.dart",
+              "lib/widgets/android_keyboard_lifecycle.dart",
+              "lib/widgets/audio_analysis_widget.dart",
+              "lib/widgets/audio_compare_view.dart",
+              "lib/widgets/desktop/context_menu.dart",
+              "lib/widgets/desktop/desktop_album_grid.dart",
+              "lib/widgets/library_search_results.dart",
+              "lib/widgets/lyrics_options_button.dart",
+              "lib/widgets/mornye_landscape_player.dart",
+              "lib/widgets/mornye_level_slider.dart",
+              "lib/widgets/player_lyrics.dart",
+              "lib/widgets/queue_swipe.dart",
+              "lib/widgets/tv_navigation.dart",
+              "lib/widgets/tv_shell.dart",
+              "test/android_keyboard_lifecycle_test.dart",
+              "test/app_orientation_test.dart",
+              "test/headphone_resume_settings_test.dart",
+              "test/main_shell_keyboard_test.dart",
+              "test/media3_engine_settings_test.dart",
+              "test/music_player_runtime_test.dart",
+              "test/queue_swipe_test.dart",
+              "test/setup_screen_recovery_test.dart",
+              "test/spatial_audio_test.dart",
+              "test/tv_navigation_test.dart"
+            ],
+            "base": "8f87b83c09d9330bc9218099722f02dbb9c5f852"
+          },
+          "verification_hash": "30f581c9d65f62c5864da6d92a420c9eb0979b2eb0401c15977db4faea459dbd"
+        }
+      ],
+      "verification": {
+        "diff": {
+          "hash": "e59f464d7818a079405bbe922572b9105d39e8c4ac136c5d8a4ff4622d0b04d5",
+          "paths": [
+            "README.md",
+            "android/app/src/main/AndroidManifest.xml",
+            "android/app/src/main/kotlin/com/zarz/mornye/MainActivity.kt",
+            "android/app/src/main/res/drawable-nodpi/tv_wordmark.png",
+            "android/app/src/main/res/drawable/tv_banner.xml",
+            "integration_test/android_tv_navigation_test.dart",
+            "lib/app.dart",
+            "lib/main.dart",
+            "lib/providers/runtime_profile_provider.dart",
+            "lib/screens/home_tab.dart",
+            "lib/screens/home_tab_explore.dart",
+            "lib/screens/main_shell.dart",
+            "lib/screens/main_shell_startup_prompts.dart",
+            "lib/screens/mornye_library_screen.dart",
+            "lib/screens/settings/playback_settings_page.dart",
+            "lib/screens/setup_screen.dart",
+            "lib/screens/tutorial_screen.dart",
+            "lib/services/app_orientation.dart",
+            "lib/services/music_player_service.dart",
+            "lib/services/shell_navigation_service.dart",
+            "lib/utils/adaptive_layout.dart",
+            "lib/utils/android_tv.dart",
+            "lib/utils/settings_search_catalog.dart",
+            "lib/widgets/android_keyboard_lifecycle.dart",
+            "lib/widgets/audio_analysis_widget.dart",
+            "lib/widgets/audio_compare_view.dart",
+            "lib/widgets/desktop/context_menu.dart",
+            "lib/widgets/desktop/desktop_album_grid.dart",
+            "lib/widgets/library_search_results.dart",
+            "lib/widgets/lyrics_options_button.dart",
+            "lib/widgets/mornye_landscape_player.dart",
+            "lib/widgets/mornye_level_slider.dart",
+            "lib/widgets/player_lyrics.dart",
+            "lib/widgets/queue_swipe.dart",
+            "lib/widgets/tv_navigation.dart",
+            "lib/widgets/tv_shell.dart",
+            "test/android_keyboard_lifecycle_test.dart",
+            "test/app_orientation_test.dart",
+            "test/headphone_resume_settings_test.dart",
+            "test/main_shell_keyboard_test.dart",
+            "test/media3_engine_settings_test.dart",
+            "test/music_player_runtime_test.dart",
+            "test/queue_swipe_test.dart",
+            "test/setup_screen_recovery_test.dart",
+            "test/spatial_audio_test.dart",
+            "test/tv_navigation_test.dart"
+          ],
+          "base": "8f87b83c09d9330bc9218099722f02dbb9c5f852"
+        },
+        "results": [
+          {
+            "name": "flutter analyze",
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "status": "PASS",
+            "returncode": 0,
+            "required": true,
+            "log": ".work/evidence/M001-T002/verify/00.log",
+            "sha256": "dc5d3e351a49b4a14e0a7ee89dd9c0ba280a3666fcd646877ce6e06593a4c368",
+            "seconds": 93.417
+          }
+        ],
+        "at": "2026-12-20T09:36:43.840647+00:00",
+        "checks_hash": "4e4ba8413b5093bcbeecc9682c0225c06c1f017dd2ff60fb3c1fef8183cf9c80",
+        "input_hash": "5a683a55a2ea2de2aedbcda81723adcbaf1de1965956bc08fce4941ef9291a81",
+        "environment_hash": "fc01e9394bc20a1ed21baa02903c7be39000dfecd100cc57cc9658dad5ef23c1",
+        "record_hash": "30f581c9d65f62c5864da6d92a420c9eb0979b2eb0401c15977db4faea459dbd"
+      },
+      "override": null,
+      "recovery": null,
+      "graph": {
+        "status": "PASS",
+        "output": "{\"map\": \"/home/amwolfstein/Documents/GitHub/Sistrum-alpha1/.work/codegraph/map.json\", \"symbols\": 34583, \"relationships\": 172570, \"stats\": {\"extracted_sources\": 2536, \"partial_sources\": 0, \"unindexed_sources\": 8, \"rejected_cross_language_calls\": 110, \"index_seconds\": 142.0, \"reused_graph\": false}, \"graph\": {\"stale\": false, \"stale_reason\": null}}\n",
+        "at": "2026-12-20T09:34:56.612510+00:00"
+      },
+      "baseline": null,
+      "guard_approval": {
+        "reason": "Owner approves exact guard report for M001-T002: 46 files; 9 blockers are 2 removed TV test files and 7 reduced test-declaration counts; all within T002 scope.",
+        "authorization": "owner explicit approval",
+        "payload": {
+          "action": "guard",
+          "task": "M001-T002",
+          "base": "8f87b83c09d9330bc9218099722f02dbb9c5f852",
+          "diff_hash": "e59f464d7818a079405bbe922572b9105d39e8c4ac136c5d8a4ff4622d0b04d5",
+          "contract": "e01a7131a013e559d429ed4a9da901d685797500da9b64f244fd35fc7a5b025a",
+          "reason": "Owner approves exact guard report for M001-T002: 46 files; 9 blockers are 2 removed TV test files and 7 reduced test-declaration counts; all within T002 scope.",
+          "report": {
+            "diff": "e59f464d7818a079405bbe922572b9105d39e8c4ac136c5d8a4ff4622d0b04d5",
+            "counts": {
+              "files": 46,
+              "lines": 1524,
+              "new_files": 0,
+              "binary_files": 1,
+              "added": 103,
+              "deleted": 1421
+            },
+            "budget": {
+              "files": 300,
+              "lines": 50000,
+              "new_files": 50,
+              "binary_files": 30
+            },
+            "blocking": [
+              {
+                "code": "TEST_REMOVED",
+                "path": "integration_test/android_tv_navigation_test.dart",
+                "detail": "Existing test file deleted"
+              },
+              {
+                "code": "TEST_COUNT_REDUCED",
+                "path": "test/app_orientation_test.dart",
+                "detail": "Recognizable test declarations decreased"
+              },
+              {
+                "code": "TEST_COUNT_REDUCED",
+                "path": "test/headphone_resume_settings_test.dart",
+                "detail": "Recognizable test declarations decreased"
+              },
+              {
+                "code": "TEST_COUNT_REDUCED",
+                "path": "test/main_shell_keyboard_test.dart",
+                "detail": "Recognizable test declarations decreased"
+              },
+              {
+                "code": "TEST_COUNT_REDUCED",
+                "path": "test/media3_engine_settings_test.dart",
+                "detail": "Recognizable test declarations decreased"
+              },
+              {
+                "code": "TEST_COUNT_REDUCED",
+                "path": "test/music_player_runtime_test.dart",
+                "detail": "Recognizable test declarations decreased"
+              },
+              {
+                "code": "TEST_COUNT_REDUCED",
+                "path": "test/setup_screen_recovery_test.dart",
+                "detail": "Recognizable test declarations decreased"
+              },
+              {
+                "code": "TEST_COUNT_REDUCED",
+                "path": "test/spatial_audio_test.dart",
+                "detail": "Recognizable test declarations decreased"
+              },
+              {
+                "code": "TEST_REMOVED",
+                "path": "test/tv_navigation_test.dart",
+                "detail": "Existing test file deleted"
+              }
+            ],
+            "warnings": [
+              {
+                "code": "TEST_EDIT",
+                "path": "test/android_keyboard_lifecycle_test.dart",
+                "detail": "Reviewer must verify assertions were not weakened"
+              },
+              {
+                "code": "TEST_EDIT",
+                "path": "test/queue_swipe_test.dart",
+                "detail": "Reviewer must verify assertions were not weakened"
+              }
+            ],
+            "status": "NEEDS_APPROVAL"
+          }
+        },
+        "at": "2026-12-20T09:30:38.139651+00:00",
+        "report": {
+          "diff": "e59f464d7818a079405bbe922572b9105d39e8c4ac136c5d8a4ff4622d0b04d5",
+          "counts": {
+            "files": 46,
+            "lines": 1524,
+            "new_files": 0,
+            "binary_files": 1,
+            "added": 103,
+            "deleted": 1421
+          },
+          "budget": {
+            "files": 300,
+            "lines": 50000,
+            "new_files": 50,
+            "binary_files": 30
+          },
+          "blocking": [
+            {
+              "code": "TEST_REMOVED",
+              "path": "integration_test/android_tv_navigation_test.dart",
+              "detail": "Existing test file deleted"
+            },
+            {
+              "code": "TEST_COUNT_REDUCED",
+              "path": "test/app_orientation_test.dart",
+              "detail": "Recognizable test declarations decreased"
+            },
+            {
+              "code": "TEST_COUNT_REDUCED",
+              "path": "test/headphone_resume_settings_test.dart",
+              "detail": "Recognizable test declarations decreased"
+            },
+            {
+              "code": "TEST_COUNT_REDUCED",
+              "path": "test/main_shell_keyboard_test.dart",
+              "detail": "Recognizable test declarations decreased"
+            },
+            {
+              "code": "TEST_COUNT_REDUCED",
+              "path": "test/media3_engine_settings_test.dart",
+              "detail": "Recognizable test declarations decreased"
+            },
+            {
+              "code": "TEST_COUNT_REDUCED",
+              "path": "test/music_player_runtime_test.dart",
+              "detail": "Recognizable test declarations decreased"
+            },
+            {
+              "code": "TEST_COUNT_REDUCED",
+              "path": "test/setup_screen_recovery_test.dart",
+              "detail": "Recognizable test declarations decreased"
+            },
+            {
+              "code": "TEST_COUNT_REDUCED",
+              "path": "test/spatial_audio_test.dart",
+              "detail": "Recognizable test declarations decreased"
+            },
+            {
+              "code": "TEST_REMOVED",
+              "path": "test/tv_navigation_test.dart",
+              "detail": "Existing test file deleted"
+            }
+          ],
+          "warnings": [
+            {
+              "code": "TEST_EDIT",
+              "path": "test/android_keyboard_lifecycle_test.dart",
+              "detail": "Reviewer must verify assertions were not weakened"
+            },
+            {
+              "code": "TEST_EDIT",
+              "path": "test/queue_swipe_test.dart",
+              "detail": "Reviewer must verify assertions were not weakened"
+            }
+          ],
+          "status": "NEEDS_APPROVAL"
+        }
+      },
+      "implementation_guard": {
+        "diff": "e59f464d7818a079405bbe922572b9105d39e8c4ac136c5d8a4ff4622d0b04d5",
+        "counts": {
+          "files": 46,
+          "lines": 1524,
+          "new_files": 0,
+          "binary_files": 1,
+          "added": 103,
+          "deleted": 1421
+        },
+        "budget": {
+          "files": 300,
+          "lines": 50000,
+          "new_files": 50,
+          "binary_files": 30
+        },
+        "blocking": [
+          {
+            "code": "TEST_REMOVED",
+            "path": "integration_test/android_tv_navigation_test.dart",
+            "detail": "Existing test file deleted"
+          },
+          {
+            "code": "TEST_COUNT_REDUCED",
+            "path": "test/app_orientation_test.dart",
+            "detail": "Recognizable test declarations decreased"
+          },
+          {
+            "code": "TEST_COUNT_REDUCED",
+            "path": "test/headphone_resume_settings_test.dart",
+            "detail": "Recognizable test declarations decreased"
+          },
+          {
+            "code": "TEST_COUNT_REDUCED",
+            "path": "test/main_shell_keyboard_test.dart",
+            "detail": "Recognizable test declarations decreased"
+          },
+          {
+            "code": "TEST_COUNT_REDUCED",
+            "path": "test/media3_engine_settings_test.dart",
+            "detail": "Recognizable test declarations decreased"
+          },
+          {
+            "code": "TEST_COUNT_REDUCED",
+            "path": "test/music_player_runtime_test.dart",
+            "detail": "Recognizable test declarations decreased"
+          },
+          {
+            "code": "TEST_COUNT_REDUCED",
+            "path": "test/setup_screen_recovery_test.dart",
+            "detail": "Recognizable test declarations decreased"
+          },
+          {
+            "code": "TEST_COUNT_REDUCED",
+            "path": "test/spatial_audio_test.dart",
+            "detail": "Recognizable test declarations decreased"
+          },
+          {
+            "code": "TEST_REMOVED",
+            "path": "test/tv_navigation_test.dart",
+            "detail": "Existing test file deleted"
+          }
+        ],
+        "warnings": [
+          {
+            "code": "TEST_EDIT",
+            "path": "test/android_keyboard_lifecycle_test.dart",
+            "detail": "Reviewer must verify assertions were not weakened"
+          },
+          {
+            "code": "TEST_EDIT",
+            "path": "test/queue_swipe_test.dart",
+            "detail": "Reviewer must verify assertions were not weakened"
+          }
+        ],
+        "status": "NEEDS_APPROVAL"
+      },
+      "blocking_resolutions": [],
+      "approval": "PASS",
+      "delivery": {
+        "hash": "e59f464d7818a079405bbe922572b9105d39e8c4ac136c5d8a4ff4622d0b04d5",
+        "paths": [
+          "README.md",
+          "android/app/src/main/AndroidManifest.xml",
+          "android/app/src/main/kotlin/com/zarz/mornye/MainActivity.kt",
+          "android/app/src/main/res/drawable-nodpi/tv_wordmark.png",
+          "android/app/src/main/res/drawable/tv_banner.xml",
+          "integration_test/android_tv_navigation_test.dart",
+          "lib/app.dart",
+          "lib/main.dart",
+          "lib/providers/runtime_profile_provider.dart",
+          "lib/screens/home_tab.dart",
+          "lib/screens/home_tab_explore.dart",
+          "lib/screens/main_shell.dart",
+          "lib/screens/main_shell_startup_prompts.dart",
+          "lib/screens/mornye_library_screen.dart",
+          "lib/screens/settings/playback_settings_page.dart",
+          "lib/screens/setup_screen.dart",
+          "lib/screens/tutorial_screen.dart",
+          "lib/services/app_orientation.dart",
+          "lib/services/music_player_service.dart",
+          "lib/services/shell_navigation_service.dart",
+          "lib/utils/adaptive_layout.dart",
+          "lib/utils/android_tv.dart",
+          "lib/utils/settings_search_catalog.dart",
+          "lib/widgets/android_keyboard_lifecycle.dart",
+          "lib/widgets/audio_analysis_widget.dart",
+          "lib/widgets/audio_compare_view.dart",
+          "lib/widgets/desktop/context_menu.dart",
+          "lib/widgets/desktop/desktop_album_grid.dart",
+          "lib/widgets/library_search_results.dart",
+          "lib/widgets/lyrics_options_button.dart",
+          "lib/widgets/mornye_landscape_player.dart",
+          "lib/widgets/mornye_level_slider.dart",
+          "lib/widgets/player_lyrics.dart",
+          "lib/widgets/queue_swipe.dart",
+          "lib/widgets/tv_navigation.dart",
+          "lib/widgets/tv_shell.dart",
+          "test/android_keyboard_lifecycle_test.dart",
+          "test/app_orientation_test.dart",
+          "test/headphone_resume_settings_test.dart",
+          "test/main_shell_keyboard_test.dart",
+          "test/media3_engine_settings_test.dart",
+          "test/music_player_runtime_test.dart",
+          "test/queue_swipe_test.dart",
+          "test/setup_screen_recovery_test.dart",
+          "test/spatial_audio_test.dart",
+          "test/tv_navigation_test.dart"
+        ],
+        "base": "8f87b83c09d9330bc9218099722f02dbb9c5f852"
+      },
+      "committed_at": "2026-12-20T09:43:08.988995+00:00"
     }
   },
   "findings": {},

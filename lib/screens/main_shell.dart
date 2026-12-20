@@ -53,7 +53,6 @@ import 'package:mornye/widgets/nav_destination_icons.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/mini_player.dart';
 import 'package:mornye/widgets/player_underlay.dart';
-import 'package:mornye/widgets/tv_shell.dart';
 import 'package:mornye/widgets/lazy_tab_view.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/screens/radio_tab.dart';
@@ -75,7 +74,6 @@ import 'package:mornye/widgets/desktop/desktop_inspector.dart';
 import 'package:mornye/widgets/desktop/desktop_navigation.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/saf_download_tree.dart';
 
@@ -667,8 +665,8 @@ class _MainShellState extends ConsumerState<MainShell>
         currentTabIndex: _currentIndex,
         tabs: _tabs,
       );
-      if (!isAndroidTv) FocusManager.instance.primaryFocus?.unfocus();
-      if (context.isMornye || isAndroidTv) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (context.isMornye) {
         // The glass pill owns the tab transition. Sliding/fading the whole
         // page at the same time continuously invalidates its live backdrop.
         _tabJumpTransitionController.value = 1;
@@ -861,11 +859,6 @@ class _MainShellState extends ConsumerState<MainShell>
     }
 
     if (isSearchTab && trackState.isLoading) {
-      return;
-    }
-
-    if (isAndroidTv) {
-      await SystemNavigator.pop();
       return;
     }
 
@@ -1235,11 +1228,10 @@ class _MainShellState extends ConsumerState<MainShell>
           child: child,
         );
 
-    final stacked = context.isMornye || isAndroidTv;
+    final stacked = context.isMornye;
     final cacheLeaving =
         context.isMornye &&
         !isDesktopPlatform &&
-        !isAndroidTv &&
         ref.watch(lowEndDeviceProvider);
     final pages = [
       for (var index = 0; index < tabs.length; index++)
@@ -1255,12 +1247,10 @@ class _MainShellState extends ConsumerState<MainShell>
               (index) => LazyTabView(
                 index: index.clamp(0, maxIndex),
                 cacheLeaving: cacheLeaving,
-                preloadKeys: isAndroidTv
-                    ? const {}
-                    : {const ValueKey('tab-search')},
+                preloadKeys: {const ValueKey('tab-search')},
                 // A phone cross-fades its tabs as the platform's music app
                 // does, briefly, so the glass bar's backdrop settles soon.
-                fade: context.isMornye && !isDesktopPlatform && !isAndroidTv
+                fade: context.isMornye && !isDesktopPlatform
                     ? AppMotion.effectsFast(
                         context,
                         const AppMotionSpec(Duration.zero, Curves.linear),
@@ -1311,29 +1301,6 @@ class _MainShellState extends ConsumerState<MainShell>
     // badge counts. It gets the same tab view each time, so none of them
     // rebuilds the shell or the routes of its tabs; pages read them
     // themselves.
-    if (isAndroidTv) {
-      final body = SelectionOverlayHost(child: pageView);
-      final destinations = _navigationDestinations(order);
-      return DownloadQueueFeedback(
-        child: BackButtonListener(
-          onBackButtonPressed: () async {
-            await _handleBackPress();
-            return true;
-          },
-          child: Scaffold(
-            body: _withSelection(
-              (index) => TvShell(
-                destinations: destinations,
-                selectedIndex: index.clamp(0, maxIndex),
-                onSelected: _onNavTap,
-                child: body,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     if (isDesktopPlatform) {
       // Desktop windows: a rail (Material) or source-list sidebar (Mornye)
       // with a persistent player; no bottom tabs or touch gestures.
@@ -1397,7 +1364,7 @@ class _MainShellState extends ConsumerState<MainShell>
     );
   }
 
-  /// Phone, tablet and TV destinations in [tabs] order, with the download
+  /// Phone and tablet destinations in [tabs] order, with the download
   /// count on Library.
   List<NavigationDestination> _navigationDestinations(List<ShellTab> tabs) {
     final l10n = context.l10n;
@@ -1474,7 +1441,6 @@ class _MainShellState extends ConsumerState<MainShell>
                     ),
                     label: l10n.mornyeSearch,
                   ),
-          // Only TV lists Settings here; phones open it from the profile.
           ShellTab.settings =>
             mornye
                 ? NavigationDestination(
@@ -1810,9 +1776,7 @@ class _TabNavigatorState extends State<_TabNavigator> {
   Widget build(BuildContext context) {
     return _navigator ??= Navigator(
       key: widget.navigatorKey,
-      routeDirectionalTraversalEdgeBehavior: isAndroidTv
-          ? TraversalEdgeBehavior.parentScope
-          : TraversalEdgeBehavior.stop,
+      routeDirectionalTraversalEdgeBehavior: TraversalEdgeBehavior.stop,
       observers: [
         _chromeObserver,
         if (widget.heroAnimationsEnabled) _heroController,
@@ -1821,7 +1785,7 @@ class _TabNavigatorState extends State<_TabNavigator> {
       ],
       onGenerateInitialRoutes: (_, _) => [
         MaterialPageRoute<void>(
-          requestFocus: !isAndroidTv,
+          requestFocus: true,
           builder: (_) => widget.child,
         ),
       ],

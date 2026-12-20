@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/widgets/sliver_layout_info_builder.dart';
-import 'package:mornye/widgets/tv_navigation.dart';
 
 /// The Library's desktop album grid, as the reference app sets a page of
 /// covers: about 200 pt covers 20 pt apart (209 at a 1400 pt window).
@@ -88,7 +87,7 @@ class DesktopAlbumTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: TvTapTarget(
+      child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         onLongPressUp: onLongPressUp,

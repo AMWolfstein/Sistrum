@@ -9,7 +9,6 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/settings/playback_settings_page.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
 import 'package:mornye/widgets/beta_badge.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -237,19 +236,5 @@ void main() {
     expect(compact.enabled, isFalse);
     expect(compact.subtitle, endsWith('\n\nNot used by the Mornye style.'));
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Android TV does not show skip silence', (tester) async {
-    debugAndroidAudioSettingsOverride = true;
-    debugAndroidTvOverride = true;
-    addTearDown(() => debugAndroidTvOverride = null);
-    await _pumpPage(tester, mornye: false);
-    await tester.scrollUntilVisible(
-      _switchFinder,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    expect(skipSwitch(), findsNothing);
   });
 }
