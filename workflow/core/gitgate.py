@@ -37,7 +37,7 @@ def history_integrity(previous,current):
     e.require(current['next_mission']>=previous['next_mission'] and current['next_tor']>=previous['next_tor'],'Registry counters rewound')
     for i,t in previous['tasks'].items():
         if t['status'] in {'COMMITTED','CANCELLED'}: e.require(current['tasks'][i]==t,'Completed task history rewritten: '+i)
-        else: e.require(all(current['tasks'][i].get(k)==t.get(k) for k in (*e.TICKET_FIELDS,*FIELDS,'test_removals','plan_approval','id','type','ticket','mission','phase','base','implementer','created','resolves','strict_lifecycle')),'Reserved task contract rewritten: '+i)
+        else: e.require(all(current['tasks'][i].get(k)==t.get(k) for k in (*e.TICKET_FIELDS,*FIELDS,'test_removals','plan_approval','id','type','ticket','mission','phase','base','implementer','created','resolves','strict_lifecycle','review_policy')),'Reserved task contract rewritten: '+i)
     for i,m in previous['missions'].items():
         if m.get('plan') is not None: e.require(current['missions'][i].get('plan')==m['plan'] and current['missions'][i].get('plan_review')==m.get('plan_review'),'Approved mission plan/review rewritten: '+i)
         e.require(current['missions'][i]['next_task']>=m['next_task'],'Mission task counter rewound')
@@ -68,7 +68,10 @@ def layout_change(root,old_rev,new_rev,previous,current,names,app):
         for i,m in current['missions'].items():
             if i not in previous['missions']: e.require(m.get('strict_lifecycle') is True,'New mission must use strict lifecycle')
         for i,t in current['tasks'].items():
-            if i not in previous['tasks']: e.require(t.get('strict_lifecycle') is True,'New task must use strict lifecycle')
+            if i not in previous['tasks']:
+                e.require(t.get('strict_lifecycle') is True,'New task must use strict lifecycle')
+                version=e.git(root,'show',(':' if new_rev=='INDEX' else new_rev+':')+'workflow/VERSION',check=False).decode().strip()
+                if version=='1.3.0': e.require(t.get('review_policy')=='progress-v1','New task must use progress-based recovery')
         from .mission_policy import check_transition
         check_transition(previous,current)
     elif previous['version']==2:

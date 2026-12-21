@@ -19,5 +19,8 @@
   "deep_report_sha256": "For sensitive PASS, SHA-256 of the exact validated report",
   "test_removal_evidence": {},
   "chunk_reviews": [],
-  "integration_review": ""
+  "integration_review": "",
+  "progress_evidence": {},
+  "check_progress": {},
+  "acceptance_progress": {}
 }

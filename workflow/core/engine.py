@@ -187,6 +187,7 @@ def new_task(root,s,plan,mid=None,phase='implementation',owner_approved=False):
     removal_policy(plan)
     s['tasks'][i]={**plan,'id':i,'type':'MISSION' if mid else 'TOR','mission':mid,'phase':phase,'status':'ACTIVE','base':git(root,'rev-parse','HEAD').decode().strip(),'created':now(),'reviews':[],'verification':None,'override':None,'recovery':None,'graph':None,'baseline':None}
     if s['version']==2 and (not mid or s['missions'][mid].get('strict_lifecycle')): s['tasks'][i]['strict_lifecycle']=True
+    if s['version']==2: s['tasks'][i]['review_policy']='progress-v1'
     if plan_approval: s['tasks'][i]['plan_approval']=plan_approval
     return i
 
@@ -223,7 +224,9 @@ def verify(root,s,i,reuse=False):
     v=t.get('verification') or {}
     if reuse and verification_ok(t,snap) and ev.verify_logs(root,v) and v.get('input_hash')==ev.digest(ev.manifest(root)) and v.get('environment_hash')==ev.environment(root,t['checks']) and all(x['status']=='PASS' for x in v['results']):
         return {**v,'cache':'REUSED_IDENTICAL_INPUTS'}
-    t['verification']=execute_checks(root,t,i,'verify'); t['status']='ACTIVE'; return t['verification']
+    t['verification']=execute_checks(root,t,i,'verify')
+    from .review_policy import blocked,progress_policy
+    t['status']='BLOCKED' if progress_policy(t) and blocked(t) else 'ACTIVE'; return t['verification']
 
 def verification_ok(t,snap):
     from .evidence import verification_record_valid
@@ -238,8 +241,9 @@ def finding(s,i,f):
 def review(root,s,i,r):
     t=task(s,i); snap=current(root,t)
     if s['version']==2:
-        from .review_policy import available,bind,check_coverage
+        from .review_policy import available,bind,check_coverage,verify_progress_claims,progress_policy
         available(t)
+        if progress_policy(t): verify_progress_claims(root,t,r,snap)
         if r.get('result')=='PASS': check_coverage(bind(root,t,snap),r)
     require(r.get('diff_hash')==snap['hash'],'Review does not match current diff'); require(r.get('reviewer','').strip() and r['reviewer'].strip().casefold()!=t['implementer'].strip().casefold(),'Independent reviewer required'); require(r.get('session','').strip() and r['session'].strip().casefold()!=t['implementer'].strip().casefold(),'Independent session identifier required'); require(r.get('result') in {'PASS','NEEDS_FIXES','BLOCKED'} and r.get('summary','').strip(),'Review verdict and summary required')
     require(r['result']!='PASS' or snap['paths'] or no_change_allowed(t),'No application changes'); require(r['result']!='PASS' or (verification_ok(t,snap) and __import__('core.evidence',fromlist=['verify_logs']).verify_logs(root,t.get('verification'))),'Required verification not passed or evidence modified'); require(r['result']!='PASS' or r.get('acceptance')==t['acceptance'],'Reviewer must explicitly attest all acceptance criteria'); require(r['result']!='PASS' or not any(f.get('classification')=='BLOCKING' for f in r.get('findings',[])),'Blocking finding prevents PASS')
@@ -248,7 +252,7 @@ def review(root,s,i,r):
     require(valid_hash(artifact.get('sha256')) and artifact.get('path','').startswith(f'.work/evidence/{i}/reviews/'),'Review record must be preserved by the CLI')
     require(isinstance(r.get('review_payload'),str),'Imported independent review required')
     failures=[x for x in t['reviews'] if x['result']!='PASS']; repeated=len(failures)>=2 and failures[-1].get('root_cause') and failures[-1].get('root_cause')==failures[-2].get('root_cause')
-    if repeated: require(t.get('recovery') and t['recovery']['after_round']==len(t['reviews']),'Record a materially different recovery strategy before re-review')
+    if repeated and t.get('review_policy')!='progress-v1': require(t.get('recovery') and t['recovery']['after_round']==len(t['reviews']),'Record a materially different recovery strategy before re-review')
     if r['result']=='NEEDS_FIXES': require(r.get('root_cause') and r.get('approach') and (any(f.get('classification')=='BLOCKING' for f in r.get('findings',[])) or (t.get('strict_lifecycle') and (not t.get('mission') or t.get('phase')!='implementation') and r.get('findings'))),'Failed review requires a blocking finding, root cause and approach')
     ids=[finding(s,i,f) for f in r.get('findings',[])];
     if r['result']=='PASS':
@@ -272,8 +276,8 @@ def review(root,s,i,r):
             bind_deep(root,i,t,r,snap)
     r={**r,'at':now(),'findings_ids':ids,'diff':snap,'verification_hash':(t.get('verification') or {}).get('record_hash')}; t['reviews'].append(r); t['status']='BLOCKED' if r['result']=='BLOCKED' else 'ACTIVE'; t['override']=None
     if s['version']==2:
-        from .review_policy import limit
-        if r['result']!='PASS' and len(t['reviews'])>=limit(t): t['status']='BLOCKED'
+        from .review_policy import blocked
+        if r['result']!='PASS' and blocked(t): t['status']='BLOCKED'
     return r
 
 def approval(t,snap):

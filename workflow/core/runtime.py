@@ -6,7 +6,8 @@ from . import engine as e
 ROUTES = {
  'bug-hunter': ('triage/bug-evidence', 'Local triage and schema validation; OpenBot runs roles; no auto-fixer'),
  'gstack': ('health/review/mission approve', 'Local CGC audit/review and mission approval; web-only tooling, upstream telemetry/session machinery disabled'),
- 'superpowers-local': ('context --stage planning','Local original design/plan adapters; no upstream runtime'),
+ 'superpowers-local': ('context --stage planning/recovery','Local design, plan and debugging adapters; no upstream runtime'),
+ 'recovery-local': ('context --stage recovery','Local agent-introspection and context-resume adapters; OpenBot supplies sessions'),
  'matt-pocock': ('mission/task/verify', 'Local mission tickets only'),
  'cursor': ('graph/review', 'Local CGC; no Cursor integration'),
  'deepseek': ('task recovery/resume/review', 'Local recovery skill; OpenBot manages model selection'),

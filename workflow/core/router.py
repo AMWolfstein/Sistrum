@@ -22,7 +22,8 @@ def select(stage,task,planning_kind,role):
     if stage=='deep-review':
         return ['bug-hunter/skills/'+role+'/SKILL.md'] if role in {'hunter','skeptic','referee','recon'} else ['bug-hunter/SKILL.md']
     if stage=='recovery':
-        return ['deepseek/skills/ds-unstick/SKILL.md']
+        routes={'functional':'matt-pocock/skills/engineering/diagnosing-bugs/SKILL.md','architecture':'superpowers-local/systematic-debugging/SKILL.md','agent':'recovery-local/agent-introspection/SKILL.md','resume':'recovery-local/context-resume/SKILL.md','strategy':'deepseek/skills/ds-unstick/SKILL.md'}
+        return [routes.get(role,routes['strategy'])]
     if stage=='health': return ['gstack/health/SKILL.md','ponytail/skills/ponytail-audit/SKILL.md']
     return ['gstack/complexity-killer/SKILL.md']
 
@@ -73,5 +74,9 @@ def task_view(t):
     for key in ('verification','baseline'):
         value=t.get(key)
         if value: result[key]={k:value.get(k) for k in ('diff','results','record_hash','checks_hash','at')}
+    if t.get('review_policy')=='progress-v1':
+        from .review_policy import status
+        result['review_progress']=status(t); result['recovery_history']=t.get('recovery_history',[])
+        result['prior_findings']=list({fid:{'id':fid,'last_reported_round':n,'finding':f} for n,r in enumerate(t.get('reviews',[]),1) for fid,f in zip(r.get('findings_ids',[]),r.get('findings',[]))}.values())
     result['review_count']=len(t.get('reviews',[])); result['latest_review']={k:v for k,v in t['reviews'][-1].items() if k not in {'review_payload','signed_review','diff','chunk_reviews'}} if t.get('reviews') else None
     return result

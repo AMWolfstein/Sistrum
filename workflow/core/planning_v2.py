@@ -60,3 +60,6 @@ def check_task(state,t):
         plan={k:t[k] for k in keys}; e.require(approval.get('plan_hash')==digest(plan),'Task plan approval hash differs')
     from .review_policy import check_history
     check_history(t)
+    if t.get('review_policy')=='progress-v1':
+        from .attestation import check_progress_review_history
+        check_progress_review_history(t)

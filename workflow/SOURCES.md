@@ -90,3 +90,8 @@ The 65 retained skill documents and 228 retained vendor files keep their previou
 - Original local adaptation of Superpowers design-first methodology: https://github.com/obra/superpowers/tree/main/skills/brainstorming
 - Original local adaptation of detailed writing-plans methodology: https://github.com/obra/superpowers/tree/main/skills/writing-plans
 These are locally authored guides informed by the upstream documentation, not byte-for-byte vendored upstream skills. Existing Matt Pocock To-Tickets and gstack references remain pinned and unchanged. No network fetch is required at runtime.
+
+## v1.3 recovery additions
+- Superpowers systematic debugging: https://github.com/obra/superpowers/tree/main/skills/systematic-debugging — original local adaptation, not a verbatim vendored skill.
+- ECC agent introspection: https://github.com/affaan-m/ECC/tree/main/skills/agent-introspection-debugging — original local adaptation, no external runtime.
+- Existing bundled Matt diagnosing-bugs and DeepSeek Unstick retained; local context-resume replaces separate DeepSeek progress/ledger documents; existing verification gates replace ds-verify-loop. Original bundled files and licenses retained for provenance.

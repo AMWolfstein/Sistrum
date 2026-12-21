@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sistrum portable workflow v1.2.0 — local CLI; all skills embedded."""
+"""Sistrum portable workflow v1.3.0 — local CLI; all skills embedded."""
 import argparse,json,sys,subprocess,os
 from pathlib import Path
 from core import engine as e
@@ -8,7 +8,7 @@ def read(p): return json.loads(Path(p).read_text(encoding='utf-8'))
 def parser():
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1]); sub=p.add_subparsers(dest='cmd',required=True)
     def add(name): return sub.add_parser(name)
-    x=add('context'); x.add_argument('--stage',choices=['planning','implementation','verification','review','deep-review','recovery','health','maintenance'],default='implementation'); x.add_argument('--task'); x.add_argument('--max-bytes',type=int,default=12000); x.add_argument('--reference'); x.add_argument('--planning-kind',choices=['auto','tor','mission'],default='auto'); x.add_argument('--role',choices=['recon','hunter','skeptic','referee','architecture'])
+    x=add('context'); x.add_argument('--stage',choices=['planning','implementation','verification','review','deep-review','recovery','health','maintenance'],default='implementation'); x.add_argument('--task'); x.add_argument('--max-bytes',type=int,default=12000); x.add_argument('--reference'); x.add_argument('--planning-kind',choices=['auto','tor','mission'],default='auto'); x.add_argument('--role',choices=['recon','hunter','skeptic','referee','architecture','functional','agent','strategy','resume'])
     x=add('telemetry'); x.add_argument('--task')
     x=add('guard'); x.add_argument('id')
     x=add('guard-approve'); x.add_argument('id'); x.add_argument('--reason',required=True); x.add_argument('--owner-approved',action='store_true')
@@ -183,7 +183,10 @@ def dispatch(root,a):
         if c=='push':
             t=s['tasks'][a.id]; e.require(t['status']=='COMMITTED','Task not committed'); e.require(not e.active(s),'Finish active task before retrying push'); r=subprocess.run(['git','-C',str(root),'push'],capture_output=True,text=True); return {'status':'PASS' if r.returncode==0 else 'FAIL','output':r.stdout+r.stderr}
         t=e.task(s,a.id)
-        if c=='resume': return {'task':__import__('core.router',fromlist=['task_view']).task_view(t),'current':e.current(root,t,guard=False),'context':__import__('core.router',fromlist=['packet']).packet(root,'implementation',t,a.id)}
+        if c=='resume':
+            from core import router
+            progress=t.get('review_policy')=='progress-v1'
+            return {'task':router.task_view(t),'current':e.current(root,t,guard=False),'context':router.packet(root,'recovery' if progress else 'implementation',t,a.id,role='resume' if progress else None)}
         if c=='deadcode-scan':
             from core.deadcode import run
             return run(root,s,a.id)
@@ -204,7 +207,7 @@ def dispatch(root,a):
             paths=selected['paths'] if selected else [] if chunks else snap['paths']
             from core.mission_policy import deadcode_request
             extra={'deadcode_request':deadcode_request(s,t),'deadcode_scan':t.get('deadcode_scan')} if t.get('phase')=='deadcode' or (t.get('phase')=='final' and t.get('strict_lifecycle') and snap['paths']) else {}
-            return {**extra,'id':a.id,'task':__import__('core.router',fromlist=['task_view']).task_view(t),'guard':__import__('core.guard',fromlist=['inspect']).inspect(root,t,snap),'request':__import__('core.attestation',fromlist=['request']).request(t,a.id,snap),'diff_hash':snap['hash'],'files':paths,'total_files':len(snap['paths']),'chunks':chunks if not selected else [],'chunk':selected,'review_limit':review_policy.limit(t) if s['version']==2 else None,'diff':e.git(root,'--literal-pathspecs','diff','HEAD','--',*paths).decode(errors='replace') if paths else '', 'untracked':[p for p in paths if not e.git(root,'--literal-pathspecs','ls-files','--',p)],'context':__import__('core.router',fromlist=['packet']).packet(root,'review',t,a.id),'instruction':'Independent reviewer: read-only session. For chunked tasks use work review ID --chunk Cxxx, inspect every old/deleted/new file and logs, submit exact chunk coverage plus integration review; never infer PASS from the packet alone. Copy exact request into review JSON.'}
+            return {**extra,'id':a.id,'task':__import__('core.router',fromlist=['task_view']).task_view(t),'guard':__import__('core.guard',fromlist=['inspect']).inspect(root,t,snap),'request':__import__('core.attestation',fromlist=['request']).request(t,a.id,snap),'diff_hash':snap['hash'],'files':paths,'total_files':len(snap['paths']),'chunks':chunks if not selected else [],'chunk':selected,'review_limit':review_policy.limit(t) if s['version']==2 else None,'review_progress':review_policy.status(t) if s['version']==2 else None,'diff':e.git(root,'--literal-pathspecs','diff','HEAD','--',*paths).decode(errors='replace') if paths else '', 'untracked':[p for p in paths if not e.git(root,'--literal-pathspecs','ls-files','--',p)],'context':__import__('core.router',fromlist=['packet']).packet(root,'review',t,a.id),'instruction':'Independent reviewer: read-only session. For chunked tasks use work review ID --chunk Cxxx, inspect every old/deleted/new file and logs, submit exact chunk coverage plus integration review; never infer PASS from the packet alone. Copy exact request into review JSON.'}
         if c=='commit':
             body=a.description if a.description is not None else e.safe(root,a.description_file).read_text(encoding='utf-8')
             return e.stage_and_commit(root,s,a.id,body,a.co_author)

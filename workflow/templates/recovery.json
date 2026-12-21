@@ -1,1 +1,12 @@
-{"assumption":"Shared assumption","probe":"Actual probe and output","strategy":"Materially different approach","verification":"Real command and expected behavior"}
+{
+  "category": "functional",
+  "assumption": "Exact failed assumption",
+  "probe": "Actual command and observed outcome",
+  "alternatives": [
+    "Distinct approach A",
+    "Distinct approach B",
+    "Distinct approach C"
+  ],
+  "strategy": "Selected distinct approach and rationale",
+  "verification": "Exact check command and expected evidence"
+}

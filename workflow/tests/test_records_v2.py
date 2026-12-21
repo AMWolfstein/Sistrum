@@ -76,7 +76,7 @@ class RecordsV2Lifecycle(unittest.TestCase):
         i=self.call('task','reserve','--mission',mid,'--plan',self.write('reserved.json',{**plan,'ticket':'slice'}))['id']; self.assertEqual(i,'M001-T001')
         with e.transaction(self.root) as s:s['tasks'][i]['graph']={'status':'UNAVAILABLE','output':'fixture unavailable'}
         self.call('graph','--task',i,'--manual-evidence','Inspected fixture and callers'); (self.root/'app.py').write_text('value = 2\n'); self.call('verify',i)
-        req=self.call('review',i); self.assertEqual(req['review_limit'],3)
+        req=self.call('review',i); self.assertIsNone(req['review_limit']); self.assertEqual(req['review_progress']['policy'],'progress-v1')
         review={'reviewer':'independent','session':'different','request':req['request'],'diff_hash':req['diff_hash'],'result':'PASS','summary':'Behavior independently checked','acceptance':plan['acceptance'],'findings':[]}
         self.call('review',i,'--record',self.write('review.json',review)); self.call('task','complete',i); self.call('commit',i,'--description','- Update fixture value.\n- Verify the behavior check.')
         self.assertFalse(self.git('status','--porcelain')); self.assertEqual(self.call('status')['missions'][mid]['tasks']['T001'],'COMMITTED'); self.assertEqual(self.call('history','--task',i)['approval'],'PASS'); self.assertEqual(self.call('validate','--history','--base',base)['counts']['DELIVERY'],1)

@@ -126,7 +126,7 @@ def render(state):
                         ps.append(p)
                     sections[k]=ps
                 elif k in SECTIONS+('findings_resolution','deadcode_report','integration_report','deadcode_scan') and v is not None:
-                    p=dest+'/'+('guard' if k=='implementation_guard' else k.replace('_','-'))+'.json'; put(p,encode(v)); sections[k]=p
+                    p=dest+'/'+('guard' if k=='implementation_guard' else 'recovery' if k=='recovery_history' and t.get('review_policy')=='progress-v1' else k.replace('_','-'))+'.json'; put(p,encode(v)); sections[k]=p
                 elif k=='steps' and not mid:
                     p=dest+'/plan.md'; text(p,step_doc(v)); body[k]={REF:p,'encoding':'steps'}
                 elif k=='steps' and mid and t.get('phase')=='implementation':
