@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next_mission": 2,
+  "next_mission": 3,
   "next_tor": 1,
   "missions": {
     "M001": {
@@ -330,6 +330,1039 @@
             "lines": 20000,
             "new_files": 20,
             "binary_files": 20
+          }
+        }
+      }
+    },
+    "M002": {
+      "title": "Android arm64 final cleanup",
+      "status": "APPROVED",
+      "next_task": 1,
+      "plan": {
+        "spec": "M002 last cleanup mission: the code base reads as if written for Android arm64 only from day one. No users and no installed base: no persisted-data compatibility, no migrations, no legacy readers. Remove dead code, unused files/assets/deps/strings, platform-named identifiers/files, removed-platform wording, and every Telegram trace. CHANGELOG.md is out of scope; the app name is not changed.",
+        "plan": "Order by risk: Telegram, wording, l10n keys, dead Dart, dead Rust/FFI, deps/third_party, assets, Android leftovers, renames, legacy keys/settings, final verification. One commit per ticket.",
+        "decisions": [
+          {
+            "id": "changelog-excluded",
+            "decision": "CHANGELOG.md is not touched by any ticket; owner deletes it. Hits for owner: Telegram 2 lines, removed-platform mentions ~55 lines."
+          },
+          {
+            "id": "no-migrations",
+            "decision": "No users: windows keys, legacy settings fields and migration branches for removed features are removed outright."
+          },
+          {
+            "id": "no-rename-brand",
+            "decision": "Mornye name and brand are not renamed; rebrand is later."
+          },
+          {
+            "id": "unused-arb-keys",
+            "decision": "55 ARB keys unreferenced: extensionsUnsecuredStorage, extensionsStorageStartOverTitle/Message, extensionsStorageStartOver, queueRemoveEntry, exclusiveOutputPending/Active/DeviceFirst, libraryFindIn, setupNoFolderSelected, dialogClose, csvImportTracks, progressReadingCsv, metadataProviderPriorityInfo, trackTableTime, storeRepoDialogTitle/Current, storeNewRepoUrlLabel, downloadAutoConvertFormatSubtitle, discographyAddedToQueue, cacheClearAllConfirmMessage, cacheCleanupUnusedSubtitle, trackReEnrichFfmpegFailed, collection*EmptySubtitle x3, podcastToolbarSearchHint, a11yOpenItemCount, playerShareFile, playerDeleteSong, libraryAllArtists, libraryArtistAlbumsAndSongs, settingsFormLabel, mornyeGetInfo, playerCoverStyleDefault, queueAutoplay, queueAutoMix, radioYourStationsEmptyMenuMessage, audioInfoBitPerfectProcessed, playlistEditOrderDescriptionPointer, playlistBrowseFolderSubtitle/NoTracks, listenBrainzReauthenticate, offline* x10, playerUseAppSpeed. Each re-verified for dynamic lookup before removal."
+          },
+          {
+            "id": "verification-gates",
+            "decision": "Every ticket: no test deleted unless it only tests removed/dead code (test_removals), no weakened assertions, same Anubis BLOCKING/NON-BLOCKING standard."
+          },
+          "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket.",
+          "Commit rule (owner order): the approved plan (mission plan document and registry entry) is committed and pushed ALONE as its own commit before any ticket; then each ticket is exactly one commit and one push, with no plan or registry changes mixed into ticket commits beyond what work.py records."
+        ],
+        "tasks": [
+          {
+            "id": "telegram-removal",
+            "title": "chore(release): remove all Telegram notification and community links",
+            "depends_on": [],
+            "scope": [
+              ".github/workflows/release.yml",
+              "scripts/release_notes.py",
+              "scripts/test_release_notes.py",
+              "README.md",
+              "assets/readme/badges/badge-telegram-*.svg",
+              "assets/brand/README.md",
+              "lib/screens/settings/about_page.dart",
+              "lib/l10n/**",
+              "scripts/gen_l10n.dart"
+            ],
+            "acceptance": [
+              "release.yml: job notify-telegram deleted entirely (git-cliff step, TELEGRAM_BOT_TOKEN/TELEGRAM_CHANNEL_ID, sendMessage/sendDocument); no other job references it via needs.",
+              "scripts/release_notes.py: TELEGRAM_LIMIT, telegram() and the telegram subcommand removed; body mode kept; test_release_notes.py keeps every body-mode case and drops only Telegram cases.",
+              "README.md: both Telegram badge links removed; 4 badge-telegram SVGs deleted; assets/brand/README.md Telegram mention removed.",
+              "about_page.dart: the two Telegram rows (Icons.telegram) removed; ARB keys aboutTelegramChannel, aboutTelegramChannelSubtitle, aboutTelegramChat, aboutTelegramChatSubtitle (and @ metadata) removed from all 21 ARB files; l10n regenerated with dart scripts/gen_l10n.dart, never hand-edited.",
+              "CHANGELOG.md untouched. No source file in Dart/Kotlin/Rust references Telegram.",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "flutter analyze",
+                "argv": [
+                  "flutter",
+                  "analyze"
+                ],
+                "required": true,
+                "timeout": 1800
+              },
+              {
+                "name": "python script tests",
+                "argv": [
+                  "python3",
+                  "-m",
+                  "unittest",
+                  "discover",
+                  "-s",
+                  "scripts",
+                  "-p",
+                  "test_*.py"
+                ],
+                "required": true,
+                "timeout": 600
+              },
+              {
+                "name": "no Telegram left outside CHANGELOG",
+                "argv": [
+                  "bash",
+                  "-c",
+                  "! git grep -n -i -E 'telegram|t\\.me/|TELEGRAM_' -- . ':!CHANGELOG.md' ':!workflow/**'"
+                ],
+                "required": true,
+                "timeout": 300
+              },
+              {
+                "name": "l10n generation succeeds",
+                "argv": [
+                  "dart",
+                  "scripts/gen_l10n.dart"
+                ],
+                "required": true,
+                "timeout": 600
+              }
+            ],
+            "sensitive": false,
+            "dependencies_approved": false,
+            "change_budget": {
+              "files": 40,
+              "lines": 1200,
+              "new_files": 0,
+              "binary_files": 4
+            },
+            "test_removals": []
+          },
+          {
+            "id": "funding-and-donate-removal",
+            "title": "chore: remove funding, donate and support-development entries",
+            "depends_on": [
+              "telegram-removal"
+            ],
+            "scope": [
+              ".github/FUNDING.yml",
+              "README.md",
+              "lib/**",
+              "test/**",
+              "lib/l10n/**",
+              "docs/**",
+              "assets/**"
+            ],
+            "acceptance": [
+              "Every donate / support-development / sponsor / funding entry removed: .github/FUNDING.yml, the settings-page rows and screens/dialogs/providers behind them, related ARB keys (all locales) with l10n regenerated, README links and badges, related tests only when they cover the removed entries, no leftover unused assets or imports.",
+              "Inventory of all hits (case-insensitive donate, donation, support development, sponsor, funding, patreon, ko-fi, buymeacoffee, paypal) is listed in the commit description; CHANGELOG.md untouched.",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "flutter analyze",
+                "argv": [
+                  "flutter",
+                  "analyze"
+                ],
+                "required": true,
+                "timeout": 1800
+              },
+              {
+                "name": "python script tests",
+                "argv": [
+                  "python3",
+                  "-m",
+                  "unittest",
+                  "discover",
+                  "-s",
+                  "scripts",
+                  "-p",
+                  "test_*.py"
+                ],
+                "required": true,
+                "timeout": 600
+              },
+              {
+                "name": "no Telegram left outside CHANGELOG",
+                "argv": [
+                  "bash",
+                  "-c",
+                  "! git grep -n -i -E 'telegram|t\\.me/|TELEGRAM_' -- . ':!CHANGELOG.md' ':!workflow/**'"
+                ],
+                "required": true,
+                "timeout": 300
+              },
+              {
+                "name": "l10n generation succeeds",
+                "argv": [
+                  "dart",
+                  "scripts/gen_l10n.dart"
+                ],
+                "required": true,
+                "timeout": 600
+              }
+            ],
+            "sensitive": false,
+            "dependencies_approved": false,
+            "change_budget": {
+              "files": 60,
+              "lines": 3000,
+              "new_files": 0,
+              "binary_files": 4
+            },
+            "test_removals": []
+          },
+          {
+            "id": "wording-sweep",
+            "title": "docs: remove removed-platform wording from comments, docs and READMEs",
+            "depends_on": [
+              "funding-and-donate-removal"
+            ],
+            "scope": [
+              "lib/**",
+              "test/**",
+              "integration_test/**",
+              "rust_backend/crates/**",
+              "rust_backend/README.md",
+              "rust_backend/vendor/README.md",
+              "android/**",
+              "android/README.md",
+              "scripts/**",
+              "README.md",
+              "CONTRIBUTING.md",
+              "docs/**",
+              "lib/theme/README.md",
+              "third_party/**/README*",
+              "assets/brand/README.md",
+              ".github/**"
+            ],
+            "acceptance": [
+              "Comments, doc comments, ARB @descriptions, READMEs, docs and scripts no longer mention iOS/macOS/Windows/Linux-desktop/desktop/Cupertino/Discord/DNS-SD-removed features as live behavior (denylist in checks). Allowed leftovers are listed explicitly in the final ticket allowlist: browser User-Agent strings, Linux kernel references in usb_audio, time-window false positives.",
+              "Comment/doc text only: no identifier, string literal used at runtime, or test behavior changes; guard shows zero test removals.",
+              "Dangling references fixed: lib/theme/README.md (track_metadata_mornye.dart), rust_backend/vendor/README.md (rustix 1.1.5/ARM32/both ABIs/MSVC), rust_backend/crates/mobile/src/lib.rs desktop C ABI wording, third_party README Discord badges (ffmpeg_kit, audioplayers_android), empty dirs .github/actions/discord-sdk and .github/signpath not tracked (nothing to commit).",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "flutter analyze",
+                "argv": [
+                  "flutter",
+                  "analyze"
+                ],
+                "required": true,
+                "timeout": 1800
+              },
+              {
+                "name": "cargo check all targets",
+                "argv": [
+                  "cargo",
+                  "check",
+                  "--workspace",
+                  "--locked",
+                  "--all-targets"
+                ],
+                "required": true,
+                "timeout": 2400,
+                "cwd": "rust_backend"
+              }
+            ],
+            "sensitive": false,
+            "dependencies_approved": false,
+            "change_budget": {
+              "files": 250,
+              "lines": 5000,
+              "new_files": 0,
+              "binary_files": 0
+            },
+            "test_removals": []
+          },
+          {
+            "id": "l10n-unused-keys",
+            "title": "chore(l10n): remove unused and removed-feature ARB keys, regenerate l10n",
+            "depends_on": [
+              "wording-sweep"
+            ],
+            "scope": [
+              "lib/l10n/**",
+              "scripts/gen_l10n.dart"
+            ],
+            "acceptance": [
+              "Each of the 55 keys with zero references in lib/test/integration_test (list in plan decisions) is re-verified (no dynamic lookup by string) and removed with its @metadata from all 21 ARB files; includes exclusiveOutputPending/Active/DeviceFirst and other removed-feature strings; windowsDolby*/exclusiveOutputDevice keys follow the settings-field ticket.",
+              "Generated lib/l10n/app_localizations*.dart regenerated only via dart scripts/gen_l10n.dart; no hand edits.",
+              "Every remaining key in app_en.arb is referenced; all locales have the same key set as app_en.arb.",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "flutter analyze",
+                "argv": [
+                  "flutter",
+                  "analyze"
+                ],
+                "required": true,
+                "timeout": 1800
+              },
+              {
+                "name": "flutter test",
+                "argv": [
+                  "flutter",
+                  "test"
+                ],
+                "required": true,
+                "timeout": 5400
+              }
+            ],
+            "sensitive": false,
+            "dependencies_approved": false,
+            "change_budget": {
+              "files": 60,
+              "lines": 6000,
+              "new_files": 0,
+              "binary_files": 0
+            },
+            "test_removals": []
+          },
+          {
+            "id": "dead-dart",
+            "title": "refactor: remove dead Dart code",
+            "depends_on": [
+              "l10n-unused-keys"
+            ],
+            "scope": [
+              "lib/**",
+              "test/**",
+              "integration_test/**"
+            ],
+            "acceptance": [
+              "Files with no importer removed: lib/screens/playlist_reorder_page.dart, lib/services/local_player_api.dart (+ test/local_player_api_test.dart via test_removals).",
+              "Declared-but-never-referenced symbols removed: libraryAllSongsProvider, podcastShowProvider, podcastDownloadsSummaryProvider, radioTagStationsProvider, mayHoldDolbyAudio, playbackOutputVolumeChanges, albumTrackQuality, compactMenuCheckedTextStart, handleDesktopRowMarkClick, metadataEditorLabelWidth, playerSongEffectiveTempoProvider.",
+              "Test-only symbols (listed in decisions) removed together with the tests that only exercise them, or kept if owner chooses; each removal recorded in test_removals with reason.",
+              "Member-level candidates (shell_navigation_service, cover_cache_info_repository, etc.) verified one by one; framework overrides and interface implementations are kept.",
+              "flutter analyze clean, no new unused-element/unused-import findings; remaining tests unchanged and not weakened.",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "flutter analyze",
+                "argv": [
+                  "flutter",
+                  "analyze"
+                ],
+                "required": true,
+                "timeout": 1800
+              },
+              {
+                "name": "flutter test",
+                "argv": [
+                  "flutter",
+                  "test"
+                ],
+                "required": true,
+                "timeout": 5400
+              }
+            ],
+            "sensitive": false,
+            "dependencies_approved": false,
+            "change_budget": {
+              "files": 120,
+              "lines": 8000,
+              "new_files": 0,
+              "binary_files": 0
+            },
+            "test_removals": [
+              {
+                "path": "test/local_player_api_test.dart",
+                "mode": "file",
+                "reason": "tests only the removed unused local_player_api service"
+              },
+              {
+                "path": "test/library_index_plans_test.dart",
+                "mode": "cases",
+                "reason": "case for removed dead readNetworkScanRows only (decision needed per case)"
+              }
+            ]
+          },
+          {
+            "id": "dead-rust",
+            "title": "refactor(rust): remove dead Rust code, FFI exports and unused workspace deps",
+            "depends_on": [
+              "dead-dart"
+            ],
+            "scope": [
+              "rust_backend/crates/**",
+              "android/app/src/rust/kotlin/**",
+              "android/app/src/main/kotlin/**",
+              "android/app/src/test/**",
+              "android/app/src/androidTest/**",
+              "lib/**",
+              "rust_backend/Cargo.toml",
+              "rust_backend/Cargo.lock"
+            ],
+            "acceptance": [
+              "Unused workspace dependency tokio-rustls removed from rust_backend/Cargo.toml; Cargo.lock updated with --locked-compatible change (dependencies_approved).",
+              "uniffi exports with no Kotlin/Dart caller removed together with Kotlin wrappers: get_available_lyrics_providers_json, cancel_active_downloads; others (grant_download_directories, consume_callback_state, subscribe_progress, wait_pending, get_command, reset_download_cancel, clear_item_progress) removed only when the wrapper chain is proven unused.",
+              "cargo clippy --workspace --all-targets with -W dead_code -W unused reports zero warnings; cargo check also run for target aarch64-linux-android.",
+              "Rust tests of removed code removed only via test_removals.",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "cargo check all targets",
+                "argv": [
+                  "cargo",
+                  "check",
+                  "--workspace",
+                  "--locked",
+                  "--all-targets"
+                ],
+                "required": true,
+                "timeout": 2400,
+                "cwd": "rust_backend"
+              },
+              {
+                "name": "cargo test workspace",
+                "argv": [
+                  "cargo",
+                  "test",
+                  "--workspace",
+                  "--locked"
+                ],
+                "required": true,
+                "timeout": 3600,
+                "cwd": "rust_backend"
+              },
+              {
+                "name": "clippy dead code",
+                "argv": [
+                  "cargo",
+                  "clippy",
+                  "--workspace",
+                  "--locked",
+                  "--all-targets",
+                  "--",
+                  "-W",
+                  "dead_code",
+                  "-W",
+                  "unused",
+                  "-D",
+                  "warnings"
+                ],
+                "required": true,
+                "timeout": 3600,
+                "cwd": "rust_backend"
+              },
+              {
+                "name": "kotlin tests",
+                "argv": [
+                  "bash",
+                  "-c",
+                  "cd android && ./gradlew testDebugUnitTest --offline || ./gradlew testDebugUnitTest"
+                ],
+                "required": true,
+                "timeout": 3600
+              }
+            ],
+            "sensitive": true,
+            "dependencies_approved": true,
+            "change_budget": {
+              "files": 40,
+              "lines": 3000,
+              "new_files": 0,
+              "binary_files": 0
+            },
+            "test_removals": []
+          },
+          {
+            "id": "deps-and-third-party",
+            "title": "chore(deps): prune dependencies, lockfiles and third_party platform residue",
+            "depends_on": [
+              "dead-rust"
+            ],
+            "scope": [
+              "pubspec.yaml",
+              "pubspec.lock",
+              "rust_backend/Cargo.toml",
+              "rust_backend/Cargo.lock",
+              "rust_backend/vendor/**",
+              "third_party/**",
+              "patches/**",
+              "renovate.json"
+            ],
+            "acceptance": [
+              "Every pubspec dependency and dependency_override re-verified as imported/needed; unused ones removed; pubspec.lock regenerated by flutter pub get (transitive federated platform packages that pub cannot drop are documented, not forced).",
+              "pubspec hooks.user_defines.sqlite3 default branch (non-Android) removed if flutter build still passes.",
+              "third_party/*: platform directories and files for removed platforms (iOS/macOS/Windows/Linux/web folders in forked plugins) removed; android sides untouched; vendor/rustix-1.1.6 and vendor/libusb1-sys-0.7.0 kept (referenced by [patch.crates-io]); vendor README corrected.",
+              "patches/ content inspected; unreferenced patches removed.",
+              "Binary/vendored removals are the only reason for large diffs; DIFF_BUDGET expected.",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "flutter analyze",
+                "argv": [
+                  "flutter",
+                  "analyze"
+                ],
+                "required": true,
+                "timeout": 1800
+              },
+              {
+                "name": "cargo check all targets",
+                "argv": [
+                  "cargo",
+                  "check",
+                  "--workspace",
+                  "--locked",
+                  "--all-targets"
+                ],
+                "required": true,
+                "timeout": 2400,
+                "cwd": "rust_backend"
+              },
+              {
+                "name": "pub get locked",
+                "argv": [
+                  "flutter",
+                  "pub",
+                  "get",
+                  "--enforce-lockfile"
+                ],
+                "required": true,
+                "timeout": 900
+              }
+            ],
+            "sensitive": false,
+            "dependencies_approved": true,
+            "change_budget": {
+              "files": 200,
+              "lines": 40000,
+              "new_files": 0,
+              "binary_files": 0
+            },
+            "test_removals": []
+          },
+          {
+            "id": "assets-prune",
+            "title": "chore(assets): remove unused assets",
+            "depends_on": [
+              "deps-and-third-party"
+            ],
+            "scope": [
+              "assets/**",
+              "pubspec.yaml",
+              "icon*.png",
+              "logo.svg"
+            ],
+            "acceptance": [
+              "Every file under assets/ is referenced by pubspec/code or removed; known unreferenced: assets/licenses/lgpl-3.0.txt candidate and every assets/brand/logo/** file except the one declared (mornye-lockup-horizontal-white@1x.png) -- owner decides whether brand set stays (rebrand later).",
+              "assets/readme/badges/* kept only if README references them; every pubspec asset path exists.",
+              "No change to launcher icons used by android resources.",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "flutter analyze",
+                "argv": [
+                  "flutter",
+                  "analyze"
+                ],
+                "required": true,
+                "timeout": 1800
+              },
+              {
+                "name": "flutter test",
+                "argv": [
+                  "flutter",
+                  "test"
+                ],
+                "required": true,
+                "timeout": 5400
+              }
+            ],
+            "sensitive": false,
+            "dependencies_approved": false,
+            "change_budget": {
+              "files": 80,
+              "lines": 500,
+              "new_files": 0,
+              "binary_files": 70
+            },
+            "test_removals": []
+          },
+          {
+            "id": "android-leftovers",
+            "title": "chore(android): remove manifest, gradle and resource leftovers",
+            "depends_on": [
+              "assets-prune"
+            ],
+            "scope": [
+              "android/**",
+              "pubspec.yaml",
+              "scripts/build_android*.sh",
+              "scripts/check_backend_apk.py",
+              "scripts/test_*.py"
+            ],
+            "acceptance": [
+              "Each manifest permission is justified by code or removed (to verify: RECORD_AUDIO, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, REQUEST_INSTALL_PACKAGES, MODIFY_AUDIO_SETTINGS show zero references in app code; MANAGE_EXTERNAL_STORAGE/VIBRATE/WAKE_LOCK are used).",
+              "android/app/src/main/res/raw/notification_keep.xml removed if no tools:keep/proguard reference; unused resources none left.",
+              "Gradle: arm64-only logic simplified (no abi filter/splits branching for other ABIs), src/rust sourceSet dir renamed to a neutral name if a pure rename; scripts and tests keep non-arm64 rejection fixtures (they test the guard).",
+              "Real arm64 APK still builds and passes scripts/check_backend_apk.py.",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "python script tests",
+                "argv": [
+                  "python3",
+                  "-m",
+                  "unittest",
+                  "discover",
+                  "-s",
+                  "scripts",
+                  "-p",
+                  "test_*.py"
+                ],
+                "required": true,
+                "timeout": 600
+              },
+              {
+                "name": "android build",
+                "argv": [
+                  "bash",
+                  "scripts/build_android.sh"
+                ],
+                "required": true,
+                "timeout": 7200
+              }
+            ],
+            "sensitive": true,
+            "dependencies_approved": false,
+            "change_budget": {
+              "files": 40,
+              "lines": 1500,
+              "new_files": 0,
+              "binary_files": 0
+            },
+            "test_removals": []
+          },
+          {
+            "id": "desktop-renames",
+            "title": "refactor: rename Desktop* identifiers and desktop-named files/tests via git mv",
+            "depends_on": [
+              "android-leftovers"
+            ],
+            "scope": [
+              "lib/**",
+              "test/**",
+              "integration_test/**"
+            ],
+            "acceptance": [
+              "lib/widgets/desktop/ renamed to a neutral dir (proposal: lib/widgets/pointer/) with git mv; DesktopContextMenuRegion/DesktopScrollArrows/DesktopClick/DesktopDoubleClick/DesktopScrollArrowsBuilder/applyDesktopClick* renamed consistently (proposal: ContextMenuRegion, ScrollArrows, PointerClick, ...), mapping old->new recorded in the commit description.",
+              "The 21 desktop-named test files (audiobook_desktop_layout, batch_convert_desktop_form, ..., radio_add_station_desktop) renamed with git mv to names without 'desktop'; test case count before == after (flutter test count compared); renamed files will show as TEST_REMOVED/TEST_COUNT guard hits that Horus compares by pair.",
+              "git grep -i desktop in lib/test returns only allowlisted time/other uses; no behavior change.",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "flutter analyze",
+                "argv": [
+                  "flutter",
+                  "analyze"
+                ],
+                "required": true,
+                "timeout": 1800
+              },
+              {
+                "name": "flutter test",
+                "argv": [
+                  "flutter",
+                  "test"
+                ],
+                "required": true,
+                "timeout": 5400
+              }
+            ],
+            "sensitive": false,
+            "dependencies_approved": false,
+            "change_budget": {
+              "files": 200,
+              "lines": 3000,
+              "new_files": 0,
+              "binary_files": 0
+            },
+            "test_removals": []
+          },
+          {
+            "id": "legacy-keys-and-settings",
+            "title": "refactor!: remove windows keys, path identity and legacy settings (no migration)",
+            "depends_on": [
+              "desktop-renames"
+            ],
+            "scope": [
+              "lib/services/**",
+              "lib/models/settings*.dart",
+              "lib/providers/**",
+              "lib/l10n/**",
+              "rust_backend/crates/core/**",
+              "rust_backend/crates/mobile/**",
+              "test/**",
+              "test/fixtures/**",
+              "android/app/src/androidTest/**"
+            ],
+            "acceptance": [
+              "windows-file: keys, windows_path_identity (core module, lib.rs export, path_keys.rs, Dart schema query), repairWindowsPathKeysOnOpen, Windows-path logic in download_queue_provider_reorganize, library_reorganizer, library_directory_index, audio_compare_engine, history_database removed outright; no migration/legacy reader remains.",
+              "Settings fields windowsDolbyEngine, windowsDolbyLoudness, exclusiveOutput, exclusiveOutputDevice removed from settings.dart, settings.g.dart regenerated, ARB keys removed and l10n regenerated; HiResPlaybackTest exclusiveOutput mention removed.",
+              "ALL legacy schema-migration steps and old-format readers removed (owner decision: no users, delete everything); the current schema becomes the starting point with no upgrade path from older versions; fresh-database creation tests kept and passing; any test that only covers an old-version upgrade is removed through test_removals.",
+              "native_library_contract fixture/test updated to current contract only; removed test cases only via test_removals.",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "flutter analyze",
+                "argv": [
+                  "flutter",
+                  "analyze"
+                ],
+                "required": true,
+                "timeout": 1800
+              },
+              {
+                "name": "flutter test",
+                "argv": [
+                  "flutter",
+                  "test"
+                ],
+                "required": true,
+                "timeout": 5400
+              },
+              {
+                "name": "cargo check all targets",
+                "argv": [
+                  "cargo",
+                  "check",
+                  "--workspace",
+                  "--locked",
+                  "--all-targets"
+                ],
+                "required": true,
+                "timeout": 2400,
+                "cwd": "rust_backend"
+              },
+              {
+                "name": "cargo test workspace",
+                "argv": [
+                  "cargo",
+                  "test",
+                  "--workspace",
+                  "--locked"
+                ],
+                "required": true,
+                "timeout": 3600,
+                "cwd": "rust_backend"
+              }
+            ],
+            "sensitive": true,
+            "dependencies_approved": false,
+            "change_budget": {
+              "files": 80,
+              "lines": 4000,
+              "new_files": 0,
+              "binary_files": 0
+            },
+            "test_removals": [
+              {
+                "path": "test/native_library_contract_test.dart",
+                "mode": "cases",
+                "reason": "windows-file key cases only"
+              }
+            ]
+          },
+          {
+            "id": "languages-reduction",
+            "title": "refactor(l10n)!: keep only English, French and Arabic and remove Crowdin",
+            "depends_on": [
+              "legacy-keys-and-settings"
+            ],
+            "scope": [
+              "crowdin.yml",
+              "assets/readme/badges/badge-crowdin-*.svg",
+              "README.md",
+              "CONTRIBUTING.md",
+              "cliff.toml",
+              "lib/l10n/**",
+              "lib/constants/language_choices.dart",
+              "lib/screens/settings/about_page.dart",
+              "scripts/gen_l10n.dart",
+              "android/app/src/main/res/xml/locale_config.xml",
+              "test/**",
+              "integration_test/**"
+            ],
+            "acceptance": [
+              "Crowdin removed: crowdin.yml, the two badge-crowdin SVG files and the README Crowdin badge block deleted; Crowdin links removed from README.md and CONTRIBUTING.md; Crowdin comment in cliff.toml removed; the translators section in about_page.dart removed with the ARB key aboutTranslators; no case-insensitive 'crowdin' hit remains outside CHANGELOG.md and workflow paths.",
+              "Only three locales remain: keep lib/l10n/arb/app_en.arb, app_ar.arb and app_fr.arb; delete the other 18 ARB files.",
+              "lib/l10n/supported_locales.dart exposes only en, ar and fr with the 70 percent coverage rule and filter comment removed; scripts/gen_l10n.dart generates exactly those 3 locales; lib/constants/language_choices.dart lists only System Default, English, Arabic and French; android/app/src/main/res/xml/locale_config.xml lists only en, ar and fr; README no longer says 'available in 20 languages' (becomes 3).",
+              "dart scripts/gen_l10n.dart succeeds and generates only the en, fr and ar localization files; generated lib/l10n/app_localizations*.dart stay untracked and are never hand-edited.",
+              "Affected tests updated without weakening: compact_l10n_test expects 3 locales; about 20 test files that use removed locales (id, es_ES, zh_CN, vi) for lookupAppLocalizations or localized UI are switched to fr or ar with expected strings taken from the existing translations; tests using other locales for unrelated logic (zh in lyrics_romanization_test, es-419 in radio_provider_test, translation-target cases in lyrics_translation_provider_test, crash/remote-config payload locale) stay unchanged unless they fail because the locale list shrank.",
+              "No translation work in this ticket: app_ar.arb and app_fr.arb keep their current content (except removal of aboutTranslators); the full parity test is NOT added here.",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "flutter analyze",
+                "argv": [
+                  "flutter",
+                  "analyze"
+                ],
+                "required": true,
+                "timeout": 1800
+              },
+              {
+                "name": "flutter test",
+                "argv": [
+                  "flutter",
+                  "test"
+                ],
+                "required": true,
+                "timeout": 5400
+              },
+              {
+                "name": "python script tests",
+                "argv": [
+                  "python3",
+                  "-m",
+                  "unittest",
+                  "discover",
+                  "-s",
+                  "scripts",
+                  "-p",
+                  "test_*.py"
+                ],
+                "required": true,
+                "timeout": 600
+              },
+              {
+                "name": "dart format",
+                "argv": [
+                  "dart",
+                  "format",
+                  "--output=none",
+                  "--set-exit-if-changed",
+                  "lib",
+                  "test",
+                  "integration_test",
+                  "scripts/prepare_flutter_sdk.dart",
+                  "scripts/gen_l10n.dart"
+                ],
+                "required": true,
+                "timeout": 600
+              },
+              {
+                "name": "no Crowdin or removed locales",
+                "argv": [
+                  "bash",
+                  "-c",
+                  "! git grep -n -i crowdin -- . ':!CHANGELOG.md' ':!workflow/**' && test \"$(ls lib/l10n/arb/app_*.arb | wc -l)\" -eq 3 && test -f lib/l10n/arb/app_en.arb && test -f lib/l10n/arb/app_fr.arb && test -f lib/l10n/arb/app_ar.arb"
+                ],
+                "required": true,
+                "timeout": 120
+              }
+            ],
+            "sensitive": false,
+            "dependencies_approved": false,
+            "change_budget": {
+              "files": 100,
+              "lines": 6000,
+              "new_files": 0,
+              "binary_files": 2
+            },
+            "test_removals": []
+          },
+          {
+            "id": "translation-100-percent",
+            "title": "feat(l10n): translate Arabic and French to 100 percent",
+            "depends_on": [
+              "languages-reduction"
+            ],
+            "scope": [
+              "lib/l10n/arb/app_ar.arb",
+              "lib/l10n/arb/app_fr.arb",
+              "test/l10n_arb_parity_test.dart",
+              "test/**"
+            ],
+            "acceptance": [
+              "100% coverage with NO allowlist: every key of the final app_en.arb that contains at least one letter exists in app_ar.arb and app_fr.arb with a non-empty value different from the English value, including product names and acronyms (Mornye, FLAC, USB, DAC, BPM, ReplayGain, EQ, LRC, Hi-Res are localized/transliterated); the only keys allowed to equal English are those whose value has no letters at all (pure placeholders and symbols); zero missing keys, zero orphan keys, key order matches app_en.arb. French words spelled identically to English are rephrased naturally so the difference rule holds.",
+              "Placeholders and ICU syntax preserved: placeholder names and count match app_en.arb for every key; plural/select messages keep valid ICU syntax; count-dependent Arabic messages use the Arabic plural categories (zero, one, two, few, many, other) where grammatically required; French uses correct agreement.",
+              "New committed test test/l10n_arb_parity_test.dart: same key set in the three ARBs, no empty values, identical placeholder sets, valid plural/select syntax; for every English key containing letters the Arabic value contains Arabic letters and differs from English, and the French value differs from English; equality allowed only for keys with no letters.",
+              "All translation is written directly into app_ar.arb and app_fr.arb as plain text by AI: no downloads, installs, new dependencies, packages, models, external services or network calls; pubspec.yaml, pubspec.lock and scripts/build_android.sh unchanged; validation uses only tools already installed (flutter, dart, python3).",
+              "Translation tests that assert specific fr/ar strings are updated only to match the new translations, without weakening any assertion; no file other than the two ARBs, the new parity test and affected test expectations changes.",
+              "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+            ],
+            "checks": [
+              {
+                "name": "flutter analyze",
+                "argv": [
+                  "flutter",
+                  "analyze"
+                ],
+                "required": true,
+                "timeout": 1800
+              },
+              {
+                "name": "flutter test",
+                "argv": [
+                  "flutter",
+                  "test"
+                ],
+                "required": true,
+                "timeout": 5400
+              },
+              {
+                "name": "python script tests",
+                "argv": [
+                  "python3",
+                  "-m",
+                  "unittest",
+                  "discover",
+                  "-s",
+                  "scripts",
+                  "-p",
+                  "test_*.py"
+                ],
+                "required": true,
+                "timeout": 600
+              },
+              {
+                "name": "dart format",
+                "argv": [
+                  "dart",
+                  "format",
+                  "--output=none",
+                  "--set-exit-if-changed",
+                  "lib",
+                  "test",
+                  "integration_test",
+                  "scripts/prepare_flutter_sdk.dart",
+                  "scripts/gen_l10n.dart"
+                ],
+                "required": true,
+                "timeout": 600
+              }
+            ],
+            "sensitive": false,
+            "dependencies_approved": false,
+            "change_budget": {
+              "files": 30,
+              "lines": 22000,
+              "new_files": 1,
+              "binary_files": 0
+            },
+            "test_removals": []
+          }
+        ],
+        "final": {
+          "title": "chore(android): final repo-wide verification",
+          "scope": [
+            "*"
+          ],
+          "acceptance": [
+            "Denylist greps pass (no hits outside CHANGELOG.md, workflow/, vendored upstream code, and the explicit allowlist: browser User-Agent strings, usb_audio Linux-kernel references, 'window' meaning time ranges).",
+            "flutter analyze, flutter test, cargo check/test pass; real arm64 release APK built by scripts/build_android.sh and audited by scripts/check_backend_apk.py (arm64-v8a only).",
+            "git ls-files shows no empty/dangling references (script scan of md/yml/sh/py/toml/kts/json paths); CHANGELOG.md unchanged.",
+            "Zero-leftover rule (owner order): Anubis review must return PASS with ZERO findings of any kind; every finding, including wording, cosmetic or historical leftovers, is fixed inside the same ticket before commit; nothing is rolled forward to a later ticket."
+          ],
+          "checks": [
+            {
+              "name": "flutter analyze",
+              "argv": [
+                "flutter",
+                "analyze"
+              ],
+              "required": true,
+              "timeout": 1800
+            },
+            {
+              "name": "flutter test",
+              "argv": [
+                "flutter",
+                "test"
+              ],
+              "required": true,
+              "timeout": 5400
+            },
+            {
+              "name": "cargo check all targets",
+              "argv": [
+                "cargo",
+                "check",
+                "--workspace",
+                "--locked",
+                "--all-targets"
+              ],
+              "required": true,
+              "timeout": 2400,
+              "cwd": "rust_backend"
+            },
+            {
+              "name": "cargo test workspace",
+              "argv": [
+                "cargo",
+                "test",
+                "--workspace",
+                "--locked"
+              ],
+              "required": true,
+              "timeout": 3600,
+              "cwd": "rust_backend"
+            },
+            {
+              "name": "python script tests",
+              "argv": [
+                "python3",
+                "-m",
+                "unittest",
+                "discover",
+                "-s",
+                "scripts",
+                "-p",
+                "test_*.py"
+              ],
+              "required": true,
+              "timeout": 600
+            },
+            {
+              "name": "denylist",
+              "argv": [
+                "bash",
+                "-c",
+                "! git grep -n -i -E 'telegram|t\\.me/|windows-file|windows_path_identity|windowsDolby|exclusiveOutput|\\bDesktop[A-Z]|widgets/desktop|_desktop_test|discord' -- . ':!CHANGELOG.md' ':!workflow/**' ':!rust_backend/vendor/**' ':!third_party/**'"
+              ],
+              "required": true,
+              "timeout": 300
+            },
+            {
+              "name": "android build",
+              "argv": [
+                "bash",
+                "scripts/build_android.sh"
+              ],
+              "required": true,
+              "timeout": 7200
+            }
+          ],
+          "sensitive": false,
+          "dependencies_approved": false,
+          "change_budget": {
+            "files": 5,
+            "lines": 200,
+            "new_files": 0,
+            "binary_files": 0
           }
         }
       }
