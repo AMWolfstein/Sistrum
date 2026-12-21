@@ -52,7 +52,6 @@ bin=${tools[0]}
 for abi in "$@"; do
     case "$abi" in
         arm64-v8a) arch=aarch64; target=aarch64-linux-android ;;
-        armeabi-v7a) arch=arm; target=armv7a-linux-androideabi ;;
         *) echo "Unsupported Android ABI $abi" >&2; exit 1 ;;
     esac
     mkdir -p "$work/$abi" "$output/jni/$abi"

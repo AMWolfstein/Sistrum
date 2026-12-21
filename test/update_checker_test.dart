@@ -61,10 +61,7 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  for (final (abi, asset) in [
-    ('arm64-v8a', 'arm64'),
-    ('armeabi-v7a', 'arm32'),
-  ]) {
+  for (final (abi, asset) in [('arm64-v8a', 'arm64')]) {
     test('5.0.0 discovers 5.0.5 despite a recent cache ($abi)', () async {
       SharedPreferences.setMockInitialValues({
         'update_checker_releases_json': jsonEncode([release('5.0.0')]),
@@ -251,6 +248,70 @@ void main() {
     });
   }
 
+  test('only the exact arm64 asset name is ever offered', () async {
+    final tricky = release('5.0.5')
+      ..['assets'] = [
+        for (final name in [
+          'Mornye-v5.0.5-arm64-preview-arm32.apk',
+          'Mornye-v5.0.5-arm64-universal.apk',
+          'Mornye-v5.0.5-arm32.apk',
+          'Mornye-v5.0.5-universal.apk',
+          'Mornye-v5.0.5-arm64.apk',
+        ])
+          {
+            'name': name,
+            'browser_download_url': 'https://example.test/$name',
+            'digest': 'sha256:${List.filled(64, 'a').join()}',
+          },
+      ];
+    final checker = UpdateChecker(
+      installedVersion: '5.0.0',
+      isAndroid: true,
+      supportedAbis: ['arm64-v8a'],
+      client: MockClient((_) async => http.Response(jsonEncode([tricky]), 200)),
+    );
+    expect(
+      (await checker.checkForUpdate())?.apkDownloadUrl,
+      'https://example.test/Mornye-v5.0.5-arm64.apk',
+    );
+  });
+
+  test('a release with only incompatible assets offers no APK', () async {
+    final incompatible = release('5.0.5')
+      ..['assets'] = [
+        for (final name in [
+          'Mornye-v5.0.5-arm64-universal.apk',
+          'Mornye-v5.0.5-arm32.apk',
+        ])
+          {
+            'name': name,
+            'browser_download_url': 'https://example.test/$name',
+            'digest': 'sha256:${List.filled(64, 'a').join()}',
+          },
+      ];
+    final checker = UpdateChecker(
+      installedVersion: '5.0.0',
+      isAndroid: true,
+      supportedAbis: ['arm64-v8a'],
+      client: MockClient(
+        (_) async => http.Response(jsonEncode([incompatible]), 200),
+      ),
+    );
+    expect((await checker.checkForUpdate())?.apkDownloadUrl, isNull);
+  });
+
+  test('a device without arm64 is offered no APK', () async {
+    final checker = UpdateChecker(
+      installedVersion: '5.0.0',
+      isAndroid: true,
+      supportedAbis: ['armeabi-v7a'],
+      client: MockClient(
+        (_) async => http.Response(jsonEncode([release('5.0.5')]), 200),
+      ),
+    );
+    expect((await checker.checkForUpdate())?.apkDownloadUrl, isNull);
+  });
+
   test(
     'an offline check can still offer a previously discovered update',
     () async {
@@ -260,7 +321,7 @@ void main() {
       final checker = UpdateChecker(
         installedVersion: '5.0.0',
         isAndroid: true,
-        supportedAbis: ['armeabi-v7a'],
+        supportedAbis: ['arm64-v8a'],
         client: MockClient((_) async => throw http.ClientException('Offline')),
       );
       expect((await checker.checkForUpdate())?.version, '5.0.5');

@@ -9,20 +9,12 @@ import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('UpdateChecker');
 
-enum _ApkVariant { arm64, arm32, universal }
-
 class _ApkAsset {
   final String name;
   final String url;
-  final _ApkVariant variant;
   final String? sha256;
 
-  const _ApkAsset({
-    required this.name,
-    required this.url,
-    required this.variant,
-    this.sha256,
-  });
+  const _ApkAsset({required this.name, required this.url, this.sha256});
 }
 
 /// The operating system the update must match.
@@ -347,19 +339,13 @@ class UpdateChecker {
         continue;
       }
 
-      final variant = _apkVariantFromName(normalizedName);
-      if (variant == null) {
-        _log.w('Skipping APK with unknown variant: ${asset.name}');
+      if (!_isArm64ApkName(normalizedName)) {
+        _log.w('Skipping non-arm64 APK: ${asset.name}');
         continue;
       }
 
       apkAssets.add(
-        _ApkAsset(
-          name: asset.name,
-          url: asset.url,
-          variant: variant,
-          sha256: asset.sha256,
-        ),
+        _ApkAsset(name: asset.name, url: asset.url, sha256: asset.sha256),
       );
     }
 
@@ -375,66 +361,23 @@ class UpdateChecker {
     return RegExp(r'^[a-f0-9]{64}$').hasMatch(normalized) ? normalized : null;
   }
 
-  static _ApkVariant? _apkVariantFromName(String name) {
-    if (name.contains('universal')) {
-      return _ApkVariant.universal;
-    }
-    if (name.contains('arm64') || name.contains('arm64-v8a')) {
-      return _ApkVariant.arm64;
-    }
-    if (name.contains('arm32') ||
-        name.contains('armeabi') ||
-        name.contains('armv7') ||
-        name.contains('v7a')) {
-      return _ApkVariant.arm32;
-    }
-    return null;
-  }
+  static final _arm64ApkName = RegExp(r'^mornye-.+-arm64\.apk$');
+
+  static bool _isArm64ApkName(String name) => _arm64ApkName.hasMatch(name);
 
   Future<_ApkAsset?> _selectApkForCurrentDevice(List<_ApkAsset> assets) async {
     if (assets.isEmpty) {
       return null;
     }
 
-    _ApkAsset? arm64Asset;
-    _ApkAsset? arm32Asset;
-    _ApkAsset? universalAsset;
-    for (final asset in assets) {
-      switch (asset.variant) {
-        case _ApkVariant.arm64:
-          arm64Asset ??= asset;
-          break;
-        case _ApkVariant.arm32:
-          arm32Asset ??= asset;
-          break;
-        case _ApkVariant.universal:
-          universalAsset ??= asset;
-          break;
-      }
-    }
-
     final supportedAbis = _supportedAbis ?? await _getSupportedAndroidAbis();
-    final hasArm64 = supportedAbis.any(_isArm64Abi);
-    final hasArm32 = supportedAbis.any(_isArm32Abi);
-
-    if (hasArm64) {
-      return arm64Asset ?? universalAsset ?? arm32Asset;
-    }
-    if (hasArm32) {
-      return arm32Asset ?? universalAsset;
-    }
-
-    if (universalAsset != null) {
-      _log.w(
-        'Could not match APK asset to supported ABIs ${supportedAbis.join(', ')}; '
-        'falling back to universal APK.',
-      );
-      return universalAsset;
+    if (supportedAbis.any(_isArm64Abi)) {
+      return assets.first;
     }
 
     _log.w(
-      'Could not match APK asset to supported ABIs ${supportedAbis.join(', ')}; '
-      'no universal APK available.',
+      'Device ABIs ${supportedAbis.join(', ')} do not include arm64-v8a; '
+      'no compatible APK is offered.',
     );
     return null;
   }
@@ -461,7 +404,4 @@ class UpdateChecker {
 
   static bool _isArm64Abi(String abi) =>
       abi.contains('arm64') || abi.contains('aarch64');
-
-  static bool _isArm32Abi(String abi) =>
-      abi.contains('armeabi') || abi.contains('armv7') || abi.contains('arm');
 }

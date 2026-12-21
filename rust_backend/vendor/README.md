@@ -21,7 +21,7 @@ References:
 When upgrading Rustix, check whether upstream has fixed this path before removing
 the patch. Keep the Android metadata smoke test and verify both APK ABIs.
 
-Run `bash scripts/check_android_statx.sh arm64-v8a` (or `armeabi-v7a`) with
+Run `bash scripts/check_android_statx.sh arm64-v8a` with
 `ANDROID_NDK_HOME` set and a matching Android device connected through `adb`.
 The isolated test executable checks regular metadata access, then hides the libc
 symbol and blocks the raw syscall to exercise the legacy fallback. A final probe

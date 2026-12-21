@@ -177,7 +177,7 @@ jobs:
           apksigner="$build_tools/apksigner"
           apk_dir=build/app/outputs/flutter-apk
 
-          for target in arm64-v8a:arm64 armeabi-v7a:arm32; do
+          for target in arm64-v8a:arm64; do
             abi="${target%%:*}"
             label="${target##*:}"
             apk="$apk_dir/Mornye-${VERSION}-${label}.apk"
@@ -227,18 +227,13 @@ jobs:
           apk_dir=build/app/outputs/flutter-apk
           python3 scripts/check_backend_apk.py "$apk_dir/Mornye-${VERSION}-arm64.apk" \
             --backend rust --abis arm64-v8a
-          python3 scripts/check_backend_apk.py "$apk_dir/Mornye-${VERSION}-arm32.apk" \
-            --backend rust --abis armeabi-v7a
-          for abi in arm64 arm32; do
-            "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 4 \
-              "$apk_dir/Mornye-${VERSION}-${abi}.apk"
-          done
+          "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 4 \
+            "$apk_dir/Mornye-${VERSION}-arm64.apk"
           (cd "$apk_dir" && sha256sum Mornye-*.apk > SHA256SUMS.txt)
 
       - name: Record Android symbol provenance
         run: |
           test -s build/symbols/android/app.android-arm64.symbols
-          test -s build/symbols/android/app.android-arm.symbols
           test -s build/app/outputs/mapping/release/mapping.txt
           git rev-parse HEAD > build/symbols/android/commit.txt
           sha256sum build/app/outputs/flutter-apk/Mornye-*.apk > build/symbols/android/apk-sha256.txt
@@ -339,8 +334,7 @@ jobs:
           ### Downloads
 
           #### Android
-          - **arm64**: \`Mornye-${VERSION}-arm64.apk\` (recommended for modern devices)
-          - **arm32**: \`Mornye-${VERSION}-arm32.apk\` (older devices)
+          - **arm64**: \`Mornye-${VERSION}-arm64.apk\` (the only supported Android build)
           - \`*.apk.idsig\`: V4 signatures for \`adb install --incremental\` only; normal installs do not need them
 
           \`SHA256SUMS.txt\` lists the SHA-256 of every file above.
@@ -413,7 +407,6 @@ jobs:
           CHANGELOG=$(cat /tmp/changelog.txt)
 
           ARM64_APK=$(find ./release -name "*arm64*.apk" | head -1)
-          ARM32_APK=$(find ./release -name "*arm32*.apk" | head -1)
 
           # Prepare message with changelog (HTML format)
           printf '%s\n' \
@@ -441,15 +434,7 @@ jobs:
             curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
               -F chat_id="${TELEGRAM_CHANNEL_ID}" \
               -F document=@"${ARM64_APK}" \
-              -F caption="Mornye ${VERSION} - arm64 (recommended)"
-          fi
-
-          if [ -f "$ARM32_APK" ]; then
-            echo "Uploading arm32 APK to Telegram..."
-            curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
-              -F chat_id="${TELEGRAM_CHANNEL_ID}" \
-              -F document=@"${ARM32_APK}" \
-              -F caption="Mornye ${VERSION} - arm32"
+              -F caption="Mornye ${VERSION} - arm64"
           fi
 
           echo "Telegram notification sent!"

@@ -400,8 +400,8 @@ them as described below.
 
 ### APK signature verification
 
-The ARM64 and ARM32 APKs from [Mornye releases](https://github.com/mornyeapp/Mornye/releases)
-share the same package name and signing certificate SHA-256 fingerprint.
+The ARM64 APK from [Mornye releases](https://github.com/mornyeapp/Mornye/releases)
+shares the same package name and signing certificate SHA-256 fingerprint.
 To check a build installed through Obtainium or another source, share both
 lines below with [AppVerifier](https://github.com/soupslurpr/AppVerifier).
 

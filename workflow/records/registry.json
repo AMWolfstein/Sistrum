@@ -6,7 +6,7 @@
     "M001": {
       "title": "Android arm64-only Mornye",
       "status": "ACTIVE",
-      "next_task": 4,
+      "next_task": 5,
       "plan": {
         "spec": "Android arm64-only Mornye. Remove Discord Rich Presence and SDK, Mornye Link, Network Storage including Subsonic, Android TV support, and all non-Android platform targets (Windows, Linux, macOS, iOS). Restrict builds, signing, release assets and in-app updates to a single Android arm64-v8a APK. Preserve existing 5.5.5 behavior and persisted user data for features that remain, including local library, playback, queue, lyrics, downloads, Cast, Android Auto, extensions, notifications and backup. Acceptance: no removed feature identifiers, UI, settings, permissions, dependencies, assets, localization keys, build branches or CI jobs remain; flutter analyze passes; remaining Dart and Rust tests pass; an Android arm64 release APK builds and is audited as arm64-v8a only.",
         "plan": "Execute as five sequential, independently reviewed tickets with clean worktree boundaries. Ticket 1 removes Discord, Link, Network Storage and Subsonic across Dart, Kotlin, Rust, scripts, manifests, localization, assets, docs and CI, retaining shared code and stored-data compatibility. Ticket 2 removes Android TV resources, manifest declarations, navigation and branches. Ticket 3 removes Windows, Linux, macOS and iOS trees, native code, plugins, build scripts, packaging and platform branches while preserving Android behavior. Ticket 4 makes the Android build, signing, release and updater arm64-v8a only with one APK artifact. Ticket 5 completes repository-wide dead-code, localization, asset, documentation and platform-branch cleanup and makes the app standalone and Android-only. Each ticket refreshes the code graph, runs project-native checks, receives independent review, commits with workflow metadata, and is pushed before the next ticket.",
@@ -14714,6 +14714,301 @@
       },
       "committed_at": "2026-12-21T11:34:36.040967+00:00",
       "commit_message": "refactor(platform): remove Windows, Linux, macOS, and iOS support (M001-T003)\n\nRemove Windows, Linux, macOS, and iOS project trees, native runners, desktop-only Dart and Rust modules, plugins, packaging scripts, and platform CI jobs, leaving an Android-only app.\nRemove desktop UI paths that no Android code reaches: desktop shells, menu bar, queue panel, list/table views, playback button pointer-press path, download keep-awake hook, and the Google Cast desktop sender; Android behavior is unchanged.\nRetain the core windows_path_identity and mobile windows-file: keys for persisted DB-key compatibility; the vendor/cap-primitives Windows UNC patch and its test, shared Desktop* names, l10n desktop keys, old settings fields, and remaining doc/comment wording are deferred to T005.\nRetain Android coverage from mixed desktop suites in test/android_retained_layout_test.dart and the existing Android tests; per-file classification is in the test audit.\nVerify with dart format (0 changed), flutter analyze (0 issues), cargo check --workspace --locked, graph refresh, and the affected Flutter tests; independent review PASS on round 19.\n\nWorkflow-Diff: e99793b4a30bac7cbd9260194d306d3d33ea47f2d8af526cb7e275ef3db94f95\nCo-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>"
+    },
+    "M001-T004": {
+      "title": "build(android): restrict builds, signing, and updates to arm64-v8a",
+      "scope": [
+        "*"
+      ],
+      "acceptance": [
+        "Gradle, Rust staging, build scripts, APK audit, CI and release configuration produce only one arm64-v8a APK with no arm32 or universal artifact.",
+        "In-app update selection accepts only the arm64 release asset and never falls back to arm32 or universal assets.",
+        "Build script and APK audit unit tests plus flutter analyze pass."
+      ],
+      "checks": [
+        {
+          "name": "flutter analyze",
+          "argv": [
+            "flutter",
+            "analyze"
+          ],
+          "required": true,
+          "timeout": 1800
+        },
+        {
+          "name": "build script selection tests",
+          "argv": [
+            "python3",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "scripts",
+            "-p",
+            "test_build_android.py"
+          ],
+          "required": true,
+          "timeout": 600
+        },
+        {
+          "name": "APK audit tests",
+          "argv": [
+            "python3",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "scripts",
+            "-p",
+            "test_check_backend_apk.py"
+          ],
+          "required": true,
+          "timeout": 600
+        }
+      ],
+      "sensitive": false,
+      "dependencies_approved": true,
+      "change_budget": {
+        "files": 300,
+        "lines": 50000,
+        "new_files": 30,
+        "binary_files": 30
+      },
+      "implementer": "Ptah",
+      "ticket": "arm64-only-build",
+      "id": "M001-T004",
+      "type": "MISSION",
+      "mission": "M001",
+      "phase": "implementation",
+      "status": "COMMITTED",
+      "base": "b106de97739ad881fa92ae6c271d7c3a4caa9459",
+      "created": "2026-12-21T11:35:54.795937+00:00",
+      "reviews": [
+        {
+          "reviewer": "Anubis",
+          "session": "channel-task-14b1cc44-98e9-4566-9ad3-1ad5f6a130aa",
+          "request": {
+            "task": "M001-T004",
+            "base": "b106de97739ad881fa92ae6c271d7c3a4caa9459",
+            "diff_hash": "3c4df90202a7fed4819e138eea654e41b1012b83b86e449886f84c0891dc482d",
+            "contract": "be94793bfe94d6208eeeb706b32ab25dd20f9e73eb815107b401068bf2cf8f31",
+            "verification_hash": "d4d420c1cb93d7ac355f372398e5502a4854941393a511d6268b60b491409845",
+            "graph_hash": "b16e781a06ef08a48e89f7b4f49839b17ac5b06ad51ca88b348fa09c9d02cd39",
+            "round": 1
+          },
+          "diff_hash": "3c4df90202a7fed4819e138eea654e41b1012b83b86e449886f84c0891dc482d",
+          "result": "PASS",
+          "summary": "Round 2 on alpha2: no blocking findings. Gradle pins and rejects any Flutter target-platform other than android-arm64 before compilation, with a default in gradle.properties; the release script, signing, and APK audit use only the arm64 APK. The updater accepts only Mornye-<version>-arm64.apk names; tests cover ambiguous names listed before the correct asset, devices without arm64, and releases with only incompatible assets. Non-blocking: CONTRIBUTING.md still shows a bare flutter build apk --release example (T005). Review was read-only; Gradle and signing were checked from code and configuration.",
+          "acceptance": [
+            "Gradle, Rust staging, build scripts, APK audit, CI and release configuration produce only one arm64-v8a APK with no arm32 or universal artifact.",
+            "In-app update selection accepts only the arm64 release asset and never falls back to arm32 or universal assets.",
+            "Build script and APK audit unit tests plus flutter analyze pass."
+          ],
+          "fixed_findings": [],
+          "verified_resolutions": [],
+          "findings": [],
+          "resolution_evidence": {},
+          "review_artifact": {
+            "path": ".work/evidence/M001-T004/reviews/407c637aa19649f7a40ac6237a91b405.json",
+            "sha256": "cf1254cf17d197894ec830a64d22bf453c4aabeab4b60e557e6b1e1fa1163d41"
+          },
+          "review_payload": "ewogInJldmlld2VyIjogIkFudWJpcyIsCiAic2Vzc2lvbiI6ICJjaGFubmVsLXRhc2stMTRiMWNjNDQtOThlOS00NTY2LTlhZDMtMWFkNWY2YTEzMGFhIiwKICJyZXF1ZXN0IjogewogICJ0YXNrIjogIk0wMDEtVDAwNCIsCiAgImJhc2UiOiAiYjEwNmRlOTc3MzlhZDg4MWZhOTJhZTZjMjcxZDdjM2E0Y2FhOTQ1OSIsCiAgImRpZmZfaGFzaCI6ICIzYzRkZjkwMjAyYTdmZWQ0ODE5ZTEzOGVlYTY1NGU0MWIxMDEyYjgzYjg2ZTQ0OTg4NmY4NGMwODkxZGM0ODJkIiwKICAiY29udHJhY3QiOiAiYmU5NDc5M2JmZTk0ZDYyMDhlZWViNzA2YjMyYWIyNWRkMjBmOWU3M2ViODE1MTA3YjQwMTA2OGJmMmNmOGYzMSIsCiAgInZlcmlmaWNhdGlvbl9oYXNoIjogImQ0ZDQyMGMxY2I5M2Q3YWMzNTVmMzcyMzk4ZTU1MDJhNDg1NDk0MTM5M2E1MTFkNjI2OGI2MGI0OTE0MDk4NDUiLAogICJncmFwaF9oYXNoIjogImIxNmU3ODFhMDZlZjA4YTQ4ZTg5ZjdiNGY0OTgzOWIxN2FjNWIwNmFkNTFjYTg4YjM0OGZhMDljOWQwMmNkMzkiLAogICJyb3VuZCI6IDEKIH0sCiAiZGlmZl9oYXNoIjogIjNjNGRmOTAyMDJhN2ZlZDQ4MTllMTM4ZWVhNjU0ZTQxYjEwMTJiODNiODZlNDQ5ODg2Zjg0YzA4OTFkYzQ4MmQiLAogInJlc3VsdCI6ICJQQVNTIiwKICJzdW1tYXJ5IjogIlJvdW5kIDIgb24gYWxwaGEyOiBubyBibG9ja2luZyBmaW5kaW5ncy4gR3JhZGxlIHBpbnMgYW5kIHJlamVjdHMgYW55IEZsdXR0ZXIgdGFyZ2V0LXBsYXRmb3JtIG90aGVyIHRoYW4gYW5kcm9pZC1hcm02NCBiZWZvcmUgY29tcGlsYXRpb24sIHdpdGggYSBkZWZhdWx0IGluIGdyYWRsZS5wcm9wZXJ0aWVzOyB0aGUgcmVsZWFzZSBzY3JpcHQsIHNpZ25pbmcsIGFuZCBBUEsgYXVkaXQgdXNlIG9ubHkgdGhlIGFybTY0IEFQSy4gVGhlIHVwZGF0ZXIgYWNjZXB0cyBvbmx5IE1vcm55ZS08dmVyc2lvbj4tYXJtNjQuYXBrIG5hbWVzOyB0ZXN0cyBjb3ZlciBhbWJpZ3VvdXMgbmFtZXMgbGlzdGVkIGJlZm9yZSB0aGUgY29ycmVjdCBhc3NldCwgZGV2aWNlcyB3aXRob3V0IGFybTY0LCBhbmQgcmVsZWFzZXMgd2l0aCBvbmx5IGluY29tcGF0aWJsZSBhc3NldHMuIE5vbi1ibG9ja2luZzogQ09OVFJJQlVUSU5HLm1kIHN0aWxsIHNob3dzIGEgYmFyZSBmbHV0dGVyIGJ1aWxkIGFwayAtLXJlbGVhc2UgZXhhbXBsZSAoVDAwNSkuIFJldmlldyB3YXMgcmVhZC1vbmx5OyBHcmFkbGUgYW5kIHNpZ25pbmcgd2VyZSBjaGVja2VkIGZyb20gY29kZSBhbmQgY29uZmlndXJhdGlvbi4iLAogImFjY2VwdGFuY2UiOiBbCiAgIkdyYWRsZSwgUnVzdCBzdGFnaW5nLCBidWlsZCBzY3JpcHRzLCBBUEsgYXVkaXQsIENJIGFuZCByZWxlYXNlIGNvbmZpZ3VyYXRpb24gcHJvZHVjZSBvbmx5IG9uZSBhcm02NC12OGEgQVBLIHdpdGggbm8gYXJtMzIgb3IgdW5pdmVyc2FsIGFydGlmYWN0LiIsCiAgIkluLWFwcCB1cGRhdGUgc2VsZWN0aW9uIGFjY2VwdHMgb25seSB0aGUgYXJtNjQgcmVsZWFzZSBhc3NldCBhbmQgbmV2ZXIgZmFsbHMgYmFjayB0byBhcm0zMiBvciB1bml2ZXJzYWwgYXNzZXRzLiIsCiAgIkJ1aWxkIHNjcmlwdCBhbmQgQVBLIGF1ZGl0IHVuaXQgdGVzdHMgcGx1cyBmbHV0dGVyIGFuYWx5emUgcGFzcy4iCiBdLAogImZpeGVkX2ZpbmRpbmdzIjogW10sCiAidmVyaWZpZWRfcmVzb2x1dGlvbnMiOiBbXSwKICJmaW5kaW5ncyI6IFtdLAogInJlc29sdXRpb25fZXZpZGVuY2UiOiB7fQp9",
+          "at": "2026-12-21T12:12:04.119080+00:00",
+          "findings_ids": [],
+          "diff": {
+            "hash": "3c4df90202a7fed4819e138eea654e41b1012b83b86e449886f84c0891dc482d",
+            "paths": [
+              ".github/workflows/ci.yml",
+              ".github/workflows/release.yml",
+              "CONTRIBUTING.md",
+              "README.md",
+              "android/app/build.gradle.kts",
+              "android/gradle.properties",
+              "lib/main.dart",
+              "lib/providers/runtime_profile_provider.dart",
+              "lib/services/update_checker.dart",
+              "rust_backend/README.md",
+              "rust_backend/vendor/README.md",
+              "scripts/build_android.sh",
+              "scripts/build_android_dolby.sh",
+              "scripts/build_rust_backend.sh",
+              "scripts/check_android_statx.sh",
+              "scripts/check_backend_apk.py",
+              "scripts/test_build_android.py",
+              "scripts/test_check_backend_apk.py",
+              "test/mornye_glass_level_test.dart",
+              "test/update_checker_test.dart"
+            ],
+            "base": "b106de97739ad881fa92ae6c271d7c3a4caa9459"
+          },
+          "verification_hash": "d4d420c1cb93d7ac355f372398e5502a4854941393a511d6268b60b491409845"
+        }
+      ],
+      "verification": {
+        "diff": {
+          "hash": "3c4df90202a7fed4819e138eea654e41b1012b83b86e449886f84c0891dc482d",
+          "paths": [
+            ".github/workflows/ci.yml",
+            ".github/workflows/release.yml",
+            "CONTRIBUTING.md",
+            "README.md",
+            "android/app/build.gradle.kts",
+            "android/gradle.properties",
+            "lib/main.dart",
+            "lib/providers/runtime_profile_provider.dart",
+            "lib/services/update_checker.dart",
+            "rust_backend/README.md",
+            "rust_backend/vendor/README.md",
+            "scripts/build_android.sh",
+            "scripts/build_android_dolby.sh",
+            "scripts/build_rust_backend.sh",
+            "scripts/check_android_statx.sh",
+            "scripts/check_backend_apk.py",
+            "scripts/test_build_android.py",
+            "scripts/test_check_backend_apk.py",
+            "test/mornye_glass_level_test.dart",
+            "test/update_checker_test.dart"
+          ],
+          "base": "b106de97739ad881fa92ae6c271d7c3a4caa9459"
+        },
+        "results": [
+          {
+            "name": "flutter analyze",
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "status": "PASS",
+            "returncode": 0,
+            "required": true,
+            "log": ".work/evidence/M001-T004/verify/00.log",
+            "sha256": "5d8d769c1ba2d7b4f8480e0b83dab88a0338060be7570cb482fa0917cbc115ec",
+            "seconds": 86.353
+          },
+          {
+            "name": "build script selection tests",
+            "argv": [
+              "python3",
+              "-m",
+              "unittest",
+              "discover",
+              "-s",
+              "scripts",
+              "-p",
+              "test_build_android.py"
+            ],
+            "status": "PASS",
+            "returncode": 0,
+            "required": true,
+            "log": ".work/evidence/M001-T004/verify/01.log",
+            "sha256": "13f6f569214b33c6be84e8a83ab9e8270902d8bc101119322e93db3047fba1b1",
+            "seconds": 1.019
+          },
+          {
+            "name": "APK audit tests",
+            "argv": [
+              "python3",
+              "-m",
+              "unittest",
+              "discover",
+              "-s",
+              "scripts",
+              "-p",
+              "test_check_backend_apk.py"
+            ],
+            "status": "PASS",
+            "returncode": 0,
+            "required": true,
+            "log": ".work/evidence/M001-T004/verify/02.log",
+            "sha256": "23916b116dbefdb5c2c2775cdc26848c75c8d8501f95dc4ce714e747e0fcf7df",
+            "seconds": 0.099
+          }
+        ],
+        "at": "2026-12-21T12:11:04.406505+00:00",
+        "checks_hash": "db2a59889e2aec6a9ff99d8cee450b5d4ba0a855f356420d2fb5c3cd4b2a0144",
+        "input_hash": "fb186802661cfdb583509e28c0f468ad7daa9267a24ce57a1b26a72a81700643",
+        "environment_hash": "8c06a114c917f1e576104ba47a39fea716fd3b62ea698fd0f1d7bfa77897430b",
+        "record_hash": "d4d420c1cb93d7ac355f372398e5502a4854941393a511d6268b60b491409845"
+      },
+      "override": null,
+      "recovery": null,
+      "graph": {
+        "status": "PASS",
+        "output": "{\"map\": \"/home/amwolfstein/Documents/GitHub/Sistrum-alpha2/.work/codegraph/map.json\", \"symbols\": 31092, \"relationships\": 151514, \"stats\": {\"extracted_sources\": 2340, \"partial_sources\": 0, \"unindexed_sources\": 3, \"rejected_cross_language_calls\": 103, \"index_seconds\": 56.8, \"reused_graph\": false}, \"graph\": {\"stale\": false, \"stale_reason\": null}}\n",
+        "at": "2026-12-21T12:09:30.096362+00:00"
+      },
+      "baseline": null,
+      "implementation_guard": {
+        "diff": "3c4df90202a7fed4819e138eea654e41b1012b83b86e449886f84c0891dc482d",
+        "counts": {
+          "files": 20,
+          "lines": 451,
+          "new_files": 0,
+          "binary_files": 0,
+          "added": 183,
+          "deleted": 268
+        },
+        "budget": {
+          "files": 300,
+          "lines": 50000,
+          "new_files": 30,
+          "binary_files": 30
+        },
+        "blocking": [],
+        "warnings": [
+          {
+            "code": "TEST_EDIT",
+            "path": "scripts/test_build_android.py",
+            "detail": "Reviewer must verify assertions were not weakened"
+          },
+          {
+            "code": "TEST_EDIT",
+            "path": "scripts/test_check_backend_apk.py",
+            "detail": "Reviewer must verify assertions were not weakened"
+          },
+          {
+            "code": "TEST_EDIT",
+            "path": "test/mornye_glass_level_test.dart",
+            "detail": "Reviewer must verify assertions were not weakened"
+          },
+          {
+            "code": "TEST_EDIT",
+            "path": "test/update_checker_test.dart",
+            "detail": "Reviewer must verify assertions were not weakened"
+          }
+        ],
+        "status": "PASS"
+      },
+      "blocking_resolutions": [],
+      "approval": "PASS",
+      "delivery": {
+        "hash": "3c4df90202a7fed4819e138eea654e41b1012b83b86e449886f84c0891dc482d",
+        "paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml",
+          "CONTRIBUTING.md",
+          "README.md",
+          "android/app/build.gradle.kts",
+          "android/gradle.properties",
+          "lib/main.dart",
+          "lib/providers/runtime_profile_provider.dart",
+          "lib/services/update_checker.dart",
+          "rust_backend/README.md",
+          "rust_backend/vendor/README.md",
+          "scripts/build_android.sh",
+          "scripts/build_android_dolby.sh",
+          "scripts/build_rust_backend.sh",
+          "scripts/check_android_statx.sh",
+          "scripts/check_backend_apk.py",
+          "scripts/test_build_android.py",
+          "scripts/test_check_backend_apk.py",
+          "test/mornye_glass_level_test.dart",
+          "test/update_checker_test.dart"
+        ],
+        "base": "b106de97739ad881fa92ae6c271d7c3a4caa9459"
+      },
+      "committed_at": "2026-12-21T12:12:07.788412+00:00",
+      "commit_message": "build(android): restrict builds, signing, and updates to arm64-v8a (M001-T004)\n\nRestrict Android builds, signing, release, and in-app updates to arm64-v8a only, with no arm32 or universal APK.\nGradle pins Flutter to android-arm64 and rejects any other target-platform; Rust staging, build scripts, the APK audit, CI, and release signing handle one arm64-v8a APK.\nThe updater accepts only Mornye-<version>-arm64.apk assets and offers no APK to devices without arm64; the low-tier runtime profile now depends on low RAM only.\nTests cover the arm64 audit, other-ABI rejection, ambiguous asset names, and devices without arm64; the CONTRIBUTING direct-build example is deferred to T005.\n\nWorkflow-Diff: 3c4df90202a7fed4819e138eea654e41b1012b83b86e449886f84c0891dc482d\nCo-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>"
     }
   },
   "findings": {},

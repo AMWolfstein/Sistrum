@@ -264,19 +264,13 @@ jobs:
           python3 scripts/check_backend_apk.py \
             build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
             --backend rust --abis arm64-v8a
-          python3 scripts/check_backend_apk.py \
-            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
-            --backend rust --abis armeabi-v7a
           # PR builds use Gradle's test key; production signing stays in Release.
-          for abi in arm64-v8a armeabi-v7a; do
-            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose \
-              "build/app/outputs/flutter-apk/app-${abi}-release.apk"
-          done
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose \
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 
       - name: Record Android symbol provenance
         run: |
           test -s build/symbols/android/app.android-arm64.symbols
-          test -s build/symbols/android/app.android-arm.symbols
           test -s build/app/outputs/mapping/release/mapping.txt
           git rev-parse HEAD > build/symbols/android/commit.txt
           sha256sum build/app/outputs/flutter-apk/*release.apk > build/symbols/android/apk-sha256.txt

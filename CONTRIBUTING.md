@@ -81,15 +81,15 @@ only the copyright.
 
 ### Android APKs
 
-Build release APKs with:
+Build the arm64-v8a release APK with:
 
 ```bash
 bash scripts/build_android.sh
 ```
 
-To build only ARM64, set `MORNYE_RUST_ANDROID_ABIS=arm64-v8a`. The script uses
-the Flutter version in `.fvmrc` and audits the selected split APKs and universal
-APK. Android Gradle builds the Rust native artifacts automatically.
+The script uses the Flutter version in `.fvmrc` and audits the single
+`app-arm64-v8a-release.apk`; Mornye builds no other architecture. Android Gradle
+builds the Rust native artifacts automatically.
 
 ### Android Crash Symbols
 

@@ -34,16 +34,19 @@ if (keystorePropertiesFile.exists()) {
 
 val rustBackendDir = rootProject.file("../rust_backend")
 val dolbyDecoderDir = layout.buildDirectory.dir("generated/dolbyDecoder")
-val rustAndroidAbis = providers.environmentVariable("MORNYE_RUST_ANDROID_ABIS")
-    .orElse("arm64-v8a,armeabi-v7a")
-    .get()
-    .split(",")
-val supportedRustAndroidAbis = setOf("arm64-v8a", "armeabi-v7a")
-require(rustAndroidAbis.size == rustAndroidAbis.toSet().size) {
-    "MORNYE_RUST_ANDROID_ABIS must not contain duplicate ABIs"
-}
-require(rustAndroidAbis.all { it in supportedRustAndroidAbis }) {
-    "MORNYE_RUST_ANDROID_ABIS must contain only arm64-v8a and/or armeabi-v7a"
+// Mornye ships a single arm64-v8a APK.
+val rustAndroidAbis = listOf("arm64-v8a")
+
+// The Flutter plugin compiles for the platforms in `-Ptarget-platform`
+// (default: arm, arm64, x64). Arm64 is the only supported target, so any
+// other request, including the Flutter tool default, is refused.
+val requestedFlutterTargets = project.findProperty("target-platform")?.toString()
+if (requestedFlutterTargets != "android-arm64") {
+    throw GradleException(
+        "Only arm64-v8a is supported; pass --target-platform android-arm64 " +
+            "(got '${requestedFlutterTargets ?: "default"}'). " +
+            "Use scripts/build_android.sh for release builds.",
+    )
 }
 
 android {
@@ -201,7 +204,7 @@ android {
             }
             reset()
             include(*rustAndroidAbis.toTypedArray())
-            isUniversalApk = true // Also generate universal APK
+            isUniversalApk = false
         }
     }
 }
@@ -209,7 +212,6 @@ android {
 val buildRustBackend = tasks.register<Exec>("buildRustBackend") {
     workingDir(rootProject.projectDir.parentFile)
     commandLine("bash", "scripts/build_rust_backend.sh", "android")
-    environment("MORNYE_RUST_ANDROID_ABIS", rustAndroidAbis.joinToString(","))
     environment(
         "ANDROID_NDK_HOME",
         System.getenv("ANDROID_NDK_HOME")
@@ -219,7 +221,7 @@ val buildRustBackend = tasks.register<Exec>("buildRustBackend") {
         include("**/*.rs", "**/*.toml", "**/*.lock", "**/*.js", "**/*.tsv", "**/*.pem")
         exclude("target/**", "smoke/**")
     })
-    inputs.property("MORNYE_RUST_ANDROID_ABIS", rustAndroidAbis.joinToString(","))
+    inputs.property("abis", rustAndroidAbis)
     inputs.file(rootProject.file("../scripts/build_rust_backend.sh"))
     outputs.dir(rustBackendDir.resolve("target/bindings/kotlin"))
     outputs.dir(rustBackendDir.resolve("target/android/jniLibs"))
