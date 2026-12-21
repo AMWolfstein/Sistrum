@@ -1,0 +1,56 @@
+{
+  "record": {
+    "acceptance": [
+      "All five scoped changes are integrated, the app remains Android arm64-v8a only, and kept 5.5.5 behavior is preserved.",
+      "flutter analyze and the retained verification checks pass."
+    ],
+    "approval": "PASS",
+    "base": "cc22a9055f39ce6866e611cdb6f311dab461bf4f",
+    "baseline": null,
+    "blocking_resolutions": [],
+    "change_budget": {
+      "binary_files": 20,
+      "files": 200,
+      "lines": 20000,
+      "new_files": 20
+    },
+    "checks": [
+      {
+        "argv": [
+          "flutter",
+          "analyze"
+        ],
+        "name": "flutter analyze",
+        "required": true,
+        "timeout": 1800
+      }
+    ],
+    "commit_message": "chore: Final integration verification for Android arm64-only Mornye (M001-T006)\n\nchore(android): verify and integrate M001 final state (M001-T006)\n\nFinal integration verification for the arm64-only Android app; no application files changed.\n\nWorkflow-Diff: 536ec5646671c3746278300bf2e39b98e77d228ef30f88a055f3864619073177\nCo-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>",
+    "committed_at": "2026-12-21T18:12:46.564690+00:00",
+    "created": "2026-12-21T17:57:03.645133+00:00",
+    "dependencies_approved": true,
+    "id": "M001-T006",
+    "implementer": "ptah-m001-final",
+    "mission": "M001",
+    "override": null,
+    "phase": "final",
+    "recovery": null,
+    "scope": [
+      "*"
+    ],
+    "sensitive": false,
+    "status": "COMMITTED",
+    "title": "Final integration verification for Android arm64-only Mornye",
+    "type": "MISSION"
+  },
+  "sections": {
+    "delivery": "workflow/records/missions/M001/tasks/T006-final/delivery.json",
+    "graph": "workflow/records/missions/M001/tasks/T006-final/graph.json",
+    "implementation_guard": "workflow/records/missions/M001/tasks/T006-final/guard.json",
+    "reviews": [
+      "workflow/records/missions/M001/tasks/T006-final/reviews/round-001.json",
+      "workflow/records/missions/M001/tasks/T006-final/reviews/round-002.json"
+    ],
+    "verification": "workflow/records/missions/M001/tasks/T006-final/verification.json"
+  }
+}

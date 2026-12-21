@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-20T15:03:51.377019+00:00",
+  "authorization": "owner explicit approval",
+  "payload": {
+    "action": "guard",
+    "base": "99ed741051ba26d49603960172bc774fac4a4429",
+    "contract": "86c4212417ca2dfaedeff6290590dee053b293f2b2f0668df3f2cd20a1c351b5",
+    "diff_hash": "34d36e29b8a63b87d59b11f17399e966f5161ec5f6e2451ba26e6a82bc5299a6",
+    "reason": "Owner approves exact guard report for M001-T002: 9 blockers (2 removed Android TV test files, 7 test-declaration reductions of Android TV tests); identical to the owner-approved alpha1 scope.",
+    "report": {
+      "$workflow_record_ref": "workflow/records/missions/M001/objects/1430962beb17ef26db780183ce512ee6b5bc48e44ead956ea8ed0841e2d8ca13.json"
+    },
+    "task": "M001-T002"
+  },
+  "reason": "Owner approves exact guard report for M001-T002: 9 blockers (2 removed Android TV test files, 7 test-declaration reductions of Android TV tests); identical to the owner-approved alpha1 scope.",
+  "report": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/1430962beb17ef26db780183ce512ee6b5bc48e44ead956ea8ed0841e2d8ca13.json"
+  }
+}

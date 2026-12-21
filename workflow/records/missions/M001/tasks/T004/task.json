@@ -1,0 +1,87 @@
+{
+  "record": {
+    "acceptance": [
+      "Gradle, Rust staging, build scripts, APK audit, CI and release configuration produce only one arm64-v8a APK with no arm32 or universal artifact.",
+      "In-app update selection accepts only the arm64 release asset and never falls back to arm32 or universal assets.",
+      "Build script and APK audit unit tests plus flutter analyze pass."
+    ],
+    "approval": "PASS",
+    "base": "b106de97739ad881fa92ae6c271d7c3a4caa9459",
+    "baseline": null,
+    "blocking_resolutions": [],
+    "change_budget": {
+      "binary_files": 30,
+      "files": 300,
+      "lines": 50000,
+      "new_files": 30
+    },
+    "checks": [
+      {
+        "argv": [
+          "flutter",
+          "analyze"
+        ],
+        "name": "flutter analyze",
+        "required": true,
+        "timeout": 1800
+      },
+      {
+        "argv": [
+          "python3",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "scripts",
+          "-p",
+          "test_build_android.py"
+        ],
+        "name": "build script selection tests",
+        "required": true,
+        "timeout": 600
+      },
+      {
+        "argv": [
+          "python3",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "scripts",
+          "-p",
+          "test_check_backend_apk.py"
+        ],
+        "name": "APK audit tests",
+        "required": true,
+        "timeout": 600
+      }
+    ],
+    "commit_message": "build(android): restrict builds, signing, and updates to arm64-v8a (M001-T004)\n\nRestrict Android builds, signing, release, and in-app updates to arm64-v8a only, with no arm32 or universal APK.\nGradle pins Flutter to android-arm64 and rejects any other target-platform; Rust staging, build scripts, the APK audit, CI, and release signing handle one arm64-v8a APK.\nThe updater accepts only Mornye-<version>-arm64.apk assets and offers no APK to devices without arm64; the low-tier runtime profile now depends on low RAM only.\nTests cover the arm64 audit, other-ABI rejection, ambiguous asset names, and devices without arm64; the CONTRIBUTING direct-build example is deferred to T005.\n\nWorkflow-Diff: 3c4df90202a7fed4819e138eea654e41b1012b83b86e449886f84c0891dc482d\nCo-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>",
+    "committed_at": "2026-12-21T12:12:07.788412+00:00",
+    "created": "2026-12-21T11:35:54.795937+00:00",
+    "dependencies_approved": true,
+    "id": "M001-T004",
+    "implementer": "Ptah",
+    "mission": "M001",
+    "override": null,
+    "phase": "implementation",
+    "recovery": null,
+    "scope": [
+      "*"
+    ],
+    "sensitive": false,
+    "status": "COMMITTED",
+    "ticket": "arm64-only-build",
+    "title": "build(android): restrict builds, signing, and updates to arm64-v8a",
+    "type": "MISSION"
+  },
+  "sections": {
+    "delivery": "workflow/records/missions/M001/tasks/T004/delivery.json",
+    "graph": "workflow/records/missions/M001/tasks/T004/graph.json",
+    "implementation_guard": "workflow/records/missions/M001/tasks/T004/guard.json",
+    "reviews": [
+      "workflow/records/missions/M001/tasks/T004/reviews/round-001.json"
+    ],
+    "verification": "workflow/records/missions/M001/tasks/T004/verification.json"
+  }
+}

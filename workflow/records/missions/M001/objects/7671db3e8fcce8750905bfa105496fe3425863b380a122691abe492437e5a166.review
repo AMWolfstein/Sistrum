@@ -1,0 +1,25 @@
+{
+  "reviewer": "Anubis",
+  "session": "34486221-9bad-4a90-9d93-91feb91b5e80",
+  "request": {
+    "task": "M001-T001",
+    "base": "8897b14ff04dee6742db71867a8a9c3cd2d88180",
+    "diff_hash": "7f7daf7d12034946bcd99c09dd9b9d328f4464d98259bb3864b87830105a804f",
+    "contract": "8c2a1a3a90104e38cbef401adf9ca4db69ac40eafb6fe88418783882137afb17",
+    "verification_hash": "309fc61c024359c71b0f04860095e5cd5d7b1d45ea476d7303538a70ba6bd0e6",
+    "graph_hash": "44c05dec1a0c7bcdc80cf182bd222a52d69aef35ffd556a044b8732a85d3b01c",
+    "round": 1
+  },
+  "diff_hash": "7f7daf7d12034946bcd99c09dd9b9d328f4464d98259bb3864b87830105a804f",
+  "result": "PASS",
+  "summary": "The complete application baseline matches the prior application baseline. The current tree matches the earlier 8f87b83 application result except for the five intended test files, including suite wiring. The direct loopback HTTP cancellation scenario again proves that the replacement local track is ready and playing while the old response is held, and verifies it remains selected after release. The native local start, metadata and artwork, track and seek churn, and paused idle assertions remain. The collection navigation test again checks that the HTTPS cover reaches the album screen. The retained metadata, cover and placeholder assertions remain present. No active Discord, Link, Network Storage or Subsonic entry points or source repository references were found in the reviewed scope. Legacy database, cache and fixture compatibility is retained; album inventory/count and lyrics search filters exclude obsolete network paths. Required Flutter analyzer and locked Cargo workspace logs matched the recorded checksums. The native macOS integration suite was inspected but not executed during this review.",
+  "acceptance": [
+    "Discord Rich Presence, Discord SDK, Mornye Link, Network Storage and Subsonic code, settings, UI, permissions, assets, scripts, localization and CI paths are removed.",
+    "Kept local playback, Cast, Android Auto, extensions, downloads, backup and stored-data compatibility remain analyzable.",
+    "flutter analyze and cargo check pass after the removal."
+  ],
+  "fixed_findings": [],
+  "verified_resolutions": [],
+  "findings": [],
+  "resolution_evidence": {}
+}

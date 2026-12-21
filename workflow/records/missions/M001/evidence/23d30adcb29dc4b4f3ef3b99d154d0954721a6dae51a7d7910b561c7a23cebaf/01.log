@@ -1,0 +1,11 @@
+
+warning: unused workspace dependency `tokio-rustls`
+  --> Cargo.toml:82:1
+   |
+82 | tokio-rustls = { version = "=0.26.6", default-features = false, features = ["ring", "tls12"] }
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `tokio-rustls`
+warning: workspace (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.17s

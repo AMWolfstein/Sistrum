@@ -1,0 +1,26 @@
+{
+  "base": "b106de97739ad881fa92ae6c271d7c3a4caa9459",
+  "hash": "3c4df90202a7fed4819e138eea654e41b1012b83b86e449886f84c0891dc482d",
+  "paths": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
+    "CONTRIBUTING.md",
+    "README.md",
+    "android/app/build.gradle.kts",
+    "android/gradle.properties",
+    "lib/main.dart",
+    "lib/providers/runtime_profile_provider.dart",
+    "lib/services/update_checker.dart",
+    "rust_backend/README.md",
+    "rust_backend/vendor/README.md",
+    "scripts/build_android.sh",
+    "scripts/build_android_dolby.sh",
+    "scripts/build_rust_backend.sh",
+    "scripts/check_android_statx.sh",
+    "scripts/check_backend_apk.py",
+    "scripts/test_build_android.py",
+    "scripts/test_check_backend_apk.py",
+    "test/mornye_glass_level_test.dart",
+    "test/update_checker_test.dart"
+  ]
+}

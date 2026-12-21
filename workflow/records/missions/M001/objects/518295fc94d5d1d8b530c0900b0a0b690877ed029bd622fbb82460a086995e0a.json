@@ -1,0 +1,1322 @@
+{
+  "blocking": [
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "android/app/src/discordAndroidTest/kotlin/com/zarz/mornye/DiscordRpcBindingTest.kt"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/android_link_service_loss_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/discord_sdk_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/network_audio_analysis_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/network_http_connection_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/network_library_incremental_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/network_playback_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/network_scan_overhead_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/network_scan_speed_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/network_smb_file_actions_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/network_smb_listing_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/network_smb_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/network_webdav_encoding_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/network_webdav_http_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "integration_test/subsonic_playback_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "rust_backend/crates/desktop/tests/c_abi.rs"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "rust_backend/crates/link/src/subsonic/tests/browse.rs"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "rust_backend/crates/link/src/subsonic/tests/compat.rs"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "rust_backend/crates/link/src/subsonic/tests/covers.rs"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "rust_backend/crates/link/src/subsonic/tests/forward.rs"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "rust_backend/crates/link/src/subsonic/tests/lent.rs"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "rust_backend/crates/link/src/subsonic/tests/lyrics.rs"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "rust_backend/crates/link/src/subsonic/tests/media.rs"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "rust_backend/crates/link/src/subsonic/tests/web_covers.rs"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "rust_backend/crates/link/src/subsonic/tests/xml.rs"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "rust_backend/crates/link/tests/server.rs"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "scripts/test_build_android.py"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "scripts/test_check_backend_apk.py"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "scripts/test_prepare_discord_sdk.py"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/app_settings_model_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/audio_info_sheet_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/audiobook_network_folder_desktop_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/collection_network_cover_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/cover_store_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/desktop_discord_channel_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/desktop_link_devices_button_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/desktop_link_library_jobs_view_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/desktop_link_together_sheet_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/desktop_link_transfer_actions_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/discord_artwork_resolver_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/discord_presence_service_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/file_access_external_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/home_context_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/home_mornye_desktop_blocks_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/learning_backup_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/library_duplicates_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/library_loading_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/library_reorganize_plan_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/library_scan_scheduling_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_app_settings_sync_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_arriving_files_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_auto_keep_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_auto_keep_ui_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_client_bonsoir_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_client_controller_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_client_discovery_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_client_failover_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_client_http_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_client_pairing_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_client_public_tls_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_client_session_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_client_store_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_clock_offset_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_collection_sync_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_connect_devices_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_cover_shrink_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_desktop_catalog_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_desktop_host_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_desktop_index_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_desktop_ops_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_desktop_phone_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_desktop_remote_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_desktop_settings_page_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_desktop_transfers_host_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_desktop_transfers_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_devices_sheet_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_download_service_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_download_updates_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_downloads_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_file_lyrics_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_handoff_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_history_artwork_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_history_sync_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_host_features_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_host_files_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_ios_now_playing_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_library_actions_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_library_executor_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_library_jobs_client_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_library_jobs_host_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_library_reconcile_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_lyrics_translations_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_media_kinds_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_metadata_update_page_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_metadata_update_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_network_lookup_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_pair_request_dialog_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_catalogs_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_files_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_host_backend_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_host_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_library_sync_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_library_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_options_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_playback_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_receiver_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_sender_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_session_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_song_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_phone_sources_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_playback_details_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_playback_preferences_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_player_state_cache_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_profile_sync_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_remote_playback_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_save_offline_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_seek_slider_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_settings_page_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_sound_sync_settings_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_sound_sync_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_source_presence_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_subsonic_download_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_sync_handlers_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_sync_runner_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_text_input_dialog_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_together_aligner_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_together_controller_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_together_coordinator_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_together_deck_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_together_follower_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_together_host_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_track_refs_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_transfer_actions_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_transfer_songs_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_transfers_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_transfers_view_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_upload_transcode_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/link_web_covers_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/local_network_access_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/lyrics_translation_provider_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/lyrics_translation_ui_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/mini_player_gestures_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/music_player_autoplay_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/music_player_gapless_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/music_player_runtime_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/native_metadata_parsers_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_audio_analysis_input_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_batch_re_enrich_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/network_cover_display_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_download_destination_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_file_delete_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_file_editor_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_library_button_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_library_incremental_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_library_memory_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_library_scanner_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_library_upload_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_metadata_service_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_offline_provider_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_offline_saver_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_playback_cache_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_scan_latency_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_scan_lookup_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_smb_listing_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_smb_memory_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_smb_session_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_smb_transport_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_smb_upload_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_storage_darwin_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_storage_error_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_storage_pool_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_storage_screen_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_storage_service_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_stream_quality_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_upload_actions_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_upload_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_webdav_http_listing_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/network_webdav_tls_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/now_playing_lyrics_transition_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/offline_availability_cover_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/playback_library_queue_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/player_queue_play_next_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/player_volume_control_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/remote_media_session_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/runtime_optimization_regression_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/settings_external_list_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/settings_search_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/song_leftovers_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/subsonic_download_backpressure_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/subsonic_screen_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/subsonic_storage_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/support/link_client_fakes.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/support/link_desktop_fakes.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/support/link_fakes.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/support/link_sync_support.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/support/link_together_fakes.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/support/network_edit_fixture.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/support/network_scan_output.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/support/smb_listing_benchmark.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/support/subsonic_fixture.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/track_metadata_desktop_menu_test.dart"
+    },
+    {
+      "code": "TEST_COUNT_REDUCED",
+      "detail": "Recognizable test declarations decreased",
+      "path": "test/track_metadata_header_contrast_test.dart"
+    },
+    {
+      "code": "TEST_REMOVED",
+      "detail": "Existing test file deleted",
+      "path": "test/track_metadata_network_analysis_test.dart"
+    },
+    {
+      "code": "LARGE_FILE",
+      "detail": "Changed file exceeds 2 MB inspection limit; explicit review required",
+      "path": "third_party/discord/discord-mobile-1.10.19337.zip.gpg"
+    }
+  ],
+  "budget": {
+    "binary_files": 100,
+    "files": 1200,
+    "lines": 400000,
+    "new_files": 250
+  },
+  "counts": {
+    "added": 2533,
+    "binary_files": 5,
+    "deleted": 164300,
+    "files": 673,
+    "lines": 166833,
+    "new_files": 7
+  },
+  "diff": "7f7daf7d12034946bcd99c09dd9b9d328f4464d98259bb3864b87830105a804f",
+  "status": "NEEDS_APPROVAL",
+  "warnings": [
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "integration_test/download_queue_selection_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "integration_test/download_queue_workers_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "integration_test/native_data_jobs_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "integration_test/playback_pipeline_performance_test.dart"
+    },
+    {
+      "code": "COMPLEXITY_DELTA",
+      "detail": "+10 branch/operator markers (heuristic)",
+      "path": "lib/providers/settings_provider.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/artist_desktop_highlights_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/audiobook_database_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/audiobook_formats_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/audiobook_ui_library_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/collection_reorder_ui_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/collection_track_sort_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/desktop_shell_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/download_focus_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/download_folder_recovery_dialog_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/download_history_refresh_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/download_queue_access_failure_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/download_queue_codec_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/download_queue_failure_session_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/download_queue_persistence_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/download_queue_selection_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/download_retry_batch_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/file_stat_boundary_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/folder_cover_file_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/history_maintenance_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/home_continue_listening_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/home_empty_state_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/home_pins_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/home_shortcut_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/ios_history_restore_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/library_artist_screen_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/library_genres_ui_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/library_lookup_prefers_device_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/library_lyrics_search_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/library_queue_store_sql_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/library_queue_store_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/library_shadow_snapshot_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/library_song_list_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/library_source_filter_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/library_track_menu_redownload_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/listening_statistics_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/local_playback_queue_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/lyrics_translation_alignment_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/media_session_filter_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/mornye_all_artists_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/mornye_desktop_artist_page_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/mornye_settings_sheet_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/motion_artwork_folder_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/music_player_cue_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/music_player_prepared_start_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/playback_session_restore_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/player_lyrics_persistence_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/playlist_reorder_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/queue_download_item_menu_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/search_result_play_local_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/settings_bottom_inset_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/settings_persistence_test.dart"
+    }
+  ]
+}

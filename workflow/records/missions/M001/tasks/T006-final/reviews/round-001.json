@@ -1,0 +1,40 @@
+{
+  "acceptance": [
+    "All five scoped changes are integrated, the app remains Android arm64-v8a only, and kept 5.5.5 behavior is preserved.",
+    "flutter analyze and the retained verification checks pass."
+  ],
+  "at": "2026-12-21T18:12:34.687738+00:00",
+  "diff": {
+    "base": "cc22a9055f39ce6866e611cdb6f311dab461bf4f",
+    "hash": "536ec5646671c3746278300bf2e39b98e77d228ef30f88a055f3864619073177",
+    "paths": []
+  },
+  "diff_hash": "536ec5646671c3746278300bf2e39b98e77d228ef30f88a055f3864619073177",
+  "findings": [],
+  "findings_ids": [],
+  "fixed_findings": [],
+  "request": {
+    "base": "cc22a9055f39ce6866e611cdb6f311dab461bf4f",
+    "contract": "8b88b21137b7f6fd0995ad5152685e158a35061ac7c304abffd0df2e9a74fea5",
+    "diff_hash": "536ec5646671c3746278300bf2e39b98e77d228ef30f88a055f3864619073177",
+    "graph_hash": "a671a731192917f10f47c39bc6efa75afd7d61f373f5258673b3d18b17a0cfea",
+    "round": 1,
+    "task": "M001-T006",
+    "verification_hash": "e20f842a49b47cbedb14697715899c913b924b443b15be929966ca848f210d5d"
+  },
+  "resolution_evidence": {},
+  "result": "PASS",
+  "review_artifact": {
+    "path": ".work/evidence/M001-T006/reviews/3290dde8528e40f4a8845d7689712cc6.json",
+    "sha256": "1541cd693fe8da448d2106bfdbd79acf1bc55c5758c1e0b8caaeeae5b81e9e32"
+  },
+  "review_payload": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/1541cd693fe8da448d2106bfdbd79acf1bc55c5758c1e0b8caaeeae5b81e9e32.review",
+    "encoding": "base64"
+  },
+  "reviewer": "Anubis",
+  "session": "channel-task-d858fc53-b942-4ba9-a284-c5f5c309f65a",
+  "summary": "Final integration review on alpha3 at cc22a90. All five task commits are present and T006 has an empty application diff. The current guard and graph pass. The verified T006 flutter analyze log reports no issues. Gradle, CI, release packaging and update selection remain arm64-only. Independently inspected the retained T005 release-mode APK against the logged digest and found 19 native libraries, all under lib/arm64-v8a. The branch has the same application content. Retained T005 test evidence records 8027 passed, four skipped and zero failures. No new builds or tests were run during this review. Production CI signing was not part of this local review.",
+  "verification_hash": "e20f842a49b47cbedb14697715899c913b924b443b15be929966ca848f210d5d",
+  "verified_resolutions": []
+}

@@ -1,0 +1,25 @@
+{
+ "reviewer": "Anubis",
+ "session": "channel-task-9c580e53-a9e8-435d-bf43-e686db55ffb1",
+ "request": {
+  "task": "M001-T005",
+  "base": "34b318b2cfe61ed45b3f794d5dd35a74a2491ab1",
+  "diff_hash": "030143992be08769d721a97ef3de3141483e08e140ad99cfe9e7a1822b84ad43",
+  "contract": "fd282c0a4d0548ea84b64147d49bb7f44419e13988751c7476984c0ada757ce3",
+  "verification_hash": "686170d0ce11815dce9e9e237d667f90f36b009b5bec70f8c6891e27f4be1196",
+  "graph_hash": "01a1a19a5d03af55d07b8777e14d8dbf1e85d6850eb6630b0b2bbab26d1353c4",
+  "round": 1
+ },
+ "diff_hash": "030143992be08769d721a97ef3de3141483e08e140ad99cfe9e7a1822b84ad43",
+ "result": "PASS",
+ "summary": "Round 3 on alpha2: no blocking findings. Removed-platform code is not reachable or compiled; Android test coverage is kept. The 7 section-B test fixes (tap target 44->48, ProviderScope, scrollUntilVisible, view height 3000->6000, cacheWidth 400->528, 3 minute timeouts, runAsync) keep every assertion. The Gradle ABI mode follows the split-per-abi property only: with it the splits build one arm64-v8a APK with no universal APK, without it ndk abiFilters narrows APK and AAB to arm64-v8a; new test covers it. Direct APK, appbundle and build_android.sh outputs each hold 19 native libraries, all arm64-v8a. Non-blocking: one older audit line still describes the filter as bundle-only. Production signing in CI was not checked; review was read-only.",
+ "acceptance": [
+  "No dead code, unused localization keys, stale docs, removed-platform branches, removed-feature identifiers or obsolete assets remain in the application tree.",
+  "The app is standalone and Android-only while preserving kept feature behavior and version 5.5.5.",
+  "flutter analyze, full Flutter tests, Rust workspace checks, build script tests and a real arm64 APK build succeed."
+ ],
+ "fixed_findings": [],
+ "verified_resolutions": [],
+ "findings": [],
+ "resolution_evidence": {}
+}

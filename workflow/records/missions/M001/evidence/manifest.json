@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "evidence": [
+    {
+      "path": ".work/evidence/M001-T001/reviews/744e464025ba40e2b4821240d29e98f8.json",
+      "sha256": "7671db3e8fcce8750905bfa105496fe3425863b380a122691abe492437e5a166",
+      "status": "VERIFIED",
+      "source": "RECOVERED_FROM_REGISTRY",
+      "archive": "verified/7671db3e8fcce8750905bfa105496fe3425863b380a122691abe492437e5a166/744e464025ba40e2b4821240d29e98f8.json",
+      "tracked": null,
+      "embedded": "workflow/records/missions/M001/objects/7671db3e8fcce8750905bfa105496fe3425863b380a122691abe492437e5a166.review"
+    },
+    {
+      "path": ".work/evidence/M001-T001/verify/00.log",
+      "sha256": "ae7a29513ff6b5a637b31bc88b9b27fbd715b2705e4d913e7d76578f889c1446",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/ae7a29513ff6b5a637b31bc88b9b27fbd715b2705e4d913e7d76578f889c1446/00.log",
+      "tracked": "workflow/records/missions/M001/evidence/ae7a29513ff6b5a637b31bc88b9b27fbd715b2705e4d913e7d76578f889c1446/00.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T001/verify/01.log",
+      "sha256": "4e0e14229c4402c01e3d6eec7cbf23df3200738a55040cc733d99a68cef379bc",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/4e0e14229c4402c01e3d6eec7cbf23df3200738a55040cc733d99a68cef379bc/01.log",
+      "tracked": "workflow/records/missions/M001/evidence/4e0e14229c4402c01e3d6eec7cbf23df3200738a55040cc733d99a68cef379bc/01.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T002/reviews/1c1f4e53c99f4261a3b325cb3fa32435.json",
+      "sha256": "a1bb8de5b088c8304c34bc5e5afbd943b86fd2b519836650d50c438103f99531",
+      "status": "VERIFIED",
+      "source": "RECOVERED_FROM_REGISTRY",
+      "archive": "verified/a1bb8de5b088c8304c34bc5e5afbd943b86fd2b519836650d50c438103f99531/1c1f4e53c99f4261a3b325cb3fa32435.json",
+      "tracked": null,
+      "embedded": "workflow/records/missions/M001/objects/a1bb8de5b088c8304c34bc5e5afbd943b86fd2b519836650d50c438103f99531.review"
+    },
+    {
+      "path": ".work/evidence/M001-T002/verify/00.log",
+      "sha256": "b07ec4edfdb697acf46436f7e41bc4199d238e9b62e83eba6c43dd5766f36c2a",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/b07ec4edfdb697acf46436f7e41bc4199d238e9b62e83eba6c43dd5766f36c2a/00.log",
+      "tracked": "workflow/records/missions/M001/evidence/b07ec4edfdb697acf46436f7e41bc4199d238e9b62e83eba6c43dd5766f36c2a/00.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T003/reviews/ec207c605d16441e9812498942e43ede.json",
+      "sha256": "88bbe5d371c87e332fcc87a41a773dd5e526fa2e1f8b732880440aa5e3f93be1",
+      "status": "VERIFIED",
+      "source": "RECOVERED_FROM_REGISTRY",
+      "archive": "verified/88bbe5d371c87e332fcc87a41a773dd5e526fa2e1f8b732880440aa5e3f93be1/ec207c605d16441e9812498942e43ede.json",
+      "tracked": null,
+      "embedded": "workflow/records/missions/M001/objects/88bbe5d371c87e332fcc87a41a773dd5e526fa2e1f8b732880440aa5e3f93be1.review"
+    },
+    {
+      "path": ".work/evidence/M001-T003/verify/00.log",
+      "sha256": "d65690b40dafa63f7b7f5a93fcf1130b17de55e0a76547a6b546cba6b07d2777",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/d65690b40dafa63f7b7f5a93fcf1130b17de55e0a76547a6b546cba6b07d2777/00.log",
+      "tracked": "workflow/records/missions/M001/evidence/d65690b40dafa63f7b7f5a93fcf1130b17de55e0a76547a6b546cba6b07d2777/00.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T003/verify/01.log",
+      "sha256": "23d30adcb29dc4b4f3ef3b99d154d0954721a6dae51a7d7910b561c7a23cebaf",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/23d30adcb29dc4b4f3ef3b99d154d0954721a6dae51a7d7910b561c7a23cebaf/01.log",
+      "tracked": "workflow/records/missions/M001/evidence/23d30adcb29dc4b4f3ef3b99d154d0954721a6dae51a7d7910b561c7a23cebaf/01.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T004/reviews/407c637aa19649f7a40ac6237a91b405.json",
+      "sha256": "cf1254cf17d197894ec830a64d22bf453c4aabeab4b60e557e6b1e1fa1163d41",
+      "status": "VERIFIED",
+      "source": "RECOVERED_FROM_REGISTRY",
+      "archive": "verified/cf1254cf17d197894ec830a64d22bf453c4aabeab4b60e557e6b1e1fa1163d41/407c637aa19649f7a40ac6237a91b405.json",
+      "tracked": null,
+      "embedded": "workflow/records/missions/M001/objects/cf1254cf17d197894ec830a64d22bf453c4aabeab4b60e557e6b1e1fa1163d41.review"
+    },
+    {
+      "path": ".work/evidence/M001-T004/verify/00.log",
+      "sha256": "5d8d769c1ba2d7b4f8480e0b83dab88a0338060be7570cb482fa0917cbc115ec",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/5d8d769c1ba2d7b4f8480e0b83dab88a0338060be7570cb482fa0917cbc115ec/00.log",
+      "tracked": "workflow/records/missions/M001/evidence/5d8d769c1ba2d7b4f8480e0b83dab88a0338060be7570cb482fa0917cbc115ec/00.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T004/verify/01.log",
+      "sha256": "13f6f569214b33c6be84e8a83ab9e8270902d8bc101119322e93db3047fba1b1",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/13f6f569214b33c6be84e8a83ab9e8270902d8bc101119322e93db3047fba1b1/01.log",
+      "tracked": "workflow/records/missions/M001/evidence/13f6f569214b33c6be84e8a83ab9e8270902d8bc101119322e93db3047fba1b1/01.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T004/verify/02.log",
+      "sha256": "23916b116dbefdb5c2c2775cdc26848c75c8d8501f95dc4ce714e747e0fcf7df",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/23916b116dbefdb5c2c2775cdc26848c75c8d8501f95dc4ce714e747e0fcf7df/02.log",
+      "tracked": "workflow/records/missions/M001/evidence/23916b116dbefdb5c2c2775cdc26848c75c8d8501f95dc4ce714e747e0fcf7df/02.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T005/reviews/27298a2f36f24741b827ece2a17dd863.json",
+      "sha256": "ec08f8b33ff2e19a31127f12633d41ef5195f42353bec1123d432cd06e05397c",
+      "status": "VERIFIED",
+      "source": "RECOVERED_FROM_REGISTRY",
+      "archive": "verified/ec08f8b33ff2e19a31127f12633d41ef5195f42353bec1123d432cd06e05397c/27298a2f36f24741b827ece2a17dd863.json",
+      "tracked": null,
+      "embedded": "workflow/records/missions/M001/objects/ec08f8b33ff2e19a31127f12633d41ef5195f42353bec1123d432cd06e05397c.review"
+    },
+    {
+      "path": ".work/evidence/M001-T005/verify/00.log",
+      "sha256": "09db71b5444266de5dd82f0ee47a1ad6732eedc156b1e8317c6629dd804ed317",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/09db71b5444266de5dd82f0ee47a1ad6732eedc156b1e8317c6629dd804ed317/00.log",
+      "tracked": "workflow/records/missions/M001/evidence/09db71b5444266de5dd82f0ee47a1ad6732eedc156b1e8317c6629dd804ed317/00.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T005/verify/01.log",
+      "sha256": "a30837c912861b572aec66e813d7138e43ee5ea55bb0450fdb65e2a2c695221e",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/a30837c912861b572aec66e813d7138e43ee5ea55bb0450fdb65e2a2c695221e/01.log",
+      "tracked": "workflow/records/missions/M001/evidence/a30837c912861b572aec66e813d7138e43ee5ea55bb0450fdb65e2a2c695221e/01.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T005/verify/02.log",
+      "sha256": "a01e555b5b8d64c0aade0d4f09ffd482618202e50e08ef2ef3f8c16a1c623261",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/a01e555b5b8d64c0aade0d4f09ffd482618202e50e08ef2ef3f8c16a1c623261/02.log",
+      "tracked": "workflow/records/missions/M001/evidence/a01e555b5b8d64c0aade0d4f09ffd482618202e50e08ef2ef3f8c16a1c623261/02.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T005/verify/03.log",
+      "sha256": "f7b72b90082b15e9cfb6e09816ae3033504af755e1727ceac3f2d71d75ee2301",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/f7b72b90082b15e9cfb6e09816ae3033504af755e1727ceac3f2d71d75ee2301/03.log",
+      "tracked": "workflow/records/missions/M001/evidence/f7b72b90082b15e9cfb6e09816ae3033504af755e1727ceac3f2d71d75ee2301/03.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T005/verify/04.log",
+      "sha256": "84b9db7f613e3d8cf91e82af71a0c1209d927fe2270843df882bd279c37eeb92",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/84b9db7f613e3d8cf91e82af71a0c1209d927fe2270843df882bd279c37eeb92/04.log",
+      "tracked": "workflow/records/missions/M001/evidence/84b9db7f613e3d8cf91e82af71a0c1209d927fe2270843df882bd279c37eeb92/04.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T005/verify/05.log",
+      "sha256": "2cf6d0e3cd03d90b6f09cc3096ef8dc5b4a0fb584cff848e3e02fc2ca89483d7",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/2cf6d0e3cd03d90b6f09cc3096ef8dc5b4a0fb584cff848e3e02fc2ca89483d7/05.log",
+      "tracked": "workflow/records/missions/M001/evidence/2cf6d0e3cd03d90b6f09cc3096ef8dc5b4a0fb584cff848e3e02fc2ca89483d7/05.log",
+      "embedded": null
+    },
+    {
+      "path": ".work/evidence/M001-T006/reviews/3290dde8528e40f4a8845d7689712cc6.json",
+      "sha256": "1541cd693fe8da448d2106bfdbd79acf1bc55c5758c1e0b8caaeeae5b81e9e32",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/1541cd693fe8da448d2106bfdbd79acf1bc55c5758c1e0b8caaeeae5b81e9e32/3290dde8528e40f4a8845d7689712cc6.json",
+      "tracked": null,
+      "embedded": "workflow/records/missions/M001/objects/1541cd693fe8da448d2106bfdbd79acf1bc55c5758c1e0b8caaeeae5b81e9e32.review"
+    },
+    {
+      "path": ".work/evidence/M001-T006/reviews/bbbe5abfe0c746338186804e5f621b7e.json",
+      "sha256": "0acb8f5fdb703c448215ba8a8e45e07a5a424cdd110fbe440044b86f74a164f6",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/0acb8f5fdb703c448215ba8a8e45e07a5a424cdd110fbe440044b86f74a164f6/bbbe5abfe0c746338186804e5f621b7e.json",
+      "tracked": null,
+      "embedded": "workflow/records/missions/M001/objects/0acb8f5fdb703c448215ba8a8e45e07a5a424cdd110fbe440044b86f74a164f6.review"
+    },
+    {
+      "path": ".work/evidence/M001-T006/verify/00.log",
+      "sha256": "875478a9398ea147a2ce605153b48f8e5d16c15acabc8ba1ba3bb1e6c72cd4c7",
+      "status": "VERIFIED",
+      "source": "LOCAL_FILE",
+      "archive": "verified/875478a9398ea147a2ce605153b48f8e5d16c15acabc8ba1ba3bb1e6c72cd4c7/00.log",
+      "tracked": "workflow/records/missions/M001/evidence/875478a9398ea147a2ce605153b48f8e5d16c15acabc8ba1ba3bb1e6c72cd4c7/00.log",
+      "embedded": null
+    }
+  ],
+  "local_file_count": 28,
+  "local_archive": ".work/record-migration/12e5c07b876b9ac9",
+  "policy": "Only exact matching hashes are verified. Missing and mismatched files are not recreated, except exact embedded review bytes. Local archive may contain sensitive logs; do not commit it."
+}

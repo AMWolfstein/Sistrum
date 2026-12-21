@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-21T11:28:45.930204+00:00",
+  "checks_hash": "e54ec6a89a4556253fc993ee2dcc615ffd18d3c9d11ed1e31c2b7a05a01e48a5",
+  "diff": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/7741e9b6aa08426cab01440eba333d0e1a9a7bf4580dc4284f49dfb174e13dbd.json"
+  },
+  "environment_hash": "53705bd2c4fec47cacd7c836a006bb7cc90399c03bcfce0c679771a75c44602d",
+  "input_hash": "2c57caf7f332e21d7cd48a0c325ecbdd3a589326671019433f41ecc1a89626b8",
+  "record_hash": "d73005f4bf258235e0f3cbc54dd9b95a1b4c063fd6bf3ff3218a504e7a0e31fe",
+  "results": [
+    {
+      "argv": [
+        "flutter",
+        "analyze"
+      ],
+      "log": ".work/evidence/M001-T003/verify/00.log",
+      "name": "flutter analyze",
+      "required": true,
+      "returncode": 0,
+      "seconds": 85.362,
+      "sha256": "d65690b40dafa63f7b7f5a93fcf1130b17de55e0a76547a6b546cba6b07d2777",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "cargo",
+        "check",
+        "--workspace",
+        "--locked"
+      ],
+      "log": ".work/evidence/M001-T003/verify/01.log",
+      "name": "cargo check workspace",
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.234,
+      "sha256": "23d30adcb29dc4b4f3ef3b99d154d0954721a6dae51a7d7910b561c7a23cebaf",
+      "status": "PASS"
+    }
+  ]
+}

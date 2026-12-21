@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-21T16:04:20.184171+00:00",
+  "authorization": "owner explicit approval",
+  "payload": {
+    "action": "guard",
+    "base": "34b318b2cfe61ed45b3f794d5dd35a74a2491ab1",
+    "contract": "fd282c0a4d0548ea84b64147d49bb7f44419e13988751c7476984c0ada757ce3",
+    "diff_hash": "030143992be08769d721a97ef3de3141483e08e140ad99cfe9e7a1822b84ad43",
+    "reason": "Same 15 removed-feature test blockers as approved; new diff 03014399 only adds Gradle build-mode fix, a build test and two comment edits",
+    "report": {
+      "$workflow_record_ref": "workflow/records/missions/M001/objects/50a761d3f5990f69cb275b751141e73e843ac233dfc720c412e8aff2a0795a78.json"
+    },
+    "task": "M001-T005"
+  },
+  "reason": "Same 15 removed-feature test blockers as approved; new diff 03014399 only adds Gradle build-mode fix, a build test and two comment edits",
+  "report": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/50a761d3f5990f69cb275b751141e73e843ac233dfc720c412e8aff2a0795a78.json"
+  }
+}

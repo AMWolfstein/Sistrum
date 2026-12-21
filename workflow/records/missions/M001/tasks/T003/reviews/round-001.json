@@ -1,0 +1,39 @@
+{
+  "acceptance": [
+    "Windows, Linux, macOS and iOS project trees, native code, desktop-only Dart/Rust modules, plugins, packaging and platform CI jobs are removed.",
+    "Android-only app code has no runtime branches or imports for removed platforms.",
+    "flutter analyze and cargo check pass."
+  ],
+  "at": "2026-12-21T11:31:15.605704+00:00",
+  "diff": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/7741e9b6aa08426cab01440eba333d0e1a9a7bf4580dc4284f49dfb174e13dbd.json"
+  },
+  "diff_hash": "e99793b4a30bac7cbd9260194d306d3d33ea47f2d8af526cb7e275ef3db94f95",
+  "findings": [],
+  "findings_ids": [],
+  "fixed_findings": [],
+  "request": {
+    "base": "0f30696d9f12fac63047375e9e3cb5605a76442a",
+    "contract": "f8b67c91f10f2346218e82b9d9eaaf5aac048106ec4e6115b77b3831d7373621",
+    "diff_hash": "e99793b4a30bac7cbd9260194d306d3d33ea47f2d8af526cb7e275ef3db94f95",
+    "graph_hash": "e5569dccaaf7d8ae68a91748c7a32db43a84ebd17220122e993574371961a528",
+    "round": 1,
+    "task": "M001-T003",
+    "verification_hash": "d73005f4bf258235e0f3cbc54dd9b95a1b4c063fd6bf3ff3218a504e7a0e31fe"
+  },
+  "resolution_evidence": {},
+  "result": "PASS",
+  "review_artifact": {
+    "path": ".work/evidence/M001-T003/reviews/ec207c605d16441e9812498942e43ede.json",
+    "sha256": "88bbe5d371c87e332fcc87a41a773dd5e526fa2e1f8b732880440aa5e3f93be1"
+  },
+  "review_payload": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/88bbe5d371c87e332fcc87a41a773dd5e526fa2e1f8b732880440aa5e3f93be1.review",
+    "encoding": "base64"
+  },
+  "reviewer": "Anubis",
+  "session": "channel-task-65175c5e-2c66-4bde-b9a3-5a4b738be81f",
+  "summary": "Round 19 on alpha2: no blocking findings. The MornyePlaybackButton pointerPress path (disc, _stretch, dim, drag handling, parameters) is removed, eight capsule test cases were removed and the Android cases (tooltip, press and cancel, quick tap, skip, Reduce Motion) remain; mixed-suite audit rows are corrected. Export matches the 1076-file diff, the approved guard report and passing graph, flutter analyze and cargo check logs. Non-blocking items deferred to T005: l10n text about a macOS disk image mount and a Finder command description, and old iOS comments in lib/services/music_player_runtime.dart. Review was read-only; tests and builds were not rerun by the reviewer.",
+  "verification_hash": "d73005f4bf258235e0f3cbc54dd9b95a1b4c063fd6bf3ff3218a504e7a0e31fe",
+  "verified_resolutions": []
+}

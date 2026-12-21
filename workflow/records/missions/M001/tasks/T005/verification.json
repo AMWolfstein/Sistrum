@@ -1,0 +1,105 @@
+{
+  "at": "2026-12-21T16:32:09.851632+00:00",
+  "checks_hash": "878f0a47956ef36c6f1afa9367c813e542ed8e842694c541bcd674c8a03d92df",
+  "diff": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/3b1c117f2f68f6f58154b3c2eee49865344d0d060a9debb5ad0ae1bb91c76016.json"
+  },
+  "environment_hash": "2a88bc90909445b8741a46c20ca9af01f84a6d53db629216523e637cce1d91af",
+  "input_hash": "48fe658fd008ea4cb3c6912aaa065816c2067d8f4cf50c4798366e4d3bd709c9",
+  "record_hash": "686170d0ce11815dce9e9e237d667f90f36b009b5bec70f8c6891e27f4be1196",
+  "results": [
+    {
+      "argv": [
+        "flutter",
+        "analyze"
+      ],
+      "log": ".work/evidence/M001-T005/verify/00.log",
+      "name": "flutter analyze",
+      "required": true,
+      "returncode": 0,
+      "seconds": 88.295,
+      "sha256": "09db71b5444266de5dd82f0ee47a1ad6732eedc156b1e8317c6629dd804ed317",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "flutter",
+        "test"
+      ],
+      "log": ".work/evidence/M001-T005/verify/01.log",
+      "name": "flutter test",
+      "required": true,
+      "returncode": 0,
+      "seconds": 1327.597,
+      "sha256": "a30837c912861b572aec66e813d7138e43ee5ea55bb0450fdb65e2a2c695221e",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "cargo",
+        "check",
+        "--workspace",
+        "--locked",
+        "--all-targets"
+      ],
+      "log": ".work/evidence/M001-T005/verify/02.log",
+      "name": "cargo check workspace all targets",
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.725,
+      "sha256": "a01e555b5b8d64c0aade0d4f09ffd482618202e50e08ef2ef3f8c16a1c623261",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_build_android.py"
+      ],
+      "log": ".work/evidence/M001-T005/verify/03.log",
+      "name": "build script selection tests",
+      "required": true,
+      "returncode": 0,
+      "seconds": 1.596,
+      "sha256": "f7b72b90082b15e9cfb6e09816ae3033504af755e1727ceac3f2d71d75ee2301",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_check_backend_apk.py"
+      ],
+      "log": ".work/evidence/M001-T005/verify/04.log",
+      "name": "APK audit tests",
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.179,
+      "sha256": "84b9db7f613e3d8cf91e82af71a0c1209d927fe2270843df882bd279c37eeb92",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "bash",
+        "scripts/build_android.sh"
+      ],
+      "log": ".work/evidence/M001-T005/verify/05.log",
+      "name": "Android arm64 release build",
+      "required": true,
+      "returncode": 0,
+      "seconds": 33.937,
+      "sha256": "2cf6d0e3cd03d90b6f09cc3096ef8dc5b4a0fb584cff848e3e02fc2ca89483d7",
+      "status": "PASS"
+    }
+  ]
+}

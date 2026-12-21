@@ -1,0 +1,25 @@
+{
+  "at": "2026-12-20T15:10:02.929460+00:00",
+  "checks_hash": "4e4ba8413b5093bcbeecc9682c0225c06c1f017dd2ff60fb3c1fef8183cf9c80",
+  "diff": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/70598f30bdb7ac2038bbd4795e92593c339df02ca43ddd34ffc03bd53cee2d86.json"
+  },
+  "environment_hash": "020ad8a0c880c902d6b9a0f815977f6ba45eb654a40d3f7930b7c345a2563a24",
+  "input_hash": "41003560f0e4f07edfb759c5df25bc6f804e0b5b36d3b0b1fe1e8f3fabda8346",
+  "record_hash": "2a8a96a643abb42d78b0b2b52f3003f6305d974baedf33069a28e570028a751b",
+  "results": [
+    {
+      "argv": [
+        "flutter",
+        "analyze"
+      ],
+      "log": ".work/evidence/M001-T002/verify/00.log",
+      "name": "flutter analyze",
+      "required": true,
+      "returncode": 0,
+      "seconds": 89.511,
+      "sha256": "b07ec4edfdb697acf46436f7e41bc4199d238e9b62e83eba6c43dd5766f36c2a",
+      "status": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "acceptance": [
+    "Android TV manifest entries, leanback resources, TV navigation and shell branches are removed.",
+    "The Android phone and tablet experience remains analyzable without TV-specific code.",
+    "flutter analyze passes."
+  ],
+  "at": "2026-12-20T15:11:01.396649+00:00",
+  "diff": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/70598f30bdb7ac2038bbd4795e92593c339df02ca43ddd34ffc03bd53cee2d86.json"
+  },
+  "diff_hash": "34d36e29b8a63b87d59b11f17399e966f5161ec5f6e2451ba26e6a82bc5299a6",
+  "findings": [],
+  "findings_ids": [],
+  "fixed_findings": [],
+  "request": {
+    "base": "99ed741051ba26d49603960172bc774fac4a4429",
+    "contract": "86c4212417ca2dfaedeff6290590dee053b293f2b2f0668df3f2cd20a1c351b5",
+    "diff_hash": "34d36e29b8a63b87d59b11f17399e966f5161ec5f6e2451ba26e6a82bc5299a6",
+    "graph_hash": "2b57d745c015e01e9419d7dd75d16dbe33483b711ff224715fdbecf95d15b2a1",
+    "round": 1,
+    "task": "M001-T002",
+    "verification_hash": "2a8a96a643abb42d78b0b2b52f3003f6305d974baedf33069a28e570028a751b"
+  },
+  "resolution_evidence": {},
+  "result": "PASS",
+  "review_artifact": {
+    "path": ".work/evidence/M001-T002/reviews/1c1f4e53c99f4261a3b325cb3fa32435.json",
+    "sha256": "a1bb8de5b088c8304c34bc5e5afbd943b86fd2b519836650d50c438103f99531"
+  },
+  "review_payload": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/a1bb8de5b088c8304c34bc5e5afbd943b86fd2b519836650d50c438103f99531.review",
+    "encoding": "base64"
+  },
+  "reviewer": "Anubis",
+  "session": "c29d14e7-a529-4ccc-8d34-3d2008dbeacf",
+  "summary": "Compared all 46 T002 paths, before and after, against b91196c; the application changes match exactly. The five previously reviewed T001 test restorations on alpha2 remain intact. Leanback declarations and launcher entries, banner and wordmark, TV detection, navigation, settings branches and TV-specific tests are removed. No source repository references found in scope. Android phone and tablet orientation, setup, focus, touch, search tab preload and playback options retain their previous non-TV paths; Cast and Android Auto manifest entries remain. Both flagged test edits preserve their desktop assertions and preserve phone coverage. The approved guard report and required flutter analyze log match the exact export; git diff --check passed. Device and widget tests were not rerun during review.",
+  "verification_hash": "2a8a96a643abb42d78b0b2b52f3003f6305d974baedf33069a28e570028a751b",
+  "verified_resolutions": []
+}

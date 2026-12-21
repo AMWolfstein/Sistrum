@@ -1,0 +1,70 @@
+{
+  "record": {
+    "acceptance": [
+      "Discord Rich Presence, Discord SDK, Mornye Link, Network Storage and Subsonic code, settings, UI, permissions, assets, scripts, localization and CI paths are removed.",
+      "Kept local playback, Cast, Android Auto, extensions, downloads, backup and stored-data compatibility remain analyzable.",
+      "flutter analyze and cargo check pass after the removal."
+    ],
+    "approval": "PASS",
+    "base": "8897b14ff04dee6742db71867a8a9c3cd2d88180",
+    "baseline": null,
+    "blocking_resolutions": [],
+    "change_budget": {
+      "binary_files": 100,
+      "files": 1200,
+      "lines": 400000,
+      "new_files": 250
+    },
+    "checks": [
+      {
+        "argv": [
+          "flutter",
+          "analyze"
+        ],
+        "name": "flutter analyze",
+        "required": true,
+        "timeout": 1800
+      },
+      {
+        "argv": [
+          "cargo",
+          "check",
+          "--workspace",
+          "--locked"
+        ],
+        "cwd": "rust_backend",
+        "name": "cargo check workspace",
+        "required": true,
+        "timeout": 2400
+      }
+    ],
+    "commit_message": "refactor(android): remove Discord, Link, Network Storage, and Subsonic (M001-T001)\n\nRemove Discord Rich Presence, Discord SDK, Mornye Link, Network Storage, and Subsonic across Dart, Android, iOS, desktop, Rust, Python scripts, assets, localization, and CI.\nKeep local playback, Cast, Android Auto, extensions, downloads, backup, and stored-data compatibility analyzable, including safe filtering of legacy network:// rows from album inventories and lyrics search.\nRetain local-behavior test coverage for metadata menus, cover fallback/trim/refetch, placeholder handling, and local playback pipeline scenarios while removing only removed-feature tests.\nVerify with dart format (2025 files, 0 changed), flutter analyze (0 issues), cargo check --workspace --locked, 15 affected Flutter test files (97 tests), and Python build/APK script tests (6 + 7).\n\nWorkflow-Diff: 7f7daf7d12034946bcd99c09dd9b9d328f4464d98259bb3864b87830105a804f",
+    "committed_at": "2026-12-20T11:27:38.383359+00:00",
+    "created": "2026-12-20T10:14:23.470092+00:00",
+    "dependencies_approved": true,
+    "id": "M001-T001",
+    "implementer": "Ptah",
+    "mission": "M001",
+    "override": null,
+    "phase": "implementation",
+    "recovery": null,
+    "scope": [
+      "*"
+    ],
+    "sensitive": false,
+    "status": "COMMITTED",
+    "ticket": "remove-discord-link-network",
+    "title": "refactor(android): remove Discord, Link, Network Storage, and Subsonic",
+    "type": "MISSION"
+  },
+  "sections": {
+    "delivery": "workflow/records/missions/M001/tasks/T001/delivery.json",
+    "graph": "workflow/records/missions/M001/tasks/T001/graph.json",
+    "guard_approval": "workflow/records/missions/M001/tasks/T001/guard-approval.json",
+    "implementation_guard": "workflow/records/missions/M001/tasks/T001/guard.json",
+    "reviews": [
+      "workflow/records/missions/M001/tasks/T001/reviews/round-001.json"
+    ],
+    "verification": "workflow/records/missions/M001/tasks/T001/verification.json"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "acceptance": [
+    "Gradle, Rust staging, build scripts, APK audit, CI and release configuration produce only one arm64-v8a APK with no arm32 or universal artifact.",
+    "In-app update selection accepts only the arm64 release asset and never falls back to arm32 or universal assets.",
+    "Build script and APK audit unit tests plus flutter analyze pass."
+  ],
+  "at": "2026-12-21T12:12:04.119080+00:00",
+  "diff": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/fd1a049434050adba395a0ef7a0a3769b5094eed72d3f692c219068ca1c5765a.json"
+  },
+  "diff_hash": "3c4df90202a7fed4819e138eea654e41b1012b83b86e449886f84c0891dc482d",
+  "findings": [],
+  "findings_ids": [],
+  "fixed_findings": [],
+  "request": {
+    "base": "b106de97739ad881fa92ae6c271d7c3a4caa9459",
+    "contract": "be94793bfe94d6208eeeb706b32ab25dd20f9e73eb815107b401068bf2cf8f31",
+    "diff_hash": "3c4df90202a7fed4819e138eea654e41b1012b83b86e449886f84c0891dc482d",
+    "graph_hash": "b16e781a06ef08a48e89f7b4f49839b17ac5b06ad51ca88b348fa09c9d02cd39",
+    "round": 1,
+    "task": "M001-T004",
+    "verification_hash": "d4d420c1cb93d7ac355f372398e5502a4854941393a511d6268b60b491409845"
+  },
+  "resolution_evidence": {},
+  "result": "PASS",
+  "review_artifact": {
+    "path": ".work/evidence/M001-T004/reviews/407c637aa19649f7a40ac6237a91b405.json",
+    "sha256": "cf1254cf17d197894ec830a64d22bf453c4aabeab4b60e557e6b1e1fa1163d41"
+  },
+  "review_payload": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/cf1254cf17d197894ec830a64d22bf453c4aabeab4b60e557e6b1e1fa1163d41.review",
+    "encoding": "base64"
+  },
+  "reviewer": "Anubis",
+  "session": "channel-task-14b1cc44-98e9-4566-9ad3-1ad5f6a130aa",
+  "summary": "Round 2 on alpha2: no blocking findings. Gradle pins and rejects any Flutter target-platform other than android-arm64 before compilation, with a default in gradle.properties; the release script, signing, and APK audit use only the arm64 APK. The updater accepts only Mornye-<version>-arm64.apk names; tests cover ambiguous names listed before the correct asset, devices without arm64, and releases with only incompatible assets. Non-blocking: CONTRIBUTING.md still shows a bare flutter build apk --release example (T005). Review was read-only; Gradle and signing were checked from code and configuration.",
+  "verification_hash": "d4d420c1cb93d7ac355f372398e5502a4854941393a511d6268b60b491409845",
+  "verified_resolutions": []
+}

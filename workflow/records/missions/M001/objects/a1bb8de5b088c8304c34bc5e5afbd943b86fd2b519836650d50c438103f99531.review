@@ -1,0 +1,25 @@
+{
+  "reviewer": "Anubis",
+  "session": "c29d14e7-a529-4ccc-8d34-3d2008dbeacf",
+  "request": {
+    "task": "M001-T002",
+    "base": "99ed741051ba26d49603960172bc774fac4a4429",
+    "diff_hash": "34d36e29b8a63b87d59b11f17399e966f5161ec5f6e2451ba26e6a82bc5299a6",
+    "contract": "86c4212417ca2dfaedeff6290590dee053b293f2b2f0668df3f2cd20a1c351b5",
+    "verification_hash": "2a8a96a643abb42d78b0b2b52f3003f6305d974baedf33069a28e570028a751b",
+    "graph_hash": "2b57d745c015e01e9419d7dd75d16dbe33483b711ff224715fdbecf95d15b2a1",
+    "round": 1
+  },
+  "diff_hash": "34d36e29b8a63b87d59b11f17399e966f5161ec5f6e2451ba26e6a82bc5299a6",
+  "result": "PASS",
+  "summary": "Compared all 46 T002 paths, before and after, against b91196c; the application changes match exactly. The five previously reviewed T001 test restorations on alpha2 remain intact. Leanback declarations and launcher entries, banner and wordmark, TV detection, navigation, settings branches and TV-specific tests are removed. No source repository references found in scope. Android phone and tablet orientation, setup, focus, touch, search tab preload and playback options retain their previous non-TV paths; Cast and Android Auto manifest entries remain. Both flagged test edits preserve their desktop assertions and preserve phone coverage. The approved guard report and required flutter analyze log match the exact export; git diff --check passed. Device and widget tests were not rerun during review.",
+  "acceptance": [
+    "Android TV manifest entries, leanback resources, TV navigation and shell branches are removed.",
+    "The Android phone and tablet experience remains analyzable without TV-specific code.",
+    "flutter analyze passes."
+  ],
+  "fixed_findings": [],
+  "verified_resolutions": [],
+  "findings": [],
+  "resolution_evidence": {}
+}

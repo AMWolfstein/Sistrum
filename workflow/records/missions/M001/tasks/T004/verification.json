@@ -1,0 +1,63 @@
+{
+  "at": "2026-12-21T12:11:04.406505+00:00",
+  "checks_hash": "db2a59889e2aec6a9ff99d8cee450b5d4ba0a855f356420d2fb5c3cd4b2a0144",
+  "diff": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/fd1a049434050adba395a0ef7a0a3769b5094eed72d3f692c219068ca1c5765a.json"
+  },
+  "environment_hash": "8c06a114c917f1e576104ba47a39fea716fd3b62ea698fd0f1d7bfa77897430b",
+  "input_hash": "fb186802661cfdb583509e28c0f468ad7daa9267a24ce57a1b26a72a81700643",
+  "record_hash": "d4d420c1cb93d7ac355f372398e5502a4854941393a511d6268b60b491409845",
+  "results": [
+    {
+      "argv": [
+        "flutter",
+        "analyze"
+      ],
+      "log": ".work/evidence/M001-T004/verify/00.log",
+      "name": "flutter analyze",
+      "required": true,
+      "returncode": 0,
+      "seconds": 86.353,
+      "sha256": "5d8d769c1ba2d7b4f8480e0b83dab88a0338060be7570cb482fa0917cbc115ec",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_build_android.py"
+      ],
+      "log": ".work/evidence/M001-T004/verify/01.log",
+      "name": "build script selection tests",
+      "required": true,
+      "returncode": 0,
+      "seconds": 1.019,
+      "sha256": "13f6f569214b33c6be84e8a83ab9e8270902d8bc101119322e93db3047fba1b1",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_check_backend_apk.py"
+      ],
+      "log": ".work/evidence/M001-T004/verify/02.log",
+      "name": "APK audit tests",
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.099,
+      "sha256": "23916b116dbefdb5c2c2775cdc26848c75c8d8501f95dc4ce714e747e0fcf7df",
+      "status": "PASS"
+    }
+  ]
+}

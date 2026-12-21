@@ -1,0 +1,70 @@
+{
+  "record": {
+    "acceptance": [
+      "Windows, Linux, macOS and iOS project trees, native code, desktop-only Dart/Rust modules, plugins, packaging and platform CI jobs are removed.",
+      "Android-only app code has no runtime branches or imports for removed platforms.",
+      "flutter analyze and cargo check pass."
+    ],
+    "approval": "PASS",
+    "base": "0f30696d9f12fac63047375e9e3cb5605a76442a",
+    "baseline": null,
+    "blocking_resolutions": [],
+    "change_budget": {
+      "binary_files": 100,
+      "files": 1200,
+      "lines": 300000,
+      "new_files": 250
+    },
+    "checks": [
+      {
+        "argv": [
+          "flutter",
+          "analyze"
+        ],
+        "name": "flutter analyze",
+        "required": true,
+        "timeout": 1800
+      },
+      {
+        "argv": [
+          "cargo",
+          "check",
+          "--workspace",
+          "--locked"
+        ],
+        "cwd": "rust_backend",
+        "name": "cargo check workspace",
+        "required": true,
+        "timeout": 2400
+      }
+    ],
+    "commit_message": "refactor(platform): remove Windows, Linux, macOS, and iOS support (M001-T003)\n\nRemove Windows, Linux, macOS, and iOS project trees, native runners, desktop-only Dart and Rust modules, plugins, packaging scripts, and platform CI jobs, leaving an Android-only app.\nRemove desktop UI paths that no Android code reaches: desktop shells, menu bar, queue panel, list/table views, playback button pointer-press path, download keep-awake hook, and the Google Cast desktop sender; Android behavior is unchanged.\nRetain the core windows_path_identity and mobile windows-file: keys for persisted DB-key compatibility; the vendor/cap-primitives Windows UNC patch and its test, shared Desktop* names, l10n desktop keys, old settings fields, and remaining doc/comment wording are deferred to T005.\nRetain Android coverage from mixed desktop suites in test/android_retained_layout_test.dart and the existing Android tests; per-file classification is in the test audit.\nVerify with dart format (0 changed), flutter analyze (0 issues), cargo check --workspace --locked, graph refresh, and the affected Flutter tests; independent review PASS on round 19.\n\nWorkflow-Diff: e99793b4a30bac7cbd9260194d306d3d33ea47f2d8af526cb7e275ef3db94f95\nCo-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>",
+    "committed_at": "2026-12-21T11:34:36.040967+00:00",
+    "created": "2026-12-20T15:12:30.638777+00:00",
+    "dependencies_approved": true,
+    "id": "M001-T003",
+    "implementer": "Ptah",
+    "mission": "M001",
+    "override": null,
+    "phase": "implementation",
+    "recovery": null,
+    "scope": [
+      "*"
+    ],
+    "sensitive": false,
+    "status": "COMMITTED",
+    "ticket": "remove-other-platforms",
+    "title": "refactor(platform): remove Windows, Linux, macOS, and iOS support",
+    "type": "MISSION"
+  },
+  "sections": {
+    "delivery": "workflow/records/missions/M001/tasks/T003/delivery.json",
+    "graph": "workflow/records/missions/M001/tasks/T003/graph.json",
+    "guard_approval": "workflow/records/missions/M001/tasks/T003/guard-approval.json",
+    "implementation_guard": "workflow/records/missions/M001/tasks/T003/guard.json",
+    "reviews": [
+      "workflow/records/missions/M001/tasks/T003/reviews/round-001.json"
+    ],
+    "verification": "workflow/records/missions/M001/tasks/T003/verification.json"
+  }
+}

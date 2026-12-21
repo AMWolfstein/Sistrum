@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-20T11:18:40.213962+00:00",
+  "authorization": "owner explicit approval",
+  "payload": {
+    "action": "guard",
+    "base": "8897b14ff04dee6742db71867a8a9c3cd2d88180",
+    "contract": "8c2a1a3a90104e38cbef401adf9ca4db69ac40eafb6fe88418783882137afb17",
+    "diff_hash": "7f7daf7d12034946bcd99c09dd9b9d328f4464d98259bb3864b87830105a804f",
+    "reason": "Owner approves exact guard report for M001-T001: 673 files; 204 blockers are 170 removed feature test files, 33 test-declaration reductions, and one large Discord binary; subset of the owner-approved scope.",
+    "report": {
+      "$workflow_record_ref": "workflow/records/missions/M001/objects/518295fc94d5d1d8b530c0900b0a0b690877ed029bd622fbb82460a086995e0a.json"
+    },
+    "task": "M001-T001"
+  },
+  "reason": "Owner approves exact guard report for M001-T001: 673 files; 204 blockers are 170 removed feature test files, 33 test-declaration reductions, and one large Discord binary; subset of the owner-approved scope.",
+  "report": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/518295fc94d5d1d8b530c0900b0a0b690877ed029bd622fbb82460a086995e0a.json"
+  }
+}

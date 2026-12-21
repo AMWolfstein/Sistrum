@@ -1,0 +1,39 @@
+{
+  "acceptance": [
+    "No dead code, unused localization keys, stale docs, removed-platform branches, removed-feature identifiers or obsolete assets remain in the application tree.",
+    "The app is standalone and Android-only while preserving kept feature behavior and version 5.5.5.",
+    "flutter analyze, full Flutter tests, Rust workspace checks, build script tests and a real arm64 APK build succeed."
+  ],
+  "at": "2026-12-21T16:34:29.158168+00:00",
+  "diff": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/3b1c117f2f68f6f58154b3c2eee49865344d0d060a9debb5ad0ae1bb91c76016.json"
+  },
+  "diff_hash": "030143992be08769d721a97ef3de3141483e08e140ad99cfe9e7a1822b84ad43",
+  "findings": [],
+  "findings_ids": [],
+  "fixed_findings": [],
+  "request": {
+    "base": "34b318b2cfe61ed45b3f794d5dd35a74a2491ab1",
+    "contract": "fd282c0a4d0548ea84b64147d49bb7f44419e13988751c7476984c0ada757ce3",
+    "diff_hash": "030143992be08769d721a97ef3de3141483e08e140ad99cfe9e7a1822b84ad43",
+    "graph_hash": "01a1a19a5d03af55d07b8777e14d8dbf1e85d6850eb6630b0b2bbab26d1353c4",
+    "round": 1,
+    "task": "M001-T005",
+    "verification_hash": "686170d0ce11815dce9e9e237d667f90f36b009b5bec70f8c6891e27f4be1196"
+  },
+  "resolution_evidence": {},
+  "result": "PASS",
+  "review_artifact": {
+    "path": ".work/evidence/M001-T005/reviews/27298a2f36f24741b827ece2a17dd863.json",
+    "sha256": "ec08f8b33ff2e19a31127f12633d41ef5195f42353bec1123d432cd06e05397c"
+  },
+  "review_payload": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/ec08f8b33ff2e19a31127f12633d41ef5195f42353bec1123d432cd06e05397c.review",
+    "encoding": "base64"
+  },
+  "reviewer": "Anubis",
+  "session": "channel-task-9c580e53-a9e8-435d-bf43-e686db55ffb1",
+  "summary": "Round 3 on alpha2: no blocking findings. Removed-platform code is not reachable or compiled; Android test coverage is kept. The 7 section-B test fixes (tap target 44->48, ProviderScope, scrollUntilVisible, view height 3000->6000, cacheWidth 400->528, 3 minute timeouts, runAsync) keep every assertion. The Gradle ABI mode follows the split-per-abi property only: with it the splits build one arm64-v8a APK with no universal APK, without it ndk abiFilters narrows APK and AAB to arm64-v8a; new test covers it. Direct APK, appbundle and build_android.sh outputs each hold 19 native libraries, all arm64-v8a. Non-blocking: one older audit line still describes the filter as bundle-only. Production signing in CI was not checked; review was read-only.",
+  "verification_hash": "686170d0ce11815dce9e9e237d667f90f36b009b5bec70f8c6891e27f4be1196",
+  "verified_resolutions": []
+}

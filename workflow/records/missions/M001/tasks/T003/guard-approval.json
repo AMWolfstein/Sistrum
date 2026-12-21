@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-21T11:23:17.045955+00:00",
+  "authorization": "owner explicit approval",
+  "payload": {
+    "action": "guard",
+    "base": "0f30696d9f12fac63047375e9e3cb5605a76442a",
+    "contract": "f8b67c91f10f2346218e82b9d9eaaf5aac048106ec4e6115b77b3831d7373621",
+    "diff_hash": "e99793b4a30bac7cbd9260194d306d3d33ea47f2d8af526cb7e275ef3db94f95",
+    "reason": "Round 19: 218 blockers; only new one is mornye_playback_button_test count reduction (desktop capsule/pointerPress cases removed, Android cases kept). Owner approved removed-feature test deletion.",
+    "report": {
+      "$workflow_record_ref": "workflow/records/missions/M001/objects/2bef6efd8acf35fe666575b35ffb67c837758be7c88dd7e7750ce86baa50b2da.json"
+    },
+    "task": "M001-T003"
+  },
+  "reason": "Round 19: 218 blockers; only new one is mornye_playback_button_test count reduction (desktop capsule/pointerPress cases removed, Android cases kept). Owner approved removed-feature test deletion.",
+  "report": {
+    "$workflow_record_ref": "workflow/records/missions/M001/objects/2bef6efd8acf35fe666575b35ffb67c837758be7c88dd7e7750ce86baa50b2da.json"
+  }
+}
