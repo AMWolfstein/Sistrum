@@ -8,9 +8,36 @@
       "status": "CLOSED",
       "tasks_completed": 6,
       "title": "Android arm64-only Mornye"
+    },
+    "M002": {
+      "integrity": "a779b67bc85baf2acef05f6607ffda99fe0cef758eea9ec48b1160273ee16401",
+      "status": "APPROVED",
+      "tasks": {
+        "T001": "PENDING",
+        "T002": "PENDING",
+        "T003": "PENDING",
+        "T004": "PENDING",
+        "T005": "PENDING",
+        "T006": "PENDING",
+        "T007": "PENDING",
+        "T008": "PENDING",
+        "T009": "PENDING",
+        "T010": "PENDING",
+        "T011": "PENDING",
+        "T012": "PENDING",
+        "T013": "PENDING",
+        "T014": "PENDING",
+        "T015": "PENDING",
+        "T016": "PENDING",
+        "T017": "PENDING",
+        "T018-cleanup": "PENDING",
+        "T019-deadcode": "PENDING",
+        "T020-final": "PENDING"
+      },
+      "title": "Final cleanup of the Android arm64-only app"
     }
   },
-  "next_mission": 2,
+  "next_mission": 3,
   "next_tor": 1,
   "tors": {},
   "version": 2

@@ -1,0 +1,29 @@
+{
+  "files": {
+    "workflow/records/missions/M002/decisions.md": "2b1d033519423a73eebf3a238476249b39a27dd5f9e89fc5694e842f1b3d32b3",
+    "workflow/records/missions/M002/mission.json": "2fb7bbc045475762121f0a68eb12360753cc2c7c15c6038f91213f4a2c916d4d",
+    "workflow/records/missions/M002/plan-review.json": "5b3c001cce519f7bf037108780969499791dd08f47445a3b3715ff9cd4c3465c",
+    "workflow/records/missions/M002/plan.md": "c732915ceae6c463b7ae170aca4ed3e6085389ccfd46fd19c9b3be148f74a833",
+    "workflow/records/missions/M002/spec.md": "0f2c60bd98d5ad2af44e94b415d31c341a945cd09119d94dc8753aa1721e444b",
+    "workflow/records/missions/M002/tickets/T001.md": "8f195247062c15308eb4bd058723f2457c5d0031d05ee6cd6f3fe6051b906c79",
+    "workflow/records/missions/M002/tickets/T002.md": "fd7ef694259ab2d355464292034638ff6a9f58699c03d96e06c2bc4dffd76130",
+    "workflow/records/missions/M002/tickets/T003.md": "a39b5140e30fae1b6c6a9a027c4c585ee4d0521c25a88131bdcc1f0d511890f8",
+    "workflow/records/missions/M002/tickets/T004.md": "44e9b0b01467cca177f3f9f36e8a5c3bab49ab9dd328b8b3dbea2bdc89c946e6",
+    "workflow/records/missions/M002/tickets/T005.md": "998b7eec9fb159f6f885221fc6856668c916a25d9060f7f38f5db354ed112568",
+    "workflow/records/missions/M002/tickets/T006.md": "9ec02cd8a8957edbdd92960f7e4983eb86606eaa111d2a585870e8600d535f44",
+    "workflow/records/missions/M002/tickets/T007.md": "1d0af097a253c143d0dd43c4eb4e3b06fa6e006518c2b625c3a7c8a01c5c05e6",
+    "workflow/records/missions/M002/tickets/T008.md": "c2a924887113baf9a9a792c3516ddab9a2a54f565b8f8790d39e67ce32355ead",
+    "workflow/records/missions/M002/tickets/T009.md": "8693e972dc3d8a1395a0b36e064b71e84f78f6b71a7716da217b29532c7a6af4",
+    "workflow/records/missions/M002/tickets/T010.md": "94eb254b795b5dfab0119d71ab295f24b23ba55a3541ebccd19bea42e4aaf25b",
+    "workflow/records/missions/M002/tickets/T011.md": "bfd41b784290187def103b6e6ff725e899a7e51f7dd2cf2cf853c4109bf9004f",
+    "workflow/records/missions/M002/tickets/T012.md": "463a05dcabbb2da7496263a253628a44a592a3a914376c4edac75f6faf3b65d6",
+    "workflow/records/missions/M002/tickets/T013.md": "6c62a0f361573ecb9ab94d21b3f1b1538255ec68fc5a0e1b7c11188d6b148d4a",
+    "workflow/records/missions/M002/tickets/T014.md": "0bd988eb3d0847a1e6dd3659e66c4c9acd695861ef78058796dc0fa6eb8ecae5",
+    "workflow/records/missions/M002/tickets/T015.md": "487a1a3798a43d6cac03dcd9d77582be664abbc284b591ae3885bed70eb5bf0b",
+    "workflow/records/missions/M002/tickets/T016.md": "dae4b43f3e6e9d0c6d200eb5b400e78b9fb8f3a7ee4b709ced3a6ba1f3bfcb01",
+    "workflow/records/missions/M002/tickets/T017.md": "2b7dd11531fb4da2784e4c9782aa6de60562895f4269bf7d3bc94c8afd2263d6",
+    "workflow/records/missions/M002/tickets/non-blockers.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+  },
+  "findings": [],
+  "tasks": {}
+}

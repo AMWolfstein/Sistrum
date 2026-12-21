@@ -1,0 +1,2729 @@
+{
+  "next_task": 1,
+  "plan": {
+    "final": {
+      "acceptance": [
+        "All 17 tickets are integrated and every ticket residue check passes again on the integrated tree; each remaining allowlisted hit has evidence.",
+        "Prerequisites on a clean checkout are those of CI: android/local.properties with the pinned Flutter SDK, the pinned Rust toolchain and Android SDK/NDK; then prepare the SDK, resolve packages and generate l10n before analysis or builds.",
+        "Analyze, format, flutter test, cargo check/test/clippy, python tests, native unit tests, the audited arm64 release APK and the packaged permission/locale check pass. The repository reference check reports no dangling path. CHANGELOG.md is unchanged.",
+        "Signing with the real release key in CI and all on-device behaviour are reported as unverified.",
+        "Scope exists only to fix residue found by these scans; any fix re-runs all checks and the dead-code scan.",
+        "Handoff: the cleanup phase takes every required check of this final contract; the deadcode phase takes the same integration checks and may repair only code this mission made dead, inside the final scope; final runs exactly this approved contract, and any source change in it rescans dead code after a graph refresh.",
+        "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+      ],
+      "budget_rationale": "Verification only; the budget leaves room to fix residue found by the final scans.",
+      "change_budget": {
+        "binary_files": 0,
+        "files": 30,
+        "lines": 800,
+        "new_files": 0
+      },
+      "change_kind": "integration",
+      "checks": [
+        {
+          "argv": [
+            "dart",
+            "scripts/prepare_flutter_sdk.dart"
+          ],
+          "name": "prepare pinned flutter sdk",
+          "required": true,
+          "timeout": 900
+        },
+        {
+          "argv": [
+            "flutter",
+            "pub",
+            "get",
+            "--enforce-lockfile"
+          ],
+          "name": "pub get enforce lockfile",
+          "required": true,
+          "timeout": 900
+        },
+        {
+          "argv": [
+            "dart",
+            "scripts/gen_l10n.dart"
+          ],
+          "name": "l10n generation succeeds",
+          "required": true,
+          "timeout": 600
+        },
+        {
+          "argv": [
+            "flutter",
+            "analyze"
+          ],
+          "name": "flutter analyze",
+          "required": true,
+          "timeout": 1800
+        },
+        {
+          "argv": [
+            "dart",
+            "format",
+            "--output=none",
+            "--set-exit-if-changed",
+            "lib",
+            "test",
+            "integration_test"
+          ],
+          "name": "dart format",
+          "required": true,
+          "timeout": 900
+        },
+        {
+          "argv": [
+            "flutter",
+            "test"
+          ],
+          "name": "flutter test",
+          "required": true,
+          "timeout": 5400
+        },
+        {
+          "argv": [
+            "cargo",
+            "check",
+            "--workspace",
+            "--locked",
+            "--all-targets"
+          ],
+          "cwd": "rust_backend",
+          "name": "cargo check all targets",
+          "required": true,
+          "timeout": 2400
+        },
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--workspace",
+            "--locked"
+          ],
+          "cwd": "rust_backend",
+          "name": "cargo test workspace",
+          "required": true,
+          "timeout": 3600
+        },
+        {
+          "argv": [
+            "cargo",
+            "clippy",
+            "--workspace",
+            "--locked",
+            "--all-targets",
+            "--",
+            "-W",
+            "dead_code",
+            "-W",
+            "unused",
+            "-D",
+            "warnings"
+          ],
+          "cwd": "rust_backend",
+          "name": "clippy dead code",
+          "required": true,
+          "timeout": 3600
+        },
+        {
+          "argv": [
+            "python3",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "scripts",
+            "-p",
+            "test_*.py"
+          ],
+          "name": "python script tests",
+          "required": true,
+          "timeout": 600
+        },
+        {
+          "argv": [
+            "bash",
+            "-c",
+            "flutter pub get --enforce-lockfile && bash scripts/build_android.sh --no-pub && python3 scripts/check_plugin_registrant.py"
+          ],
+          "name": "android arm64 build and audit",
+          "required": true,
+          "timeout": 7200
+        },
+        {
+          "argv": [
+            "gradle",
+            "-p",
+            "android",
+            ":app:assembleDebug",
+            ":app:testDebugUnitTest"
+          ],
+          "name": "native android unit tests",
+          "required": true,
+          "timeout": 7200
+        },
+        {
+          "argv": [
+            "python3",
+            "scripts/check_apk_contents.py",
+            "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk",
+            "build/app/outputs/flutter-apk/app-debug.apk"
+          ],
+          "name": "packaged APK permissions, locales and ABI",
+          "required": true,
+          "timeout": 600
+        },
+        {
+          "argv": [
+            "python3",
+            "scripts/check_residue.py"
+          ],
+          "name": "residue allowlist scan",
+          "required": true,
+          "timeout": 300
+        },
+        {
+          "argv": [
+            "bash",
+            "-c",
+            "git grep --untracked -nIE -e '[Cc]rowdin|CROWDIN' -- '.' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+          ],
+          "name": "no Crowdin left",
+          "required": true,
+          "timeout": 300
+        },
+        {
+          "argv": [
+            "python3",
+            "-c",
+            "import pathlib,re;a=sorted(p.name for p in pathlib.Path('lib/l10n/arb').glob('*'));assert a==['app_ar.arb','app_en.arb','app_fr.arb'],a;x=sorted(re.findall(r'android:name=\"([^\"]+)\"',pathlib.Path('android/app/src/main/res/xml/locale_config.xml').read_text()));assert x==['ar','en','fr'],x"
+          ],
+          "name": "exact ARB and locale set",
+          "required": true,
+          "timeout": 900
+        },
+        {
+          "argv": [
+            "python3",
+            "-c",
+            "import pathlib,re;m=re.search(r'localeFilters\\s*\\+=\\s*listOf\\((.*?)\\)',pathlib.Path('android/app/build.gradle.kts').read_text(),re.S);x=sorted(re.findall(r'\"([^\"]+)\"',m.group(1)));assert x==['ar','en','fr'],x"
+          ],
+          "name": "exact Android resource locale filter",
+          "required": true,
+          "timeout": 600
+        },
+        {
+          "argv": [
+            "bash",
+            "-c",
+            "git grep --untracked -nIE -e '[Tt]elegram|TELEGRAM|t\\.me/' -- '.' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+          ],
+          "name": "no Telegram left",
+          "required": true,
+          "timeout": 300
+        },
+        {
+          "argv": [
+            "python3",
+            "scripts/check_workflow_jobs.py",
+            ".github/workflows/release.yml"
+          ],
+          "name": "release jobs reference existing jobs",
+          "required": true,
+          "timeout": 300
+        },
+        {
+          "argv": [
+            "python3",
+            "-c",
+            "import subprocess\nr=subprocess.run(['git','grep','--untracked','-nIE','-e','[Dd]onat|DONAT|[Ss]ponsor|[Ff]unding|[Pp]atreon|[Kk]o-?fi\\\\b|[Bb]uy.?[Mm]e.?[Aa].?[Cc]offee|[Pp]ay[Pp]al|[Ss]upport.?[Dd]evelopment','--','.',*[':!CHANGELOG.md', ':!workflow', ':!AGENTS.md', ':!assets/licenses', ':!COPYING', ':!LICENSE', ':!third_party/*/LICENSE', ':!third_party/*/CHANGELOG.md', ':!rust_backend/vendor']],capture_output=True,text=True)\nassert r.returncode in (0,1),r.stderr\nbad=[];fixture=0\nfor l in r.stdout.splitlines():\n    p,n,text=l.split(':',2)\n    if p=='test/app_remote_config_filter_test.dart' and text.strip().startswith(\"'donate':\"):\n        fixture+=1\n    else:\n        bad.append(l)\nassert not bad and fixture<=1,(bad,fixture)"
+          ],
+          "name": "no funding left",
+          "required": true,
+          "timeout": 300
+        },
+        {
+          "argv": [
+            "bash",
+            "-c",
+            "git grep --untracked -nIE -e 'settings_migration_version|_runMigrations|store_registry_url|legacy_credentials_key|backup_split_legacy|spotiflac-backup|spotiflac_lyrics|spotify_client_secret|SafMigration|searchMovedHint|_legacyDefaultLyricsProviders|_legacyChecks' -- 'lib' 'rust_backend/crates' 'android/app/src' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+          ],
+          "name": "no legacy preference or format readers",
+          "required": true,
+          "timeout": 300
+        },
+        {
+          "argv": [
+            "bash",
+            "-c",
+            "git grep --untracked -nIE -e 'migrateFromSharedPreferences|migrateQueueFromSharedPreferences|migrateRecentAccess|_migratePlaybackSession|[Mm]igrationDoneKey|migratedHistoryColumns|_migrated_to_sqlite|link_baseline|migrateLegacySource|migrateLibraryCoverPaths|migrateAndroidLibraryCovers|prepareLegacyDownloadQueueRows|needsBackfill|_backfillLegacy' -- 'lib' 'test' 'rust_backend/crates' 'android/app/src' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+          ],
+          "name": "no database upgrade code",
+          "required": true,
+          "timeout": 300
+        },
+        {
+          "argv": [
+            "bash",
+            "-c",
+            "git grep --untracked -nIE -e 'windows-file|windows_path_identity|windowsDolby|WindowsVerbatim|WindowsPath|windows_verbatim|repairWindowsPathKeys|(^|[^A-Za-z])exclusiveOutput(Device)?([^A-Za-z]|$)' -- '.' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+          ],
+          "name": "no Windows keys or removed settings",
+          "required": true,
+          "timeout": 300
+        },
+        {
+          "argv": [
+            "python3",
+            "scripts/check_network_residue.py"
+          ],
+          "name": "no Network Storage leftovers",
+          "required": true,
+          "timeout": 600
+        },
+        {
+          "argv": [
+            "bash",
+            "-c",
+            "git grep --untracked -nIE -e 'Desktop[A-Z]|applyDesktop|handleDesktop|desktop[A-BD-Z]|desktopC(lick|ontent)|widgets/desktop|desktop_[a-z]' -- 'lib' 'test' 'integration_test' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+          ],
+          "name": "no Desktop identifiers or paths",
+          "required": true,
+          "timeout": 300
+        },
+        {
+          "argv": [
+            "python3",
+            "-c",
+            "import subprocess,os;r=subprocess.run(['git','ls-files','-z','--cached','--others','--exclude-standard','--','lib','test','integration_test'],capture_output=True,check=True);f=[p for p in r.stdout.decode().split('\\0') if p and os.path.exists(p)];assert f;b=[p for p in f if 'desktop' in p.lower()];assert not b,b"
+          ],
+          "name": "no desktop-named files",
+          "required": true,
+          "timeout": 300
+        },
+        {
+          "argv": [
+            "python3",
+            "scripts/check_repo_refs.py"
+          ],
+          "name": "referenced asset paths exist",
+          "required": true,
+          "timeout": 300
+        },
+        {
+          "argv": [
+            "git",
+            "diff",
+            "--quiet",
+            "e51f383",
+            "--",
+            "CHANGELOG.md"
+          ],
+          "name": "changelog unchanged",
+          "required": true,
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "python3",
+            "-c",
+            "import pathlib,re\nwant=set(['lib/services/app_state_database.dart', 'lib/services/audiobooks/audiobook_database.dart', 'lib/services/autoplay_ranker.dart', 'lib/services/autoplay_taste.dart', 'lib/services/history_database.dart', 'lib/services/library_collections_database.dart', 'lib/services/library_database.dart', 'lib/services/listening_statistics.dart', 'lib/services/media_progress.dart', 'lib/services/podcasts/podcast_database.dart', 'lib/services/radio/radio_database.dart', 'lib/services/song_analysis_store.dart', 'lib/services/suggestion_outcomes.dart', 'lib/services/sqlite_helpers.dart'])\ngot=set();bad=[]\nfor f in pathlib.Path('lib').rglob('*.dart'):\n    s=f.read_text()\n    if re.search(r'\\b(openAppDatabase|openDatabase)\\s*\\(',s): got.add(f.as_posix())\n    if re.search(r'\\.(openAppDatabase|openDatabase)\\b(?!\\s*\\()',s): bad.append((f.as_posix(),'indirect factory'))\n    if re.search(r'\\bonDowngrade\\s*:',s): bad.append((f.as_posix(),'onDowngrade'))\n    for v in re.findall(r'\\bonUpgrade\\s*:\\s*([^,)\\n]+)',s):\n        ok={'refuseDatabaseUpgrade'}|({'onUpgrade'} if f.name=='sqlite_helpers.dart' else set())\n        if v.strip() not in ok: bad.append((f.as_posix(),v))\nassert got==want and not bad,(got^want,bad)"
+          ],
+          "name": "database creators and upgrade hooks are classified",
+          "required": true,
+          "timeout": 120
+        }
+      ],
+      "dependencies_approved": true,
+      "scope": [
+        "lib/",
+        "test/",
+        "integration_test/",
+        "rust_backend/",
+        "android/",
+        "scripts/",
+        "assets/",
+        "docs/",
+        "third_party/",
+        "patches/",
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        ".github/ISSUE_TEMPLATE/",
+        ".github/PULL_REQUEST_TEMPLATE.md",
+        "pubspec.yaml",
+        "pubspec.lock",
+        "renovate.json",
+        "cliff.toml",
+        "analysis_options.yaml",
+        "README.md",
+        "CONTRIBUTING.md",
+        "NOTICE",
+        ".gitattributes",
+        ".gitignore"
+      ],
+      "sensitive": false,
+      "steps": [
+        {
+          "action": "Run every check on the integrated tree and fix any residue.",
+          "expected": "All required checks pass.",
+          "files": [
+            "scripts/check_residue.py",
+            "scripts/residue_allowlist.json"
+          ],
+          "verification": "work verify on the final task"
+        },
+        {
+          "action": "Build the APK, audit its ABI and check the packaged permissions and Android resource locales. The Flutter languages are verified by generation and the locale and parity tests.",
+          "expected": "Audits pass.",
+          "files": [
+            "scripts/check_apk_contents.py",
+            "scripts/check_backend_apk.py"
+          ],
+          "verification": "bash scripts/build_android.sh && gradle -p android :app:assembleDebug && python3 scripts/check_apk_contents.py build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/app/outputs/flutter-apk/app-debug.apk"
+        }
+      ],
+      "test_removals": [],
+      "title": "Final integration verification for the Android arm64-only cleanup"
+    },
+    "planner": "horus-planner-m002-session",
+    "tasks": [
+      {
+        "acceptance": [
+          "Only app_en.arb, app_ar.arb and app_fr.arb remain under lib/l10n/arb; the generator, filteredSupportedLocales, filteredLocaleCodes, the language picker (plus System Default) and locale_config.xml contain exactly en, ar, fr. The 70 percent coverage rule and its comments are gone.",
+          "New test/supported_locales_test.dart asserts the exact locale set, that each removed language resolves to English from the system locale and from a saved setting, and that a manual en/ar/fr choice is respected.",
+          "compact_l10n_test: for every current case the implementer records whether it tests selection, fallback or regional matching. Selection and fallback use en/ar/fr; regional-match behaviour is preserved with a synthetic supported list passed to resolveSupportedLocale. Case count does not drop.",
+          "A test that switches to ar or fr asserts a translated value only for keys that exist in that ARB file; otherwise it asserts the English fallback explicitly. No assertion is weakened or removed. Locale uses unrelated to app UI (romanization, radio, translation targets) stay unchanged unless they fail.",
+          "Crowdin is gone: crowdin.yml, both badges, README, CONTRIBUTING.md, cliff.toml text, the about-page translators section, its settings-search entry and the aboutTranslators key (3 ARB files). Remaining settings-search entries still resolve. README states 3 languages.",
+          "values-in Android widget resources are removed. app_ar.arb and app_fr.arb gain no translations in this ticket.",
+          "android/app/build.gradle.kts localeFilters is exactly en, ar, fr (today it lacks ar and keeps removed locales). The packaged APK locale configurations are verified by check_apk_contents.py from android-leftovers on, at final.",
+          "test/lyrics_translation_provider_test.dart \"the app language keeps its script unromanized\" drives the target from the app locale: it is rewritten with app locale ar and an Arabic-script line, asserting the line stays unromanized and the target is ar. Locale values that are independent inputs of romanization or radio tests stay.",
+          "The review report records, per adapted test case, whether it used selection, fallback or regional matching and what it uses now.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "Deletes 154489 ARB lines plus source and test edits; one slice because the registry, generator and tests must change together. First so later tickets edit 3 ARB files. Steps list 61 paths from the current inventory; the file budget adds margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 76,
+          "lines": 160489,
+          "new_files": 1
+        },
+        "change_kind": "removal",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "dart",
+              "scripts/gen_l10n.dart"
+            ],
+            "name": "l10n generation succeeds",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "python3",
+              "-m",
+              "unittest",
+              "discover",
+              "-s",
+              "scripts",
+              "-p",
+              "test_*.py"
+            ],
+            "name": "python script tests",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "dart",
+              "format",
+              "--output=none",
+              "--set-exit-if-changed",
+              "lib",
+              "test",
+              "integration_test"
+            ],
+            "name": "dart format",
+            "required": true,
+            "timeout": 900
+          },
+          {
+            "argv": [
+              "bash",
+              "-c",
+              "git grep --untracked -nIE -e '[Cc]rowdin|CROWDIN' -- '.' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+            ],
+            "name": "no Crowdin left",
+            "required": true,
+            "timeout": 300
+          },
+          {
+            "argv": [
+              "python3",
+              "-c",
+              "import pathlib,re;a=sorted(p.name for p in pathlib.Path('lib/l10n/arb').glob('*'));assert a==['app_ar.arb','app_en.arb','app_fr.arb'],a;x=sorted(re.findall(r'android:name=\"([^\"]+)\"',pathlib.Path('android/app/src/main/res/xml/locale_config.xml').read_text()));assert x==['ar','en','fr'],x"
+            ],
+            "name": "exact ARB and locale set",
+            "required": true,
+            "timeout": 900
+          },
+          {
+            "argv": [
+              "python3",
+              "-c",
+              "import pathlib,re;m=re.search(r'localeFilters\\s*\\+=\\s*listOf\\((.*?)\\)',pathlib.Path('android/app/build.gradle.kts').read_text(),re.S);x=sorted(re.findall(r'\"([^\"]+)\"',m.group(1)));assert x==['ar','en','fr'],x"
+            ],
+            "name": "exact Android resource locale filter",
+            "required": true,
+            "timeout": 600
+          }
+        ],
+        "dependencies_approved": true,
+        "depends_on": [],
+        "id": "languages-reduction",
+        "scope": [
+          "lib/",
+          "scripts/gen_l10n.dart",
+          "crowdin.yml",
+          "cliff.toml",
+          "CONTRIBUTING.md",
+          "README.md",
+          "assets/readme/badges/",
+          "android/app/src/main/res/",
+          "test/",
+          "integration_test/",
+          "android/app/build.gradle.kts"
+        ],
+        "sensitive": false,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T001.md",
+          "encoding": "steps"
+        },
+        "test_removals": [],
+        "title": "refactor(l10n)!: keep only English, Arabic and French and remove Crowdin"
+      },
+      {
+        "acceptance": [
+          "release.yml job notify-telegram is deleted with its secrets, git-cliff step and send calls; every needs: entry in the workflow names an existing job.",
+          "release_notes.py loses TELEGRAM_LIMIT, telegram() and the telegram subcommand. In test_release_notes.py only test_telegram_text_is_escaped_html and test_long_telegram_text_ends_on_a_whole_line are removed; test_the_command_writes_the_file keeps its body and missing-input assertions.",
+          "app_icon_test keeps the \"unmapped and non-Material icons have no symbol\" case using another unmapped icon; mornye_icons_test loses only the Icons.telegram data row.",
+          "Telegram badges, SVGs, brand note, about-page rows, icon mapping, settings-search entries and the aboutTelegram* keys (3 ARB files) are removed.",
+          "New scripts/check_workflow_jobs.py (standard library only) checks the workflow syntax it supports and fails on any construct it does not support: job headers and bodies are well formed, needs in scalar, inline-list and block-list form and every needs.<job>. expression name an existing job that is in that job needs list, and the release job still depends on and consumes the changelog and artifact producers. Its unit tests cover a dangling need, a dangling expression, a malformed job and each needs form.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "Release workflow, one script and its test, documentation, badges, three Dart files, ARB entries and two tests. Steps list 19 paths from the current inventory; the file budget adds margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 34,
+          "lines": 2100,
+          "new_files": 2
+        },
+        "change_kind": "removal",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "dart",
+              "scripts/gen_l10n.dart"
+            ],
+            "name": "l10n generation succeeds",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "python3",
+              "-m",
+              "unittest",
+              "discover",
+              "-s",
+              "scripts",
+              "-p",
+              "test_*.py"
+            ],
+            "name": "python script tests",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "bash",
+              "-c",
+              "git grep --untracked -nIE -e '[Tt]elegram|TELEGRAM|t\\.me/' -- '.' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+            ],
+            "name": "no Telegram left",
+            "required": true,
+            "timeout": 300
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_workflow_jobs.py",
+              ".github/workflows/release.yml"
+            ],
+            "name": "release jobs reference existing jobs",
+            "required": true,
+            "timeout": 300
+          }
+        ],
+        "dependencies_approved": false,
+        "depends_on": [
+          "languages-reduction"
+        ],
+        "id": "telegram-removal",
+        "scope": [
+          ".github/",
+          "scripts/",
+          "README.md",
+          "CONTRIBUTING.md",
+          "cliff.toml",
+          "assets/",
+          "lib/",
+          "test/"
+        ],
+        "sensitive": false,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T002.md",
+          "encoding": "steps"
+        },
+        "test_removals": [
+          {
+            "mode": "cases",
+            "path": "scripts/test_release_notes.py",
+            "reason": "Removes exactly test_telegram_text_is_escaped_html and test_long_telegram_text_ends_on_a_whole_line"
+          }
+        ],
+        "title": "chore(release): remove every Telegram trace from release scripts, UI and docs"
+      },
+      {
+        "acceptance": [
+          "Donate row, DonatePage, donate icons, DonateConfig/DonateMethod/MonthlyDonationGoal, the donate part of remote config, funding links, FUNDING.yml and README block and all donate ARB keys are removed. Announcement behaviour is unchanged.",
+          "app_remote_config_service_test: removed cases are exactly \"parses monthly donation progress and display settings from the API\", \"bounds progress without losing an overfunded percentage\", \"monthly goal shows progress without counts in $brightness\", \"monthly goal is hidden when $flag is false\", \"display flags control optional goal details and reached status\", \"donate page applies a refreshed config without reopening\". The close-client, refresh/legacy-timestamp, request-per-call, caching and request-merging assertions are kept and rebased on the announcement model.",
+          "app_remote_config_filter_test keeps its mixed parsing case (announcement assertions only) and gains a case proving a response with an unknown \"donate\" field still loads the announcement.",
+          "settings_search_test \"support row sits beside About\" keeps its UI-order and network-idle assertions for the remaining About row.",
+          "The only allowed funding word is the unknown-field regression fixture: one line starting with 'donate': in test/app_remote_config_filter_test.dart. Excluded from the scan are only licence texts, rust_backend/vendor (upstream, including a conduct file) and third_party LICENSE and CHANGELOG files. The \"Buy Me a Coffee\" line in the ffmpeg_kit README is removed.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "Three deleted files, a few source edits, four tests and three ARB files. Steps list 16 paths from the current inventory; the file budget adds margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 31,
+          "lines": 3500,
+          "new_files": 0
+        },
+        "change_kind": "removal",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "dart",
+              "scripts/gen_l10n.dart"
+            ],
+            "name": "l10n generation succeeds",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "python3",
+              "-c",
+              "import subprocess\nr=subprocess.run(['git','grep','--untracked','-nIE','-e','[Dd]onat|DONAT|[Ss]ponsor|[Ff]unding|[Pp]atreon|[Kk]o-?fi\\\\b|[Bb]uy.?[Mm]e.?[Aa].?[Cc]offee|[Pp]ay[Pp]al|[Ss]upport.?[Dd]evelopment','--','.',*[':!CHANGELOG.md', ':!workflow', ':!AGENTS.md', ':!assets/licenses', ':!COPYING', ':!LICENSE', ':!third_party/*/LICENSE', ':!third_party/*/CHANGELOG.md', ':!rust_backend/vendor']],capture_output=True,text=True)\nassert r.returncode in (0,1),r.stderr\nbad=[];fixture=0\nfor l in r.stdout.splitlines():\n    p,n,text=l.split(':',2)\n    if p=='test/app_remote_config_filter_test.dart' and text.strip().startswith(\"'donate':\"):\n        fixture+=1\n    else:\n        bad.append(l)\nassert not bad and fixture<=1,(bad,fixture)"
+            ],
+            "name": "no funding left",
+            "required": true,
+            "timeout": 300
+          }
+        ],
+        "dependencies_approved": true,
+        "depends_on": [
+          "languages-reduction"
+        ],
+        "id": "funding-and-donate-removal",
+        "scope": [
+          ".github/",
+          "README.md",
+          "CONTRIBUTING.md",
+          "assets/",
+          "lib/",
+          "test/",
+          "integration_test/",
+          "third_party/ffmpeg_kit_flutter_new_audio/README.md"
+        ],
+        "sensitive": false,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T003.md",
+          "encoding": "steps"
+        },
+        "test_removals": [
+          {
+            "mode": "file",
+            "path": "test/donate_page_test.dart",
+            "reason": "Tests only the removed DonatePage"
+          },
+          {
+            "mode": "cases",
+            "path": "test/app_remote_config_service_test.dart",
+            "reason": "Only the donation cases named in acceptance"
+          }
+        ],
+        "title": "chore: remove donate, support-development and funding entries"
+      },
+      {
+        "acceptance": [
+          "Ownership: every non-database store (SharedPreferences, secure storage, extension storage files and directories, backup file format, registry URL, one-time prompts, file caches). SQLite schemas and SharedPreferences-to-SQLite conversions belong to database-migrations-removal.",
+          "Retired with no replacement (owner decision: no users): the settings version ladder and _legacyDefaultLyricsProviders; old headphone keys in AppSettings; preference_blob_store legacy conversion; extension storage directory migrations, legacy credential key and settings.json conversion (only after proving nothing still writes settings.json); motion-artwork legacy checks; explore-cache and autoplay-preference conversions; scrobble/Last.fm preference-queue conversion; old lyric x-romaji base64 tags; legacy embedded-cover formats; retired spotify_client_secret cleanup; old lyrics cache snapshot versions and the spotiflac_lyrics rename; repository legacy cache file; legacy backup reader (spotiflac-backup magic, backup_split_legacy, native_backup/legacy.rs); store_registry_url; the deprecated top-level registry_url writer and reader in extension_provider.dart (per-extension registry_url pins are live and stay); SAF migration prompt; search-moved hint (kept only if another setter exists); old FFmpeg staging prefix sweep.",
+          "Kept, with the reason in the review because they are live: extension legacy provider resource ids, legacy extension keys in download results, legacy package extensions, the url_host legacy constructor, audio tag standards called legacy, the AES-GCM storage wire format, extension manager upgrades, crypto digests, older home layout switches, installation restore detection, the library-managed secure storage upgrade behaviour covered by the Android SecureStorageMigrationTest, the current playback session format, current Android key handling.",
+          "test/settings_startup_test.dart (new) covers a new install and its second launch, keeping the assertion named \"a new install on its second launch is not\" shown the retired hint, plus secure-storage failure handling that is still live.",
+          "Test matrix: only the cases listed in test_removals are removed. autoplay_personalization_test and backup_service_v2_test are rewritten with the same case count: persist/reset and failed-save retry stay; the mixed archive/JSON case keeps an explicit v2 round-trip; \"archive output closes when reading its payload throws\", \"ZIP backup pages history and streams cover files during restore\", \"selective backups round trip every category combination\" and \"profile archive rejects foreign paths and missing photos\" are unchanged. The Android test that reads an older SQLite stays (device compatibility).",
+          "The ARB keys of removed prompts and hints are removed from the three ARB files.",
+          "Inline Rust tests removed with their code (production files, so outside test_removals): rust_backend/crates/core/src/lyrics/config.rs: Removes only: legacy_lyrics_provider_id_resolves_to_current_id_without_duplicates | rust_backend/crates/providers/src/lyrics/cache.rs: Removes only: legacy_snapshot_refetches_apple_but_preserves_other_providers, legacy_recording_cache_refetches_lrc_red_without_discarding_current_apple | rust_backend/crates/extensions/src/repository.rs: Removes only: legacy_cache_file_is_removed_and_no_sources_give_an_empty_catalog | rust_backend/crates/mobile/src/native_backup/tests.rs: Removes only: legacy_split_streams_history_and_retains_category_semantics, legacy_split_accepts_current_app_marker, legacy_duplicate_history_uses_last_field_and_invalid_backup_cleans_output.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "Settings provider ladder, legacy backup module (Dart and Rust) and their tests; sensitive because persisted data and import formats change. Steps list 58 paths from the current inventory; the file budget adds margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 73,
+          "lines": 10000,
+          "new_files": 1
+        },
+        "change_kind": "removal",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "dart",
+              "scripts/gen_l10n.dart"
+            ],
+            "name": "l10n generation succeeds",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "cargo",
+              "check",
+              "--workspace",
+              "--locked",
+              "--all-targets"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo check all targets",
+            "required": true,
+            "timeout": 2400
+          },
+          {
+            "argv": [
+              "cargo",
+              "test",
+              "--workspace",
+              "--locked"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo test workspace",
+            "required": true,
+            "timeout": 3600
+          },
+          {
+            "argv": [
+              "gradle",
+              "-p",
+              "android",
+              ":app:assembleDebug",
+              ":app:testDebugUnitTest"
+            ],
+            "name": "native android unit tests",
+            "required": true,
+            "timeout": 7200
+          },
+          {
+            "argv": [
+              "dart",
+              "format",
+              "--output=none",
+              "--set-exit-if-changed",
+              "lib",
+              "test",
+              "integration_test"
+            ],
+            "name": "dart format",
+            "required": true,
+            "timeout": 900
+          },
+          {
+            "argv": [
+              "bash",
+              "-c",
+              "git grep --untracked -nIE -e 'settings_migration_version|_runMigrations|store_registry_url|legacy_credentials_key|backup_split_legacy|spotiflac-backup|spotiflac_lyrics|spotify_client_secret|SafMigration|searchMovedHint|_legacyDefaultLyricsProviders|_legacyChecks' -- 'lib' 'rust_backend/crates' 'android/app/src' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+            ],
+            "name": "no legacy preference or format readers",
+            "required": true,
+            "timeout": 300
+          }
+        ],
+        "dependencies_approved": false,
+        "depends_on": [
+          "languages-reduction"
+        ],
+        "id": "preference-migrations-removal",
+        "scope": [
+          "lib/",
+          "test/",
+          "integration_test/",
+          "rust_backend/crates/",
+          "android/app/src/"
+        ],
+        "sensitive": true,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T004.md",
+          "encoding": "steps"
+        },
+        "test_removals": [
+          {
+            "mode": "file",
+            "path": "test/upgrade_intro_flag_migration_test.dart",
+            "reason": "Only tests removal of a flag left by an old version"
+          },
+          {
+            "mode": "file",
+            "path": "test/search_moved_hint_migration_test.dart",
+            "reason": "Only the removed hint; the current 'second launch of a new install' assertion moves to test/settings_startup_test.dart"
+          },
+          {
+            "mode": "file",
+            "path": "test/settings_secure_storage_failure_test.dart",
+            "reason": "All three cases are about the retired spotify_client_secret credential"
+          },
+          {
+            "mode": "cases",
+            "path": "test/lyrics_provider_migration_test.dart",
+            "reason": "Removes only: 'the untouched legacy default moves to the new defaults', 'a custom order keeps the former fallback after Apple Music', 'renames the saved provider while keeping a custom order', 'orders without Apple Music are left alone'. 'choices made after the migration are kept' is rewritten without a version key"
+          },
+          {
+            "mode": "cases",
+            "path": "test/search_feed_off_migration_test.dart",
+            "reason": "Removes only: 'a feed turned off while it filled Home comes back on Search'; the other 3 are rewritten without a version key"
+          },
+          {
+            "mode": "cases",
+            "path": "test/library_quality_label_migration_test.dart",
+            "reason": "Removes only: 'the persisted bitrate default returns to bit depth once', 'bitrate chosen after the migration is kept', 'other label modes survive the migration'; the first case gains a saved bitrate/other-mode persistence assertion"
+          },
+          {
+            "mode": "cases",
+            "path": "test/explore_cache_store_test.dart",
+            "reason": "Removes only: 'size of a legacy cache migrates it like a read', 'timestamp-only cache migrates and reports its file length'"
+          },
+          {
+            "mode": "cases",
+            "path": "test/preference_blob_store_test.dart",
+            "reason": "Removes only: 'migrates exact values, removes owned keys and reads file size', 'malformed JSON and wrong value types fall back to legacy data', 'migration retains preferences until the durable save finishes', 'failed migration keeps legacy values and retries later', 'failed legacy cleanup leaves a tombstone that prevents resurrection', the preference half of 'readAs converts file and legacy values'; rename failure, overlapping write/clear ordering and repeated saves are kept"
+          },
+          {
+            "mode": "cases",
+            "path": "test/lastfm_store_test.dart",
+            "reason": "Removes only: 'a Last.fm account saved before other services keeps working', 'a queue saved in preferences moves to its own file once', 'the old queue stays in preferences until its file is written', 'an older version keeps the switches and its listens join the file'"
+          },
+          {
+            "mode": "cases",
+            "path": "test/extension_storage_service_test.dart",
+            "reason": "Removes only: 'upgrade retains the same key and migrates encrypted files intact', 'failed cipher migration preserves encrypted files and the key', the legacy=true variant of 'fresh installs and plaintext legacy settings can create a key'"
+          },
+          {
+            "mode": "cases",
+            "path": "test/repo_multi_source_test.dart",
+            "reason": "Removes only: 'the legacy single URL becomes the list and is written at once'"
+          },
+          {
+            "mode": "cases",
+            "path": "test/extension_backup_restore_test.dart",
+            "reason": "Removes only: 'older backup reuses saved repository' (parameterized)"
+          },
+          {
+            "mode": "cases",
+            "path": "test/playback_automation_test.dart",
+            "reason": "Removes only: 'settings from before the choice migrate', 'older builds and backups still read the old switch'"
+          },
+          {
+            "mode": "cases",
+            "path": "test/lyric_supplement_tags_test.dart",
+            "reason": "Removes only: 'base64 tags of earlier versions are still read'"
+          },
+          {
+            "mode": "cases",
+            "path": "test/lyrics_draft_test.dart",
+            "reason": "Removes only: 'base64 tags of earlier versions are written as readable text'"
+          },
+          {
+            "mode": "cases",
+            "path": "test/downloaded_embedded_cover_resolver_test.dart",
+            "reason": "Removes only: 'legacy NUL-prefixed JPEG previews are re-extracted', 'legacy SAF thumbnails are replaced without changing the audio'"
+          },
+          {
+            "mode": "cases",
+            "path": "test/motion_artwork_store_test.dart",
+            "reason": "Removes only: 'corrupt legacy video is replaced only after a valid repair', 'healthy legacy video stays available offline after validation', 'a failed legacy check does not prevent clearing artwork', the legacy=true variant of 'player never searches or downloads missing artwork'"
+          }
+        ],
+        "title": "refactor(settings)!: remove preference migrations and legacy import formats"
+      },
+      {
+        "acceptance": [
+          "Database owners covered: app_state, history (Dart, Kotlin NativeHistoryStore and Rust), library, collections, listening statistics, media progress, song analysis, podcast, radio, audiobook. Each creates its current schema directly; all upgrade steps, backfills and SharedPreferences-to-SQLite conversions (queue, recent, history, collections) and their callers are removed.",
+          "Current schema version constants keep their values so Dart, Kotlin and Rust stay aligned; databases from older builds are unsupported (owner decision). The current legacy source rows written today are data, not a migration, until renamed as below.",
+          "Before any change a pinned expected schema per database owner is captured in test/fixtures/schema_baseline.json: tables, columns, constraints, FTS objects, indexes, triggers and version. test/database_schema_test.dart creates every database from empty, compares it to the baseline, reopens it without upgrade, and pins that a file of an older version is refused with a clear error, never silently version-bumped (one shared refusal callback is the only upgrade callback allowed).",
+          "The review holds an inventory of every old-data reader and backfill with a disposition. _backfillLegacyFileModTimes is classified: a one-time conversion is removed; ongoing maintenance needed when the core backend is unavailable stays under a neutral name. LocalLibraryItem.legacySourceId is used by live writers: migrateLegacySource is removed, and a still-written default source is renamed to a neutral id.",
+          "Test matrix: only the files and cases in test_removals are removed. Files that only need new setup code are listed in the steps and get no removal permission. link_baseline fixtures are deleted last.",
+          "Database creators are exactly: lib/services/app_state_database.dart, lib/services/audiobooks/audiobook_database.dart, lib/services/autoplay_ranker.dart, lib/services/autoplay_taste.dart, lib/services/history_database.dart, lib/services/library_collections_database.dart, lib/services/library_database.dart, lib/services/listening_statistics.dart, lib/services/media_progress.dart, lib/services/podcasts/podcast_database.dart, lib/services/radio/radio_database.dart, lib/services/song_analysis_store.dart, lib/services/suggestion_outcomes.dart, plus the shared helper lib/services/sqlite_helpers.dart and NativeHistoryStore.kt. Each Dart owner has a row in the schema baseline. Every factory of an owner that passes a version (the openAppDatabase call and the injected factory.openDatabase variant, including the autoplay ranker and taste test factories that today pass no upgrade hook) passes its existing onCreate and onUpgrade: refuseDatabaseUpgrade, a new function in sqlite_helpers.dart that throws for an older non-zero version (version 0 is created by onCreate). Excluded, with the reason in the review: the snapshot and staging databases in backup_service.dart and library_collections_database.dart, which are created fresh in an empty temporary folder. test/database_upgrade_refusal_test.dart pins, for each actual factory, fresh creation, reopening at the same version and rejection of an older file. The source scan is only a supplemental inventory check (it also rejects a factory tear-off); it does not prove behaviour, the tests do.",
+          "Kotlin history schema has one checked source of truth: a pure Kotlin unit (NativeHistorySchema.kt) returns the DDL statements, the version and the decision for a given user_version and process state (create, validate, use, or refuse a newer or an older non-zero version). NativeHistoryStore.kt uses it. A JVM test covers fresh, older, current, current-already-validated and newer, and asserts the statements and version equal test/fixtures/history_native_schema.sql, and that a representative row and its path keys equal test/fixtures/history_native_row.json.",
+          "database_schema_test.dart creates a history file from that golden SQL, inserts the golden row, opens it through Dart in both orders and compares it with the baseline; the Rust reader test consumes the same golden path keys. Unverified and reported so: the on-device SQLite execution of those statements and the beginTransactionNonExclusive write, because Android JVM tests have no SQLite and no dependency is added.",
+          "A real Rust history consumer reads the same golden data: the mobile crate tests build history.db from test/fixtures/history_native_schema.sql and history_native_row.json, run backup_history_export on it and compare every exported field with the golden row, and run library_full_import with that history_path and assert the golden file is recognized as downloaded through its path keys. database_schema_test.dart performs the same lookup on the same data from Dart. Android transaction execution stays unverified.",
+          "Factory tests are by actual entry point, listed in a table in the review (owner, production call, injected factory). For each owner the refusal test runs fresh creation, same-version reopen and older-file rejection through the production entry point on the host (FFI database factory and mocked storage paths) and through the injected factory where one exists. Where a production entry point cannot run on the host, it and the factory take their version and onCreate, onUpgrade, onConfigure and onOpen values from one shared definition, the test exercises that definition, and the Android-only behaviour is reported unverified.",
+          "test/library_schema_test.dart dispositions. v23 and v19: the live rescan rule moves to a fresh-schema case \"a row with an older scan version is rescanned on the next scan\" (libraryIncrementalSnapshotModTime gives -1 for an older version and the stored time for the current one). v20: the album artist query plan (idx_library_album_artist_norm), the file_path lookup through idx_library_file_path while the current schema defines it, and the empty state table move to test/database_schema_test.dart. v1: a fresh-schema case writes one row through the current writer and keeps the source_id default, search_text, match_key, sort_genre, zero flags, path keys, visible view and lookup count assertions. v16: a replace of an unchanged row keeping the counts is added to \"fresh schema maintains lookup counts across replace, source move and deletion\". v17: column addition only, nothing moves.",
+          "test/link_upgrade_fixture_test.dart: \"a baseline history song plays from its file\", \"a download completes into the baseline history\" and \"a baseline library hides old network rows and plays a local song\" are rebased on fresh databases and renamed \"a history song plays from its file\", \"a download completes into history\" and \"a local library song plays from its file\", keeping playback, conversion and write assertions (the legacy network row goes with them). The three removed cases move their current assertions to test/database_schema_test.dart: a new playlist is stored beside existing ones; listening deltas are added beside stored days without changing them; a history upsert is read back.",
+          "Cases that stay, renamed, with no removal permission. library_loading_test \"upgrade waits for saved settings before migrating the old folder\" becomes \"loading waits for saved settings\": loading stays true until settings are ready and does not fail; only the migrated source expectations go. source_contracts_test \"current schema retains v4 playback queue and scalar state\" becomes \"current schema keeps the playback queue and scalar state\": only the _migratePlaybackSessionToV4 expectation goes. cue_split_library_service_test \"v18 upgrade installs visibility tables and retains indexed tracks\" becomes \"publishing a split hides its source track\": fresh schema, same before and after visible lists. library_album_filter_test \"album split across history and a scan opens all ten tracks in order\" drops only the LibrarySchema.upgrade call, seeds the keys the current writer produces and keeps every assertion.",
+          "The third creator is Rust: rust_backend/crates/mobile/src/native_playlist_write.rs creates playlist_additions.db (PRAGMA user_version=1) in an exclusive temporary file, consumed by lib/services/collection_track_batch.dart (dispatched in data_jobs.rs). Like the Dart snapshot and staging databases it is fresh temporary staging, outside the upgrade-callback policy. Its version and the existing publication and rejection tests (native_playlist_write.rs and test/playlist_batch_publication_test.dart) stay unchanged.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "Eleven database owners, their callers, migration tests and four binary fixtures; sensitive because persisted schema changes. Steps list 123 paths from the current inventory; the file budget adds margin.",
+        "change_budget": {
+          "binary_files": 4,
+          "files": 143,
+          "lines": 15368,
+          "new_files": 7
+        },
+        "change_kind": "removal",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "cargo",
+              "check",
+              "--workspace",
+              "--locked",
+              "--all-targets"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo check all targets",
+            "required": true,
+            "timeout": 2400
+          },
+          {
+            "argv": [
+              "cargo",
+              "test",
+              "--workspace",
+              "--locked"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo test workspace",
+            "required": true,
+            "timeout": 3600
+          },
+          {
+            "argv": [
+              "dart",
+              "format",
+              "--output=none",
+              "--set-exit-if-changed",
+              "lib",
+              "test",
+              "integration_test"
+            ],
+            "name": "dart format",
+            "required": true,
+            "timeout": 900
+          },
+          {
+            "argv": [
+              "bash",
+              "-c",
+              "git grep --untracked -nIE -e 'migrateFromSharedPreferences|migrateQueueFromSharedPreferences|migrateRecentAccess|_migratePlaybackSession|[Mm]igrationDoneKey|migratedHistoryColumns|_migrated_to_sqlite|link_baseline|migrateLegacySource|migrateLibraryCoverPaths|migrateAndroidLibraryCovers|prepareLegacyDownloadQueueRows|needsBackfill|_backfillLegacy' -- 'lib' 'test' 'rust_backend/crates' 'android/app/src' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+            ],
+            "name": "no database upgrade code",
+            "required": true,
+            "timeout": 300
+          },
+          {
+            "argv": [
+              "gradle",
+              "-p",
+              "android",
+              ":app:assembleDebug",
+              ":app:testDebugUnitTest"
+            ],
+            "name": "native android unit tests",
+            "required": true,
+            "timeout": 7200
+          },
+          {
+            "argv": [
+              "python3",
+              "-c",
+              "import pathlib,re\nwant=set(['lib/services/app_state_database.dart', 'lib/services/audiobooks/audiobook_database.dart', 'lib/services/autoplay_ranker.dart', 'lib/services/autoplay_taste.dart', 'lib/services/history_database.dart', 'lib/services/library_collections_database.dart', 'lib/services/library_database.dart', 'lib/services/listening_statistics.dart', 'lib/services/media_progress.dart', 'lib/services/podcasts/podcast_database.dart', 'lib/services/radio/radio_database.dart', 'lib/services/song_analysis_store.dart', 'lib/services/suggestion_outcomes.dart', 'lib/services/sqlite_helpers.dart'])\ngot=set();bad=[]\nfor f in pathlib.Path('lib').rglob('*.dart'):\n    s=f.read_text()\n    if re.search(r'\\b(openAppDatabase|openDatabase)\\s*\\(',s): got.add(f.as_posix())\n    if re.search(r'\\.(openAppDatabase|openDatabase)\\b(?!\\s*\\()',s): bad.append((f.as_posix(),'indirect factory'))\n    if re.search(r'\\bonDowngrade\\s*:',s): bad.append((f.as_posix(),'onDowngrade'))\n    for v in re.findall(r'\\bonUpgrade\\s*:\\s*([^,)\\n]+)',s):\n        ok={'refuseDatabaseUpgrade'}|({'onUpgrade'} if f.name=='sqlite_helpers.dart' else set())\n        if v.strip() not in ok: bad.append((f.as_posix(),v))\nassert got==want and not bad,(got^want,bad)"
+            ],
+            "name": "database creators and upgrade hooks are classified",
+            "required": true,
+            "timeout": 120
+          }
+        ],
+        "dependencies_approved": false,
+        "depends_on": [
+          "preference-migrations-removal"
+        ],
+        "id": "database-migrations-removal",
+        "scope": [
+          "lib/",
+          "test/",
+          "integration_test/",
+          "rust_backend/crates/",
+          "android/app/src/",
+          "android/app/src/test/"
+        ],
+        "sensitive": true,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T005.md",
+          "encoding": "steps"
+        },
+        "test_removals": [
+          {
+            "mode": "file",
+            "path": "test/download_queue_legacy_migration_test.dart",
+            "reason": "All cases test the SharedPreferences-to-SQLite queue conversion, which is removed; no assertion moves: \"legacy migration preserves unknown fields and original normalization\"; \"malformed legacy data keeps its retry marker while non-list data finishes\"; \"large legacy preparation yields to a worker and preserves exact maps\"; \"a failed large legacy import rolls back rows and leaves preferences retryable\""
+          },
+          {
+            "mode": "file",
+            "path": "test/library_source_migration_test.dart",
+            "reason": "Both cases test persistLegacyLibrarySource, part of the removed source migration; no assertion moves unless the function keeps a live caller, in which case the cases stay: \"upgrade restores the old folder when the placeholder is missing\"; \"migration preserves the existing source identity and disabled state\""
+          },
+          {
+            "mode": "file",
+            "path": "test/sqlite_path_keys_migration_test.dart",
+            "reason": "backfillPathKeys is called only by upgrades and is removed with these cases: \"43k SAF tracks migrate with bounded reads and write batches\"; \"v14 upgrade rolls back a later-page failure and can retry\" and the generated \"$table upgrade removes extensionless NAS keys\" and \"$table migration preserves valid aliases and removes stale keys\" (library, history). Moves to test/database_schema_test.dart: library and history writers store exactly buildPathMatchKeys for a local and a SAF path, and the keys of /music/Song.m4a.flac include both that path and /music/Song.m4a."
+          },
+          {
+            "mode": "file",
+            "path": "test/history_schema_test.dart",
+            "reason": "\"v15 index migration preserves rows and removes recreated indexes\": the query-plan assertion (album artist lookup uses idx_history_sort_album_artist) moves to test/database_schema_test.dart. \"v1 upgrade reaches the fresh history schema and backfills rows\": the writer assertions (normalizedColumns, queueSortColumns, match_key, sort_genre, zero scan flags, path keys) move to a test/database_schema_test.dart case that writes one row through the current writer; column and index equality is the schema baseline."
+          },
+          {
+            "mode": "file",
+            "path": "test/library_android_covers_test.dart",
+            "reason": "Removed with migrateLibraryCoverPaths, no move: \"failed second page leaves prior progress and retries without losing files\"; \"publication failures retry while foreign paths stay unchanged\"; \"a row changed during migration keeps its newer reference\"; \"missing or unusable old cache files do not repeat migration on open\" (the live publisher already refuses a mismatching destination in android/app/src/test/kotlin/com/zarz/mornye/AndroidLibraryCoversTest.kt). \"migration shares bytes, preserves saved references and is one-time\": the pruneUnreferencedLibraryCovers assertions (saved rows and library rows keep files; unreferenced files are deleted) move to a case in test/library_cleanup_test.dart with content-named files. \"byte signatures normalize legacy extensions across publishers\": the live Android publisher keeps the rule, so a PNG and a JPEG signature case goes to android/app/src/test/kotlin/com/zarz/mornye/AndroidLibraryCoversTest.kt."
+          },
+          {
+            "mode": "file",
+            "path": "test/fixtures/link_baseline/README.md",
+            "reason": "Old-version fixture used only by upgrade tests"
+          },
+          {
+            "mode": "file",
+            "path": "test/fixtures/link_baseline/collections.db",
+            "reason": "Old-version fixture used only by upgrade tests"
+          },
+          {
+            "mode": "file",
+            "path": "test/fixtures/link_baseline/history.db",
+            "reason": "Old-version fixture used only by upgrade tests"
+          },
+          {
+            "mode": "file",
+            "path": "test/fixtures/link_baseline/library.db",
+            "reason": "Old-version fixture used only by upgrade tests"
+          },
+          {
+            "mode": "file",
+            "path": "test/fixtures/link_baseline/listening.db",
+            "reason": "Old-version fixture used only by upgrade tests"
+          },
+          {
+            "mode": "cases",
+            "path": "test/library_artist_songs_test.dart",
+            "reason": "Removes only: the 'migrated' variant of the upgrade loop"
+          },
+          {
+            "mode": "cases",
+            "path": "test/library_schema_test.dart",
+            "reason": "Removes only: \"v23 upgrade rechecks possible MP4 rows on the next scan\"; \"v20 index migration preserves rows and can run again after a downgrade\"; \"v19 upgrade rescans local Ogg gain tags while preserving indexed fields\"; \"v1 upgrade preserves tracks and backfills current search and path identities\"; \"v16 upgrade repairs existing lookup counts and replacement triggers\"; \"v17 upgrade retains existing rows and adds network file versions\". Replacements per case are listed in acceptance."
+          },
+          {
+            "mode": "cases",
+            "path": "test/link_upgrade_fixture_test.dart",
+            "reason": "Removes only: \"baseline collections keep Link data and stop its triggers\"; \"baseline listening keeps Link data and accepts new plays\"; \"baseline history opens through the app and takes writes\". Their write assertions move to test/database_schema_test.dart."
+          },
+          {
+            "mode": "cases",
+            "path": "test/library_index_plans_test.dart",
+            "reason": "Removes only: \"the dropped History indexes match the native writer\" (it compares two upgrade-only drop lists, both removed). Every seek and sort assertion in the file stays."
+          }
+        ],
+        "title": "refactor(storage)!: remove database upgrades and legacy table conversions"
+      },
+      {
+        "acceptance": [
+          "path_keys.rs STAYS: build() and the dart_* helpers are used by native_library.rs, native_backup.rs, native_lyrics/text.rs and native_playlists.rs. Only its Windows branch (windows-file keys, verbatim-prefix handling and their inline tests), core/src/windows_path_identity.rs and its export are removed.",
+          "The Dart Windows-only logic (verbatim prefix, windows-file queries, repairWindowsVerbatimPathKeys/repairWindowsPathKeysOnOpen, plainWindowsPath, matchWindowsPathSpelling) is removed and callers simplified. Local paths, content URIs, extensionless NAS paths, storage aliases and the backup key contract behave as before and are covered by tests.",
+          "Settings fields windowsDolbyEngine, windowsDolbyLoudness, exclusiveOutput and exclusiveOutputDevice are removed with regenerated settings.g.dart and their ARB keys. The live Android AAudio ExclusiveOutput class, HiResPlaybackTest and the README hi-res text are NOT touched.",
+          "Test matrix: windows_verbatim_path_keys_test is deleted. library_reorganizer_test: before dropping 'Windows verbatim paths match their plain spelling', its /music assertions move into an existing reorganize case. path_keys.rs removes exactly windows_physical_keys_keep_extensions and windows_verbatim_paths_share_keys_with_plain_paths and keeps saf_document_aliases_keep_opaque_case_and_escape_identity, android_storage_and_converted_paths_share_keys and dart_whitespace_equals_previous_lyrics_set_for_every_scalar. native_library_contract.json and its readers drop only windows-file entries. The inline tests of windows_path_identity.rs go with the module.",
+          "Inline Rust tests removed with their code (production files, so outside test_removals): rust_backend/crates/core/src/windows_path_identity.rs: The Windows-only module and its inline tests are removed | rust_backend/crates/mobile/src/native_library/path_keys.rs: Only windows_physical_keys_keep_extensions and windows_verbatim_paths_share_keys_with_plain_paths | rust_backend/crates/mobile/src/native_library/tests.rs: Only Rust cases whose sole subject is a windows-file key.",
+          "The visible-library view in library_schema.dart loses only its windows-file predicate. The affected objects in test/fixtures/schema_baseline.json are updated in this ticket with the exact SQL delta recorded in the review, database_schema_test.dart passes, and no table, index, trigger or view unrelated to Windows keys changes. The network predicate and its repair check stay until the next ticket.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "Storage-key logic in Rust and Dart plus the settings model; sensitive because persisted keys and the key contract change. Steps list 20 paths from the current inventory; the file budget adds margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 35,
+          "lines": 4000,
+          "new_files": 0
+        },
+        "change_kind": "removal",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "dart",
+              "scripts/gen_l10n.dart"
+            ],
+            "name": "l10n generation succeeds",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "cargo",
+              "check",
+              "--workspace",
+              "--locked",
+              "--all-targets"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo check all targets",
+            "required": true,
+            "timeout": 2400
+          },
+          {
+            "argv": [
+              "cargo",
+              "test",
+              "--workspace",
+              "--locked"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo test workspace",
+            "required": true,
+            "timeout": 3600
+          },
+          {
+            "argv": [
+              "gradle",
+              "-p",
+              "android",
+              ":app:assembleDebug",
+              ":app:testDebugUnitTest"
+            ],
+            "name": "native android unit tests",
+            "required": true,
+            "timeout": 7200
+          },
+          {
+            "argv": [
+              "bash",
+              "-c",
+              "git grep --untracked -nIE -e 'windows-file|windows_path_identity|windowsDolby|WindowsVerbatim|WindowsPath|windows_verbatim|repairWindowsPathKeys|(^|[^A-Za-z])exclusiveOutput(Device)?([^A-Za-z]|$)' -- '.' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+            ],
+            "name": "no Windows keys or removed settings",
+            "required": true,
+            "timeout": 300
+          }
+        ],
+        "dependencies_approved": false,
+        "depends_on": [
+          "database-migrations-removal",
+          "preference-migrations-removal"
+        ],
+        "id": "windows-keys-and-settings-removal",
+        "scope": [
+          "lib/",
+          "test/",
+          "integration_test/",
+          "rust_backend/crates/",
+          "android/app/src/"
+        ],
+        "sensitive": true,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T006.md",
+          "encoding": "steps"
+        },
+        "test_removals": [
+          {
+            "mode": "file",
+            "path": "test/windows_verbatim_path_keys_test.dart",
+            "reason": "Every case exercises the removed Windows verbatim-path handling"
+          },
+          {
+            "mode": "cases",
+            "path": "test/library_reorganizer_test.dart",
+            "reason": "Only 'Windows verbatim paths match their plain spelling' and other Windows-helper cases, after their /music assertions move"
+          }
+        ],
+        "title": "refactor(storage)!: remove Windows path keys and removed-platform settings fields"
+      },
+      {
+        "acceptance": [
+          "Network Storage (SMB, WebDAV, Subsonic) was removed in M001 and the app has no users, so its remaining handling goes: network:// SQL filters and view predicates, excludeNetwork, readNetworkScanRows (handed over from the dead-code ticket), the network cover fetch, index and tag-cover adoption in cover_store.dart with every CoverStore.fetches branch, the Subsonic cover-pointer code in library_cleanup.dart and native_cache/unix.rs, the retired network download destination chain with its UI and ARB strings, comments and docs that describe NAS behaviour (including CONTRIBUTING.md), and the matching native JSON contract entries. A producer means a supported user action in the current app can create the value; compatibility import mappings (backup input), generic serializers and test-only calls are not producers. An item with a real producer stays and is reported to the owner.",
+          "Offline copies of server files are retired completely, because only a network:// origin can create one: OfflineCopyAlreadySaved, saveOfflineCopy, findOfflineCopy, originFilePath, originAvailable, the origin-based branches of collectionTrackId and collectionTrackSource, the origin_file_path column, idx_history_origin, the origin join and shadow SQL, the backup mapping in native_backup.rs and backup_service.dart, PlayableMedia.originSource and the originSource extra, the offlineCopy runtime dependency and relocation in the player, _networkLibrarySource, the PlaybackSourceLabel widget with its file, its uses in the three player layouts and the PlaybackRouteLabel idle parameter if unused, the remove-offline-copy menu wording (the ordinary delete remains), and the ARB keys offlineServerOnly, offlineServerAndDevice, offlineDeviceOnly, offlineRemove, offlineRemoveMessage, offlineDeleteServer, offlineServerReadOnly, offlineDeleteServerMessage, offlineSaving, offlineResult, offlineFailed, offlineNoSongs, offlineCopyUnavailable, offlinePlayingLocal, offlineStreaming. Kept because live: offlineSave (album download button), offlineOnPhone and offlineOnDevice (Library source filter). Backup input that still carries originFilePath is accepted and the field ignored; a Rust test pins that. Preserved and tested: ordinary history writes and publishing, player source relocation for local files, per-song tempo keys by source, ordinary delete, and the reserved Playing on row height.",
+          "Only the retired metadata path of the loopback proxy tag reader goes: network_tags.rs with its inline tests, the matches_network_upload, network_metadata and promote_network_cover data jobs, the http:// branch of read_file_metadata, the network_metadata temporary-folder rule and the README command. It is separate from the live loopback relays: relay_stream_gateway.dart and stream_relay.dart in lib/services/streaming, motion_artwork_proxy.dart, the Cast server and network_security_config.xml stay unchanged. Before removal the implementer records every caller of PlatformBridge.readFileMetadata and the native handler with the kind of argument it passes (local path, content URI through the SAF descriptor, /proc/self/fd) and that none passes an http URL; if one does, stop and report. Required regression: local path and /proc/self/fd metadata reads in Rust tests, the SAF branch of handleReadFileMetadata unchanged, and stream_relay_test.dart and relay_stream_gateway_test.dart passing unchanged.",
+          "PlayableMedia.isNetwork is live: it is the HTTP(S) stream predicate. It keeps http and https and only drops the network scheme. Its actual references keep their guards and are recorded as unchanged in the review: lib/screens/library_tracks_folder_screen.dart, lib/services/music_player_automix.dart, lib/services/music_player_failures.dart, lib/services/music_player_gapless.dart, lib/services/music_player_service.dart, lib/services/playback_session_restore.dart. New or existing tests cover restore and playback routing for a local path, a content (SAF) URI and an HTTP(S) stream. Separately, the track metadata screen predicate _isNetworkItem is a network:// check and is removed with _syncNetworkLibraryMetadata; its consumers (lib/screens/track_metadata_actions.dart, lib/screens/track_metadata_header.dart, lib/screens/track_metadata_lyrics.dart, lib/screens/track_metadata_screen.dart, lib/screens/track_metadata_screen_menu.dart) are simplified, keeping file existence, editing, sidecar, delete and SAF checks.",
+          "Kept because live, with the reason in the review: local_network_access.dart, media3_playback_deck.dart HTTP handling, the Cast crate (including its NAS wording and test name), networkCacheWidth for HTTP images, the download error type \"network\", HTTP cover URLs, the playlist cover store, and nas.provider style content URIs and .local host names in tests.",
+          "Schema: fresh creation in library_schema.dart and history_schema.dart, the current-schema repair check in onOpen and the Kotlin seam are changed together. The full resulting schema is pinned in the baseline and golden SQL and the SQL delta is recorded; no local index, trigger or view is dropped beyond the network and origin items. Version constants keep their values.",
+          "Rewrites that keep the case and its live assertions (renaming where the old name names the retired feature): playback_session_restore_test \"a saved song of the removed Network Storage is dropped\" becomes \"restore keeps an HTTPS stream without a file check\" and keeps the fixture.test/stream.flac expectation; player_artwork_unavailable_cover_test uses a missing local or content cover and keeps the transition, placeholder and no-exception assertions; library_ingestion_store_test NAS case uses a local or SAF album with the same formats and keeps inserted 2, skipped 1 and the ids; download_retry_batch_test keeps the bulk retry of a local network-error item (reset ids local, status queued); library_queue_store_test \"server deletion preserves phone copy, unrelated same-title file stays separate\" keeps the same-title separation, and \"legacy network rows are hidden before paging and local URI rows stay\" plus the three \"hidden NAS history\" cases drop network rows and keep their paging, count, genre, Singles and local path assertions; song_tempo_store_test \"keys follow the source, and an offline copy keeps its origin\" becomes \"keys follow the source\"; the three library_cleanup_test cases about clearing, missing and coverless songs drop only network fixtures; library_scan_formats.rs \"legacy_mp3_text_survives_library_and_network_metadata_reads\" is renamed to \"legacy_mp3_text_survives_library_and_stream_metadata_reads\" with its local variable, with every ID3v1 and ID3v2 assertion unchanged (it never used the proxy); CoverProviderFilesTest uses neutral file names; tests that used network_metadata paths as temporary files use download_cover_preview_ paths; fixtures and fake schemas drop origin_file_path and originFilePath only.",
+          "collection_network_cover_test.dart is replaced by test/collection_cover_test.dart, which keeps \"older collection cover rows play as before\", \"Go to album passes a web cover\", the web and file cover assertions of \"a song showing another cover keeps that cover as before\" and the local embedded-cover assertions of \"a collection song that plays a local file shows its own cover\"; only \"a trimmed cover of a loved song is fetched again\" and the tag-reference assertions are dropped.",
+          "cover_store_test keeps two cases. \"file references pass through while their file exists\": the path and file-URI assertions on cachedFile and file, and the null results for null, empty, missing file, relative name, https URL and content URI stay; only the three CoverStore.fetches expectations (and the fetch constructor argument if the parameter is removed) go. \"durable references leave out loopback URLs and temporary files\" keeps every non-network assertion. Every other case exercises fetching, caching, trimming, indexing or adopting a network:// cover and is removed.",
+          "scripts/check_network_residue.py (with test_check_network_residue.py) reads the current tree: git ls-files --cached --others --exclude-standard, skipping paths that no longer exist on disk and ignored generated files, and failing on any enumeration or read error; binary files are checked by name only. It skips only CHANGELOG.md, workflow/, .work/ and its own three files. It matches content against the pattern below and file names against the file-name pattern. scripts/network_residue_allowlist.json has two independent exact lists, lines (path, line text, reason) and file names (path, reason); an unlisted hit or a stale entry fails. Allowed lines are only: the vetted Cast, local network access and ListenBrainz lines, and the exact fixture line(s) in rust_backend/crates/mobile/src/native_backup/tests.rs that feed the discarded originFilePath backup input (with its network:// value); that test also asserts the value is absent from the export output and the database schema. Every other hit is removed, or reworded to say HTTP or web when it describes live HTTP behaviour. Checker fixtures cover: an unstaged deletion, an untracked source file, an ignored generated file, stale line and file-name entries, the allowed backup fixture line, and the forms \"network cover\", \"offline copy\", \"offline copies\", offlineSaving, offlineResult, offlineFailed, offlineNoSongs and networkArtworkSource.",
+          "Only the files and cases in test_removals are removed; any other case that cannot keep a live assertion goes to the owner.",
+          "Rust cases removed with their code (files outside test_removals): rust_backend/crates/mobile/src/native_cache/unix/tests.rs: Only cases whose sole subject is Subsonic companion files.",
+          "integration_test/native_data_jobs_test.dart: \"loopback metadata caches/promotes artwork and verifies upload bytes\" is replaced by \"native picture job output is read back from a local file\" (build_metadata_picture, a FLAC with that picture, local readFileMetadata). \"native lease cancellation keeps the UI isolate responsive during a stream\" keeps its name, heartbeat and cancellation assertions on a surviving cancellable job reading a large local file. Device integration tests are not run and are reported unrun. Required host coverage: a mobile-crate test that a cancelled lease stops a data job with the cancelled error, and a Dart test that cancelNativeDataJob sends the request id.",
+          "Residue check content pattern: network://|legacyNetwork|networkDownloadFolder|_removedNetworkCover|excludeNetwork|readNetworkScanRows|[Ss]ubsonic|\\bNAS\\b|network_metadata|network_upload|network_tags|network_cover|CoverStore\\.fetches|originFilePath|origin_file_path|originAvailable|origin_available|originSource|[Oo]fflineCopy|idx_history_origin|offlineServer|offlineDeleteServer|offlineRemove|offlinePlaying|offlineStreaming|PlaybackSourceLabel|[Nn]etwork [Ss]torage|WebDAV|\\bSMB\\b|_isNetworkItem|_syncNetworkLibraryMetadata|_networkLibrarySource|[Nn]etwork[ -]([Cc]overs?|[Aa]rtwork|[Ss]ongs?|[Ss]ources?|[Ff]iles?|[Ss]hares?|[Rr]ows?)\\b|[Oo]ffline[ -]cop(y|ies)|networkArtworkSource|offline(Saving|Result|Failed|NoSongs|CopyUnavailable|PlayingLocal|ServerOnly|ServerAndDevice|DeviceOnly|ServerReadOnly). File-name pattern: network_tags|network_rows|collection_network_cover|playback_source_label|subsonic|offline_copy.",
+          "test/now_playing_lyrics_transition_test.dart: both parameterized cases stay and run for Mornye and Material with an ordinary local item. \"the Playing on row names the song source ($style)\" is renamed to \"the Playing on row keeps its reserved height ($style)\" and keeps the 36-pixel row and no-exception assertions; \"landscape keeps the song source in the header ($style)\" is renamed to \"landscape has no Playing on row ($style)\" and keeps the row-absent and no-exception assertions. Only the retired source-text expectations and the originSource fixture go.",
+          "Metadata routing: a resolved http or https playback URL is never probed for metadata. With an http or https logical source the item metadata is returned without a probe. When the resolved value is a loopback or remote URL the logical source is used instead: a local path is probed by load and readDetails; an unresolved content (SAF) URI is NOT probed by passive load (opening the player never copies a document), and is probed by load with inspectUnresolvedContentUri true (explicit lyrics inspection) and by readDetails. A resolved local copy of a content source stays preferred, as today. Any other caller that prefers resolvedSource applies the same rule, recorded in the review. test/player_metadata_controller_test.dart: \"network metadata uses logical source despite playback HTTP URL\" is renamed \"metadata uses logical source despite playback HTTP URL\" and asserts, with separate controllers or separate path logs so a cached load cannot satisfy the details assertion: local load, local readDetails, passive SAF load (no probe), explicit SAF load, SAF readDetails and a resolved local copy. Stream relay behaviour is unchanged.",
+          "PlayableMedia.networkArtworkSource and its networkArtworkSource extra and session key are retired with CoverStore.fetches, which only a network:// cover could satisfy; fixtures such as test/home_continue_listening_test.dart drop the parameter and keep their assertions.",
+          "The residue inventory is produced from the same file set the checker reads (all tracked and nonignored untracked files, minus its exclusions). The two bundled player lines are project-written comments about live callback handling and are reworded to say stream instead of network source: third_party/audioplayers_android/android/src/main/kotlin/xyz/luan/audioplayers/player/MediaPlayerWrapper.kt and third_party/audioplayers_android/MORNYE_PATCHES.md.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "Dead handling spread over SQL, services, widgets, Kotlin and Rust plus about 100 tests; sensitive because library reads and covers change. Steps list 224 paths from the current inventory; the file budget adds margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 254,
+          "lines": 21325,
+          "new_files": 6
+        },
+        "change_kind": "removal",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "dart",
+              "scripts/gen_l10n.dart"
+            ],
+            "name": "l10n generation succeeds",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "cargo",
+              "check",
+              "--workspace",
+              "--locked",
+              "--all-targets"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo check all targets",
+            "required": true,
+            "timeout": 2400
+          },
+          {
+            "argv": [
+              "cargo",
+              "test",
+              "--workspace",
+              "--locked"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo test workspace",
+            "required": true,
+            "timeout": 3600
+          },
+          {
+            "argv": [
+              "gradle",
+              "-p",
+              "android",
+              ":app:assembleDebug",
+              ":app:testDebugUnitTest"
+            ],
+            "name": "native android unit tests",
+            "required": true,
+            "timeout": 7200
+          },
+          {
+            "argv": [
+              "dart",
+              "format",
+              "--output=none",
+              "--set-exit-if-changed",
+              "lib",
+              "test",
+              "integration_test"
+            ],
+            "name": "dart format",
+            "required": true,
+            "timeout": 900
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_network_residue.py"
+            ],
+            "name": "no Network Storage leftovers",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "python3",
+              "-m",
+              "unittest",
+              "discover",
+              "-s",
+              "scripts",
+              "-p",
+              "test_*.py"
+            ],
+            "name": "python script tests",
+            "required": true,
+            "timeout": 600
+          }
+        ],
+        "dependencies_approved": false,
+        "depends_on": [
+          "database-migrations-removal",
+          "windows-keys-and-settings-removal"
+        ],
+        "id": "network-storage-leftovers-removal",
+        "scope": [
+          "lib/",
+          "test/",
+          "integration_test/",
+          "rust_backend/crates/",
+          "android/app/src/",
+          "CONTRIBUTING.md",
+          "rust_backend/README.md",
+          "scripts/",
+          "third_party/"
+        ],
+        "sensitive": true,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T007.md",
+          "encoding": "steps"
+        },
+        "test_removals": [
+          {
+            "mode": "file",
+            "path": "test/network_rows_hidden_reads_test.dart",
+            "reason": "Every case is about network:// behaviour that is deleted"
+          },
+          {
+            "mode": "file",
+            "path": "test/cover_store_lookup_benchmark_test.dart",
+            "reason": "Every case is about network:// behaviour that is deleted"
+          },
+          {
+            "mode": "cases",
+            "path": "test/library_directory_index_test.dart",
+            "reason": "Removes only: \"roots network files at their connection\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/song_leftovers_test.dart",
+            "reason": "Removes only: \"a stored network song is left untouched\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/download_lyrics_translation_test.dart",
+            "reason": "Removes only: \"leaves network songs out\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/media_library_browser_test.dart",
+            "reason": "Removes only: \"shows the file the store keeps for a network cover\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/music_player_media_metadata_test.dart",
+            "reason": "Removes only: \"network session retains opaque source and artwork rather than temporary URLs\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/playable_media_artwork_test.dart",
+            "reason": "Removes only: \"scanned network artwork remains fetchable in the player queue\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/external_player_ui_test.dart",
+            "reason": "Removes only: \"network sources do not override external player mode\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/cover_store_test.dart",
+            "reason": "Removes each of these (they fetch, cache, trim, index or adopt a network:// cover): \"native cover digest preserves the content-addressed filename\"; \"concurrent calls for one reference share one fetch\"; \"at most maxFetches covers are fetched at once\"; \"an awaited first fetch goes before background rechecks\"; \"a failed fetch leaves no file and waits before fetching again\"; \"a cover the server does not have is not asked for again soon\"; \"stored covers start like an image and stay within 16 MiB\"; \"changed bytes give a stale cover a new path; the same bytes keep it\"; \"trim removes superseded, abandoned and least recently checked covers\"; \"a deleted store folder is filled again on demand\"; \"a cover dated ahead of the clock is checked again\"; \"the index answers stored covers without reading the disk\"; \"warm-up reads cover stats off the UI isolate\"; \"warm-up ignores a stored-name FIFO instead of treating it as artwork\"; \"reference lookup keeps stable paths beyond the memo capacity\"; \"an adopted cover is stored by its bytes and outlasts its copy\"; \"an invalidated cover is checked on its next use, not before\"; \"a song shows its adopted tag cover over its network cover\"; \"a recorded cover reference plays as the song stored cover\". Keeps: \"file references pass through while their file exists\"; \"durable references leave out loopback URLs and temporary files\""
+          },
+          {
+            "mode": "file",
+            "path": "test/collection_network_cover_test.dart",
+            "reason": "Live cases move to test/collection_cover_test.dart; only the network fetch case and tag-reference assertions go"
+          },
+          {
+            "mode": "cases",
+            "path": "test/library_duplicates_test.dart",
+            "reason": "Removes only: \"legacy network rows never pair with local or downloaded copies\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/library_loading_test.dart",
+            "reason": "Removes only: \"legacy network sources stay stored but hidden\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/library_lookup_prefers_device_test.dart",
+            "reason": "Removes only: \"legacy network rows defer to the local copy\"; \"a song only a legacy network source has is not found\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/library_lyrics_search_test.dart",
+            "reason": "Removes only: \"pre-upgrade indexed network rows stay hidden in every filter\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/download_history_refresh_test.dart",
+            "reason": "Removes only: \"legacy network rows stay out of the visible history list\"; \"concurrent offline saves keep one row and retain its identity after a missing copy\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/download_queue_codec_test.dart",
+            "reason": "Removes only: \"a restored NAS request is retained but not run or rewritten\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/download_queue_persistence_test.dart",
+            "reason": "Removes only: \"a restored NAS row stays in SQLite and is never started\"; \"a restored NAS row is not rewritten when its provider changes\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/settings_persistence_test.dart",
+            "reason": "Removes only: \"an ordinary save keeps retired network download settings\"; \"finishing setup keeps retired network download settings\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/library_queue_store_test.dart",
+            "reason": "Removes only: \"offline originals stay indexed, then the hidden legacy source stays hidden\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/library_shadow_snapshot_test.dart",
+            "reason": "Removes only: \"legacy network origins stay hidden after their phone copy is removed\""
+          },
+          {
+            "mode": "cases",
+            "path": "test/offline_cover_fallback_test.dart",
+            "reason": "Removes only: \"a song file on network storage keeps the placeholder\""
+          },
+          {
+            "mode": "cases",
+            "path": "integration_test/native_data_jobs_test.dart",
+            "reason": "Removes only: \"loopback metadata caches/promotes artwork and verifies upload bytes\""
+          }
+        ],
+        "title": "refactor(storage)!: remove the leftovers of the removed Network Storage"
+      },
+      {
+        "acceptance": [
+          "git mv exactly: lib/widgets/desktop/compact_menu.dart -> lib/widgets/pointer/compact_menu.dart; lib/widgets/desktop/context_menu.dart -> lib/widgets/pointer/context_menu.dart; lib/widgets/desktop/desktop_scroll_arrows.dart -> lib/widgets/pointer/scroll_arrows.dart; lib/widgets/desktop/desktop_selection.dart -> lib/widgets/pointer/pointer_selection.dart; lib/widgets/desktop/hover_play_button.dart -> lib/widgets/pointer/hover_play_button.dart; lib/widgets/desktop/library_track_menu.dart -> lib/widgets/pointer/library_track_menu.dart; test/artist_desktop_highlights_test.dart -> test/artist_wide_highlights_test.dart; test/audio_analysis_desktop_info_test.dart -> test/audio_analysis_wide_info_test.dart; test/audiobook_desktop_layout_test.dart -> test/audiobook_wide_layout_test.dart; test/batch_convert_desktop_form_test.dart -> test/batch_convert_wide_form_test.dart; test/cross_extension_share_desktop_test.dart -> test/cross_extension_share_wide_test.dart; test/cue_split_sheet_desktop_test.dart -> test/cue_split_sheet_wide_test.dart; test/desktop_downloads_page_test.dart -> test/wide_downloads_page_test.dart; test/desktop_notice_test.dart -> test/wide_notice_test.dart; test/desktop_platform_test.dart -> test/pointer_platform_test.dart; test/desktop_scope_capsule_test.dart -> test/wide_scope_capsule_test.dart; test/desktop_tooltip_delay_test.dart -> test/wide_tooltip_delay_test.dart; test/equalizer_desktop_test.dart -> test/equalizer_wide_test.dart; test/home_mornye_desktop_blocks_test.dart -> test/home_mornye_wide_blocks_test.dart; test/listening_statistics_desktop_test.dart -> test/listening_statistics_wide_test.dart; test/metadata_editor_desktop_autofill_test.dart -> test/metadata_editor_wide_autofill_test.dart; test/podcast_desktop_layout_test.dart -> test/podcast_wide_layout_test.dart; test/radio_add_station_desktop_test.dart -> test/radio_add_station_wide_test.dart; test/repo_desktop_layout_test.dart -> test/repo_wide_layout_test.dart; test/setup_screen_desktop_test.dart -> test/setup_screen_wide_test.dart; test/track_metadata_desktop_info_layout_test.dart -> test/track_metadata_wide_info_layout_test.dart; test/track_metadata_desktop_menu_test.dart -> test/track_metadata_wide_menu_test.dart.",
+          "Symbols: DesktopContextMenuRegion -> ContextMenuRegion; DesktopScrollArrows -> ScrollArrows; DesktopScrollArrowsBuilder -> ScrollArrowsBuilder; _DesktopScrollArrowsState -> _ScrollArrowsState; DesktopClick -> PointerClick; DesktopDoubleClick -> PointerDoubleClick; applyDesktopClick -> applyPointerClick; applyDesktopClickTo -> applyPointerClickTo; _applyDesktopClick -> _applyPointerClick; handleDesktopRowMarkClick -> handlePointerRowMarkClick; desktopClickKind -> pointerClickKind; desktopPrimaryModifierPressed -> primaryModifierPressed; desktopMenuOpen -> contextMenuOpen; desktopMenuShowDetails -> contextMenuShowDetails; desktopSongsTable* -> wideSongsTable*; desktopContentMaxWidth -> wideContentMaxWidth; desktopMaterialContentMaxWidth -> wideMaterialContentMaxWidth; desktopDetailHeaderSlivers -> wideDetailHeaderSlivers; desktopHeight -> wideHeight. ARB keys follow the same names. A clash found during implementation is resolved with another neutral name and recorded in the review.",
+          "Comments naming DesktopDiagnostics, DesktopDeepLinks or desktop behaviour are reworded. Only the Flutter SDK symbol CupertinoIcons.desktopcomputer and the text of other tickets remain.",
+          "No behaviour change; every moved test keeps the same case and assertion count, and the total flutter test count equals the count before the ticket.",
+          "The file-name check reads the prospective tree (tracked and untracked files that exist) and fails on any listing error; the residue checker and final use the same convention.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "The guard counts each move as delete plus add (27 moves, 4035 source lines). Steps list 289 paths from the current inventory; budget adds 20 files of margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 309,
+          "lines": 11070,
+          "new_files": 27
+        },
+        "change_kind": "rename",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "dart",
+              "scripts/gen_l10n.dart"
+            ],
+            "name": "l10n generation succeeds",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "dart",
+              "format",
+              "--output=none",
+              "--set-exit-if-changed",
+              "lib",
+              "test",
+              "integration_test"
+            ],
+            "name": "dart format",
+            "required": true,
+            "timeout": 900
+          },
+          {
+            "argv": [
+              "bash",
+              "-c",
+              "git grep --untracked -nIE -e 'Desktop[A-Z]|applyDesktop|handleDesktop|desktop[A-BD-Z]|desktopC(lick|ontent)|widgets/desktop|desktop_[a-z]' -- 'lib' 'test' 'integration_test' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+            ],
+            "name": "no Desktop identifiers or paths",
+            "required": true,
+            "timeout": 300
+          },
+          {
+            "argv": [
+              "python3",
+              "-c",
+              "import subprocess,os;r=subprocess.run(['git','ls-files','-z','--cached','--others','--exclude-standard','--','lib','test','integration_test'],capture_output=True,check=True);f=[p for p in r.stdout.decode().split('\\0') if p and os.path.exists(p)];assert f;b=[p for p in f if 'desktop' in p.lower()];assert not b,b"
+            ],
+            "name": "no desktop-named files",
+            "required": true,
+            "timeout": 300
+          }
+        ],
+        "dependencies_approved": false,
+        "depends_on": [
+          "languages-reduction"
+        ],
+        "id": "desktop-renames",
+        "scope": [
+          "lib/",
+          "test/",
+          "integration_test/",
+          "android/"
+        ],
+        "sensitive": false,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T008.md",
+          "encoding": "steps"
+        },
+        "test_removals": [
+          {
+            "mode": "file",
+            "path": "test/artist_desktop_highlights_test.dart",
+            "reason": "Moved with git mv to test/artist_wide_highlights_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/audio_analysis_desktop_info_test.dart",
+            "reason": "Moved with git mv to test/audio_analysis_wide_info_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/audiobook_desktop_layout_test.dart",
+            "reason": "Moved with git mv to test/audiobook_wide_layout_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/batch_convert_desktop_form_test.dart",
+            "reason": "Moved with git mv to test/batch_convert_wide_form_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/cross_extension_share_desktop_test.dart",
+            "reason": "Moved with git mv to test/cross_extension_share_wide_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/cue_split_sheet_desktop_test.dart",
+            "reason": "Moved with git mv to test/cue_split_sheet_wide_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/desktop_downloads_page_test.dart",
+            "reason": "Moved with git mv to test/wide_downloads_page_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/desktop_notice_test.dart",
+            "reason": "Moved with git mv to test/wide_notice_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/desktop_platform_test.dart",
+            "reason": "Moved with git mv to test/pointer_platform_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/desktop_scope_capsule_test.dart",
+            "reason": "Moved with git mv to test/wide_scope_capsule_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/desktop_tooltip_delay_test.dart",
+            "reason": "Moved with git mv to test/wide_tooltip_delay_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/equalizer_desktop_test.dart",
+            "reason": "Moved with git mv to test/equalizer_wide_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/home_mornye_desktop_blocks_test.dart",
+            "reason": "Moved with git mv to test/home_mornye_wide_blocks_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/listening_statistics_desktop_test.dart",
+            "reason": "Moved with git mv to test/listening_statistics_wide_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/metadata_editor_desktop_autofill_test.dart",
+            "reason": "Moved with git mv to test/metadata_editor_wide_autofill_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/podcast_desktop_layout_test.dart",
+            "reason": "Moved with git mv to test/podcast_wide_layout_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/radio_add_station_desktop_test.dart",
+            "reason": "Moved with git mv to test/radio_add_station_wide_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/repo_desktop_layout_test.dart",
+            "reason": "Moved with git mv to test/repo_wide_layout_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/setup_screen_desktop_test.dart",
+            "reason": "Moved with git mv to test/setup_screen_wide_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/track_metadata_desktop_info_layout_test.dart",
+            "reason": "Moved with git mv to test/track_metadata_wide_info_layout_test.dart; every case is retained"
+          },
+          {
+            "mode": "file",
+            "path": "test/track_metadata_desktop_menu_test.dart",
+            "reason": "Moved with git mv to test/track_metadata_wide_menu_test.dart; every case is retained"
+          }
+        ],
+        "title": "refactor: rename Desktop identifiers, the desktop directory and desktop-named tests"
+      },
+      {
+        "acceptance": [
+          "Comments, documentation and user-visible strings (including ARB values such as iOS wording in app_en.arb) in lib/, android/ and integration_test/ no longer present removed platforms as live. Host build OS wording is distinguished from the APK platform and kept where true. No behaviour change.",
+          "New scripts/check_residue.py scans tracked files for the platform pattern and fails on any hit not listed in scripts/residue_allowlist.json (exact path, exact line regex, reason) and on any stale entry. It treats grep errors as failure and has its own unit test. Scope in this ticket: lib/, android/, integration_test/.",
+          "Allowlist entries are limited to browser User-Agent strings, Linux-kernel references, Flutter SDK Cupertino symbols, Android APIs, time-window meanings, Mornye iOS-inspired design notes and host build OS facts.",
+          "lib/theme/README.md no longer points to a missing file.",
+          "The checker reads tracked and untracked (not ignored) files that exist, so added, moved and deleted files are judged as they will be committed. Unit tests cover its self-exclusions, stale entries, grep errors and listing errors.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "236 app files match the pattern. Steps list 239 paths from the current inventory; budget adds 15 files of margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 254,
+          "lines": 7900,
+          "new_files": 3
+        },
+        "change_kind": "docs",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "dart",
+              "scripts/gen_l10n.dart"
+            ],
+            "name": "l10n generation succeeds",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "python3",
+              "-m",
+              "unittest",
+              "discover",
+              "-s",
+              "scripts",
+              "-p",
+              "test_*.py"
+            ],
+            "name": "python script tests",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_residue.py"
+            ],
+            "name": "residue allowlist scan",
+            "required": true,
+            "timeout": 300
+          }
+        ],
+        "dependencies_approved": false,
+        "depends_on": [
+          "desktop-renames"
+        ],
+        "id": "wording-sweep-app",
+        "scope": [
+          "lib/",
+          "android/",
+          "integration_test/",
+          "scripts/"
+        ],
+        "sensitive": false,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T009.md",
+          "encoding": "steps"
+        },
+        "test_removals": [],
+        "title": "docs(app): remove removed-platform wording from app code and strings"
+      },
+      {
+        "acceptance": [
+          "Test and group names, comments, Rust comments, scripts, docs, READMEs and issue templates no longer present removed platforms as live. Test counts and assertions are unchanged. Dependency files (vendor/, third_party/, manifests) belong to dependencies-and-patches-prune.",
+          "Boundary of this stage: the checker covers the whole repository except CHANGELOG.md, workflow/, rust_backend/vendor and third_party/. The dependency ticket widens it to the full first-party policy. Every later ticket that moves, deletes or translates scanned text updates scripts/residue_allowlist.json.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "169 non-app files match the pattern. Steps list 171 paths from the current inventory; budget adds 15 files of margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 186,
+          "lines": 6225,
+          "new_files": 0
+        },
+        "change_kind": "docs",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "cargo",
+              "check",
+              "--workspace",
+              "--locked",
+              "--all-targets"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo check all targets",
+            "required": true,
+            "timeout": 2400
+          },
+          {
+            "argv": [
+              "cargo",
+              "test",
+              "--workspace",
+              "--locked"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo test workspace",
+            "required": true,
+            "timeout": 3600
+          },
+          {
+            "argv": [
+              "python3",
+              "-m",
+              "unittest",
+              "discover",
+              "-s",
+              "scripts",
+              "-p",
+              "test_*.py"
+            ],
+            "name": "python script tests",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_residue.py"
+            ],
+            "name": "residue allowlist scan",
+            "required": true,
+            "timeout": 300
+          }
+        ],
+        "dependencies_approved": false,
+        "depends_on": [
+          "wording-sweep-app"
+        ],
+        "id": "wording-sweep-tests-and-docs",
+        "scope": [
+          "test/",
+          "rust_backend/crates/",
+          "rust_backend/README.md",
+          "scripts/",
+          "docs/",
+          "README.md",
+          "CONTRIBUTING.md",
+          "assets/",
+          ".github/",
+          "NOTICE",
+          "cliff.toml",
+          "analysis_options.yaml",
+          ".gitattributes",
+          ".gitignore"
+        ],
+        "sensitive": false,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T010.md",
+          "encoding": "steps"
+        },
+        "test_removals": [],
+        "title": "docs: remove removed-platform wording from tests, Rust, scripts and docs"
+      },
+      {
+        "acceptance": [
+          "A full audit of pre-existing dead code (not only the candidates below): every lib file reachable from main.dart or a documented entry point (import/export/part graph), unused public symbols, test-only symbols, generated and dynamic uses. The review report lists each candidate with removed or kept plus the reason.",
+          "Known candidates: playlist_reorder_page.dart; local_player_api.dart with its test; libraryAllSongsProvider, podcastShowProvider, podcastDownloadsSummaryProvider, radioTagStationsProvider, mayHoldDolbyAudio, playbackOutputVolumeChanges, albumTrackQuality, metadataEditorLabelWidth, playerSongEffectiveTempoProvider, readNetworkScanRows (only test caller).",
+          "Symbols used only by tests are removed with the tests that only exercise them, each listed in the review.",
+          "playlist_creation_ui_test 'dragging a handle reorders and saves' is retargeted to the live reorder route in library_tracks_folder_screen.dart (setup as in collection_reorder_ui_test.dart) and keeps the drag, save, saved order [['Third','First','Second']], the 'Playlist order saved' message and leaving the page. No case is dropped. readNetworkScanRows belongs to the Network Storage ticket.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "Candidate files and symbols plus whatever the audit proves dead. Steps list 15 paths from the current inventory; budget adds 30 files of margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 46,
+          "lines": 4000,
+          "new_files": 0
+        },
+        "change_kind": "removal",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "dart",
+              "format",
+              "--output=none",
+              "--set-exit-if-changed",
+              "lib",
+              "test",
+              "integration_test"
+            ],
+            "name": "dart format",
+            "required": true,
+            "timeout": 900
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_residue.py"
+            ],
+            "name": "residue allowlist scan",
+            "required": true,
+            "timeout": 300
+          }
+        ],
+        "dependencies_approved": false,
+        "depends_on": [
+          "telegram-removal",
+          "funding-and-donate-removal",
+          "network-storage-leftovers-removal",
+          "desktop-renames"
+        ],
+        "id": "dead-dart-removal",
+        "scope": [
+          "lib/",
+          "test/",
+          "integration_test/",
+          "scripts/",
+          "scripts/residue_allowlist.json"
+        ],
+        "sensitive": false,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T011.md",
+          "encoding": "steps"
+        },
+        "test_removals": [
+          {
+            "mode": "file",
+            "path": "test/local_player_api_test.dart",
+            "reason": "Tests only the removed unreferenced service"
+          }
+        ],
+        "title": "refactor: remove unreferenced Dart files and symbols"
+      },
+      {
+        "acceptance": [
+          "Live and kept: grantDownloadDirectories, waitPending, subscribeProgress, clearItemProgress, consumeCallbackState, resetDownloadCancel (called from android/app/src/rust Kotlin).",
+          "A full audit of UniFFI exports and Rust items across Kotlin (src/main and src/rust), Dart method names, Rust callers and dynamic names; each candidate is listed with removed or kept plus reason. Current zero-caller candidates: get_available_lyrics_providers_json, cancel_active_downloads.",
+          "The unused tokio-rustls declaration in [workspace.dependencies] is removed only after proving no crate uses workspace = true; the crate stays in Cargo.lock as a transitive dependency of hyper-rustls, so the lock file does not change.",
+          "If an exported signature changes, bindings are regenerated by the build and the APK and native unit tests pass in this ticket.",
+          "The inventory is workspace-wide and recorded per crate: items built for aarch64-linux-android and every Cargo feature, cfg-gated code, UniFFI and bridge exports, macro-generated and dynamically named uses, native (C/JNI) boundaries and tests outside the four named modules. Proof of no caller is recorded separately from compiler warnings.",
+          "Retired behaviour found by the inventory is removed with exactly the tests of that behaviour, named in the review; a removal not covered by the approved test_removals goes to the owner.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "One manifest line and a few Rust files; sensitive because the FFI surface changes. Steps list 5 paths from the current inventory; budget adds 20 files of margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 26,
+          "lines": 1500,
+          "new_files": 0
+        },
+        "change_kind": "removal",
+        "checks": [
+          {
+            "argv": [
+              "cargo",
+              "check",
+              "--workspace",
+              "--locked",
+              "--all-targets"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo check all targets",
+            "required": true,
+            "timeout": 2400
+          },
+          {
+            "argv": [
+              "cargo",
+              "test",
+              "--workspace",
+              "--locked"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo test workspace",
+            "required": true,
+            "timeout": 3600
+          },
+          {
+            "argv": [
+              "cargo",
+              "clippy",
+              "--workspace",
+              "--locked",
+              "--all-targets",
+              "--",
+              "-W",
+              "dead_code",
+              "-W",
+              "unused",
+              "-D",
+              "warnings"
+            ],
+            "cwd": "rust_backend",
+            "name": "clippy dead code",
+            "required": true,
+            "timeout": 3600
+          },
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "bash",
+              "scripts/build_android.sh"
+            ],
+            "name": "android arm64 build and audit",
+            "required": true,
+            "timeout": 7200
+          },
+          {
+            "argv": [
+              "gradle",
+              "-p",
+              "android",
+              ":app:assembleDebug",
+              ":app:testDebugUnitTest"
+            ],
+            "name": "native android unit tests",
+            "required": true,
+            "timeout": 7200
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_residue.py"
+            ],
+            "name": "residue allowlist scan",
+            "required": true,
+            "timeout": 300
+          }
+        ],
+        "dependencies_approved": true,
+        "depends_on": [
+          "database-migrations-removal",
+          "network-storage-leftovers-removal"
+        ],
+        "id": "dead-rust-removal",
+        "scope": [
+          "rust_backend/Cargo.toml",
+          "rust_backend/crates/",
+          "android/app/src/",
+          "lib/",
+          "test/",
+          "scripts/residue_allowlist.json"
+        ],
+        "sensitive": true,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T012.md",
+          "encoding": "steps"
+        },
+        "test_removals": [],
+        "title": "refactor(rust): remove the unused workspace dependency and unreferenced FFI exports"
+      },
+      {
+        "acceptance": [
+          "Direct Dart, Gradle and Rust dependencies, overrides, plugin registration and patch files are inventoried; each is kept with a reason or removed. Lock changes are reviewed before and after.",
+          "Both patches are used and stay: the Flutter semantics patch (composed by name in prepare_flutter_sdk.dart) and media3_ac4.patch (Gradle and build_android_dolby.sh). vendor/rustix and libusb1-sys stay ([patch.crates-io]).",
+          "The sqlite3 hook default for the host stays if Linux host tests need it (reason recorded), else it is removed.",
+          "Project-owned stale platform notes in vendor/ and third_party/ READMEs and dependency files are fixed; upstream source files are not edited.",
+          "The clean proof is exactly: flutter clean && flutter pub get --enforce-lockfile && bash scripts/build_android.sh --no-pub && python3 scripts/check_plugin_registrant.py (network allowed). The registrant check runs in the same command, immediately after the release build, so no later pub command can regenerate the file it inspects.",
+          "In bundled packages MORNYE_PATCHES.md and project-written sections are project-owned and scanned; upstream sources and upstream README text are retained and allowlisted by path with that reason.",
+          "Registrant contract (one rule). scripts/check_plugin_registrant.py runs immediately after the --no-pub release build that follows flutter pub get --enforce-lockfile. It mirrors the pinned Flutter release resolution and compares constructor COUNTS per fully qualified class between GeneratedPluginRegistrant.java and the resolved non-dev plugins. A plugin registers only when its Android declaration has a non-null pluginClass; a missing or null value registers nothing (no special string). Both the flutter.plugin.platforms.android form and the older flat flutter.plugin.androidPackage plus pluginClass form are supported; any other shape fails with the package and file as evidence. It also fails if a federated plugin has more than one Android implementation among all resolved packages, dev included. Standard library only. Fixtures: missing, extra, wrong and duplicate constructor; dev, FFI-only, Dart-only, federated, older-form, unknown-form and a dev implementation changing the federated selection.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "Manifests, lock file, patch files and README notes. Steps list 41 paths from the current inventory; the file budget adds margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 64,
+          "lines": 4300,
+          "new_files": 2
+        },
+        "change_kind": "build",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "flutter",
+              "pub",
+              "get",
+              "--enforce-lockfile"
+            ],
+            "name": "pub get enforce lockfile",
+            "required": true,
+            "timeout": 900
+          },
+          {
+            "argv": [
+              "cargo",
+              "check",
+              "--workspace",
+              "--locked",
+              "--all-targets"
+            ],
+            "cwd": "rust_backend",
+            "name": "cargo check all targets",
+            "required": true,
+            "timeout": 2400
+          },
+          {
+            "argv": [
+              "gradle",
+              "-p",
+              "android",
+              ":app:assembleDebug",
+              ":app:testDebugUnitTest"
+            ],
+            "name": "native android unit tests",
+            "required": true,
+            "timeout": 7200
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_residue.py"
+            ],
+            "name": "residue allowlist scan",
+            "required": true,
+            "timeout": 300
+          },
+          {
+            "argv": [
+              "python3",
+              "-m",
+              "unittest",
+              "discover",
+              "-s",
+              "scripts",
+              "-p",
+              "test_*.py"
+            ],
+            "name": "python script tests",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "bash",
+              "-c",
+              "flutter clean && flutter pub get --enforce-lockfile && bash scripts/build_android.sh --no-pub && python3 scripts/check_plugin_registrant.py"
+            ],
+            "name": "clean build from lock files",
+            "required": true,
+            "timeout": 7200
+          }
+        ],
+        "dependencies_approved": true,
+        "depends_on": [
+          "dead-dart-removal",
+          "dead-rust-removal",
+          "wording-sweep-tests-and-docs"
+        ],
+        "id": "dependencies-and-patches-prune",
+        "scope": [
+          "pubspec.yaml",
+          "pubspec.lock",
+          "third_party/",
+          "patches/",
+          "rust_backend/",
+          "android/",
+          "scripts/",
+          "renovate.json",
+          "lib/",
+          "test/",
+          "scripts/residue_allowlist.json"
+        ],
+        "sensitive": false,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T013.md",
+          "encoding": "steps"
+        },
+        "test_removals": [],
+        "title": "chore(deps): prune unused dependencies and stale dependency notes"
+      },
+      {
+        "acceptance": [
+          "Kept by path: assets/brand/logo/png/mornye-lockup-horizontal-white@1x.png, assets/brand/logo/svg/mornye-lockup-horizontal-dark.svg, assets/brand/logo/svg/mornye-lockup-horizontal-light.svg (pubspec and README use them) and assets/licenses/lgpl-3.0.txt (licence distribution).",
+          "Every other asset is checked against pubspec, Markdown/HTML, config files, scripts and dynamic path construction; unreferenced ones are deleted. assets/brand/README.md matches what remains. Android launcher icons are untouched.",
+          "Every referenced asset path exists.",
+          "Root artwork: icon_android.png, icon_foreground_android.png and icon_monochrome_android.png stay (launcher icon inputs in pubspec.yaml); logo.svg (no reference) and icon.png (iOS icon only) are deleted, the pubspec image_path line is removed and the brand note updated.",
+          "New scripts/check_repo_refs.py checks every repository path named in tracked Markdown, configuration and scripts (assets and source paths), with a documented list for runtime-built asset paths; CHANGELOG.md and workflow/ are excluded. Missing references found are fixed here.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "57 unused brand files. Steps list 63 paths from the current inventory; the file budget adds margin.",
+        "change_budget": {
+          "binary_files": 46,
+          "files": 79,
+          "lines": 1313,
+          "new_files": 2
+        },
+        "change_kind": "removal",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "python3",
+              "-m",
+              "unittest",
+              "discover",
+              "-s",
+              "scripts",
+              "-p",
+              "test_*.py"
+            ],
+            "name": "python script tests",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_repo_refs.py"
+            ],
+            "name": "referenced asset paths exist",
+            "required": true,
+            "timeout": 300
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_residue.py"
+            ],
+            "name": "residue allowlist scan",
+            "required": true,
+            "timeout": 300
+          }
+        ],
+        "dependencies_approved": true,
+        "depends_on": [
+          "languages-reduction",
+          "telegram-removal",
+          "funding-and-donate-removal"
+        ],
+        "id": "assets-prune",
+        "scope": [
+          "assets/",
+          "pubspec.yaml",
+          "README.md",
+          "logo.svg",
+          "icon.png",
+          "scripts/",
+          "docs/",
+          "CONTRIBUTING.md",
+          "lib/theme/README.md",
+          "rust_backend/README.md",
+          "scripts/residue_allowlist.json"
+        ],
+        "sensitive": false,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T014.md",
+          "encoding": "steps"
+        },
+        "test_removals": [],
+        "title": "chore(assets): remove unreferenced assets"
+      },
+      {
+        "acceptance": [
+          "Decisions made at planning time: every permission now in AndroidManifest.xml stays (including the tools:node=\"remove\" entries), res/raw/notification_keep.xml stays, and both APK splitting and ndk abiFilters stay. This ticket changes no packaging behaviour unless a check exposes residue.",
+          "New scripts/check_apk_contents.py asserts, on the release split APK and the debug non-split APK: the merged permission set equals a pinned list with a reason per entry (aapt2 dump permissions), resource locales are only default, en, ar and fr (aapt2 dump configurations), and native libraries are arm64-v8a only. aapt2 is located through ANDROID_HOME or android/local.properties and a missing tool is a failure. Unit tests cover each failure.",
+          "No branch or wording for other ABIs remains; guard scripts keep their rejection tests for non-arm64 requests.",
+          "No on-device checks are claimed: Cast discovery, update install and notifications are reported as unverified.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "Manifest, resource, Gradle and proguard files; sensitive because packaging changes. Steps list 4 paths from the current inventory; the file budget adds margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 21,
+          "lines": 1200,
+          "new_files": 2
+        },
+        "change_kind": "build",
+        "checks": [
+          {
+            "argv": [
+              "python3",
+              "-m",
+              "unittest",
+              "discover",
+              "-s",
+              "scripts",
+              "-p",
+              "test_*.py"
+            ],
+            "name": "python script tests",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "bash",
+              "scripts/build_android.sh"
+            ],
+            "name": "android arm64 build and audit",
+            "required": true,
+            "timeout": 7200
+          },
+          {
+            "argv": [
+              "gradle",
+              "-p",
+              "android",
+              ":app:assembleDebug",
+              ":app:testDebugUnitTest"
+            ],
+            "name": "native android unit tests",
+            "required": true,
+            "timeout": 7200
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_apk_contents.py",
+              "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk",
+              "build/app/outputs/flutter-apk/app-debug.apk"
+            ],
+            "name": "packaged APK permissions, locales and ABI",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_residue.py"
+            ],
+            "name": "residue allowlist scan",
+            "required": true,
+            "timeout": 300
+          }
+        ],
+        "dependencies_approved": true,
+        "depends_on": [
+          "dependencies-and-patches-prune"
+        ],
+        "id": "android-leftovers",
+        "scope": [
+          "android/",
+          "scripts/",
+          "lib/",
+          "test/",
+          "scripts/residue_allowlist.json"
+        ],
+        "sensitive": true,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T015.md",
+          "encoding": "steps"
+        },
+        "test_removals": [],
+        "title": "chore(android): audit permissions, resources and ABI configuration"
+      },
+      {
+        "acceptance": [
+          "Inventory every generated getter and method and every real use in Dart (including tear-offs, switches and lookups that build or pass keys); comments and key-like strings do not count as use. Each unused key gets a disposition in the review.",
+          "Unused keys and their @metadata are removed from all three ARB files. No translation is added; full key parity is the job of the translation ticket.",
+          "Message IDs present in app_ar.arb or app_fr.arb but absent from the cleaned app_en.arb are removed with their @metadata, so the translation ticket starts with no target-only key.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "Three ARB files. Steps list 3 paths from the current inventory; budget adds 3 files of margin.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 7,
+          "lines": 4000,
+          "new_files": 0
+        },
+        "change_kind": "removal",
+        "checks": [
+          {
+            "argv": [
+              "flutter",
+              "analyze"
+            ],
+            "name": "flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "dart",
+              "scripts/gen_l10n.dart"
+            ],
+            "name": "l10n generation succeeds",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "flutter",
+              "test"
+            ],
+            "name": "flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_residue.py"
+            ],
+            "name": "residue allowlist scan",
+            "required": true,
+            "timeout": 300
+          },
+          {
+            "argv": [
+              "python3",
+              "-c",
+              "import json,pathlib;r=lambda l:{k for k in json.loads(pathlib.Path(f'lib/l10n/arb/app_{l}.arb').read_text()) if not k.startswith('@')};x={l:sorted(r(l)-r('en')) for l in ('ar','fr')};assert not any(x.values()),x"
+            ],
+            "name": "no target-only ARB keys",
+            "required": true,
+            "timeout": 600
+          }
+        ],
+        "dependencies_approved": false,
+        "depends_on": [
+          "telegram-removal",
+          "funding-and-donate-removal",
+          "preference-migrations-removal",
+          "network-storage-leftovers-removal",
+          "desktop-renames",
+          "wording-sweep-app",
+          "dead-dart-removal",
+          "android-leftovers"
+        ],
+        "id": "l10n-unused-keys",
+        "scope": [
+          "lib/l10n/",
+          "lib/",
+          "test/",
+          "integration_test/",
+          "scripts/residue_allowlist.json"
+        ],
+        "sensitive": false,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T016.md",
+          "encoding": "steps"
+        },
+        "test_removals": [],
+        "title": "chore(l10n): remove unused ARB keys"
+      },
+      {
+        "acceptance": [
+          "app_ar.arb and app_fr.arb hold every message key of app_en.arb and no other message key, translated by AI. The meaning of every message is reviewed, not only its difference from English.",
+          "Values are parsed as ICU messages and compared over their visible literal text. Every English message with visible letters has a non-blank Arabic and French value whose visible text differs from English, names and acronyms included, in every branch. Identical output is allowed only when a message or branch has no visible letters (numbers, symbols or placeholders only).",
+          "Placeholder names and types and select keys match English; explicit numeric plural branches are kept; each language uses its valid plural categories (Arabic: zero, one, two, few, many, other where the message is plural). A branch with no English counterpart is compared with the English \"other\" branch.",
+          "Committed changes are the two language files and test/l10n_arb_parity_test.dart. scripts/residue_allowlist.json may change only if the residue check requires it, with a reason for each changed entry. Generated localization files are ignored verification outputs. app_en.arb, application code and Android files are unchanged.",
+          "No download happens: the already installed pinned SDK and resolved packages are used and every build-tool command runs without a network. If a tool or cache is missing the ticket stops and reports it; the cache is not filled by downloading. No dependency, translation service or guard script is added.",
+          "Prerequisite: the .dart_tool hook cache (including the sqlite3 host test library) is left in place by the required flutter test runs of the earlier tickets; flutter clean is not run before this ticket. If it is missing, the offline test fails and the ticket stops and reports it.",
+          "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+        ],
+        "budget_rationale": "Two language files of about 3400 messages each, one test and at most the residue allowlist.",
+        "change_budget": {
+          "binary_files": 0,
+          "files": 10,
+          "lines": 53200,
+          "new_files": 1
+        },
+        "change_kind": "feature",
+        "checks": [
+          {
+            "argv": [
+              "unshare",
+              "--user",
+              "--map-current-user",
+              "--keep-caps",
+              "--net",
+              "dart",
+              "scripts/gen_l10n.dart"
+            ],
+            "name": "offline l10n generation",
+            "required": true,
+            "timeout": 600
+          },
+          {
+            "argv": [
+              "unshare",
+              "--user",
+              "--map-current-user",
+              "--keep-caps",
+              "--net",
+              "flutter",
+              "analyze",
+              "--no-pub"
+            ],
+            "name": "offline flutter analyze",
+            "required": true,
+            "timeout": 1800
+          },
+          {
+            "argv": [
+              "unshare",
+              "--user",
+              "--map-current-user",
+              "--keep-caps",
+              "--net",
+              "sh",
+              "-ec",
+              "ip link set lo up && exec \"$@\"",
+              "sh",
+              "flutter",
+              "test",
+              "--no-pub"
+            ],
+            "name": "offline flutter test",
+            "required": true,
+            "timeout": 5400
+          },
+          {
+            "argv": [
+              "unshare",
+              "--user",
+              "--map-current-user",
+              "--keep-caps",
+              "--net",
+              "dart",
+              "format",
+              "--output=none",
+              "--set-exit-if-changed",
+              "lib",
+              "test",
+              "integration_test"
+            ],
+            "name": "offline dart format",
+            "required": true,
+            "timeout": 900
+          },
+          {
+            "argv": [
+              "python3",
+              "scripts/check_residue.py"
+            ],
+            "name": "residue allowlist scan",
+            "required": true,
+            "timeout": 300
+          }
+        ],
+        "dependencies_approved": false,
+        "depends_on": [
+          "l10n-unused-keys",
+          "languages-reduction"
+        ],
+        "id": "translation-100-percent",
+        "scope": [
+          "lib/l10n/",
+          "test/",
+          "scripts/residue_allowlist.json"
+        ],
+        "sensitive": false,
+        "steps": {
+          "$workflow_record_ref": "workflow/records/missions/M002/tickets/T017.md",
+          "encoding": "steps"
+        },
+        "test_removals": [],
+        "title": "feat(l10n): translate Arabic and French to 100 percent"
+      }
+    ]
+  },
+  "plan_review": {
+    "$workflow_record_ref": "workflow/records/missions/M002/plan-review.json"
+  },
+  "status": "APPROVED",
+  "strict_lifecycle": true,
+  "title": "Final cleanup of the Android arm64-only app"
+}
