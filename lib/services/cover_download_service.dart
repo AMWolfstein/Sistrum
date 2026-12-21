@@ -74,62 +74,42 @@ class CoverDownloadService {
     final resolvedBaseName = safeBaseName.trim().isEmpty
         ? 'cover'
         : safeBaseName.trim();
-    IosSecurityScopedAccess? iosBookmarkAccess;
-    try {
-      final format = await detectCoverFileFormat(source);
-      final requestedFileName = '${resolvedBaseName}_cover.${format.extension}';
+    final format = await detectCoverFileFormat(source);
+    final requestedFileName = '${resolvedBaseName}_cover.${format.extension}';
 
-      if (Platform.isAndroid && settings.storageMode == 'saf') {
-        final treeUri = settings.downloadTreeUri.trim();
-        if (treeUri.isEmpty) {
-          throw const FileSystemException('No storage access');
-        }
-        final result = await PlatformBridge.createUniqueSafFileFromPath(
-          treeUri: treeUri,
-          relativeDir: '',
-          fileName: requestedFileName,
-          mimeType: format.mimeType,
-          srcPath: source.path,
-        );
-        final uri = result['uri']?.toString().trim() ?? '';
-        final fileName = result['file_name']?.toString().trim() ?? '';
-        final writeError = result['error']?.toString().trim() ?? '';
-        if (writeError.isNotEmpty) throw StateError(writeError);
-        if (uri.isEmpty || fileName.isEmpty) {
-          throw const FileSystemException('Failed to write cover to storage');
-        }
-        return SavedCoverResult(fileName: fileName);
+    if (Platform.isAndroid && settings.storageMode == 'saf') {
+      final treeUri = settings.downloadTreeUri.trim();
+      if (treeUri.isEmpty) {
+        throw const FileSystemException('No storage access');
       }
-
-      var outputDirectory = settings.downloadDirectory.trim();
-      if (Platform.isIOS && settings.downloadDirectoryBookmark.isNotEmpty) {
-        iosBookmarkAccess = await PlatformBridge.startAccessingIosBookmark(
-          settings.downloadDirectoryBookmark,
-        );
-        final resolved = iosBookmarkAccess?.path;
-        if (resolved == null || resolved.trim().isEmpty) {
-          throw const FileSystemException('No storage access');
-        }
-        outputDirectory = resolved.trim();
-      }
-      if (outputDirectory.isEmpty) {
-        final documents = await getApplicationDocumentsDirectory();
-        outputDirectory = p.join(documents.path, 'Mornye');
-      }
-
-      final directory = Directory(outputDirectory);
-      await directory.create(recursive: true);
-      final outputPath = await uniqueFilePath(
-        directory.path,
-        requestedFileName,
+      final result = await PlatformBridge.createUniqueSafFileFromPath(
+        treeUri: treeUri,
+        relativeDir: '',
+        fileName: requestedFileName,
+        mimeType: format.mimeType,
+        srcPath: source.path,
       );
-      await source.copy(outputPath);
-      return SavedCoverResult(fileName: p.basename(outputPath));
-    } finally {
-      if (iosBookmarkAccess != null) {
-        await PlatformBridge.stopAccessingIosBookmark(iosBookmarkAccess);
+      final uri = result['uri']?.toString().trim() ?? '';
+      final fileName = result['file_name']?.toString().trim() ?? '';
+      final writeError = result['error']?.toString().trim() ?? '';
+      if (writeError.isNotEmpty) throw StateError(writeError);
+      if (uri.isEmpty || fileName.isEmpty) {
+        throw const FileSystemException('Failed to write cover to storage');
       }
+      return SavedCoverResult(fileName: fileName);
     }
+
+    var outputDirectory = settings.downloadDirectory.trim();
+    if (outputDirectory.isEmpty) {
+      final documents = await getApplicationDocumentsDirectory();
+      outputDirectory = p.join(documents.path, 'Mornye');
+    }
+
+    final directory = Directory(outputDirectory);
+    await directory.create(recursive: true);
+    final outputPath = await uniqueFilePath(directory.path, requestedFileName);
+    await source.copy(outputPath);
+    return SavedCoverResult(fileName: p.basename(outputPath));
   }
 
   static Future<({String extension, String mimeType})> detectCoverFileFormat(

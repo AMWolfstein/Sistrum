@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -7,7 +6,6 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/home_sections.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -87,13 +85,8 @@ class HomeLayoutPage extends ConsumerWidget {
       settingsProvider.select((s) => (s.homeLayout.order, s.showRadioTab)),
     );
     final player = ref.watch(playerUiEnabledProvider);
-    bool available(HomeSection section) => section.availableIn(
-      mornye: mornye,
-      player: player,
-      radio: radio,
-      desktop: isDesktopPlatform,
-      ios: defaultTargetPlatform == TargetPlatform.iOS,
-    );
+    bool available(HomeSection section) =>
+        section.availableIn(mornye: mornye, player: player, radio: radio);
     final ordered = HomeLayout(order: order).sections;
     final sections = ordered.where(available).toList();
     final side = wideListInset(context);

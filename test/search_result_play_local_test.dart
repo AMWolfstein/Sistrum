@@ -6,7 +6,6 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/download_history_provider.dart';
 import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/services/history_database.dart';
-import 'package:mornye/widgets/desktop/track_list_table.dart';
 
 import 'support/search_results_fixture.dart';
 
@@ -126,28 +125,6 @@ void main() {
       expect(playback.played, [if (wide) _path, _path]);
     });
   }
-
-  testWidgets(
-    'desktop downloads update the table and leave collections alone',
-    (tester) async {
-      final history = _History();
-      await pumpSearchFixture(
-        tester,
-        size: const Size(1280, 1400),
-        mornye: true,
-        desktop: true,
-        history: () => history,
-      );
-      final album = find.text('Found album 0');
-      final title = tester.widget<Text>(album);
-      TrackListTable table() => tester.widget(find.byType(TrackListTable));
-      expect(table().isInHistory, [false, false, false]);
-      await history.finishDownload();
-      await tester.pumpAndSettle();
-      expect(table().isInHistory, [true, false, false]);
-      expect(tester.widget<Text>(album), same(title));
-    },
-  );
 
   late Directory directory;
   setUp(() {

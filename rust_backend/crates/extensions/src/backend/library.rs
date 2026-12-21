@@ -190,7 +190,6 @@ impl Backend {
         if result["hasLyrics"] == false
             && known_lrc_sidecar != Some(false)
             && !path.starts_with("/proc/self/fd/")
-            && !path.starts_with("/dev/fd/")
         {
             let open = |path: &str| {
                 let input = files.resolve_legacy(path)?;

@@ -8,7 +8,6 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/audio_quality_badge_policy.dart';
 import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
@@ -132,7 +131,7 @@ class AlbumTrackTile extends ConsumerWidget {
         (s) => (s.showAlbumTrackFormat, s.albumTrackTime),
       ),
     );
-    final onMore = context.isMornye && !isDesktopPlatform ? this.onMore : null;
+    final onMore = context.isMornye ? this.onMore : null;
     final credit = albumTrackCredit(
       onMore != null && albumRowOmitsArtist(context, artist, albumArtist)
           ? ''
@@ -222,14 +221,10 @@ class AlbumTrackPlayButton extends StatelessWidget {
     super.key,
     required this.isPlaying,
     required this.onPlay,
-    this.dense = false,
   });
 
   final bool isPlaying;
   final VoidCallback? onPlay;
-
-  /// A 32dp pointer target for desktop table rows.
-  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -246,12 +241,9 @@ class AlbumTrackPlayButton extends StatelessWidget {
         color: context.isMornye
             ? colorScheme.primary
             : colorScheme.onSecondaryContainer,
-        size: dense ? 18 : null,
       ),
       style: IconButton.styleFrom(
-        minimumSize: Size.square(dense ? 32 : context.tokens.minTouchTarget),
-        padding: dense ? EdgeInsets.zero : null,
-        tapTargetSize: dense ? MaterialTapTargetSize.shrinkWrap : null,
+        minimumSize: Size.square(context.tokens.minTouchTarget),
         backgroundColor: context.isMornye
             ? Colors.transparent
             : colorScheme.secondaryContainer,

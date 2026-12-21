@@ -17,7 +17,6 @@ import 'package:mornye/providers/track_provider.dart';
 import 'package:mornye/screens/artist_screen.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/artist_featured_album_card.dart';
 import 'package:mornye/widgets/in_library_badge.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -59,17 +58,13 @@ class _History extends DownloadHistoryNotifier {
 }
 
 void main() {
-  tearDown(() => debugDesktopPlatformOverride = null);
-
   Future<void> pumpArtist(
     WidgetTester tester, {
-    required bool desktop,
     bool mornye = true,
     List<Override> overrides = const [],
   }) async {
-    debugDesktopPlatformOverride = desktop;
     SharedPreferences.setMockInitialValues({});
-    await tester.binding.setSurfaceSize(Size(desktop ? 1000 : 430, 1200));
+    await tester.binding.setSurfaceSize(const Size(430, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     const channel = MethodChannel('com.zarz.mornye/backend');
     final messenger =
@@ -129,146 +124,83 @@ void main() {
     expect(done.isCompleted, isTrue);
   }
 
-  for (final desktop in [false, true]) {
-    testWidgets(
-      'only the downloaded popular song rebuilds (desktop=$desktop)',
-      (tester) async {
-        final directory = Directory.systemTemp.createTempSync(
-          'artist-highlight-',
-        );
-        addTearDown(() => directory.deleteSync(recursive: true));
-        final file = File('${directory.path}/song.flac')
-          ..writeAsBytesSync(const []);
-        final queue = _Queue();
-        final history = _History(file.path);
-        final played = <String>[];
-        final opened = Completer<void>();
-        await pumpArtist(
-          tester,
-          desktop: desktop,
-          overrides: [
-            settingsProvider.overrideWith(
-              () => FixedSettingsNotifier(
-                const AppSettings(playerMode: 'external'),
-              ),
-            ),
-            downloadQueueProvider.overrideWith(() => queue),
-            downloadHistoryProvider.overrideWith(() => history),
-            downloadHistoryBatchExistsProvider.overrideWith(
-              (ref, request) async => const <String>{},
-            ),
-            playbackProvider.overrideWith(
-              () => PlaybackController(
-                openExternal: (path) async {
-                  played.add(path);
-                  opened.complete();
-                },
-              ),
-            ),
-          ],
-        );
-        final artist = tester.widget<ArtistScreen>(find.byType(ArtistScreen));
-        final item = DownloadItem(
-          id: 'download',
-          track: artist.topTracks![1],
-          service: 'example',
-          status: DownloadStatus.downloading,
-          createdAt: DateTime(2026),
-        );
-        queue.publish(item);
-        await tester.pumpAndSettle();
-        final rebuilt = <String>[];
-        final previous = debugOnRebuildDirtyWidget;
-        debugOnRebuildDirtyWidget = (element, builtOnce) {
-          previous?.call(element, builtOnce);
-          final widget = element.widget;
-          if (widget is Text && (widget.data?.startsWith('Song ') ?? false)) {
-            rebuilt.add(widget.data!);
-          }
-        };
-        try {
-          for (var i = 1; i <= 5; i++) {
-            queue.publish(item.copyWith(progress: i / 5));
-            await tester.pump();
-          }
-          expect(rebuilt, isEmpty);
-          history.finish(item);
-          await tester.pumpAndSettle();
-        } finally {
-          debugOnRebuildDirtyWidget = previous;
-        }
-        expect(rebuilt, ['Song 1']);
-        expect(find.byType(InLibraryBadge), findsOneWidget);
-        await tester.tap(find.text('Song 1'));
-        await tester.pumpAndSettle();
-        expect(played, isEmpty);
-        queue.publish(null);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Song 1'));
-        await waitFor(tester, opened);
-        await tester.pumpAndSettle();
-        expect(played, [file.path]);
-        await dispose(tester);
-      },
+  testWidgets('only the downloaded popular song rebuilds', (tester) async {
+    final directory = Directory.systemTemp.createTempSync('artist-highlight-');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/song.flac')
+      ..writeAsBytesSync(const []);
+    final queue = _Queue();
+    final history = _History(file.path);
+    final played = <String>[];
+    final opened = Completer<void>();
+    await pumpArtist(
+      tester,
+      overrides: [
+        settingsProvider.overrideWith(
+          () =>
+              FixedSettingsNotifier(const AppSettings(playerMode: 'external')),
+        ),
+        downloadQueueProvider.overrideWith(() => queue),
+        downloadHistoryProvider.overrideWith(() => history),
+        downloadHistoryBatchExistsProvider.overrideWith(
+          (ref, request) async => const <String>{},
+        ),
+        playbackProvider.overrideWith(
+          () => PlaybackController(
+            openExternal: (path) async {
+              played.add(path);
+              opened.complete();
+            },
+          ),
+        ),
+      ],
     );
-  }
-
-  testWidgets('Latest Release sits beside the top songs and moves with them', (
-    tester,
-  ) async {
-    await pumpArtist(tester, desktop: true);
-    final latest = find.text('Latest Release');
-    final songs = find.text('Top Songs');
-    expect(tester.getTopLeft(latest).dy, tester.getTopLeft(songs).dy);
-    expect(tester.getTopLeft(latest).dx, 24);
-    final columnStep = tester.getTopLeft(songs).dx - 24;
-    expect(columnStep, closeTo((1000 - 48 - 16) / 2 + 16, 0.01));
-    // Three songs share a column, with the first row beside the release.
-    expect(
-      tester.getTopLeft(find.text('Song 3')).dx -
-          tester.getTopLeft(find.text('Song 0')).dx,
-      closeTo(columnStep, 1),
+    final artist = tester.widget<ArtistScreen>(find.byType(ArtistScreen));
+    final item = DownloadItem(
+      id: 'download',
+      track: artist.topTracks![1],
+      service: 'example',
+      status: DownloadStatus.downloading,
+      createdAt: DateTime(2026),
     );
-    expect(
-      tester.getTopLeft(find.text('Song 2')).dx,
-      tester.getTopLeft(find.text('Song 0')).dx,
-    );
-
-    final latestStart = tester.getTopLeft(latest).dx;
-    final songStart = tester.getTopLeft(songs).dx;
-    await tester.drag(
-      find.byKey(const ValueKey('artist-highlights')),
-      const Offset(-300, 0),
-    );
+    queue.publish(item);
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(latest).dx - latestStart, closeTo(-columnStep, 1));
-    expect(tester.getTopLeft(songs).dx - songStart, closeTo(-columnStep, 1));
-    await dispose(tester);
-  });
-
-  testWidgets('album shelves drop the count and fit four covers to the pane', (
-    tester,
-  ) async {
-    await pumpArtist(tester, desktop: true);
-    expect(find.textContaining('(6)'), findsNothing);
-    final shelf = find.byType(CustomScrollView);
-    await tester.dragUntilVisible(
-      find.text('Album 1'),
-      shelf,
-      const Offset(0, -200),
-    );
+    final rebuilt = <String>[];
+    final previous = debugOnRebuildDirtyWidget;
+    debugOnRebuildDirtyWidget = (element, builtOnce) {
+      previous?.call(element, builtOnce);
+      final widget = element.widget;
+      if (widget is Text && (widget.data?.startsWith('Song ') ?? false)) {
+        rebuilt.add(widget.data!);
+      }
+    };
+    try {
+      for (var i = 1; i <= 5; i++) {
+        queue.publish(item.copyWith(progress: i / 5));
+        await tester.pump();
+      }
+      expect(rebuilt, isEmpty);
+      history.finish(item);
+      await tester.pumpAndSettle();
+    } finally {
+      debugOnRebuildDirtyWidget = previous;
+    }
+    expect(rebuilt, ['Song 1']);
+    expect(find.byType(InLibraryBadge), findsOneWidget);
+    await tester.tap(find.text('Song 1'));
     await tester.pumpAndSettle();
-    // Newest first.
-    final step =
-        tester.getTopLeft(find.text('Album 1')).dx -
-        tester.getTopLeft(find.text('Album 2')).dx;
-    final column = (1000 - 48 - 16) / 2;
-    expect(step, closeTo((column - 16) / 2 + 8, 1));
+    expect(played, isEmpty);
+    queue.publish(null);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Song 1'));
+    await waitFor(tester, opened);
+    await tester.pumpAndSettle();
+    expect(played, [file.path]);
     await dispose(tester);
   });
 
   testWidgets('phones keep the stacked Mornye artist layout', (tester) async {
-    await pumpArtist(tester, desktop: false);
+    await pumpArtist(tester);
     final featured = find.byType(ArtistFeaturedAlbumCard);
     expect(featured, findsOneWidget);
     expect(find.text('Latest Release'), findsOneWidget);
@@ -295,7 +227,7 @@ void main() {
   testWidgets('Material joins a page of popular songs into one list', (
     tester,
   ) async {
-    await pumpArtist(tester, desktop: false, mornye: false);
+    await pumpArtist(tester, mornye: false);
     Finder row(int song) => find
         .ancestor(of: find.text('Song $song'), matching: find.byType(Material))
         .first;

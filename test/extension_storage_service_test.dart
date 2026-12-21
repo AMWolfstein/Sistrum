@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/services/extension_storage_service.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,7 +67,6 @@ void main() {
   tearDown(() async {
     ExtensionStorageService.resetForTesting();
     debugDefaultTargetPlatformOverride = null;
-    debugDesktopPlatformOverride = null;
     messenger.setMockMethodCallHandler(paths, null);
     messenger.setMockMethodCallHandler(secure, null);
     await root.delete(recursive: true);
@@ -84,132 +81,10 @@ void main() {
 
   void linux() {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-    debugDesktopPlatformOverride = true;
   }
 
   File localKey() =>
       File('${root.path}/support/extension_data/.master_key_unsecured');
-
-  test('mode changes serialize with startup and waiting preparation', () async {
-    linux();
-    final reading = Completer<void>();
-    final ready = Completer<String>();
-    final key = base64Encode(List.filled(32, 5));
-    messenger.setMockMethodCallHandler(secure, (call) async {
-      expect(call.method, 'read');
-      if (!reading.isCompleted) reading.complete();
-      return ready.future;
-    });
-    final startup = ExtensionStorageService.prepare();
-    await reading.future;
-    final changing = ExtensionStorageService.setUnsecuredStorage(true);
-    final waiting = ExtensionStorageService.prepare();
-    ready.complete(key);
-    expect((await startup).masterKey, key);
-    await changing;
-    expect((await waiting).masterKey, key);
-    expect(await localKey().readAsString(), key);
-  });
-
-  test(
-    'Linux requires explicit opt-in and reuses its owner-only local key',
-    () async {
-      linux();
-      readError = PlatformException(
-        code: 'Libsecret error',
-        message: 'secret_service_get_sync: The name is not activatable',
-      );
-      await expectLater(
-        ExtensionStorageService.prepare(),
-        throwsA(isA<PlatformException>()),
-      );
-      expect(await localKey().exists(), isFalse);
-      await ExtensionStorageService.setUnsecuredStorage(true);
-      expect(await ExtensionStorageService.isUnsecuredStorageEnabled(), isTrue);
-      final key = await localKey().readAsString();
-      expect(base64Decode(key), hasLength(32));
-      expect((await localKey().stat()).mode & 0x1ff, 0x180);
-      secureCalls.clear();
-      ExtensionStorageService.resetForTesting();
-      expect((await ExtensionStorageService.prepare()).masterKey, key);
-      expect(secureCalls, isEmpty);
-    },
-  );
-
-  test(
-    'switching modes preserves the original key and encrypted data',
-    () async {
-      linux();
-      final key = base64Encode(List.filled(32, 9));
-      values[keyName] = key;
-      final data = await seed('support/extension_data/example/settings.enc', [
-        4,
-        5,
-        6,
-      ]);
-      await ExtensionStorageService.prepare();
-      readError = PlatformException(code: 'keyring_locked');
-      await ExtensionStorageService.setUnsecuredStorage(true);
-      expect(await localKey().readAsString(), key);
-      readError = null;
-      values.clear();
-      await ExtensionStorageService.setUnsecuredStorage(false);
-      expect(values[keyName], key);
-      expect(await localKey().exists(), isFalse);
-      expect((await ExtensionStorageService.prepare()).masterKey, key);
-      expect(await data.readAsBytes(), [4, 5, 6]);
-    },
-  );
-
-  for (final name in [
-    'example/settings.enc',
-    'example/.credentials.enc',
-    '.pending-auth.enc',
-  ]) {
-    test('unavailable keyring never replaces the key for $name', () async {
-      linux();
-      final data = await seed('support/extension_data/$name', [7, 8, 9]);
-      readError = PlatformException(code: 'Libsecret error');
-      await expectLater(
-        ExtensionStorageService.setUnsecuredStorage(true),
-        throwsA(
-          isA<ExtensionStorageModeException>().having(
-            (e) => e.reason,
-            'reason',
-            ExtensionStorageModeFailure.keyringRequired,
-          ),
-        ),
-      );
-      expect(await localKey().exists(), isFalse);
-      expect(await data.readAsBytes(), [7, 8, 9]);
-      expect(mutations, isEmpty);
-    });
-  }
-
-  for (final failure in ['read', 'write', 'verification', 'conflict']) {
-    test('failed secure migration keeps the local key ($failure)', () async {
-      linux();
-      await ExtensionStorageService.setUnsecuredStorage(true);
-      final key = await localKey().readAsString();
-      switch (failure) {
-        case 'read':
-          readError = PlatformException(code: 'Libsecret error');
-        case 'write':
-          writeError = PlatformException(code: 'keyring_locked');
-        case 'verification':
-          ignoreWrites = true;
-        case 'conflict':
-          values[keyName] = base64Encode(List.filled(32, 6));
-      }
-      await expectLater(
-        ExtensionStorageService.setUnsecuredStorage(false),
-        throwsA(anything),
-      );
-      expect(await localKey().readAsString(), key);
-      expect(await ExtensionStorageService.isUnsecuredStorageEnabled(), isTrue);
-      expect((await ExtensionStorageService.prepare()).masterKey, key);
-    });
-  }
 
   test(
     'invalid and symlinked local keys are preserved without keyring fallback',
@@ -238,22 +113,6 @@ void main() {
       expect(secureCalls, isEmpty);
     },
   );
-
-  test('other platforms have no switch for the local key', () async {
-    values[keyName] = base64Encode(List.filled(32, 1));
-    for (final enabled in [true, false]) {
-      await expectLater(
-        ExtensionStorageService.setUnsecuredStorage(enabled),
-        throwsUnsupportedError,
-      );
-    }
-    expect(await ExtensionStorageService.isUnsecuredStorageEnabled(), isFalse);
-    expect(
-      (await ExtensionStorageService.prepare()).masterKey,
-      values[keyName],
-    );
-    expect(await localKey().exists(), isFalse);
-  });
 
   test('Android moves to a local key when the keystore loses it', () async {
     final first = (await ExtensionStorageService.prepare()).masterKey;
@@ -346,27 +205,6 @@ void main() {
     );
   }
 
-  test('Linux starts over only when asked while the keyring is away', () async {
-    linux();
-    final data = await seed('support/extension_data/example/settings.enc', [7]);
-    readError = PlatformException(code: 'Libsecret error');
-    await expectLater(
-      ExtensionStorageService.setUnsecuredStorage(true),
-      throwsA(isA<ExtensionStorageModeException>()),
-    );
-    expect(await data.readAsBytes(), [7]);
-
-    await ExtensionStorageService.setUnsecuredStorage(true, startOver: true);
-    expect(await data.exists(), isFalse);
-    expect(await File('${data.path}.lost').readAsBytes(), [7]);
-    expect(await ExtensionStorageService.hasRecoveryNotice(), isTrue);
-    expect(
-      (await ExtensionStorageService.prepare()).masterKey,
-      await localKey().readAsString(),
-    );
-    expect(mutations, isEmpty);
-  });
-
   test(
     'Linux recovers by itself when the keyring answers without the key',
     () async {
@@ -406,23 +244,6 @@ void main() {
       }
     },
   );
-
-  test('desktop never moves folders out of the user Documents', () async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    final userFile = await seed('documents/extensions/notes.txt', [1, 2]);
-    final userData = await seed('documents/extension_data/a/b.json', [3]);
-    final storage = await ExtensionStorageService.prepare();
-    expect(await userFile.readAsBytes(), [1, 2]);
-    expect(await userData.readAsBytes(), [3]);
-    expect(await Directory(storage.extensionsDir).list().toList(), isEmpty);
-    expect(
-      await Directory(
-        storage.dataDir,
-      ).list().map((entry) => entry.uri.pathSegments.last).toList(),
-      ['.key_record'],
-    );
-  });
 
   test('a missing key no longer stops extensions from starting', () async {
     final file = await seed(

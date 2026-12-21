@@ -5,24 +5,17 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/screens/radio_tab.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/radio/radio_tab_toolbar.dart';
 
-/// A stand-in page that scrolls like the real ones, led by a computer's
-/// toolbar with [buttons] and [search] where the tab gives one.
-Widget _page(String name, {List<Widget> buttons = const [], Widget? search}) =>
-    Builder(
-      builder: (context) => CustomScrollView(
-        slivers: [
-          ?radioTabHeader(context, buttons: buttons, search: search),
-          SliverList.builder(
-            itemCount: 30,
-            itemBuilder: (_, index) => ListTile(title: Text('$name $index')),
-          ),
-        ],
-      ),
-    );
+/// A stand-in page that scrolls like the real ones.
+Widget _page(String name) => CustomScrollView(
+  slivers: [
+    SliverList.builder(
+      itemCount: 30,
+      itemBuilder: (_, index) => ListTile(title: Text('$name $index')),
+    ),
+  ],
+);
 
 /// A stand-in page that records each time it is created.
 class _CountedPage extends StatefulWidget {
@@ -163,110 +156,19 @@ void main() {
     );
   });
 
-  testWidgets('on a desktop, Mornye pages change only by the segmented '
-      'control', (tester) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    await _pump(tester, mornye: true);
-    await tester.fling(find.text('station 2'), const Offset(-300, 0), 1000);
-    await tester.pumpAndSettle();
-    expect(find.text('station 2'), findsOneWidget);
-    expect(radioTabPage.value, RadioTabPage.stations);
-  });
-
-  testWidgets('a Mornye computer takes a compact control, centered', (
-    tester,
-  ) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    await _pump(tester, mornye: true);
-    tester.view.physicalSize = const Size(1000, 900);
-    await tester.pumpAndSettle();
-    final control = find.byType(MornyeSegmentedControl);
-    expect(tester.widget<MornyeSegmentedControl>(control).compact, isTrue);
-    final rect = tester.getRect(control);
-    expect(rect.height, 36);
-    // As wide as its labels, not the page.
-    expect(rect.width, lessThanOrEqualTo(480));
-    expect(rect.center.dx, closeTo(500, 0.5));
-  });
-
   testWidgets('on a Mornye computer the title leaves with the page', (
     tester,
   ) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
     final l10n = await _pump(tester, mornye: true);
     tester.view.physicalSize = const Size(1000, 900);
     await tester.pumpAndSettle();
     expect(find.text(l10n.navRadio).hitTestable(), findsOneWidget);
-    final title = tester.getRect(find.text(l10n.navRadio));
-    // Under the toolbar's row.
-    expect(title.top, greaterThanOrEqualTo(52));
 
     await tester.drag(find.text('station 3'), const Offset(0, -700));
     await tester.pumpAndSettle();
     // No bar keeps a small title, as on the reference app's Radio page.
     expect(find.text(l10n.navRadio).hitTestable(), findsNothing);
-    // The toolbar stays, and with it the switcher.
-    final control = find.byType(MornyeSegmentedControl);
-    expect(tester.getRect(control).center.dy, closeTo(26, 0.5));
-    await tester.tap(
-      find.descendant(of: control, matching: find.text(l10n.libraryPodcasts)),
-    );
-    await tester.pumpAndSettle();
-    expect(radioTabPage.value, RadioTabPage.podcasts);
   });
-
-  testWidgets('a Mornye computer sets the page tools in the toolbar, after '
-      'the switcher', (tester) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    const add = Key('add');
-    const search = Key('search');
-    await _pump(
-      tester,
-      mornye: true,
-      pages: [
-        _page(
-          'station',
-          buttons: [
-            IconButton(
-              key: add,
-              tooltip: 'Add',
-              icon: const Icon(Icons.add),
-              onPressed: () {},
-            ),
-          ],
-          search: const SizedBox(key: search, height: 36, width: 400),
-        ),
-        _page('show'),
-        _page('book'),
-      ],
-    );
-    tester.view.physicalSize = const Size(1400, 900);
-    await tester.pumpAndSettle();
-    final control = tester.getRect(find.byType(MornyeSegmentedControl));
-    final button = tester.getRect(find.byKey(add));
-    final field = tester.getRect(find.byKey(search));
-    expect(control.center.dx, closeTo(700, 0.5));
-    // The toolbar's round button and short field, at its end.
-    expect(button.size, const Size.square(37));
-    expect(field.width, 220);
-    expect(field.right, 1400 - 8);
-    expect(button.right, lessThan(field.left));
-    for (final rect in [control, button, field]) {
-      expect(rect.center.dy, closeTo(26, 0.5));
-    }
-
-    // A narrow window moves the switcher off the tools.
-    tester.view.physicalSize = const Size(640, 900);
-    await tester.pumpAndSettle();
-    final narrow = tester.getRect(find.byType(MornyeSegmentedControl));
-    expect(narrow.right, lessThan(tester.getRect(find.byKey(add)).left));
-    expect(tester.takeException(), isNull);
-    // A Mac's density: buttons keep no touch padding.
-  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('a Mornye page left and returned to is not built again', (
     tester,

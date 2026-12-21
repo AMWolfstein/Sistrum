@@ -9,11 +9,9 @@ import 'package:mornye/providers/settings_provider.dart';
 
 String _offlineDeviceFilterLabel(BuildContext context) {
   final l10n = context.l10n;
-  return switch (defaultTargetPlatform) {
-    TargetPlatform.iOS => l10n.offlineOnIPhone,
-    TargetPlatform.android => l10n.offlineOnPhone,
-    _ => l10n.offlineOnDevice,
-  };
+  return defaultTargetPlatform == TargetPlatform.android
+      ? l10n.offlineOnPhone
+      : l10n.offlineOnDevice;
 }
 
 /// One choice of the Library's source picker.

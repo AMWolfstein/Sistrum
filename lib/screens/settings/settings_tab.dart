@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' show min;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,7 +21,6 @@ import 'package:mornye/screens/settings/donate_page.dart';
 import 'package:mornye/screens/settings/download_settings_page.dart';
 import 'package:mornye/screens/settings/extensions_page.dart';
 import 'package:mornye/screens/settings/files_settings_page.dart';
-import 'package:mornye/screens/settings/keyboard_shortcuts_page.dart';
 import 'package:mornye/screens/settings/library_settings_page.dart';
 import 'package:mornye/screens/settings/log_screen.dart';
 import 'package:mornye/screens/settings/lyrics_settings_page.dart';
@@ -31,12 +29,9 @@ import 'package:mornye/screens/settings/metadata_settings_page.dart';
 import 'package:mornye/screens/settings/playback_settings_page.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
 import 'package:mornye/services/app_remote_config_service.dart';
-import 'package:mornye/services/shell_navigation_service.dart';
-import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -60,7 +55,6 @@ enum _Page {
   files,
   metadata,
   app,
-  keyboard,
   cache,
   backup,
   logs,
@@ -147,41 +141,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   late final AppRemoteConfigService _remoteConfigService =
       widget.remoteConfigService ?? AppRemoteConfigService();
 
-  /// Desktop list-detail: the selected category ([_profileSelection] for the
-  /// profile), the setting a search result points at, and the detail pane's
-  /// navigator. Each selection gets a fresh navigator, so the pages pushed
-  /// for the previous category close. Opens on the first page: Appearance,
-  /// or Download with an external player.
-  int _selected = 0;
-  String? _selectedTarget;
-  var _detailNavigatorKey = GlobalKey<NavigatorState>();
-  static const int _profileSelection = -1;
-
-  /// The open category after it left the list (an external player while another
-  /// app plays): its page stays open and no category is marked.
-  static const int _unlistedSelection = -2;
-  _Destination? _unlisted;
-
-  /// Whether the detail pane fades in: after a category change, not when
-  /// Settings first opens.
-  bool _fadeDetail = false;
-
-  bool get _supportsListDetail => isDesktopPlatform && !widget.asPage;
-
-  @override
-  void initState() {
-    super.initState();
-    if (_supportsListDetail) {
-      ShellNavigationService.registerSettingsDetailNavigator(
-        owner: this,
-        navigator: () => _detailNavigatorKey.currentState,
-      );
-    }
-  }
-
   @override
   void dispose() {
-    ShellNavigationService.unregisterSettingsDetailNavigator(this);
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
@@ -342,17 +303,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       searchEntries: searchCatalog.app,
       pageBuilder: () => const AppSettingsPage(),
     );
-    final keyboard = isDesktopPlatform
-        ? _Destination(
-            id: _Page.keyboard,
-            icon: Icons.keyboard_outlined,
-            iconColor: Colors.blueGrey,
-            title: l10n.settingsKeyboardShortcuts,
-            subtitle: l10n.settingsKeyboardShortcutsSubtitle,
-            keywords: const ['hotkey', 'keys', 'keybinding', 'pintasan'],
-            pageBuilder: () => const KeyboardShortcutsPage(),
-          )
-        : null;
     final cache = _Destination(
       id: _Page.cache,
       icon: Icons.storage_outlined,
@@ -405,29 +355,10 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
         sources,
         _Group(destinations: [appearance, playback]),
       ],
-      _Group(destinations: [app, ?keyboard, cache, backup]),
+      _Group(destinations: [app, cache, backup]),
       // Support sits with the pages about the app, after the settings.
       _Group(destinations: [logs, donate, about]),
     ];
-    // The list changes with the player choice; the open category stays open.
-    final previous = _cachedGroups;
-    if (previous != null && _selected != _profileSelection) {
-      final open = _selected == _unlistedSelection
-          ? _unlisted
-          : [
-              for (final group in previous) ...group.destinations,
-            ].elementAtOrNull(_selected);
-      final index = [
-        for (final group in groups) ...group.destinations,
-      ].indexWhere((destination) => destination.id == open?.id);
-      if (index >= 0) {
-        _selected = index;
-        _unlisted = null;
-      } else if (open != null) {
-        _selected = _unlistedSelection;
-        _unlisted = open;
-      }
-    }
     _cachedLocalizations = l10n;
     _cachedBuiltInPlayer = builtInPlayer;
     _cachedShowsRadioTab = settings.showsRadioTab;
@@ -550,354 +481,13 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     );
   }
 
-  /// Content pane width from which desktop Settings shows its categories
-  /// beside the selected page.
-  static const double listDetailMinWidth = 720;
-
   @override
   Widget build(BuildContext context) {
     // The list and its search leave out built-in player settings while
     // another app plays the music.
     ref.watch(settingsProvider.select((s) => s.usesBuiltInPlayer));
     ref.watch(settingsProvider.select((s) => s.showsRadioTab));
-    // Settings keeps the desktop scrollbar: without a wheel, a mouse has no
-    // other way to reach the lower categories and rows.
-    if (!_supportsListDetail) return _buildList(context);
-    Widget? wide;
-    bool? wideMornye;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= listDetailMinWidth) {
-          final mornye = context.isMornye;
-          if (wide == null || wideMornye != mornye) {
-            wideMornye = mornye;
-            wide = _buildListDetail(context);
-          }
-          return wide!;
-        }
-        // Not cached: the list reads strings and insets from this context.
-        return _buildList(context);
-      },
-    );
-  }
-
-  /// Selects the category at [index] (or [_profileSelection]) for the
-  /// detail pane. Selecting the open category again returns its pane to the
-  /// top page.
-  void _select(int index, {String? target}) {
-    _searchFocusNode.unfocus();
-    if (index == _selected && target == null && _selectedTarget == null) {
-      _detailNavigatorKey.currentState?.popUntil((route) => route.isFirst);
-      return;
-    }
-    setState(() {
-      _selected = index;
-      _selectedTarget = target;
-      _unlisted = null;
-      _detailNavigatorKey = GlobalKey<NavigatorState>();
-      _fadeDetail = true;
-    });
-  }
-
-  Widget _detailPage() {
-    final Widget page;
-    if (_selected == _profileSelection) {
-      final profile = ref.read(userProfileProvider).value;
-      page = profile == null
-          ? const SizedBox.shrink()
-          : ProfileSettingsPage(profile: profile);
-    } else {
-      final destinations = [
-        for (final group in _groups(context)) ...group.destinations,
-      ];
-      final unlisted = _unlisted;
-      page =
-          (_selected == _unlistedSelection && unlisted != null
-                  ? unlisted
-                  : destinations[_selected.clamp(0, destinations.length - 1)])
-              .pageBuilder();
-    }
-    final target = _selectedTarget;
-    return MornyeSettingsTheme(
-      child: target == null
-          ? page
-          : SettingsSearchHighlightScope(targetLabel: target, child: page),
-    );
-  }
-
-  /// Material fades a new category's page in on the fast effects spring.
-  /// Keyed by the navigator key, so each category mounts one fresh navigator
-  /// and the previous one leaves at once; the two never share the pane.
-  /// Mornye keeps the source-list cut, and reduced motion cuts too.
-  Widget _detailFade(BuildContext context, Widget navigator) {
-    final fade = AppMotion.effectsFast(
-      context,
-      const AppMotionSpec(Duration.zero, Curves.linear),
-    );
-    return TweenAnimationBuilder<double>(
-      key: ObjectKey(_detailNavigatorKey),
-      tween: Tween<double>(
-        begin: _fadeDetail && fade.duration > Duration.zero ? 0 : 1,
-        end: 1,
-      ),
-      duration: fade.duration,
-      curve: fade.curve,
-      builder: (context, opacity, child) => Opacity(
-        key: const ValueKey('settings-detail-fade'),
-        opacity: opacity,
-        child: child,
-      ),
-      child: navigator,
-    );
-  }
-
-  /// Desktop Settings: categories on the leading side and the selected page
-  /// beside them, whose own links open inside the detail pane. Material
-  /// follows the M3 list-detail layout; Mornye follows the System Settings
-  /// sidebar.
-  Widget _buildListDetail(BuildContext context) {
-    final mornye = context.isMornye;
-    return MornyeSettingsTheme(
-      child: Builder(
-        builder: (context) {
-          final theme = Theme.of(context);
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                key: const ValueKey('settings-category-list'),
-                width: mornye ? 260 : 320,
-                child: Material(
-                  color: mornye
-                      ? theme.scaffoldBackgroundColor
-                      : theme.colorScheme.surfaceContainerLow,
-                  child: _buildCategoryList(context),
-                ),
-              ),
-              if (mornye)
-                VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: MornyeTheme.metadataDividerColor(context),
-                ),
-              Expanded(
-                child: ClipRect(
-                  child: Builder(
-                    builder: (context) {
-                      final detailChild = Semantics(
-                        container: true,
-                        child: _detailFade(
-                          context,
-                          HeroControllerScope.none(
-                            child: Navigator(
-                              key: _detailNavigatorKey,
-                              onGenerateInitialRoutes: (_, _) => [
-                                PageRouteBuilder<void>(
-                                  transitionDuration: Duration.zero,
-                                  reverseTransitionDuration: Duration.zero,
-                                  pageBuilder: (_, _, _) => _detailPage(),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                      return LayoutBuilder(
-                        builder: (context, constraints) {
-                          final mediaQuery = MediaQuery.of(context);
-                          // A computer's page fills the pane up to a column
-                          // width, centered beyond it.
-                          final width = MornyeSettingsTheme.desktopList(context)
-                              ? min(
-                                  constraints.maxWidth,
-                                  MornyeSettingsTheme.desktopColumnWidth,
-                                )
-                              : constraints.maxWidth;
-                          // Pages measure the detail pane, not the window.
-                          return Align(
-                            child: SizedBox(
-                              width: width,
-                              child: MediaQuery(
-                                data: mediaQuery.copyWith(
-                                  size: Size(width, constraints.maxHeight),
-                                ),
-                                // A semantics container keeps the detail
-                                // routes' modal barriers from hiding the
-                                // category list.
-                                child: detailChild,
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildCategoryList(BuildContext context) {
-    final mornye = context.isMornye;
-    final theme = Theme.of(context);
-    final query = SettingsSearchQuery(_query);
-    final groups = _groups(context);
-    final destinations = [for (final group in groups) ...group.destinations];
-
-    Widget categoryRow(
-      _Destination destination, {
-      bool first = true,
-      bool last = true,
-    }) {
-      final index = destinations.indexOf(destination);
-      return _CategoryRow(
-        key: ValueKey('settings-category:${destination.title}'),
-        first: first,
-        last: last,
-        leading: _CategoryIcon(
-          icon: destination.icon,
-          color: destination.iconColor,
-          selected: index == _selected,
-        ),
-        title: destination.title,
-        selected: index == _selected,
-        onTap: () => _select(index),
-      );
-    }
-
-    final children = <Widget>[
-      if (!mornye)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
-          child: Semantics(
-            header: true,
-            child: Text(
-              context.l10n.settingsTitle,
-              style: theme.textTheme.headlineSmall,
-            ),
-          ),
-        ),
-      Padding(
-        padding: EdgeInsets.only(top: mornye ? 12 : 0, bottom: 12),
-        child: AppSearchField(
-          controller: _searchController,
-          focusNode: _searchFocusNode,
-          hintText: context.l10n.settingsSearchHint,
-          clearTooltip: context.l10n.dialogClear,
-          samplesBackdrop: false,
-          compact: MornyeSettingsTheme.desktopList(context),
-          onChanged: (value) => setState(() => _query = value),
-          onClear: () => setState(() => _query = ''),
-        ),
-      ),
-      Consumer(
-        builder: (context, ref, _) {
-          final profile = ref.watch(userProfileProvider).value;
-          final named = profile?.name.isNotEmpty == true;
-          final traits = profileTraitLine(
-            context,
-            ref.watch(profileTraitsProvider).value ?? const [],
-          );
-          return _CategoryRow(
-            key: const ValueKey('settings-category:profile'),
-            leading: ProfileAvatar(
-              name: profile?.name ?? '',
-              photoPath: profile?.photoPath,
-              size: MornyeSettingsTheme.desktopList(context)
-                  ? 28
-                  : mornye
-                  ? 36
-                  : 40,
-            ),
-            title: named ? profile!.name : context.l10n.profileSetUp,
-            subtitle: traits ?? context.l10n.profileEdit,
-            selected: _selected == _profileSelection,
-            onTap: profile == null ? null : () => _select(_profileSelection),
-          );
-        },
-      ),
-    ];
-
-    if (query.isEmpty) {
-      for (final group in groups) {
-        children.add(
-          SizedBox(
-            height: MornyeSettingsTheme.desktopList(context)
-                ? 10
-                : mornye
-                ? 16
-                : 12,
-          ),
-        );
-        final last = group.destinations.length - 1;
-        for (final (index, destination) in group.destinations.indexed) {
-          children.add(
-            categoryRow(destination, first: index == 0, last: index == last),
-          );
-        }
-      }
-    } else {
-      final matches = <_SearchResult>[
-        for (final destination in destinations) ...[
-          if (destination.matches(query)) _SearchResult(destination),
-          for (final entry in destination.searchEntries)
-            if (entry.matches(query)) _SearchResult(destination, entry),
-        ],
-      ];
-      children.add(const SizedBox(height: 12));
-      if (matches.isEmpty) {
-        children.add(
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(
-              context.l10n.settingsSearchNoResults(_query.trim()),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        );
-      }
-      for (final (position, result) in matches.indexed) {
-        final first = position == 0;
-        final last = position == matches.length - 1;
-        final entry = result.entry;
-        if (entry == null) {
-          children.add(
-            categoryRow(result.destination, first: first, last: last),
-          );
-          continue;
-        }
-        final index = destinations.indexOf(result.destination);
-        children.add(
-          _CategoryRow(
-            key: ValueKey(
-              'settings-search:${result.destination.title}:${entry.title}',
-            ),
-            first: first,
-            last: last,
-            leading: _CategoryIcon(
-              icon: entry.icon,
-              color: result.destination.iconColor,
-              selected: false,
-            ),
-            title: entry.title,
-            subtitle: result.destination.title,
-            selected: false,
-            onTap: () => _select(index, target: entry.targetLabel),
-          ),
-        );
-      }
-    }
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-      children: children,
-    );
+    return _buildList(context);
   }
 
   Widget _buildList(BuildContext context) {
@@ -1060,192 +650,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
           const NavBarSliverSpacer(),
           const SliverFillRemaining(hasScrollBody: false, child: SizedBox()),
         ],
-      ),
-    );
-  }
-}
-
-/// A category in the desktop settings list. Material lays each group out as
-/// an expressive connected list, like the settings pages beside it, and
-/// marks the selected row with a fully rounded `secondaryContainer` tile;
-/// Mornye fills it with a quiet gray like the System Settings sidebar.
-class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({
-    super.key,
-    required this.leading,
-    required this.title,
-    required this.selected,
-    required this.onTap,
-    this.subtitle,
-    this.first = true,
-    this.last = true,
-  });
-
-  final Widget leading;
-  final String title;
-  final String? subtitle;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  /// The row's place in its Material connected group.
-  final bool first;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) {
-    final mornye = context.isMornye;
-    // A computer's row is the app sidebar's: 13 pt in a 30 pt row.
-    final desktop = MornyeSettingsTheme.desktopList(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final radius = mornye
-        ? BorderRadius.circular(8)
-        : selected
-        ? BorderRadius.circular(context.tokens.radiusCard)
-        : connectedRowRadius(context, first: first, last: last);
-    // Mornye selects with the app sidebar's quiet gray fill, so the colored
-    // category tiles keep their own color.
-    final dark = colorScheme.brightness == Brightness.dark;
-    final mornyeFill = colorScheme.onSurface.withValues(
-      alpha: dark ? 0.12 : 0.08,
-    );
-    final foreground = selected && !mornye
-        ? colorScheme.onSecondaryContainer
-        : colorScheme.onSurface;
-    final secondary = selected
-        ? foreground.withValues(alpha: 0.8)
-        : colorScheme.onSurfaceVariant;
-    return Padding(
-      padding: EdgeInsets.only(bottom: mornye || !last ? 2 : 0),
-      child: Semantics(
-        button: true,
-        selected: selected,
-        child: Material(
-          color: selected
-              ? (mornye ? mornyeFill : colorScheme.secondaryContainer)
-              : (mornye ? Colors.transparent : settingsGroupColor(context)),
-          borderRadius: radius,
-          child: InkWell(
-            borderRadius: radius,
-            hoverColor: mornye
-                ? colorScheme.onSurface.withValues(alpha: 0.05)
-                : null,
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: desktop
-                    ? 30
-                    : mornye
-                    ? 36
-                    : 56,
-              ),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: mornye ? 8 : 16,
-                  vertical: 4,
-                ),
-                child: Row(
-                  children: [
-                    IconTheme.merge(
-                      data: IconThemeData(color: foreground),
-                      child: leading,
-                    ),
-                    SizedBox(
-                      width: desktop
-                          ? 8
-                          : mornye
-                          ? 10
-                          : 12,
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            title,
-                            style:
-                                (desktop
-                                        // The app sidebar's 13 pt.
-                                        ? textTheme.bodyLarge?.copyWith(
-                                            fontSize: 13,
-                                          )
-                                        : mornye
-                                        ? textTheme.bodyMedium
-                                        : textTheme.labelLarge)
-                                    ?.copyWith(
-                                      color: foreground,
-                                      fontWeight: selected
-                                          ? (mornye
-                                                ? FontWeight.w600
-                                                : FontWeight.w700)
-                                          : null,
-                                    ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (subtitle != null)
-                            Text(
-                              subtitle!,
-                              style: textTheme.bodySmall?.copyWith(
-                                color: secondary,
-                                fontSize: desktop ? 11 : null,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A category glyph: Material's plain icon, or Mornye's white symbol on a
-/// tile in the category's color, as in System Settings.
-class _CategoryIcon extends StatelessWidget {
-  const _CategoryIcon({
-    required this.icon,
-    required this.color,
-    required this.selected,
-  });
-
-  final IconData icon;
-  final MaterialColor color;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    if (!context.isMornye) {
-      return AppIcon.adaptive(
-        icon,
-        size: 24,
-        color: selected
-            ? colorScheme.onSecondaryContainer
-            : colorScheme.onSurfaceVariant,
-      );
-    }
-    final desktop = MornyeSettingsTheme.desktopList(context);
-    return Container(
-      width: desktop ? 20 : 24,
-      height: desktop ? 20 : 24,
-      decoration: BoxDecoration(
-        color: color[600],
-        borderRadius: BorderRadius.circular(desktop ? 5 : 6),
-      ),
-      alignment: Alignment.center,
-      child: AppIcon.adaptive(
-        icon,
-        size: desktop ? 13 : 15,
-        color: Colors.white,
       ),
     );
   }

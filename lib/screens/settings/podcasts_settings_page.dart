@@ -16,9 +16,6 @@ import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/podcasts/podcast_folder.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_folders.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/utils/file_access.dart' show isContentUri;
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
@@ -30,7 +27,7 @@ import 'package:mornye/widgets/settings_group.dart';
 /// Desktops and Android before 13 need no request.
 final notificationPermissionRequestProvider = Provider<Future<bool> Function()>(
   (ref) => () async {
-    if (!Platform.isAndroid && !Platform.isIOS) return true;
+    if (!Platform.isAndroid) return true;
     final status = await Permission.notification.request();
     return status.isGranted || status.isProvisional;
   },
@@ -38,7 +35,7 @@ final notificationPermissionRequestProvider = Provider<Future<bool> Function()>(
 
 /// Whether this platform can save episodes to a folder the listener picks.
 bool get podcastFolderSupported =>
-    isDesktopPlatform || defaultTargetPlatform == TargetPlatform.android;
+    defaultTargetPlatform == TargetPlatform.android;
 
 /// Asks for the episode folder: a path on a computer, a storage tree on
 /// Android. Null when the listener cancels.
@@ -50,16 +47,6 @@ final podcastFolderPickerProvider =
       )
     >(
       (ref) => (title, current) async {
-        if (isDesktopPlatform) {
-          final path = await pickDesktopDirectoryPath(
-            dialogTitle: title,
-            initialDirectory: await resolveDesktopPickerInitialDirectory(
-              isContentUri(current) ? null : current,
-            ),
-          );
-          if (path == null || path.isEmpty) return null;
-          return (folder: path, label: path);
-        }
         final result = await PlatformBridge.pickSafTree();
         final tree = result?['tree_uri'] as String? ?? '';
         if (tree.isEmpty) return null;

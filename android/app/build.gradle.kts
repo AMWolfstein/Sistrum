@@ -1,4 +1,3 @@
-import java.util.Base64
 import java.util.Properties
 import java.io.FileInputStream
 
@@ -9,8 +8,7 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Direct Flutter builds also need the revision displayed in About, plus the
-// mobile compile-time flag so Dart AOT tree-shakes desktop-only code.
+// Direct Flutter builds also need the revision displayed in About.
 val rawDartDefines = providers.exec {
     workingDir(rootProject.projectDir.parentFile)
     commandLine(
@@ -19,15 +17,7 @@ val rawDartDefines = providers.exec {
         project.findProperty("dart-defines")?.toString().orEmpty(),
     )
 }.standardOutput.asText.get().trim()
-val mobileDefine = Base64.getEncoder().encodeToString("MORNYE_MOBILE=true".toByteArray())
-val existingDefines = rawDartDefines.split(",").filter { it.isNotBlank() }
-val hasMobileDefine = existingDefines.any { entry ->
-    runCatching { String(Base64.getDecoder().decode(entry)) }.getOrNull()
-        ?.startsWith("MORNYE_MOBILE=") == true
-}
-val buildDartDefines = (if (hasMobileDefine) existingDefines else existingDefines + mobileDefine)
-    .joinToString(",")
-project.extensions.extraProperties["dart-defines"] = buildDartDefines
+project.extensions.extraProperties["dart-defines"] = rawDartDefines
 
 // Flutter reads this when configuring variant tasks, after this build script.
 // Keep release AOT debug data outside libapp.so; explicit paths and size analysis take precedence.
@@ -82,12 +72,6 @@ android {
             "zh",
             "zh-rCN",
         )
-        // AGP's default list, then Flutter assets Android never loads: desktop
-        // and merged-surface glass shaders and media_kit's web player script.
-        ignoreAssetsPattern =
-            "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~" +
-                ":!metaball_*:!liquid_glass_desktop.frag:!liquid_glass_border.frag" +
-                ":!hls1.4.10.js"
     }
 
     buildFeatures {

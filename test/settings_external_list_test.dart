@@ -12,7 +12,6 @@ import 'package:mornye/screens/settings/settings_tab.dart';
 import 'package:mornye/services/app_remote_config_service.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _external = AppSettings(playerMode: 'external');
@@ -65,8 +64,6 @@ double _top(WidgetTester tester, String title) =>
     tester.getTopLeft(find.text(title)).dy;
 
 void main() {
-  tearDown(() => debugDesktopPlatformOverride = null);
-
   for (final mornye in [false, true]) {
     final style = mornye ? 'Mornye' : 'Material';
 
@@ -158,31 +155,5 @@ void main() {
 
     expect(find.byType(PlaybackSettingsPage), findsNothing);
     expect(find.text(l10n.libraryExternalPlayerSubtitle), findsOneWidget);
-  });
-
-  testWidgets('the open category stays open when the list changes order', (
-    tester,
-  ) async {
-    debugDesktopPlatformOverride = true;
-    final semantics = tester.ensureSemantics();
-    await _pump(tester, settings: _external, size: const Size(1400, 2400));
-    final l10n = _l10n(tester);
-    final playback = find.byKey(
-      ValueKey('settings-category:${l10n.libraryPlayback}'),
-    );
-
-    await tester.tap(playback);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.libraryBuiltInPreviewPlayer));
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.getSemantics(
-        find.descendant(of: playback, matching: find.byType(InkWell)),
-      ),
-      isSemantics(isSelected: true, hasTapAction: true),
-    );
-    expect(find.byType(PlaybackSettingsPage), findsOneWidget);
-    semantics.dispose();
   });
 }

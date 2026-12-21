@@ -27,7 +27,6 @@ import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/services/weekly_releases.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -135,10 +134,7 @@ Future<void> _open(
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  if (desktop) {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-  }
+  if (desktop) {}
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -510,40 +506,6 @@ void main() {
         tester.getTopLeft(find.text('Quick 4')).dy,
       );
       expect(find.text('Artist of Quick 1'), findsOneWidget);
-    });
-
-    testWidgets('the desktop top stays above it', (tester) async {
-      await _open(tester, _home, desktop: true, width: 1280);
-      expect(tester.takeException(), isNull);
-      expect(
-        _top(tester, 'Continue listening'),
-        lessThan(_top(tester, 'Quick play')),
-      );
-      expect(_top(tester, 'Shortcuts'), lessThan(_top(tester, 'Quick play')));
-    });
-
-    testWidgets('on the desktop Shortcuts moved first take the top with '
-        'them', (tester) async {
-      await _open(
-        tester,
-        _home,
-        desktop: true,
-        width: 1280,
-        settings: AppSettings(
-          homeFeedProvider: AppSettings.homeFeedProviderOff,
-          homeLayout: const HomeLayout().withOrder([
-            HomeSection.quickPlay,
-            HomeSection.shortcuts,
-            HomeSection.continueListening,
-          ]),
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      expect(_top(tester, 'Quick play'), lessThan(_top(tester, 'Shortcuts')));
-      expect(
-        _top(tester, 'Shortcuts'),
-        moreOrLessEquals(_top(tester, 'Continue listening')),
-      );
     });
   });
 

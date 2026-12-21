@@ -153,14 +153,9 @@ class MediaSessionFilter extends AudioServicePlatform {
 }
 
 /// Installs [MediaSessionFilter] before `AudioService.init`, which reads the
-/// platform instance once. The Android, iOS and macOS sessions advance the
-/// position on their own; Windows and Linux keep every state as before.
+/// platform instance once.
 void installMediaSessionFilter() {
   final platform = AudioServicePlatform.instance;
   if (platform is MediaSessionFilter) return;
-  if (defaultTargetPlatform == TargetPlatform.android ||
-      defaultTargetPlatform == TargetPlatform.iOS ||
-      defaultTargetPlatform == TargetPlatform.macOS) {
-    AudioServicePlatform.instance = MediaSessionFilter(platform);
-  }
+  AudioServicePlatform.instance = MediaSessionFilter(platform);
 }

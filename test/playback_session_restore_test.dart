@@ -53,40 +53,6 @@ void main() {
   );
 
   test(
-    'iOS restore validates rebased artwork and requests a queue rewrite',
-    () async {
-      const oldContainer =
-          '/var/mobile/Containers/Data/Application/11111111-1111-1111-1111-111111111111';
-      const currentContainer =
-          '/var/mobile/Containers/Data/Application/22222222-2222-2222-2222-222222222222';
-      const suffix = '/Library/Application Support/covers/Album Cover.jpg';
-      final checked = <String>[];
-      final result = await prepareRestoredPlaybackMedia(
-        [
-          _media(
-            0,
-            source: 'https://fixture.test/music.flac',
-            artwork: Uri.file('$oldContainer$suffix').toString(),
-          ),
-        ],
-        iosDocumentsPath: '$currentContainer/Documents',
-        fileExists: (path) async {
-          checked.add(path);
-          return path == '$currentContainer$suffix';
-        },
-        loadLibraryCoverPath: (_) => throw StateError('Unexpected lookup'),
-      );
-      expect(checked, ['$currentContainer$suffix']);
-      expect(
-        result.items.single.artUri,
-        Uri.file('$currentContainer$suffix').toString(),
-      );
-      expect(result.keptOriginalIndices, [0]);
-      expect(result.artworkRelocated, isTrue);
-    },
-  );
-
-  test(
     'cache eviction rechecks old paths while retaining shared cover and order',
     () async {
       final reads = <String, int>{};

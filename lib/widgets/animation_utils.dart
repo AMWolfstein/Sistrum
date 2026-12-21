@@ -10,9 +10,7 @@ import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/decorative_phase.dart';
-import 'package:mornye/widgets/desktop/track_table.dart';
 import 'package:mornye/widgets/loaded_sliver_fade_in.dart';
 import 'package:mornye/widgets/repainting_shader_mask.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -291,9 +289,6 @@ class TrackListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isDesktopPlatform) {
-      return _DesktopTrackListSkeleton(itemCount: itemCount, showArtwork: true);
-    }
     if (context.isMornye) {
       return ShimmerLoading(
         child: SingleChildScrollView(
@@ -464,15 +459,6 @@ class AlbumTrackListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isDesktopPlatform) {
-      return _DesktopTrackListSkeleton(
-        itemCount: itemCount,
-        albumLayout: context.isMornye,
-        showArtistLine: showArtistLine,
-        showQuality: showQuality,
-        showDuration: showDuration,
-      );
-    }
     if (context.isMornye) {
       return ShimmerLoading(
         child: SingleChildScrollView(
@@ -497,218 +483,6 @@ class AlbumTrackListSkeleton extends StatelessWidget {
         width: 32,
         child: Center(
           child: SkeletonBox(width: 16, height: 14, borderRadius: 4),
-        ),
-      ),
-    );
-  }
-}
-
-/// Uses the loaded desktop table's columns and row density. The collection
-/// header is already visible above these rows, including in the Mornye style.
-class _DesktopTrackListSkeleton extends StatelessWidget {
-  const _DesktopTrackListSkeleton({
-    required this.itemCount,
-    this.showArtwork = false,
-    this.albumLayout = false,
-    this.showArtistLine = false,
-    this.showQuality = false,
-    this.showDuration = true,
-  });
-
-  final int itemCount;
-  final bool showArtwork;
-  final bool albumLayout;
-  final bool showArtistLine;
-  final bool showQuality;
-  final bool showDuration;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    final scaler = MediaQuery.textScalerOf(context);
-    final textTheme = Theme.of(context).textTheme;
-    final lineHeight =
-        scaler.scale(textTheme.bodyMedium?.fontSize ?? 14) *
-        (textTheme.bodyMedium?.height ?? 1.4);
-    // Album rows set their titles at 13 pt; text lines lay out at whole
-    // points.
-    final albumLineHeight =
-        (scaler.scale(13) * (textTheme.bodyMedium?.height ?? 1.4))
-            .roundToDouble();
-    final artistLineHeight =
-        (scaler.scale(textTheme.bodySmall?.fontSize ?? 12) *
-                (textTheme.bodySmall?.height ?? 1.4))
-            .roundToDouble();
-    final columns = [
-      TrackTableColumn.number,
-      TrackTableColumn.title,
-      TrackTableColumn.artist,
-      if (showArtwork) TrackTableColumn.album,
-      if (showQuality) TrackTableColumn.quality,
-      if (showDuration) TrackTableColumn.duration,
-    ];
-
-    Widget bar(double fraction, {bool end = false}) => Align(
-      alignment: end
-          ? AlignmentDirectional.centerEnd
-          : AlignmentDirectional.centerStart,
-      child: FractionallySizedBox(
-        widthFactor: fraction,
-        child: SkeletonBox(
-          width: double.infinity,
-          height: scaler.scale(12),
-          borderRadius: 4,
-        ),
-      ),
-    );
-
-    Widget cell(TrackTableColumn column, int index, {bool header = false}) {
-      final key = ValueKey(
-        'track-table-skeleton-${header ? 'header' : index}-${column.name}',
-      );
-      if (!header && column == TrackTableColumn.title && showArtwork) {
-        return Row(
-          key: key,
-          children: [
-            const SkeletonBox(width: 32, height: 32, borderRadius: 4),
-            const SizedBox(width: 10),
-            Expanded(child: bar(0.6 + (index % 3) * 0.1)),
-          ],
-        );
-      }
-      return KeyedSubtree(
-        key: key,
-        child: bar(
-          column == TrackTableColumn.number ? 0.25 : 0.55 + (index % 3) * 0.1,
-          end: TrackTableLayout.alignEnd(column),
-        ),
-      );
-    }
-
-    Widget row(int index) {
-      if (albumLayout) {
-        return Padding(
-          key: ValueKey('track-table-skeleton-row-$index'),
-          padding: const EdgeInsetsDirectional.only(
-            start: TrackTableLayout.albumListInset,
-            end:
-                TrackTableLayout.albumListInset +
-                TrackTableLayout.albumSeparatorEnd,
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: TrackTableLayout.albumNumber,
-                child: bar(0.4, end: true),
-              ),
-              const SizedBox(
-                width:
-                    TrackTableLayout.albumTitleGap -
-                    TrackTableLayout.albumSeparatorLead,
-              ),
-              Expanded(
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minHeight: TrackTableLayout.albumRowHeight,
-                  ),
-                  // Drawn over the row, as the loaded separator takes no
-                  // height of its own.
-                  foregroundDecoration: index == itemCount - 1
-                      ? null
-                      : BoxDecoration(
-                          border: Border(
-                            bottom: albumSeparatorSide(
-                              Theme.of(context).colorScheme,
-                            ),
-                          ),
-                        ),
-                  child: Row(
-                    children: [
-                      const SizedBox(
-                        width: TrackTableLayout.albumSeparatorLead,
-                      ),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(height: albumLineHeight, child: bar(0.6)),
-                            if (showArtistLine)
-                              SizedBox(
-                                height: artistLineHeight,
-                                child: bar(0.4),
-                              ),
-                          ],
-                        ),
-                      ),
-                      if (showDuration) ...[
-                        const SizedBox(width: 12),
-                        SizedBox(
-                          width: scaler.scale(32),
-                          child: bar(1, end: true),
-                        ),
-                      ],
-                      const SizedBox(
-                        width:
-                            8 +
-                            TrackTableLayout.albumMore +
-                            TrackTableLayout.albumMoreEnd -
-                            TrackTableLayout.albumSeparatorEnd,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      }
-      return Padding(
-        key: ValueKey('track-table-skeleton-row-$index'),
-        padding: EdgeInsets.symmetric(
-          horizontal: tokens.gapXs * 2,
-          vertical: 1,
-        ),
-        child: SizedBox(
-          height: lineHeight > TrackTableLayout.rowMinHeightFor(context)
-              ? lineHeight
-              : TrackTableLayout.rowMinHeightFor(context),
-          child: Row(
-            children: TrackTableLayout.layout(
-              columns: columns,
-              hasTrailing: true,
-              cell: (column) => cell(column, index),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return ExcludeSemantics(
-      child: ShimmerLoading(
-        child: SingleChildScrollView(
-          physics: const NeverScrollableScrollPhysics(),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: wideListInset(context)),
-            child: Column(
-              children: [
-                if (!albumLayout)
-                  SizedBox(
-                    height: TrackTableLayout.headerHeightFor(context),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: tokens.gapSm),
-                      child: Row(
-                        children: TrackTableLayout.layout(
-                          columns: columns,
-                          hasTrailing: true,
-                          cell: (column) => cell(column, 0, header: true),
-                        ),
-                      ),
-                    ),
-                  ),
-                for (var index = 0; index < itemCount; index++) row(index),
-              ],
-            ),
-          ),
         ),
       ),
     );
@@ -823,17 +597,13 @@ class CollectionHeaderSkeletonRows {
   /// Reserve one line of the expanded title so its arrival leaves the
   /// cover at the same height.
   static Widget title(BuildContext context) {
-    final fontSize = isDesktopPlatform
-        ? (context.isMornye ? 26.0 : 28.0)
-        : (context.isMornye ? 22.0 : 24.0);
+    final fontSize = (context.isMornye ? 22.0 : 24.0);
     final size = MediaQuery.textScalerOf(context).scale(fontSize);
     return SizedBox(
       height: (size * 1.2).roundToDouble(),
       child: Align(
         widthFactor: 1,
-        alignment: isDesktopPlatform
-            ? AlignmentDirectional.centerStart
-            : Alignment.center,
+        alignment: Alignment.center,
         child: ShimmerLoading(
           child: SkeletonBox(
             key: const ValueKey('collection-title-skeleton'),
@@ -849,9 +619,7 @@ class CollectionHeaderSkeletonRows {
   static Widget subtitle(BuildContext context) => ShimmerLoading(
     child: SkeletonBox(
       width: 140,
-      height: MediaQuery.textScalerOf(
-        context,
-      ).scale(isDesktopPlatform ? 24 : 18),
+      height: MediaQuery.textScalerOf(context).scale(18),
       borderRadius: 4,
     ),
   );
@@ -869,39 +637,6 @@ class CollectionHeaderSkeletonRows {
   );
 
   static Widget actions(BuildContext context) {
-    if (isDesktopPlatform) {
-      final target = context.isMornye ? 36.0 : 40.0;
-      return ShimmerLoading(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: context.isMornye ? 10 : 8,
-          children: [
-            if (context.isMornye)
-              SkeletonBox(
-                width: target,
-                height: target,
-                borderRadius: target / 2,
-              ),
-            SkeletonBox(
-              width: context.isMornye ? 130 : 112,
-              height: context.isMornye ? 36 : 40,
-              borderRadius: 20,
-            ),
-            SkeletonBox(
-              width: target,
-              height: target,
-              borderRadius: target / 2,
-            ),
-            if (!context.isMornye)
-              SkeletonBox(
-                width: target,
-                height: target,
-                borderRadius: target / 2,
-              ),
-          ],
-        ),
-      );
-    }
     final target = context.tokens.minTouchTarget;
     return ShimmerLoading(
       child: Row(
@@ -964,7 +699,7 @@ class ArtistScreenSkeleton extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (showCoverHeader && !isDesktopPlatform)
+              if (showCoverHeader)
                 LayoutBuilder(
                   builder: (context, constraints) => Stack(
                     children: [
@@ -1076,7 +811,7 @@ class ArtistScreenSkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (showCoverHeader && !isDesktopPlatform)
+          if (showCoverHeader)
             ShimmerLoading(
               child: LayoutBuilder(
                 builder: (context, constraints) => SkeletonBox(
@@ -1355,18 +1090,7 @@ class HomeSearchSkeleton extends StatelessWidget {
   /// A section title and its trailing action, inset like the loaded header.
   static Widget _headerSkeleton(BuildContext context, double width) {
     // A computer's 15 pt headings, on their edge, with no trailing action.
-    if (searchMornyeDesktop(context)) {
-      final edge = searchCoverEdge(context);
-      return Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(edge, 27, edge, 17),
-        child: ShimmerLoading(
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: SkeletonBox(width: width, height: 14, borderRadius: 3),
-          ),
-        ),
-      );
-    }
+
     return Padding(
       padding:
           (context.isMornye
@@ -1397,27 +1121,7 @@ class HomeSearchSkeleton extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final inset = wideListInset(context);
     // A computer's result rows sit flat on the page, in columns.
-    if (searchMornyeDesktop(context)) {
-      final edge = searchCoverEdge(context);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _headerSkeleton(context, headerWidth),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: edge),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = searchDesktopRowColumns(constraints.maxWidth);
-                return _DesktopRowsSkeleton(
-                  columns: columns,
-                  rows: (itemCount / columns).ceil(),
-                );
-              },
-            ),
-          ),
-        ],
-      );
-    }
+
     final rows = List.generate(itemCount, (index) {
       return Padding(
         padding: EdgeInsets.symmetric(
@@ -1645,78 +1349,6 @@ class _CoverShelfSkeleton extends StatelessWidget {
   }
 }
 
-/// Flat search result rows on a Mornye computer while the search loads: a
-/// 34 pt cover and two lines over a rule, in [columns].
-class _DesktopRowsSkeleton extends StatelessWidget {
-  const _DesktopRowsSkeleton({required this.columns, required this.rows});
-
-  final int columns;
-  final int rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final rule = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.15);
-    final height = MediaQuery.textScalerOf(
-      context,
-    ).scale(searchDesktopRowHeight);
-    Widget row(int index) => SizedBox(
-      height: height,
-      child: Stack(
-        children: [
-          PositionedDirectional(
-            start: 46,
-            end: 0,
-            bottom: 0,
-            height: 1,
-            child: ColoredBox(color: rule),
-          ),
-          Row(
-            children: [
-              const SkeletonBox(width: 34, height: 34, borderRadius: 4),
-              const SizedBox(width: 12),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SkeletonBox(
-                    width: 90 + (index % 3) * 30,
-                    height: 11,
-                    borderRadius: 3,
-                  ),
-                  const SizedBox(height: 5),
-                  SkeletonBox(
-                    width: 60 + (index % 2) * 20,
-                    height: 9,
-                    borderRadius: 3,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-    return ExcludeSemantics(
-      child: ShimmerLoading(
-        child: Column(
-          children: [
-            for (var r = 0; r < rows; r++)
-              Row(
-                spacing: searchDesktopRowGap,
-                children: [
-                  for (var c = 0; c < columns; c++)
-                    Expanded(child: row(r * columns + c)),
-                ],
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Mornye's mixed result preview cards while the search loads.
 class _TopResultsSkeleton extends StatelessWidget {
   const _TopResultsSkeleton();
@@ -1728,17 +1360,7 @@ class _TopResultsSkeleton extends StatelessWidget {
       context,
     ).colorScheme.onSurface.withValues(alpha: 0.08);
     // A computer's picks are flat rows, so their placeholders are too.
-    if (searchMornyeDesktop(context)) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: edge),
-        child: LayoutBuilder(
-          builder: (context, constraints) => _DesktopRowsSkeleton(
-            columns: searchDesktopRowColumns(constraints.maxWidth),
-            rows: 2,
-          ),
-        ),
-      );
-    }
+
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: edge),
       child: LayoutBuilder(

@@ -53,11 +53,7 @@ fn descriptor_path(descriptor: i32) -> Result<String, AudioTagsError> {
     if descriptor < 0 {
         return Err("invalid audio descriptor".to_owned().into());
     }
-    let directory = if cfg!(any(target_os = "android", target_os = "linux")) {
-        "/proc/self/fd"
-    } else {
-        "/dev/fd"
-    };
+    let directory = "/proc/self/fd";
     Ok(format!("{directory}/{descriptor}"))
 }
 

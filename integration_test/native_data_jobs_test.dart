@@ -22,7 +22,7 @@ import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/widgets/audio_analysis_widget.dart';
 
-// Run on a real Android/iOS host. These tests intentionally use the actual
+// Run on a real Android host. These tests intentionally use the actual
 // channel and native workers; missing bindings must fail, never use a fallback.
 Future<Map<String, dynamic>> _job(
   String operation,
@@ -594,7 +594,7 @@ void main() {
         'history_path': history.path,
         'source_id': 'test-source',
         'expected_source_path': media.path,
-        'platform': Platform.isAndroid ? 'android' : 'ios',
+        'platform': 'android',
       };
       final firstRow = <String, dynamic>{
         'id': 'first',
@@ -747,10 +747,7 @@ void main() {
       final input = await File(
         '${root.path}/history-input.ndjson',
       ).writeAsString('${jsonEncode(track)}\n');
-      final common = {
-        'history_path': database.path,
-        'platform': Platform.isAndroid ? 'android' : 'ios',
-      };
+      final common = {'history_path': database.path, 'platform': 'android'};
       expect(
         (await _job('backup_history_import', {
           ...common,

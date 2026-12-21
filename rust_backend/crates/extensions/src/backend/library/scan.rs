@@ -1150,12 +1150,7 @@ mod tests {
         assert_eq!(names.len(), 6);
         assert_eq!(thumbnails(&covers).len(), 6);
         let files: BTreeSet<_> = albums.values().flatten().collect();
-        if cfg!(any(target_vendor = "apple", target_os = "linux")) {
-            assert!(albums.values().all(|inodes| inodes.len() == 1));
-            assert_eq!(files.len(), 2);
-        } else {
-            assert_eq!(files.len(), 6);
-        }
+        assert_eq!(files.len(), 6);
     }
 
     /// A FLAC file with stream info and no picture block.
@@ -1513,9 +1508,7 @@ mod tests {
             .map(|entry| entry.unwrap().metadata().unwrap().ino())
             .collect();
         assert_eq!(names, 20);
-        if cfg!(any(target_vendor = "apple", target_os = "linux")) {
-            assert_eq!(files.len(), 1);
-        }
+        assert_eq!(files.len(), 20);
     }
 
     /// Writes `album.cue` naming `audio` beside `a.flac` and `b.flac` and

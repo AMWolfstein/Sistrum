@@ -13,7 +13,6 @@ import 'package:mornye/screens/settings/settings_tab.dart';
 import 'package:mornye/services/app_remote_config_service.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -241,12 +240,6 @@ void main() {
         l10n,
         builtInPlayer: false,
       ).lyrics.any((entry) => entry.title == title),
-      isFalse,
-    );
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    expect(
-      SettingsSearchCatalog(l10n).lyrics.any((entry) => entry.title == title),
       isFalse,
     );
   });

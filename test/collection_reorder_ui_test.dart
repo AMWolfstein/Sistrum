@@ -12,7 +12,6 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/library_tracks_folder_screen.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/collection_reorder_sliver.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -102,7 +101,6 @@ class _History extends DownloadHistoryNotifier {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  tearDown(() => debugDesktopPlatformOverride = null);
 
   // The header's More button, on a phone and on desktop.
   final more = findByTooltip('Show menu').hitTestable().first;
@@ -114,7 +112,6 @@ void main() {
     LibraryTracksFolderMode mode = LibraryTracksFolderMode.loved,
     bool editOrder = true,
   }) async {
-    debugDesktopPlatformOverride = desktop;
     tester.view.physicalSize = desktop
         ? const Size(1200, 900)
         : const Size(430, 1000);
@@ -193,7 +190,7 @@ void main() {
     );
   }
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     for (final mornye in [false, true]) {
       for (final mode in LibraryTracksFolderMode.values) {
         testWidgets(
@@ -245,12 +242,7 @@ void main() {
     }
   }
 
-  for (final (desktop, mornye) in [
-    (false, false),
-    (false, true),
-    (true, false),
-    (true, true),
-  ]) {
+  for (final (desktop, mornye) in [(false, false), (false, true)]) {
     testWidgets('playlist actions open from one More button '
         '(desktop: $desktop, Mornye: $mornye)', (tester) async {
       await open(
@@ -290,17 +282,12 @@ void main() {
     });
   }
 
-  for (final (desktop, mornye) in [
-    (true, true),
-    (true, false),
-    (false, true),
-  ]) {
-    testWidgets('order rows (desktop: $desktop, Mornye: $mornye)', (
+  for (final mornye in [false, true]) {
+    testWidgets('order rows keep the track cards (Mornye: $mornye)', (
       tester,
     ) async {
       await open(
         tester,
-        desktop: desktop,
         mornye: mornye,
         mode: LibraryTracksFolderMode.playlist,
       );
@@ -309,37 +296,8 @@ void main() {
         of: sliver,
         matching: find.byType(TrackCard),
       );
-      final handle = find.byKey(const ValueKey('collection-order-handle-a'));
-      if (!(desktop && mornye)) {
-        // Phones and the Material style keep the track cards.
-        expect(cards, findsNWidgets(3));
-        return;
-      }
-      // Mornye on a computer: 44 pt rows numbered in the table's column, a
-      // 13 pt title, a 28 pt handle and a 12 pt note above.
-      expect(cards, findsNothing);
-      expect(tester.getSize(find.byKey(const ValueKey('a')).first).height, 44);
-      expect(
-        find.descendant(of: sliver, matching: find.text('1')),
-        findsOneWidget,
-      );
-      expect(
-        tester
-            .widget<Text>(
-              find.descendant(of: sliver, matching: find.text('Song a')),
-            )
-            .style
-            ?.fontSize,
-        13,
-      );
-      expect(tester.getSize(handle), const Size.square(28));
-      expect(
-        tester
-            .widget<Text>(find.text('Drag a track by its handle to move it.'))
-            .style
-            ?.fontSize,
-        12,
-      );
+      expect(cards, findsNWidgets(3));
+      expect(tester.takeException(), isNull);
     });
   }
 

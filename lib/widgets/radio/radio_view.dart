@@ -12,7 +12,6 @@ import 'package:mornye/screens/radio/radio_browse_screen.dart';
 import 'package:mornye/screens/radio/radio_station_list_screen.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -21,13 +20,9 @@ import 'package:mornye/widgets/app_refresh_indicator.dart';
 import 'package:mornye/widgets/app_search_field.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/browse_widgets.dart';
-import 'package:mornye/widgets/desktop/compact_menu.dart' show CompactMenuPress;
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/header_toolbar_actions.dart';
-import 'package:mornye/widgets/mornye_context_menu.dart'
-    show MornyeContextMenu, MornyeMenuAction, showMornyeContextMenu;
 import 'package:mornye/widgets/radio/radio_actions.dart';
 import 'package:mornye/widgets/radio/radio_add_station_sheet.dart';
 import 'package:mornye/widgets/radio/radio_common.dart';
@@ -35,7 +30,6 @@ import 'package:mornye/widgets/radio/radio_paged_stations.dart';
 import 'package:mornye/widgets/radio/radio_services.dart';
 import 'package:mornye/widgets/radio/radio_station_cards.dart';
 import 'package:mornye/widgets/radio/radio_station_tile.dart';
-import 'package:mornye/widgets/radio/radio_tab_toolbar.dart';
 import 'package:mornye/widgets/scaled_drag_proxy.dart';
 import 'package:mornye/widgets/track_card.dart';
 
@@ -72,8 +66,6 @@ class _RadioViewState extends ConsumerState<RadioView> {
   static const _recentCount = 12;
   static const _popularCount = 5;
 
-  /// Five columns of the desktop grid's three rows.
-  static const _gridCount = 15;
   static const _shelfCount = 20;
 
   /// Directory tags offered as genres, the most used ones that read as one.
@@ -179,26 +171,10 @@ class _RadioViewState extends ConsumerState<RadioView> {
     final l10n = context.l10n;
     final editing = _order != null;
     final searching = _query.isNotEmpty && !editing;
-    // Editing the order leaves the toolbar to the switcher.
-    final tabHeader = radioTabHeader(
-      context,
-      buttons: editing
-          ? const []
-          : [
-              IconButton(
-                tooltip: l10n.radioAddStation,
-                icon: const AppIcon.adaptive(Icons.add),
-                onPressed: () => showAddRadioStationSheet(context),
-              ),
-              RadioToolbarMoreButton(groups: (_) => [_moreActions(context)]),
-            ],
-      search: editing ? null : _searchInput(context, compact: true),
-    );
     final scrollView = CustomScrollView(
       key: const PageStorageKey('radio-view'),
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        ?tabHeader,
         if (widget.showHeader)
           AppSliverHeader.page(
             title: l10n.radioTitle,
@@ -216,7 +192,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
             ],
           ),
         AppRefreshIndicator.sliver(),
-        if (!editing && tabHeader == null) _searchField(context),
+        if (!editing) _searchField(context),
         if (searching)
           RadioPagedStations(
             key: ValueKey('radio-search:$_query'),
@@ -245,40 +221,24 @@ class _RadioViewState extends ConsumerState<RadioView> {
     );
   }
 
-  /// The directory search, [compact] on a computer.
-  Widget _searchInput(BuildContext context, {required bool compact}) =>
-      AppSearchField(
-        controller: _search,
-        hintText: context.l10n.radioSearchHint,
-        clearTooltip: context.l10n.dialogClear,
-        samplesBackdrop: false,
-        compact: compact,
-        // Level with the Add and More buttons after it.
-        besideToolbar: !widget.showHeader,
-        onChanged: _onSearchChanged,
-        onSubmitted: (text) {
-          _debounce?.cancel();
-          setState(() => _query = text.trim());
-        },
-        onClear: _clearSearch,
-      );
-
   /// The search field. Without the page header, Add and More sit after it.
   Widget _searchField(BuildContext context) {
     final l10n = context.l10n;
     final tokens = context.tokens;
-    // A computer keeps the search a short field at the start of the row.
-    final desktop = context.isMornye && isDesktopPlatform;
-    final field = _searchInput(context, compact: desktop);
-    final Widget shown = desktop
-        ? Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 320),
-              child: field,
-            ),
-          )
-        : field;
+    final field = AppSearchField(
+      controller: _search,
+      hintText: l10n.radioSearchHint,
+      clearTooltip: l10n.dialogClear,
+      samplesBackdrop: false,
+      // Level with the Add and More buttons after it.
+      besideToolbar: !widget.showHeader,
+      onChanged: _onSearchChanged,
+      onSubmitted: (text) {
+        _debounce?.cancel();
+        setState(() => _query = text.trim());
+      },
+      onClear: _clearSearch,
+    );
     return SliverPadding(
       padding: EdgeInsets.symmetric(horizontal: radioPageInset(context)),
       sliver: SliverToBoxAdapter(
@@ -290,10 +250,10 @@ class _RadioViewState extends ConsumerState<RadioView> {
             0,
           ),
           child: widget.showHeader
-              ? shown
+              ? field
               : Row(
                   children: [
-                    Expanded(child: shown),
+                    Expanded(child: field),
                     SizedBox(width: tokens.gapSm),
                     HeaderToolbarGroup(
                       children: [
@@ -323,8 +283,6 @@ class _RadioViewState extends ConsumerState<RadioView> {
     final heading = SliverToBoxAdapter(
       child: RadioSectionHeading(
         title: l10n.radioYourStations,
-        // No search row parts it from the large title.
-        first: inRadioTabToolbar(context),
         trailing: order == null
             ? null
             : ExpressiveButton(
@@ -335,18 +293,8 @@ class _RadioViewState extends ConsumerState<RadioView> {
       ),
     );
     final tileInset = browseTileInset(context) + radioPageInset(context);
-    // A Mornye computer shows them as a shelf of station tiles, as the
-    // reference app's Radio page does.
-    final shelf = context.isMornye && isDesktopPlatform;
-    Widget saved(List<RadioStation>? stations) => shelf
-        ? SliverToBoxAdapter(
-            child: RadioStationShelf(
-              storageId: 'favorites',
-              stations: stations,
-              inset: radioHeadingInset(context),
-            ),
-          )
-        : RadioPresetGrid(stations: stations, inset: tileInset);
+    Widget saved(List<RadioStation>? stations) =>
+        RadioPresetGrid(stations: stations, inset: tileInset);
     if (!isLoaded) return [heading, saved(null)];
     if (favorites.isEmpty) {
       // One quiet line: the page goes on to the stations to pick from.
@@ -358,13 +306,8 @@ class _RadioViewState extends ConsumerState<RadioView> {
               horizontal: radioHeadingInset(context),
             ),
             child: Text(
-              // The desktop grid saves a station from its More menu.
-              shelf
-                  ? l10n.radioYourStationsEmptyMenuMessage
-                  : l10n.radioYourStationsEmptyMessage,
-              // A computer's notes are 13 pt, as its other gray lines.
+              l10n.radioYourStationsEmptyMessage,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontSize: context.isMornye && isDesktopPlatform ? 13 : null,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
@@ -529,9 +472,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
         : l10n.radioPopularIn(countryLabel);
     // A genre chip narrows the list in place.
     final tag = _tag;
-    final count = context.isMornye && isDesktopPlatform
-        ? _gridCount
-        : _popularCount;
+    final count = _popularCount;
     final request = RadioTopRequest(countryCode: code, limit: count);
     final tagged = RadioStationQuery(countryCode: code, tag: tag, limit: count);
     final top = tag.isEmpty
@@ -539,20 +480,9 @@ class _RadioViewState extends ConsumerState<RadioView> {
         : ref.watch(radioSearchProvider(tagged));
     final stations = top.value;
     final mornye = context.isMornye;
-    // A Mornye computer sets them in three sideways rows, as the reference
-    // app's episode lists, with the genre as a pull-down by the country's.
-    final grid = mornye && isDesktopPlatform;
     final Widget body;
     if (stations != null && stations.isNotEmpty) {
-      body = grid
-          ? SliverToBoxAdapter(
-              child: RadioStationGrid(
-                storageId: 'popular',
-                stations: List.unmodifiable(stations),
-                inset: radioHeadingInset(context),
-              ),
-            )
-          : _stationSliver(List.unmodifiable(stations));
+      body = _stationSliver(List.unmodifiable(stations));
     } else if (stations != null) {
       body = SliverToBoxAdapter(
         child: Padding(
@@ -579,49 +509,35 @@ class _RadioViewState extends ConsumerState<RadioView> {
           ),
         ),
       );
-    } else if (grid) {
-      body = SliverToBoxAdapter(
-        child: RadioStationGrid(
-          storageId: 'popular',
-          stations: null,
-          inset: radioHeadingInset(context),
-        ),
-      );
     } else {
       body = radioStationSkeletonSliver(context, count: _popularCount);
     }
     final selected = _genreTags.indexOf(tag) + 1;
     final country = Semantics(
       hint: l10n.radioChangeCountry,
-      // A computer's pull-down is a small gray capsule.
-      child: _desktopPullDown(
-        ExpressiveButton(
-          text: true,
-          // Mornye's sits after the heading, where a glyph would crowd it.
-          icon: mornye ? null : const Icon(Icons.public),
-          onPressed: () => _chooseCountry(context, code),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ConstrainedBox(
-                // The heading's line has a little more room than the chip row.
-                constraints: BoxConstraints(maxWidth: mornye ? 136 : 112),
-                child: Text(
-                  countryLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+      child: ExpressiveButton(
+        text: true,
+        // Mornye's sits after the heading, where a glyph would crowd it.
+        icon: mornye ? null : const Icon(Icons.public),
+        onPressed: () => _chooseCountry(context, code),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ConstrainedBox(
+              // The heading's line has a little more room than the chip row.
+              constraints: BoxConstraints(maxWidth: mornye ? 136 : 112),
+              child: Text(
+                countryLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(width: 4),
-              if (mornye)
-                Icon(
-                  CupertinoIcons.chevron_up_chevron_down,
-                  size: isDesktopPlatform ? 11 : 14,
-                )
-              else
-                const AppIcon.adaptive(Icons.expand_more, size: 18),
-            ],
-          ),
+            ),
+            const SizedBox(width: 4),
+            if (mornye)
+              Icon(CupertinoIcons.chevron_up_chevron_down, size: 14)
+            else
+              const AppIcon.adaptive(Icons.expand_more, size: 18),
+          ],
         ),
       ),
     );
@@ -631,14 +547,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
           title: title,
           // Mornye ends the heading's line with the country, as a pull-down;
           // Material leads the chip row with it.
-          trailing: grid
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [_genrePullDown(context), country],
-                )
-              : mornye
-              ? country
-              : null,
+          trailing: mornye ? country : null,
           onShowAll: stations == null || stations.isEmpty
               ? null
               : () => pushPage<void>(
@@ -650,27 +559,23 @@ class _RadioViewState extends ConsumerState<RadioView> {
                 ),
         ),
       ),
-      if (grid)
-        SliverToBoxAdapter(child: SizedBox(height: tokens.gapXs))
-      else
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: tokens.gapSm),
-            child: ChoiceChipRow(
-              inset: browseTileInset(context) + radioPageInset(context),
-              // The country comes first, then All and the genres.
-              leading: mornye ? null : country,
-              labels: [
-                l10n.historyFilterAll,
-                for (final genre in _genreTags) radioTagLabel(genre),
-              ],
-              selected: selected,
-              onSelected: (index) => setState(
-                () => _tag = index == 0 ? '' : _genreTags[index - 1],
-              ),
-            ),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.only(bottom: tokens.gapSm),
+          child: ChoiceChipRow(
+            inset: browseTileInset(context) + radioPageInset(context),
+            // The country comes first, then All and the genres.
+            leading: mornye ? null : country,
+            labels: [
+              l10n.historyFilterAll,
+              for (final genre in _genreTags) radioTagLabel(genre),
+            ],
+            selected: selected,
+            onSelected: (index) =>
+                setState(() => _tag = index == 0 ? '' : _genreTags[index - 1]),
           ),
         ),
+      ),
       body,
     ];
   }
@@ -710,69 +615,6 @@ class _RadioViewState extends ConsumerState<RadioView> {
     ];
   }
 
-  /// The genre of the popular list as a pull-down, for a Mornye computer.
-  Widget _genrePullDown(BuildContext context) {
-    final l10n = context.l10n;
-    final tag = _tag;
-    Future<void> choose(BuildContext button) async {
-      final chosen = await showMornyeContextMenu<String>(
-        context: button,
-        builder: (menuContext) => MornyeContextMenu(
-          dense: true,
-          groups: [
-            [
-              MornyeMenuAction(
-                icon: null,
-                label: l10n.historyFilterAll,
-                selected: tag.isEmpty,
-                onPressed: () => Navigator.pop(menuContext, ''),
-              ),
-            ],
-            [
-              for (final genre in _genreTags)
-                MornyeMenuAction(
-                  icon: null,
-                  label: radioTagLabel(genre),
-                  selected: genre == tag,
-                  onPressed: () => Navigator.pop(menuContext, genre),
-                ),
-            ],
-          ],
-        ),
-      );
-      if (chosen != null && mounted) setState(() => _tag = chosen);
-    }
-
-    return Builder(
-      builder: (button) => CompactMenuPress(
-        onOpen: () => choose(button),
-        builder: (context, onPressed) => _desktopPullDown(
-          ExpressiveButton(
-            text: true,
-            onPressed: onPressed,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(tag.isEmpty ? l10n.radioGenres : radioTagLabel(tag)),
-                const SizedBox(width: 4),
-                Icon(
-                  CupertinoIcons.chevron_up_chevron_down,
-                  size: context.isMornye && isDesktopPlatform ? 11 : 14,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// On a Mornye computer [button] draws as the gray capsule push button.
-  Widget _desktopPullDown(Widget button) =>
-      context.isMornye && isDesktopPlatform
-      ? DesktopPushButtonScope(child: button)
-      : button;
-
   Future<void> _chooseCountry(BuildContext context, String current) async {
     final chosen = await showRadioCountryPicker(context, selected: current);
     if (chosen == null || !mounted) return;
@@ -798,27 +640,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
     final tokens = context.tokens;
     final colors = Theme.of(context).colorScheme;
     // A Mornye computer ends the explore buttons with the two lists.
-    if (context.isMornye && isDesktopPlatform) {
-      return [
-        SliverToBoxAdapter(child: RadioSectionHeading(title: l10n.radioBrowse)),
-        BrowseTileGrid(
-          inset: radioHeadingInset(context),
-          labels: [
-            for (final genre in _genreTags) radioTagLabel(genre),
-            for (final entry in entries) entry.label,
-          ],
-          onOpen: (index) => index >= _genreTags.length
-              ? entries[index - _genreTags.length].open()
-              : pushPage<void>(
-                  context,
-                  (_) => RadioStationListScreen(
-                    title: radioTagLabel(_genreTags[index]),
-                    query: RadioStationQuery(tag: _genreTags[index]),
-                  ),
-                ),
-        ),
-      ];
-    }
+
     return [
       SliverToBoxAdapter(child: RadioSectionHeading(title: l10n.radioBrowse)),
       BrowseTileGrid(

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/library_radio_art.dart';
 import 'package:mornye/widgets/mornye_mix_banner.dart';
 
@@ -42,7 +41,7 @@ class MornyeRadioPick extends StatelessWidget {
     final logoWidth = width * 0.3;
     final ring = mornyeBannerFieldColor(seed);
     // Pointer layouts use a compact caption, as the banners do.
-    final captionSize = isDesktopPlatform ? 12.0 : null;
+
     return RepaintBoundary(
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.2,
@@ -93,7 +92,7 @@ class MornyeRadioPick extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: textTheme.bodyMedium?.copyWith(
                                 color: Colors.white,
-                                fontSize: captionSize,
+                                fontSize: null,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -103,7 +102,7 @@ class MornyeRadioPick extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: textTheme.bodySmall?.copyWith(
                                 color: Colors.white.withValues(alpha: 0.82),
-                                fontSize: captionSize,
+                                fontSize: null,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),

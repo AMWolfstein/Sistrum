@@ -39,7 +39,7 @@ class LyricsOutput {
 
 const _builtInKinds = {'speaker', 'earpiece'};
 
-/// One kind for outputs that Android or iOS may report either way.
+/// One kind for outputs that Android may report either way.
 String _kind(String type) => switch (type) {
   'usb_headset' => 'usb',
   'wired_headset' => 'wired_headphones',
@@ -49,22 +49,22 @@ String _kind(String type) => switch (type) {
 
 /// The key an output's lyrics timing is kept under: its kind and its name,
 /// trimmed and lowercased. The phone's own outputs go by kind alone, since
-/// Android names them after the phone and iOS in the system language.
+/// Android names them after the phone in the system language.
 String lyricsOutputKey(String type, String name) {
   final kind = _kind(type);
   if (_builtInKinds.contains(kind)) return kind;
   return '$kind:${name.trim().toLowerCase()}';
 }
 
-/// Follows the audio output music plays on, on Android and iOS, so lyrics
-/// timing can use that output's own. Elsewhere [current] stays null.
+/// Follows the audio output music plays on Android, so lyrics timing can use
+/// that output's own. Elsewhere [current] stays null.
 class LyricsOutputWatcher {
   LyricsOutputWatcher({
     bool? supported,
     Future<AudioRouteInfo?> Function()? readRoute,
     Stream<Set<AudioDevice>> Function()? devices,
     this.settle = const Duration(seconds: 1),
-  }) : _supported = supported ?? (Platform.isAndroid || Platform.isIOS),
+  }) : _supported = supported ?? Platform.isAndroid,
        _readRoute = readRoute ?? readAudioRouteInfo,
        _devicesStream = devices ?? _sessionDevices;
 

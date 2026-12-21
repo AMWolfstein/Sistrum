@@ -85,18 +85,7 @@ class TrackArtworkFolder extends ChangeNotifier {
     ArtworkDirectory folder,
     Future<T> Function(String) task,
   ) async {
-    if (folder.bookmark.isEmpty) return task(folder.path);
-    final access = await PlatformBridge.startAccessingIosBookmark(
-      folder.bookmark,
-    );
-    if (access == null) {
-      throw const FileSystemException('Artwork folder unavailable');
-    }
-    try {
-      return await task(access.path);
-    } finally {
-      await PlatformBridge.stopAccessingIosBookmark(access);
-    }
+    return task(folder.path);
   }
 
   Future<void> refresh() async {

@@ -34,17 +34,7 @@ Future<T> _withFolder<T>(
   LocalLibrarySource source,
   Future<T> Function(String) read,
 ) async {
-  final bookmark = source.bookmark;
-  if (bookmark == null || bookmark.isEmpty) return read(source.path);
-  final access = await PlatformBridge.startAccessingIosBookmark(bookmark);
-  if (access == null) {
-    throw const FileSystemException('Library folder unavailable');
-  }
-  try {
-    return await read(access.path);
-  } finally {
-    await PlatformBridge.stopAccessingIosBookmark(access);
-  }
+  return read(source.path);
 }
 
 Future<List<FolderPlaylist>> discoverFolderPlaylists(

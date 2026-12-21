@@ -1,5 +1,5 @@
 //! The receivers on the local network, of every kind the app asked for. Each
-//! kind browses on its own (mDNS for Google Cast and FCast, SSDP for DLNA)
+//! kind browses on its own (mDNS for FCast, SSDP for DLNA)
 //! into one shared list, and one kind failing to start leaves the others.
 
 use crate::{dlna, mdns};
@@ -12,14 +12,13 @@ use tokio::runtime::Handle;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
-    Cast,
     Dlna,
     Fcast,
     Roku,
 }
 
 impl Kind {
-    pub(crate) const ALL: [Self; 4] = [Self::Cast, Self::Dlna, Self::Fcast, Self::Roku];
+    pub(crate) const ALL: [Self; 3] = [Self::Dlna, Self::Fcast, Self::Roku];
 
     pub(crate) fn parse(name: &str) -> Option<Self> {
         Self::ALL
@@ -29,7 +28,6 @@ impl Kind {
 
     pub(crate) fn name(self) -> &'static str {
         match self {
-            Self::Cast => "cast",
             Self::Dlna => "dlna",
             Self::Fcast => "fcast",
             Self::Roku => "roku",
@@ -39,8 +37,7 @@ impl Kind {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Device {
-    /// Google Cast ids as the receiver gives them; other kinds are prefixed
-    /// with their kind (`dlna:<UDN>`, `fcast:<name>`).
+    /// Prefixed with the kind of the receiver (`dlna:<UDN>`, `fcast:<name>`).
     pub id: String,
     pub name: String,
     pub model: String,
@@ -167,7 +164,6 @@ impl Discovery {
             }
             let registry = self.registry.clone();
             let started: Result<Box<dyn Send>, String> = match kind {
-                Kind::Cast => mdns::Browse::start(&mdns::GOOGLE_CAST, registry).map(boxed),
                 Kind::Fcast => mdns::Browse::start(&mdns::FCAST, registry).map(boxed),
                 Kind::Dlna => dlna::Browse::start(runtime, registry).map(boxed),
                 // Roku documents no way for another device to play a URL.
@@ -212,9 +208,6 @@ mod tests {
             serde_json::json!({"id": "fcast:Den", "name": "Den", "model": "FCast",
                 "host": "192.0.2.4", "port": 46899, "kind": "fcast"})
         );
-        // Google Cast devices say their kind too.
-        let cast = Device::new(Kind::Cast, "abc", "Hall", "", device.host, 8009);
-        assert_eq!(serde_json::to_value(&cast).unwrap()["kind"], "cast");
     }
 
     #[test]
@@ -228,8 +221,15 @@ mod tests {
         let device = Device::new(Kind::Dlna, "dlna:uuid:1", "Den", "", host, 80);
         registry.upsert(device.clone());
         registry.upsert(device);
-        registry.upsert(Device::new(Kind::Cast, "c1", "Hall", "", host, 8009));
-        registry.retain(|device| device.kind == Kind::Cast);
+        registry.upsert(Device::new(
+            Kind::Fcast,
+            "fcast:Hall",
+            "Hall",
+            "",
+            host,
+            46899,
+        ));
+        registry.retain(|device| device.kind == Kind::Fcast);
         registry.remove("missing");
         assert_eq!(*calls.lock().unwrap(), [1, 2, 1]);
     }

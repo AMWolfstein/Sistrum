@@ -16,29 +16,20 @@ import 'package:mornye/models/settings.dart'
 import 'package:mornye/providers/home_recommendations_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/alsa_output_devices.dart';
 import 'package:mornye/services/autoplay_ranker.dart';
 import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/services/playback_deck.dart';
-import 'package:mornye/services/playback_output_volume.dart';
 import 'package:mornye/services/music_player_service.dart'
     show resetAutoplayLearning;
 import 'package:mornye/services/song_analysis.dart';
 import 'package:mornye/services/spatial_audio.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/track_artwork_folder.dart';
-import 'package:mornye/services/windows_media_playback_deck.dart'
-    show windowsDolbySupport;
-import 'package:mornye/utils/desktop_folders.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/services/suggestion_outcomes.dart';
 import 'package:mornye/screens/listening_statistics_screen.dart';
 import 'package:mornye/screens/equalizer_screen.dart';
-import 'package:mornye/screens/settings/windows_dolby_setting_item.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/utils/exclusive_output_labels.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/utils/usb_output_status_label.dart';
 import 'package:mornye/widgets/animation_utils.dart';
@@ -61,6 +52,7 @@ import 'package:mornye/widgets/autoplay_randomness_slider.dart';
 import 'package:mornye/widgets/music_haptics_settings.dart';
 import 'package:mornye/widgets/playback_normalization_settings.dart';
 import 'package:mornye/widgets/playback_tempo_sheet.dart';
+import 'package:mornye/services/playback_output_volume.dart';
 
 /// Shows the Android audio output section on any host, for tests.
 @visibleForTesting
@@ -205,19 +197,6 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
     WidgetsBinding.instance.addObserver(this);
     _refreshOutputStatus();
     unawaited(_songAnalysis.refreshProgress());
-    if (defaultTargetPlatform == TargetPlatform.windows) {
-      unawaited(_readDolbyLoudnessSupport());
-    }
-  }
-
-  /// Windows: Mornye sets the Dolby loudness of at least one format, so the
-  /// choice does something on this PC.
-  bool _dolbyLoudnessSupported = false;
-
-  Future<void> _readDolbyLoudnessSupport() async {
-    final support = await windowsDolbySupport();
-    if (!mounted || support?.loudness != true) return;
-    setState(() => _dolbyLoudnessSupported = true);
   }
 
   @override
@@ -231,29 +210,14 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
 
   Future<void> _pickTrackArtwork() async {
     try {
-      final ArtworkDirectory folder;
-      if (Platform.isAndroid) {
-        final result = await PlatformBridge.pickSafTree();
-        final uri = result?['tree_uri'] as String?;
-        if (uri == null || uri.isEmpty) return;
-        folder = (
-          path: uri,
-          name: result?['display_name'] as String? ?? uri,
-          bookmark: '',
-        );
-      } else if (Platform.isIOS) {
-        final picked = await PlatformBridge.pickIosDirectory();
-        if (picked == null) return;
-        folder = (
-          path: picked.path,
-          name: picked.path,
-          bookmark: picked.bookmark,
-        );
-      } else {
-        final path = await pickDesktopDirectoryPath();
-        if (path == null) return;
-        folder = (path: path, name: path, bookmark: '');
-      }
+      final result = await PlatformBridge.pickSafTree();
+      final uri = result?['tree_uri'] as String?;
+      if (uri == null || uri.isEmpty) return;
+      final folder = (
+        path: uri,
+        name: result?['display_name'] as String? ?? uri,
+        bookmark: '',
+      );
       await TrackArtworkFolder.instance.select(folder);
     } catch (error) {
       if (mounted) {
@@ -316,15 +280,11 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final accessibleNavigation = MediaQuery.accessibleNavigationOf(context);
-    final autoMixActive =
-        settings.autoMix && !(isDesktopPlatform && settings.exclusiveOutput);
+    final autoMixActive = settings.autoMix;
     // With AutoMix on, gapless joins only an album's songs played straight.
     final gaplessApplies = !autoMixActive || settings.autoMixAlbumsStraight;
     // Linux opens a chosen ALSA device; the other desktops use the default.
-    final linuxDevice =
-        settings.exclusiveOutput &&
-        defaultTargetPlatform == TargetPlatform.linux;
-    final macSpatialAudio = spatialAudioPlatform == SpatialAudioPlatform.macos;
+
     final colorScheme = Theme.of(context).colorScheme;
     final coverStyle = settings.playerCoverStyleFor(mornye: context.isMornye);
     // The charging rule applies to Android's background sweep only.
@@ -479,7 +439,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                         .read(settingsProvider.notifier)
                         .setLoudVolumeLevel,
                   ),
-                if (!isDesktopPlatform) ...[
+                ...[
                   SettingsSwitchItem(
                     icon: Icons.vibration,
                     title: context.l10n.musicHaptics,
@@ -522,14 +482,10 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                   subtitle: [
                     context.l10n.autoMixDescription,
                     if (settings.usbBitPerfect)
-                      context.l10n.playbackOffWhileBitPerfect
-                    else if (isDesktopPlatform && settings.exclusiveOutput)
-                      context.l10n.playbackOffWhileExclusiveOutput,
+                      context.l10n.playbackOffWhileBitPerfect,
                   ].join('\n\n'),
                   value: autoMixActive,
-                  enabled:
-                      !settings.usbBitPerfect &&
-                      !(isDesktopPlatform && settings.exclusiveOutput),
+                  enabled: !settings.usbBitPerfect,
                   onChanged: (value) =>
                       ref.read(settingsProvider.notifier).setAutoMix(value),
                   showDivider: false,
@@ -732,7 +688,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
               title: context.l10n.playbackAutomation,
               children: [
                 // Mute and headphone routes come from mobile system audio.
-                if (!isDesktopPlatform) ...[
+                ...[
                   SettingsSwitchItem(
                     icon: Icons.volume_off_outlined,
                     title: context.l10n.playbackPauseOnMute,
@@ -870,23 +826,22 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                       .read(settingsProvider.notifier)
                       .setLandscapeLyricsArtwork(value),
                 ),
-                if (!isDesktopPlatform)
-                  SettingsSwitchItem(
-                    key: const ValueKey('auto-hide-lyrics-controls'),
-                    icon: Icons.fullscreen,
-                    title: context.l10n.autoHideLyricsControls,
-                    subtitle: accessibleNavigation
-                        ? context
-                              .l10n
-                              .autoHideLyricsControlsAccessibilityDescription
-                        : context.l10n.autoHideLyricsControlsDescription,
-                    value: settings.shouldAutoHideLyricsControls(
-                      accessibleNavigation: accessibleNavigation,
-                    ),
-                    onChanged: ref
-                        .read(settingsProvider.notifier)
-                        .setAutoHideLyricsControls,
+                SettingsSwitchItem(
+                  key: const ValueKey('auto-hide-lyrics-controls'),
+                  icon: Icons.fullscreen,
+                  title: context.l10n.autoHideLyricsControls,
+                  subtitle: accessibleNavigation
+                      ? context
+                            .l10n
+                            .autoHideLyricsControlsAccessibilityDescription
+                      : context.l10n.autoHideLyricsControlsDescription,
+                  value: settings.shouldAutoHideLyricsControls(
+                    accessibleNavigation: accessibleNavigation,
                   ),
+                  onChanged: ref
+                      .read(settingsProvider.notifier)
+                      .setAutoHideLyricsControls,
+                ),
                 SettingsSwitchItem(
                   icon: Icons.short_text,
                   title: context.l10n.compactPlayer,
@@ -937,11 +892,11 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                   onChanged: (value) => ref
                       .read(settingsProvider.notifier)
                       .setMotionArtworkEnabled(value),
-                  showDivider: context.isMornye && !isDesktopPlatform,
+                  showDivider: context.isMornye,
                 ),
                 // The desktop player sits in a side panel, where artwork
                 // has no screen to fill.
-                if (context.isMornye && !isDesktopPlatform) ...[
+                if (context.isMornye) ...[
                   SettingsSwitchItem(
                     icon: Icons.fullscreen,
                     title: context.l10n.motionArtworkFullScreen,
@@ -999,70 +954,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                 service: ref.read(musicPlayerRuntimeProvider).listenBrainz,
               ),
             ),
-            if (isDesktopPlatform)
-              ...settingsSectionSlivers(
-                title: context.l10n.sectionAudioOutput,
-                children: [
-                  if (defaultTargetPlatform == TargetPlatform.windows)
-                    const WindowsDolbySettingItem(),
-                  if (defaultTargetPlatform == TargetPlatform.windows &&
-                      settings.windowsDolbyEngine &&
-                      _dolbyLoudnessSupported)
-                    _WindowsDolbyLoudnessChoice(
-                      loudness: settings.windowsDolbyLoudness,
-                      normalized: settings.playbackNormalization,
-                      enabled: true,
-                      onChanged: (value) => ref
-                          .read(settingsProvider.notifier)
-                          .setWindowsDolbyLoudness(value),
-                    ),
-                  ValueListenableBuilder<ExclusiveOutputStatus>(
-                    valueListenable: playbackExclusiveStatus,
-                    builder: (context, status, _) {
-                      final labels = exclusiveOutputLabels(context.l10n);
-                      return SettingsSwitchItem(
-                        icon: Icons.speaker_outlined,
-                        title: labels.title,
-                        subtitle: [
-                          labels.description,
-                          if (settings.exclusiveOutput)
-                            switch (status) {
-                              ExclusiveOutputStatus.pending =>
-                                context.l10n.exclusiveOutputPending,
-                              ExclusiveOutputStatus.active =>
-                                context.l10n.exclusiveOutputActive,
-                              ExclusiveOutputStatus.unavailable =>
-                                labels.unavailable,
-                            },
-                        ].join('\n\n'),
-                        value: settings.exclusiveOutput,
-                        onChanged: (value) => ref
-                            .read(settingsProvider.notifier)
-                            .setExclusiveOutput(value),
-                        showDivider: linuxDevice || macSpatialAudio,
-                      );
-                    },
-                  ),
-                  if (linuxDevice)
-                    _AlsaDeviceItem(device: settings.exclusiveOutputDevice),
-                  if (macSpatialAudio)
-                    const _SpatialAudioItem(
-                      platform: SpatialAudioPlatform.macos,
-                      showDivider: false,
-                    ),
-                ],
-              ),
-            // iOS has no other audio output setting.
-            if (spatialAudioPlatform == SpatialAudioPlatform.ios)
-              ...settingsSectionSlivers(
-                title: context.l10n.sectionAudioOutput,
-                children: const [
-                  _SpatialAudioItem(
-                    platform: SpatialAudioPlatform.ios,
-                    showDivider: false,
-                  ),
-                ],
-              ),
+
             if (androidAudio)
               ...settingsSectionSlivers(
                 title: context.l10n.sectionAudioOutput,
@@ -1095,9 +987,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                         .read(settingsProvider.notifier)
                         .setSkipSilence(value),
                   ),
-                  const _SpatialAudioItem(
-                    platform: SpatialAudioPlatform.android,
-                  ),
+                  const _SpatialAudioItem(),
                   ValueListenableBuilder<UsbAudioStatus>(
                     valueListenable: usbAudioStatus,
                     builder: (context, status, _) => SettingsSwitchItem(
@@ -1361,51 +1251,6 @@ class _HeadphoneResumeChoice extends StatelessWidget {
   }
 }
 
-/// Windows: how loud Dolby songs play, like most music or at Dolby's home
-/// theater level.
-class _WindowsDolbyLoudnessChoice extends StatelessWidget {
-  const _WindowsDolbyLoudnessChoice({
-    required this.loudness,
-    required this.normalized,
-    required this.enabled,
-    required this.onChanged,
-  });
-
-  final String loudness;
-
-  /// Volume normalization is on, which levels Dolby songs too.
-  final bool normalized;
-  final bool enabled;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final homeTheater = loudness == 'homeTheater';
-    var description = homeTheater
-        ? l10n.windowsDolbyLoudnessHomeTheaterDescription
-        : l10n.windowsDolbyLoudnessMatchDescription;
-    if (normalized) {
-      final note = homeTheater
-          ? l10n.windowsDolbyLoudnessNormalizedHomeTheater
-          : l10n.windowsDolbyLoudnessNormalized;
-      description = '$description $note';
-    }
-    return SettingsSegmentedRow(
-      icon: Icons.graphic_eq,
-      title: l10n.windowsDolbyLoudness,
-      description: description,
-      labels: {
-        'match': l10n.windowsDolbyLoudnessMatch,
-        'homeTheater': l10n.windowsDolbyLoudnessHomeTheater,
-      },
-      selected: homeTheater ? 'homeTheater' : 'match',
-      enabled: enabled,
-      onChanged: onChanged,
-    );
-  }
-}
-
 /// How far up a full screen cover its fade reaches: short, medium or long.
 class _CoverFadeChoice extends StatelessWidget {
   const _CoverFadeChoice({
@@ -1437,79 +1282,10 @@ class _CoverFadeChoice extends StatelessWidget {
   }
 }
 
-/// The ALSA device Linux exclusive output opens, chosen from the cards the
-/// system lists.
-class _AlsaDeviceItem extends ConsumerStatefulWidget {
-  const _AlsaDeviceItem({required this.device});
-
-  /// The saved mpv device name; empty for the first card.
-  final String device;
-
-  @override
-  ConsumerState<_AlsaDeviceItem> createState() => _AlsaDeviceItemState();
-}
-
-class _AlsaDeviceItemState extends ConsumerState<_AlsaDeviceItem> {
-  final _devices = listAlsaOutputDevices();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return FutureBuilder<List<AlsaOutputDevice>>(
-      future: _devices,
-      builder: (context, snapshot) {
-        final devices = snapshot.data ?? const <AlsaOutputDevice>[];
-        final chosen = devices
-            .where((device) => device.id == widget.device)
-            .firstOrNull;
-        return SettingsItem(
-          icon: Icons.speaker_group_outlined,
-          title: l10n.exclusiveOutputDevice,
-          subtitle: devices.isEmpty && snapshot.hasData
-              ? l10n.exclusiveOutputNoDevices
-              : chosen?.label ??
-                    (widget.device.isEmpty
-                        ? l10n.exclusiveOutputDeviceFirst
-                        : widget.device),
-          onTap: devices.isEmpty
-              ? null
-              : () => showAppChoiceSheet<String>(
-                  context: context,
-                  title: l10n.exclusiveOutputDevice,
-                  selected: widget.device,
-                  choices: [
-                    AppChoice(
-                      '',
-                      Icons.speaker_outlined,
-                      l10n.exclusiveOutputDeviceFirst,
-                      subtitle: devices.first.label,
-                    ),
-                    for (final device in devices)
-                      AppChoice(
-                        device.id,
-                        Icons.speaker_outlined,
-                        device.label,
-                        subtitle: device.id.replaceFirst('alsa/', ''),
-                      ),
-                  ],
-                  onSelected: ref
-                      .read(settingsProvider.notifier)
-                      .setExclusiveOutputDevice,
-                ),
-          showDivider: false,
-        );
-      },
-    );
-  }
-}
-
 /// Spatial audio, with a line for what the system does with songs on the
 /// current output. The app renders nothing; the platform spatializes.
 class _SpatialAudioItem extends ConsumerStatefulWidget {
-  const _SpatialAudioItem({required this.platform, this.showDivider = true});
-
-  final SpatialAudioPlatform platform;
-  final bool showDivider;
+  const _SpatialAudioItem();
 
   @override
   ConsumerState<_SpatialAudioItem> createState() => _SpatialAudioItemState();
@@ -1530,7 +1306,7 @@ class _SpatialAudioItemState extends ConsumerState<_SpatialAudioItem>
   /// The native side reports the current state on listen, then each change.
   void _listen() {
     unawaited(_states?.cancel());
-    _states = spatialAudioStates(widget.platform).listen((state) {
+    _states = spatialAudioStates(SpatialAudioPlatform.android).listen((state) {
       if (mounted) setState(() => _state = state);
     });
   }
@@ -1556,10 +1332,9 @@ class _SpatialAudioItemState extends ConsumerState<_SpatialAudioItem>
       builder: (context, usb, _) {
         final status = spatialAudioStatus(
           enabled: settings.spatialAudio,
-          platform: widget.platform,
+          platform: SpatialAudioPlatform.android,
           state: _state,
           usb: usb,
-          exclusiveOutput: settings.exclusiveOutput,
         );
         return SettingsSwitchItem(
           icon: Icons.spatial_audio_outlined,
@@ -1567,15 +1342,12 @@ class _SpatialAudioItemState extends ConsumerState<_SpatialAudioItem>
           subtitle: [
             context.l10n.spatialAudioDescription,
             // MediaPlayer reads its attributes as each song loads.
-            if (widget.platform == SpatialAudioPlatform.android &&
-                !settings.media3Engine)
-              context.l10n.spatialAudioNextSong,
+            if (!settings.media3Engine) context.l10n.spatialAudioNextSong,
             if (status != null) spatialAudioStatusLabel(context.l10n, status),
           ].join('\n\n'),
           value: settings.spatialAudio,
           onChanged: (value) =>
               ref.read(settingsProvider.notifier).setSpatialAudio(value),
-          showDivider: widget.showDivider,
         );
       },
     );

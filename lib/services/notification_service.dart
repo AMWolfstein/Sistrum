@@ -3,12 +3,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:mornye/constants/app_info.dart';
 import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/verification_notification.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/string_utils.dart';
 
 class NotificationService {
@@ -25,7 +23,6 @@ class NotificationService {
   bool _isInitialized = false;
   Future<void>? _initialization;
   final verificationNotifications = VerificationNotificationRouter();
-  bool _notificationPermissionRequested = false;
   AppLocalizations? _l10n;
 
   /// Call this from the widget tree (e.g. didChangeDependencies) whenever the
@@ -48,20 +45,20 @@ class NotificationService {
   final Set<String> _serviceNotificationKinds = {};
 
   /// Keeps user-started work running when the screen turns off (Android
-  /// foreground service, iOS background task). Pair with [endBackgroundWork].
+  /// foreground service). Pair with [endBackgroundWork].
   Future<void> beginBackgroundWork(
     String kind, {
     required String title,
     VoidCallback? onCancel,
   }) async {
-    if (!Platform.isAndroid && !Platform.isIOS) return;
+    if (!Platform.isAndroid) return;
     try {
       final started = await PlatformBridge.startBackgroundWork(
         kind,
         title: title,
         onCancel: onCancel,
       );
-      if (started && (Platform.isAndroid || onCancel != null)) {
+      if (started) {
         _serviceNotificationKinds.add(kind);
       }
     } catch (e) {
@@ -70,7 +67,7 @@ class NotificationService {
   }
 
   Future<void> endBackgroundWork(String kind, {bool success = true}) async {
-    if (!Platform.isAndroid && !Platform.isIOS) return;
+    if (!Platform.isAndroid) return;
     _serviceNotificationKinds.remove(kind);
     try {
       await PlatformBridge.stopBackgroundWork(kind, success: success);
@@ -134,17 +131,6 @@ class NotificationService {
   static const String newEpisodesChannelDescription =
       'Tells when a followed show has a new episode';
 
-  /// Windows toast identity. Keep both values stable: Windows ties the
-  /// notification settings and activation callback to them.
-  static const String windowsAppUserModelId = 'com.zarz.mornye';
-  static const String windowsNotificationGuid =
-      '1a458cb1-f396-4430-8ee3-23d66b56e12f';
-
-  /// Desktop windows already show live progress, and desktop notification
-  /// servers pop a new banner for each update, so only results are posted.
-  bool get _showsProgressNotifications => !isDesktopPlatform;
-  bool? _macOSPermissionGranted;
-
   Future<void> initialize() {
     if (_isInitialized) return Future.value();
     return _initialization ??= _initialize().whenComplete(() {
@@ -157,27 +143,7 @@ class NotificationService {
     const androidSettings = AndroidInitializationSettings(
       '@drawable/ic_notification_mornye',
     );
-    const iosSettings = DarwinInitializationSettings(
-      requestAlertPermission: false,
-      requestBadgePermission: false,
-      requestSoundPermission: false,
-    );
-    const linuxSettings = LinuxInitializationSettings(
-      defaultActionName: 'Open',
-    );
-    const windowsSettings = WindowsInitializationSettings(
-      appName: AppInfo.appName,
-      appUserModelId: windowsAppUserModelId,
-      guid: windowsNotificationGuid,
-    );
-
-    const initSettings = InitializationSettings(
-      android: androidSettings,
-      iOS: iosSettings,
-      macOS: iosSettings,
-      linux: linuxSettings,
-      windows: windowsSettings,
-    );
+    const initSettings = InitializationSettings(android: androidSettings);
 
     await _notifications.initialize(
       settings: initSettings,
@@ -185,15 +151,9 @@ class NotificationService {
         verificationNotifications.receive(response.payload);
       },
     );
-    // Linux delivers launch responses through initialize's callback and does
-    // not implement the separate launch-details query.
-    if (defaultTargetPlatform != TargetPlatform.linux) {
-      final launch = await _notifications.getNotificationAppLaunchDetails();
-      if (launch?.didNotificationLaunchApp == true) {
-        verificationNotifications.receive(
-          launch?.notificationResponse?.payload,
-        );
-      }
+    final launch = await _notifications.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp == true) {
+      verificationNotifications.receive(launch?.notificationResponse?.payload);
     }
 
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
@@ -248,32 +208,6 @@ class NotificationService {
     _isInitialized = true;
   }
 
-  Future<bool> _ensureNotificationPermission() async {
-    if (isDesktopPlatform && Platform.isMacOS) {
-      return _macOSPermissionGranted ??=
-          await _notifications
-              .resolvePlatformSpecificImplementation<
-                MacOSFlutterLocalNotificationsPlugin
-              >()
-              ?.requestPermissions(alert: true, badge: true, sound: true) ??
-          false;
-    }
-    if (!Platform.isIOS) return true;
-
-    final status = await Permission.notification.status;
-    if (status.isGranted || status.isProvisional) return true;
-
-    if (_notificationPermissionRequested ||
-        status.isPermanentlyDenied ||
-        status.isRestricted) {
-      return false;
-    }
-
-    _notificationPermissionRequested = true;
-    final requested = await Permission.notification.request();
-    return requested.isGranted || requested.isProvisional;
-  }
-
   Future<void> _showSafely({
     required int id,
     required String title,
@@ -281,31 +215,13 @@ class NotificationService {
     required NotificationDetails details,
     String? payload,
   }) async {
-    if (!await _ensureNotificationPermission()) return;
-
-    try {
-      await _notifications.show(
-        id: id,
-        title: title,
-        body: body,
-        notificationDetails: details,
-        payload: payload,
-      );
-    } on PlatformException catch (e) {
-      final isNotificationsNotAllowed =
-          Platform.isIOS &&
-          (e.code == 'Error 1' ||
-              (e.message?.contains('UNErrorDomain error 1') ?? false) ||
-              e.toString().contains('UNErrorDomain error 1'));
-
-      if (isNotificationsNotAllowed) {
-        debugPrint(
-          'iOS notifications not allowed; skipping local notification',
-        );
-        return;
-      }
-      rethrow;
-    }
+    await _notifications.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: details,
+      payload: payload,
+    );
   }
 
   /// Builds [NotificationDetails]. A non-null [progress] switches to the
@@ -362,16 +278,6 @@ class NotificationService {
         onlyAlertOnce: inProgress,
         icon: '@drawable/ic_notification_mornye',
       ),
-      iOS: DarwinNotificationDetails(
-        presentAlert: !inProgress,
-        presentBadge: presentBadge,
-        presentSound: presentSound,
-      ),
-      macOS: DarwinNotificationDetails(
-        presentAlert: !inProgress,
-        presentBadge: presentBadge,
-        presentSound: presentSound,
-      ),
     );
   }
 
@@ -384,7 +290,6 @@ class NotificationService {
     required String body,
     required int progress,
   }) async {
-    if (!_showsProgressNotifications) return;
     if (await _showInBackgroundWork(
       kind,
       title: title,
@@ -393,8 +298,6 @@ class NotificationService {
     )) {
       return;
     }
-    // Darwin would post a new banner for each song.
-    if (Platform.isIOS) return;
     if (!_isInitialized) await initialize();
     await _showSafely(
       id: id,
@@ -430,7 +333,6 @@ class NotificationService {
     required int progress,
     required int total,
   }) async {
-    if (!_showsProgressNotifications) return;
     if (!_isInitialized) await initialize();
 
     final percentage = total > 0 ? (progress * 100 ~/ total) : 0;
@@ -448,7 +350,6 @@ class NotificationService {
     required String trackName,
     required String artistName,
   }) async {
-    if (!_showsProgressNotifications) return;
     if (!_isInitialized) await initialize();
 
     await _showSafely(
@@ -592,7 +493,6 @@ class NotificationService {
     required int totalFiles,
     String? currentFile,
   }) async {
-    if (!_showsProgressNotifications) return;
     if (!_isInitialized) await initialize();
 
     // Network scans read tags while discovering folders, so their total is
@@ -706,7 +606,6 @@ class NotificationService {
     required int received,
     required int total,
   }) async {
-    if (!_showsProgressNotifications) return;
     if (!_isInitialized) await initialize();
 
     final percentage = total > 0 ? (received * 100 ~/ total) : 0;
@@ -797,11 +696,6 @@ class NotificationService {
           playSound: false,
           enableVibration: false,
           icon: '@drawable/ic_notification_mornye',
-        ),
-        iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true),
-        macOS: DarwinNotificationDetails(
-          presentAlert: true,
-          presentBadge: true,
         ),
       ),
     );

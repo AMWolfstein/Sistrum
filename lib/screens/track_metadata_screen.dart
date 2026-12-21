@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -57,8 +56,6 @@ import 'package:mornye/utils/audio_conversion_utils.dart';
 import 'package:mornye/utils/audio_format_utils.dart';
 import 'package:mornye/utils/artist_utils.dart';
 import 'package:mornye/utils/cover_art_utils.dart';
-import 'package:mornye/utils/desktop_folders.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/lyrics_metadata_helper.dart';
 import 'package:mornye/utils/mime_utils.dart';
@@ -82,19 +79,6 @@ import 'package:mornye/widgets/album_detail_header.dart'
         HeaderMetaItem,
         HeaderCircleButton,
         HeaderFilledButton;
-import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_info_section.dart';
-import 'package:mornye/widgets/desktop/desktop_page_controls.dart'
-    show DesktopHairline;
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
-import 'package:mornye/widgets/desktop/desktop_sheet_controls.dart'
-    show DesktopSheetButtons;
-import 'package:mornye/widgets/desktop/track_table.dart' show TrackTableLayout;
-import 'package:mornye/widgets/settings_form.dart' show SettingsFormPushButton;
-import 'package:mornye/utils/reveal_in_file_manager.dart';
-import 'package:mornye/widgets/desktop/reveal_action.dart';
-import 'package:mornye/widgets/desktop/detail_header.dart'
-    show desktopDetailBottomInset, desktopDetailSubtitleStyle;
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
@@ -848,35 +832,16 @@ class _TrackMetadataScreenState extends ConsumerState<TrackMetadataScreen>
           slivers: [
             ..._buildHeader(context, colorScheme),
             SliverToBoxAdapter(
-              child: desktopInfoLayout(context)
-                  // Lined up with the header's cover, as the album pages'
-                  // song lists are.
-                  ? Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal:
-                            wideListInset(context) +
-                            TrackTableLayout.albumListInset,
-                      ),
-                      child: _buildAnimatedTrackContent(
-                        context,
-                        ref,
-                        colorScheme,
-                      ),
-                    )
-                  : Center(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: _trackMetadataContentMaxWidth(
-                            MediaQuery.sizeOf(context).width,
-                          ),
-                        ),
-                        child: _buildAnimatedTrackContent(
-                          context,
-                          ref,
-                          colorScheme,
-                        ),
-                      ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: _trackMetadataContentMaxWidth(
+                      MediaQuery.sizeOf(context).width,
                     ),
+                  ),
+                  child: _buildAnimatedTrackContent(context, ref, colorScheme),
+                ),
+              ),
             ),
             const NavBarSliverSpacer(),
           ],

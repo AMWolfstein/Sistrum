@@ -66,7 +66,6 @@ BUILD_GIT_COMMIT="$(git rev-parse --short=8 HEAD)"
   --split-per-abi \
   --target-platform "$TARGET_PLATFORM_LIST" \
   --dart-define="GIT_COMMIT=$BUILD_GIT_COMMIT" \
-  --dart-define="MORNYE_MOBILE=true" \
   ${FLUTTER_ARGS[@]+"${FLUTTER_ARGS[@]}"}
 
 for target in "${ANDROID_ABIS[@]}" universal; do

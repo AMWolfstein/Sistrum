@@ -1,5 +1,8 @@
 part of 'home_tab.dart';
 
+/// A list row stays readable on a wide tablet or foldable pane.
+const _homeUnfinishedRowMaxWidth = 720.0;
+
 /// Loose ends of the collection: songs to fetch, albums with gaps,
 /// recognized songs not kept and downloads that failed. Each row shows only
 /// while it has something.
@@ -20,64 +23,6 @@ class _HomeUnfinishedSection extends ConsumerWidget {
     );
     void open(Widget page) => pushPage<void>(context, (_) => page);
     final rows = unfinished.rows;
-    if (_homeMornyeDesktop(context)) {
-      return _HomeSection(
-        title: l10n.homeUnfinishedTitle,
-        inset: inset,
-        child: _HomeDesktopRows(
-          rows: [
-            for (final row in rows)
-              if (unfinished.countOf(row) case final count)
-                switch (row) {
-                  HomeUnfinishedRow.wishlist => _HomeDesktopRow(
-                    icon: Icons.add_circle_outline,
-                    title: l10n.homeUnfinishedWishlist(count),
-                    onTap: () => open(
-                      const LibraryTracksFolderScreen(
-                        mode: LibraryTracksFolderMode.wishlist,
-                      ),
-                    ),
-                  ),
-                  HomeUnfinishedRow.incompleteAlbums => _HomeDesktopRow(
-                    icon: Icons.rule,
-                    title: l10n.homeUnfinishedAlbums(count),
-                    trailing: _HomeDesktopGlyphButton(
-                      key: const ValueKey('home-unfinished-fill-albums'),
-                      icon: Icons.download,
-                      label: l10n.albumGapsDownload,
-                      onPressed: () => showAlbumGapFill(context, ref),
-                    ),
-                    onTap: () => open(const _HomeIncompleteAlbumsPage()),
-                  ),
-                  HomeUnfinishedRow.recognized => _HomeDesktopRow(
-                    icon: Icons.mic,
-                    title: l10n.homeUnfinishedRecognized(count),
-                    onTap: () => _openRecognition(context),
-                  ),
-                  HomeUnfinishedRow.failedDownloads => _HomeDesktopRow(
-                    icon: Icons.error_outline,
-                    title: l10n.homeUnfinishedFailed(count),
-                    trailing: queueRuns
-                        ? null
-                        : _HomeDesktopGlyphButton(
-                            key: const ValueKey('home-unfinished-retry'),
-                            icon: Icons.replay_rounded,
-                            label: l10n.queueRetryAllFailed(count),
-                            onPressed: () => ref
-                                .read(downloadQueueProvider.notifier)
-                                .retryAllFailed(),
-                          ),
-                    onTap: () => open(
-                      const Scaffold(
-                        body: QueueTab(librarySection: 'downloads'),
-                      ),
-                    ),
-                  ),
-                },
-          ],
-        ),
-      );
-    }
     final items = [
       for (final (index, row) in rows.indexed)
         if (unfinished.countOf(row) case final count)
@@ -138,12 +83,11 @@ class _HomeUnfinishedSection extends ConsumerWidget {
     return _HomeSection(
       title: l10n.homeUnfinishedTitle,
       inset: inset,
-      // A list row stays readable width on a wide desktop pane.
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            maxWidth: _homeDesktopColumnsMinWidth,
+            maxWidth: _homeUnfinishedRowMaxWidth,
           ),
           child: SettingsGroup(
             margin: EdgeInsets.zero,
@@ -190,80 +134,31 @@ class _HomeIncompleteAlbumsPage extends ConsumerWidget {
       libraryBrowseProvider(_homeIncompleteAlbumsRequest),
     );
     final entries = albums.value?.entries ?? const <LibraryBrowseEntry>[];
-    // A Mornye computer lists them as the Library's album grid on the window
-    // background, with short gray lines for the other states.
-    final desktop = _homeMornyeDesktop(context);
-    final desktopEdge = wideListInset(context) + DesktopAlbumGrid.edge;
-    Widget note(String text, {Widget? action}) => SliverFillRemaining(
-      hasScrollBody: false,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(32, 0, 32, 64),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  text,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 18 / 13,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (action != null) ...[const SizedBox(height: 8), action],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
     void retry() =>
         ref.invalidate(libraryBrowseProvider(_homeIncompleteAlbumsRequest));
     final Widget body;
     if (!albums.hasValue && !albums.isLoading && albums.hasError) {
-      body = desktop
-          ? note(
-              '${albums.error}',
-              action: DesktopTextAction(
-                label: l10n.dialogRetry,
-                onPressed: retry,
-              ),
-            )
-          : SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: inset),
-              sliver: SliverToBoxAdapter(
-                child: ErrorCard(
-                  error: '${albums.error}',
-                  colorScheme: Theme.of(context).colorScheme,
-                  onRetry: retry,
-                ),
-              ),
-            );
+      body = SliverPadding(
+        padding: EdgeInsets.symmetric(horizontal: inset),
+        sliver: SliverToBoxAdapter(
+          child: ErrorCard(
+            error: '${albums.error}',
+            colorScheme: Theme.of(context).colorScheme,
+            onRetry: retry,
+          ),
+        ),
+      );
     } else if (!albums.hasValue) {
       body = const SliverFillRemaining(
         hasScrollBody: false,
         child: Center(child: AppLoadingIndicator()),
       );
     } else if (entries.isEmpty) {
-      body = desktop
-          ? note(l10n.homeUnfinishedAlbumsNone)
-          : SliverFillRemaining(
-              hasScrollBody: false,
-              child: EmptyState(
-                icon: Icons.rule,
-                title: l10n.homeUnfinishedAlbumsNone,
-              ),
-            );
-    } else if (desktop) {
-      body = SliverPadding(
-        padding: EdgeInsets.fromLTRB(desktopEdge, 22, desktopEdge, 48),
-        sliver: SliverDesktopAlbumGrid(
-          itemCount: entries.length,
-          itemBuilder: (context, index) =>
-              _HomeIncompleteAlbumTile(album: entries[index]),
+      body = SliverFillRemaining(
+        hasScrollBody: false,
+        child: EmptyState(
+          icon: Icons.rule,
+          title: l10n.homeUnfinishedAlbumsNone,
         ),
       );
     } else {
@@ -308,33 +203,14 @@ class _HomeIncompleteAlbumsPage extends ConsumerWidget {
                   ),
               ],
             ),
-            if (!desktop) const SliverToBoxAdapter(child: SizedBox(height: 8)),
+            const SliverToBoxAdapter(child: SizedBox(height: 8)),
             body,
             const NavBarSliverSpacer(),
           ],
         ),
       ),
     );
-    return desktop ? page : MornyeSettingsTheme(child: page);
-  }
-}
-
-/// An incomplete album on a Mornye computer: the Library's album tile with
-/// how many of its songs are kept after the artist.
-class _HomeIncompleteAlbumTile extends StatelessWidget {
-  const _HomeIncompleteAlbumTile({required this.album});
-
-  final LibraryBrowseEntry album;
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = _homeIncompleteAlbumProgress(context.l10n, album);
-    return DesktopAlbumTile(
-      cover: LibraryBrowseArtwork(entry: album),
-      title: album.name,
-      subtitle: album.artist.isEmpty ? progress : '${album.artist} · $progress',
-      onTap: () => _openHomeLibraryAlbum(context, album),
-    );
+    return MornyeSettingsTheme(child: page);
   }
 }
 

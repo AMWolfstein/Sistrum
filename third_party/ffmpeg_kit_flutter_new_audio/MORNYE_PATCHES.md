@@ -12,60 +12,21 @@ folder's `pubspec.yaml` (4.0.0, unchanged). The app's
 `android/app/build.gradle.kts` compiles against the same
 `com.antonkarpenko:ffmpeg-kit-audio` version as `android/build.gradle` here.
 
-The 4.0.0 update uses FFmpeg 9.1 on both mobile platforms. The app uses
-Swift Package Manager on iOS, with the eight checksums from the upstream
-`9.1-audio` release. Android uses version 3.0.0 of the audio AAR.
+The 4.0.0 update uses FFmpeg 9.1. Mornye ships Android only, which uses
+version 3.0.0 of the audio AAR. The iOS and desktop parts of this package
+are upstream content that the app does not build or register.
 The new Dart and native session handlers retain active sessions even
 after they leave the native history.
 
 ## Patches
 
-### Desktop (Windows, macOS, Linux): omit the unused in-process plugins
+### Historical: desktop and iOS plugins
 
-The Windows plugin loads `libffmpegkit.dll` at engine registration, even
-when Dart never calls it. The native library starts a callback thread,
-but the plugin destructor calls `FreeLibrary` without stopping that thread
-or waiting for its detached execution workers. Unloading the library and
-its MinGW runtime while those threads are alive is unsafe. A reported
-5.3.0 crash names `libwinpthread-1.dll_unloaded` with an access violation;
-without a crash dump, that report cannot establish which caller unloaded it.
-
-On macOS and Linux, the native plugins similarly linked and bundled
-`ffmpegkit.xcframework` / `libffmpegkit.so` (along with duplicate FFmpeg
-codec libraries) even though desktop builds never invoke the FFmpegKit
-method channel.
-
-This fork no longer declares Windows, macOS, or Linux native plugins in
-`pubspec.yaml`. Flutter therefore does not register, link, or bundle any
-desktop FFmpegKit native libraries. Mornye already routes desktop conversion,
-probing, analysis, and cancellation through `FFmpegExecution` to the
-standalone `ffmpeg` and `ffprobe` processes. The package's pure Dart argument
-parser and media information models remain available. Mobile plugins
-(Android and iOS) and desktop libmpv playback are unchanged. Upstream desktop
-plugin sources are retained for reference.
-
-Validation: regenerate plugins with `flutter pub get --offline`, then run
-`flutter test --no-pub test/ffmpeg_desktop_test.dart --timeout 120s`.
-The tests exercise desktop routing without an FFmpegKit method channel,
-including a real WAV-to-FLAC conversion and probe when host tools exist.
-A Windows build and shutdown test are still required to validate the
-native application; host tests cannot reproduce the reported crash.
-
-### Linux architectures without a bundle
-
-Upstream publishes Linux bundles for x86_64 only, and `linux/CMakeLists.txt`
-stopped the build with a fatal error on any other architecture, so the app
-could not be built for Linux arm64 at all.
-
-On an architecture without a bundle, and with no `FFMPEGKIT_LOCAL_DIR`, the
-plugin is now built without `libffmpegkit.so` and a CMake warning says so.
-The plugin already loads the library with `dlopen()` and answers every call
-with an error when it is missing. Mornye desktop never calls FFmpegKit's
-native layer: it runs the bundled `ffmpeg` and `ffprobe` executables
-(`lib/services/ffmpeg_desktop.dart` in the app) and uses only the package's
-Dart code (argument parsing and the media information model).
-
-x86_64 builds and builds with `FFMPEGKIT_LOCAL_DIR` keep upstream behavior.
+Earlier Mornye releases removed the Windows, macOS and Linux in-process
+plugins from `pubspec.yaml` and routed desktop conversion through standalone
+`ffmpeg` and `ffprobe` processes. Mornye no longer ships those platforms or
+iOS, so the app registers only the Android plugin. The upstream plugin
+sources for other platforms stay in this copy for reference and are not built.
 
 ### Android: FFmpegKit loads on first use, off the main thread
 

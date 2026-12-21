@@ -2,7 +2,6 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/routes/mornye_zoom_route.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 
 /// Holds a Mornye phone page's glass toolbar button where it rests while the
 /// page slides in or out, as the platform's bar does: the page moves under
@@ -15,9 +14,7 @@ class MornyeBarAnchor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final route = context.isMornye && !isDesktopPlatform
-        ? ModalRoute.of(context)
-        : null;
+    final route = context.isMornye ? ModalRoute.of(context) : null;
     return route is PageRoute ? _BarAnchor(route: route, child: child) : child;
   }
 }

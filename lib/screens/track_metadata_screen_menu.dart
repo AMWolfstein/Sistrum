@@ -58,12 +58,6 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
         dividerAbove: _fileExists,
         onTap: () => _copyToClipboard(screenContext, cleanFilePath),
       ),
-      if (_fileExists && canRevealInFileManager(cleanFilePath))
-        _MetadataOption(
-          icon: revealInFileManagerIcon,
-          label: revealInFileManagerLabel(l10n),
-          onTap: () => revealWithFeedback(screenContext, cleanFilePath),
-        ),
       _MetadataOption(
         icon: Icons.copy_all_rounded,
         label: l10n.trackOptionCopyTrackAndArtist,
@@ -176,10 +170,6 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
     ColorScheme colorScheme, {
     Rect? anchor,
   }) {
-    if (isDesktopPlatform && !screenContext.isMornye) {
-      _showDesktopOptionsMenu(screenContext, ref, colorScheme, anchor: anchor);
-      return;
-    }
     Widget buildMenu(
       BuildContext sheetContext, [
       ScrollController? controller,
@@ -325,53 +315,6 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
       // The sheet owns the scrolling, so a pull down at the top closes it.
       builder: (_) => AppScrollableSheet(builder: buildMenu),
     );
-  }
-
-  /// Material desktop opens the items as a menu anchored under the More
-  /// button, like the Library's right-click menus, instead of a phone sheet.
-  void _showDesktopOptionsMenu(
-    BuildContext screenContext,
-    WidgetRef ref,
-    ColorScheme colorScheme, {
-    Rect? anchor,
-  }) {
-    showContextMenu(
-      screenContext,
-      position:
-          anchor?.bottomLeft ??
-          contextMenuOriginOf(screenContext) ??
-          MediaQuery.sizeOf(screenContext).center(Offset.zero),
-      groups: _desktopMenuGroups(screenContext, ref, colorScheme),
-    );
-  }
-
-  /// The More items as desktop menu groups, a group per divider.
-  List<List<ContextMenuAction>> _desktopMenuGroups(
-    BuildContext screenContext,
-    WidgetRef ref,
-    ColorScheme colorScheme,
-  ) {
-    final options = _menuOptions(
-      screenContext,
-      ref,
-      colorScheme,
-      screenContext.l10n,
-    );
-    final groups = <List<ContextMenuAction>>[];
-    for (final option in options) {
-      if (groups.isEmpty || option.dividerAbove || option.destructive) {
-        groups.add([]);
-      }
-      groups.last.add(
-        ContextMenuAction(
-          icon: option.icon,
-          label: option.label,
-          destructive: option.destructive,
-          onSelected: option.onTap,
-        ),
-      );
-    }
-    return groups;
   }
 
   /// The song as Re-download searches for it, with the tags the page read.

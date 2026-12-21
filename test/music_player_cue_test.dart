@@ -295,7 +295,6 @@ void main() {
         sourceDeletionEvents: SourceDeletionEvents(),
         sourceMetadataEvents: SourceMetadataEvents(),
         isAndroid: false,
-        isIOS: false,
       ),
     );
     addTearDown(runtime.dispose);

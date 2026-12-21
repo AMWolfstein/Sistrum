@@ -15,7 +15,6 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_slider.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/transition_snapshot.dart';
 import 'package:mornye/widgets/settings_choice_item.dart';
@@ -27,7 +26,6 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/beta_badge.dart';
 import 'package:mornye/widgets/custom_font_setting.dart';
-import 'package:mornye/widgets/desktop/desktop_window_controls.dart';
 
 part 'appearance_settings_page_widgets.dart';
 
@@ -47,7 +45,6 @@ class AppearanceSettingsPage extends ConsumerWidget {
           locale: s.locale,
           hideStatusBar: s.hideStatusBar,
           historyViewMode: s.historyViewMode,
-          desktopSongsTable: s.desktopSongsTable,
           usesBuiltInPlayer: s.usesBuiltInPlayer,
           homeContinueListening: s.homeContinueListening,
           homeRecommendations: s.homeRecommendations,
@@ -61,11 +58,6 @@ class AppearanceSettingsPage extends ConsumerWidget {
         body: CustomScrollView(
           slivers: [
             AppSliverHeader.page(title: context.l10n.appearanceTitle),
-
-            if (isDesktopPlatform)
-              const SliverToBoxAdapter(
-                child: SettingsGroup(children: [DesktopWindowModeSetting()]),
-              ),
 
             ...settingsSectionSlivers(
               title: context.l10n.appearanceStyle,
@@ -186,8 +178,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
                 ),
                 // Mornye phones are black in the dark already; a Mornye
                 // computer is graphite unless this is on.
-                if ((themeSettings.style == AppThemeStyle.material ||
-                        isDesktopPlatform) &&
+                if (themeSettings.style == AppThemeStyle.material &&
                     Theme.of(context).brightness == Brightness.dark)
                   SettingsSwitchItem(
                     icon: Icons.brightness_2,
@@ -257,17 +248,16 @@ class AppearanceSettingsPage extends ConsumerWidget {
               children: [
                 const _InterfaceSizeSlider(),
                 // A desktop window has no status bar.
-                if (!isDesktopPlatform)
-                  SettingsSwitchItem(
-                    key: const ValueKey('hide-status-bar'),
-                    icon: Icons.fullscreen,
-                    title: context.l10n.appearanceHideStatusBar,
-                    subtitle: context.l10n.appearanceHideStatusBarSubtitle,
-                    value: settings.hideStatusBar,
-                    onChanged: ref
-                        .read(settingsProvider.notifier)
-                        .setHideStatusBar,
-                  ),
+                SettingsSwitchItem(
+                  key: const ValueKey('hide-status-bar'),
+                  icon: Icons.fullscreen,
+                  title: context.l10n.appearanceHideStatusBar,
+                  subtitle: context.l10n.appearanceHideStatusBarSubtitle,
+                  value: settings.hideStatusBar,
+                  onChanged: ref
+                      .read(settingsProvider.notifier)
+                      .setHideStatusBar,
+                ),
                 _HistoryViewSelector(
                   currentMode: settings.historyViewMode,
                   onChanged: (mode) => ref
@@ -275,17 +265,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
                       .setHistoryViewMode(mode),
                 ),
                 // Only Mornye on a computer has the striped Songs table.
-                if (isDesktopPlatform && context.isMornye)
-                  SettingsSwitchItem(
-                    key: const ValueKey('desktop-songs-table'),
-                    icon: Icons.table_rows_outlined,
-                    title: context.l10n.appearanceDesktopSongsTable,
-                    subtitle: context.l10n.appearanceDesktopSongsTableSubtitle,
-                    value: settings.desktopSongsTable,
-                    onChanged: ref
-                        .read(settingsProvider.notifier)
-                        .setDesktopSongsTable,
-                  ),
+
                 if (settings.usesBuiltInPlayer)
                   SettingsSwitchItem(
                     key: const ValueKey('home-continue-listening'),

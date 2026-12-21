@@ -6,7 +6,6 @@ import 'package:mornye/providers/custom_font_provider.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 
 class DynamicColorWrapper extends ConsumerWidget {
   final Widget Function(ThemeData light, ThemeData dark, ThemeMode mode)
@@ -28,7 +27,7 @@ class DynamicColorWrapper extends ConsumerWidget {
   }) {
     // Themes bake in the platform, which tests switch within one run.
     final key = (
-      isDesktopPlatform,
+      false,
       defaultTargetPlatform,
       useDynamicColor,
       useDynamicColor ? lightDynamic : null,
@@ -109,7 +108,7 @@ class DynamicColorWrapper extends ConsumerWidget {
 
     // Both styles build below the same _DynamicColorBuilder. Switching styles
     // must update the app in place: a different parent remounted the whole
-    // app, losing its state and briefly mounting a second macOS menu bar.
+    // app, losing its state.
     return _DynamicColorBuilder(
       colors: ref.watch(initialDynamicColorsProvider),
       builder: (lightDynamic, darkDynamic) {

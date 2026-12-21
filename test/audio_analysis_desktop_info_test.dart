@@ -9,12 +9,9 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/audio_analysis_cache.dart';
 import 'package:mornye/services/hires_check_service.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_content_card.dart';
 import 'package:mornye/widgets/audio_analysis_widget.dart';
-import 'package:mornye/widgets/desktop/desktop_info_section.dart';
 import 'package:mornye/widgets/hires_report_view.dart';
-import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_form_choice.dart';
 
 Widget _app(Widget child) => ProviderScope(
@@ -32,7 +29,7 @@ void main() {
   late Directory root;
 
   setUp(() async {
-    root = await Directory.systemTemp.createTemp('analysis-desktop-');
+    root = await Directory.systemTemp.createTemp('analysis-');
     binding.defaultBinaryMessenger.setMockMethodCallHandler(
       channel,
       (_) async => '${root.path}/support',
@@ -40,16 +37,11 @@ void main() {
   });
 
   tearDown(() async {
-    debugDesktopPlatformOverride = null;
     binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
     await root.delete(recursive: true);
   });
 
-  Future<void> showAnalysis(
-    WidgetTester tester, {
-    required bool desktop,
-  }) async {
-    debugDesktopPlatformOverride = desktop;
+  Future<void> showAnalysis(WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -103,41 +95,11 @@ void main() {
     }
   }
 
-  testWidgets('Mornye on a computer lists the analysis as labeled rows', (
-    tester,
-  ) async {
-    await showAnalysis(tester, desktop: true);
-
-    expect(find.byType(AppContentCard), findsNothing);
-    expect(find.text('Codec: '), findsNothing);
-    final label = tester.widget<Text>(find.text('Dynamic Range'));
-    expect(label.style?.fontSize, 12);
-    expect(label.textAlign, TextAlign.end);
-    final value = find.descendant(
-      of: find.byType(DesktopInfoRow),
-      matching: find.text('12.00 dB'),
-    );
-    expect(tester.widget<Text>(value).style?.fontSize, 13);
-    expect(
-      tester.widget(find.byKey(const ValueKey('audio-analysis-compare'))),
-      isA<SettingsFormPushButton>(),
-    );
-    // The channel choice is a pop-up, and the plot sits on the window.
-    expect(find.byType(SettingsFormPopUp), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('audio-analysis-save-spectrogram')),
-      findsOneWidget,
-    );
-    expect(find.text('Sample Rate: 44100 Hz  ·  Nyquist: 22.1 kHz'), findsOne);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('a phone keeps the analysis card and its chips', (tester) async {
-    await showAnalysis(tester, desktop: false);
+    await showAnalysis(tester);
 
     expect(find.byType(AppContentCard), findsWidgets);
     expect(find.text('Codec: '), findsOneWidget);
-    expect(find.byType(DesktopInfoRow), findsNothing);
     expect(find.byType(SettingsFormPopUp), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -171,8 +133,7 @@ void main() {
       },
     });
 
-    Future<void> showReport(WidgetTester tester, {required bool desktop}) {
-      debugDesktopPlatformOverride = desktop;
+    Future<void> showReport(WidgetTester tester) {
       tester.view.physicalSize = const Size(700, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -181,34 +142,13 @@ void main() {
       );
     }
 
-    testWidgets('a computer sets verdicts as small lines and labeled rows', (
-      tester,
-    ) async {
-      await showReport(tester, desktop: true);
-
-      final outcome = tester.widget<Text>(find.text('Made from a lossy file'));
-      expect(outcome.style?.fontSize, 13);
-      expect(outcome.style?.fontWeight, FontWeight.w600);
-      expect(tester.widget<Text>(find.text('Integrity')).style?.fontSize, 13);
-      expect(
-        find.ancestor(
-          of: find.text('97.3 (found from 15)'),
-          matching: find.byType(DesktopInfoRow),
-        ),
-        findsOneWidget,
-      );
-      expect(find.byType(Divider), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('a phone keeps its large outcome and divided sections', (
       tester,
     ) async {
-      await showReport(tester, desktop: false);
+      await showReport(tester);
 
       final outcome = tester.widget<Text>(find.text('Made from a lossy file'));
       expect(outcome.style?.fontSize, 17);
-      expect(find.byType(DesktopInfoRow), findsNothing);
       expect(find.byType(Divider), findsWidgets);
     });
   });

@@ -20,12 +20,7 @@ import 'package:mornye/screens/artist_screen.dart';
 import 'package:mornye/services/artist_snapshot_store.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/image_cache_utils.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/desktop/desktop_page_controls.dart'
-    show DesktopTextAction;
-import 'package:mornye/widgets/desktop/detail_header.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/utils/editorial_notes.dart';
 import 'package:mornye/screens/playlist_screen.dart';
@@ -77,7 +72,7 @@ class _LoadingOrErrorScaffold extends StatelessWidget {
     if (isLoading) {
       if (context.isMornye &&
           collectionHeader &&
-          !isDesktopPlatform &&
+          true &&
           albumPreview == null) {
         return MornyeArtistSurface(
           imageSource: coverUrl,
@@ -117,7 +112,7 @@ class _LoadingOrErrorScaffold extends StatelessWidget {
         final colors = Theme.of(context).colorScheme;
         Widget subtitle = CollectionHeaderSkeletonRows.subtitle(context);
         Widget meta = CollectionHeaderSkeletonRows.meta();
-        if (albumPreview != null && !isDesktopPlatform) {
+        if (albumPreview != null) {
           // The Material cover sits above a bottom-aligned column. Reserve
           // the artist line and the same minimum height as the album meta
           // so replacing the two shorter bars does not lift the cover.
@@ -183,7 +178,7 @@ class _LoadingOrErrorScaffold extends StatelessWidget {
             ],
           ),
         );
-        if (context.isMornye && !isDesktopPlatform) {
+        if (context.isMornye) {
           return MornyeArtistSurface(
             imageSource: cover,
             neutralActions: true,
@@ -213,48 +208,6 @@ class _LoadingOrErrorScaffold extends StatelessWidget {
       );
     }
 
-    if (context.isMornye && isDesktopPlatform) {
-      // A short gray line with a Retry text button, under the page toolbar.
-      final theme = Theme.of(context);
-      return Scaffold(
-        body: CustomScrollView(
-          slivers: [
-            AppSliverHeader.page(title: title),
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(32, 0, 32, 64),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          error ?? '',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: theme.textTheme.bodyMedium?.fontFamily,
-                            fontSize: 13,
-                            height: 18 / 13,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        DesktopTextAction(
-                          label: context.l10n.dialogRetry,
-                          onPressed: onRetry,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: Center(
@@ -326,36 +279,7 @@ class _ArtistLoadingScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Mornye keeps its full-pane hero on desktop too.
-    if (isDesktopPlatform && !context.isMornye) {
-      final url = coverUrl;
-      return Scaffold(
-        body: CustomScrollView(
-          physics: const NeverScrollableScrollPhysics(),
-          slivers: [
-            ...desktopDetailHeaderSlivers(
-              context,
-              title: artistName,
-              circularArtwork: true,
-              artwork: (context, size) => url != null && url.isNotEmpty
-                  ? CachedCoverImage(imageUrl: url, fit: BoxFit.cover)
-                  : ShimmerLoading(
-                      child: SkeletonBox(
-                        width: size,
-                        height: size,
-                        borderRadius: 0,
-                      ),
-                    ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: wideListInset(context)),
-              sliver: const SliverToBoxAdapter(
-                child: ArtistScreenSkeleton(showCoverHeader: false),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+
     if (context.isMornye) {
       return MornyeArtistSurface(
         imageSource: coverUrl,
@@ -371,7 +295,7 @@ class _ArtistLoadingScaffold extends StatelessWidget {
                           imageUrl: coverUrl!,
                           fit: BoxFit.cover,
                           alignment: Alignment.topCenter,
-                          memCacheWidth: isDesktopPlatform ? 1600 : 800,
+                          memCacheWidth: 800,
                         )
                       : const ShimmerLoading(
                           child: SkeletonBox(

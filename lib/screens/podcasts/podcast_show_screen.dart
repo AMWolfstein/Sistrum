@@ -9,7 +9,6 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/album_description.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
@@ -19,10 +18,6 @@ import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/desktop_media_row.dart';
-import 'package:mornye/widgets/desktop/detail_header.dart';
-import 'package:mornye/widgets/desktop/network_desktop_list.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
@@ -279,45 +274,37 @@ class _PodcastShowScreenState extends ConsumerState<PodcastShowScreen>
       final valid = ids.toSet();
       selectedIds.removeWhere((id) => !valid.contains(id));
     }
-    return DesktopListScope(
-      onSelectAll: ids.isEmpty ? null : () => selectAll(ids),
-      onClearSelection: isSelectionMode ? exitSelectionMode : null,
-      child: CollectionScaffold(
-        scrollController: scrollController,
-        isSelectionMode: isSelectionMode,
-        onExitSelectionMode: exitSelectionMode,
-        backgroundColor: colorScheme.surface,
-        selectionBarBuilder: isSelectionMode
-            ? _selectionBarBuilder(visible, followed: followed)
-            : null,
-        appBar: _header(
-          context,
-          show: show,
-          followed: followed,
-          episodeCount: episodeCount,
-          feed: feed,
-          target: target,
-          visible: visible,
-        ),
-        slivers: [
-          // A Mornye computer shows the notes in the header.
-          if (show.description.trim().isNotEmpty &&
-              !(context.isMornye && isDesktopPlatform))
-            SliverToBoxAdapter(
-              child: AlbumDescription(
-                title: show.title,
-                description: show.description,
-                underSheetEdge: !context.isMornye && !isDesktopPlatform,
-              ),
-            ),
-          ..._episodes(context, show, followed, listed),
-          if (isDesktopPlatform)
-            const SliverToBoxAdapter(
-              child: SizedBox(height: desktopDetailBottomInset),
-            ),
-          const NavBarSliverSpacer(),
-        ],
+    return CollectionScaffold(
+      scrollController: scrollController,
+      isSelectionMode: isSelectionMode,
+      onExitSelectionMode: exitSelectionMode,
+      backgroundColor: colorScheme.surface,
+      selectionBarBuilder: isSelectionMode
+          ? _selectionBarBuilder(visible, followed: followed)
+          : null,
+      appBar: _header(
+        context,
+        show: show,
+        followed: followed,
+        episodeCount: episodeCount,
+        feed: feed,
+        target: target,
+        visible: visible,
       ),
+      slivers: [
+        // A Mornye computer shows the notes in the header.
+        if (show.description.trim().isNotEmpty)
+          SliverToBoxAdapter(
+            child: AlbumDescription(
+              title: show.title,
+              description: show.description,
+              underSheetEdge: !context.isMornye,
+            ),
+          ),
+        ..._episodes(context, show, followed, listed),
+
+        const NavBarSliverSpacer(),
+      ],
     );
   }
 
@@ -351,17 +338,6 @@ class _PodcastShowScreenState extends ConsumerState<PodcastShowScreen>
     isSelectionMode = true;
     selectionAnchorId = null;
   });
-
-  /// A click while selecting on a computer: a plain one toggles the episode,
-  /// Shift selects a range.
-  void _desktopSelectionClick(String id, List<String> ids) {
-    final kind = desktopClickKind();
-    applyDesktopClick(
-      id,
-      kind == DesktopClick.replace ? DesktopClick.toggle : kind,
-      ids,
-    );
-  }
 
   /// Queues [views] in the order on screen and ends the selection.
   void _downloadSelected(List<PodcastEpisodeView> views) {
@@ -403,7 +379,6 @@ class _PodcastShowScreenState extends ConsumerState<PodcastShowScreen>
   ) {
     final l10n = context.l10n;
     final views = listed.value;
-    final desktopList = context.isMornye && isDesktopPlatform;
     if (views == null) {
       if (listed.hasError) {
         return [
@@ -417,31 +392,7 @@ class _PodcastShowScreenState extends ConsumerState<PodcastShowScreen>
           ),
         ];
       }
-      return [
-        SliverToBoxAdapter(
-          child: desktopList
-              ? const AlbumTrackListSkeleton(itemCount: 8, showArtistLine: true)
-              : const TrackListSkeleton(itemCount: 8),
-        ),
-      ];
-    }
-    if (views.isEmpty && desktopList) {
-      // A short gray line, as the desktop's other empty lists.
-      return [
-        SliverToBoxAdapter(
-          child: NetworkDesktopNote(
-            message: switch (_filter) {
-              PodcastEpisodeFilter.unplayed => l10n.podcastFilterUnplayedEmpty,
-              PodcastEpisodeFilter.downloaded =>
-                l10n.podcastDownloadsEmptyTitle,
-              PodcastEpisodeFilter.all => l10n.podcastShowNoEpisodes,
-            },
-            detail: _filter == PodcastEpisodeFilter.downloaded
-                ? l10n.podcastDownloadsEmptyMessage
-                : null,
-          ),
-        ),
-      ];
+      return const [SliverToBoxAdapter(child: TrackListSkeleton(itemCount: 8))];
     }
     if (views.isEmpty) {
       final (icon, title, message) = switch (_filter) {
@@ -468,18 +419,11 @@ class _PodcastShowScreenState extends ConsumerState<PodcastShowScreen>
       ];
     }
     final newIds = _newIds ?? const <String>{};
-    final ids = [for (final view in views) view.id];
     return [
       SliverPadding(
-        // A computer lines the rows up with the header's artwork.
-        padding: desktopList
-            ? EdgeInsetsDirectional.only(
-                start: desktopMediaListInset(context, detail: true),
-                end: desktopMediaListInset(context, detail: true) - 8,
-              )
-            : EdgeInsets.symmetric(
-                horizontal: wideListInset(context),
-              ).copyWith(top: collectionRunTopGap(context)),
+        padding: EdgeInsets.symmetric(
+          horizontal: wideListInset(context),
+        ).copyWith(top: collectionRunTopGap(context)),
         sliver: SliverList.builder(
           itemCount: views.length,
           itemBuilder: (context, index) {
@@ -500,11 +444,8 @@ class _PodcastShowScreenState extends ConsumerState<PodcastShowScreen>
                     active: isSelectionMode,
                     selected: selectedIds.contains(id),
                     onStart: () => enterSelectionMode(id),
-                    onTap: () => isDesktopPlatform
-                        ? _desktopSelectionClick(id, ids)
-                        : toggleSelection(id),
+                    onTap: () => toggleSelection(id),
                     onHold: () => holdToSelect(id),
-                    onModifierClick: (kind) => applyDesktopClick(id, kind, ids),
                   ),
                 ),
               ),
@@ -559,15 +500,13 @@ class _PodcastShowScreenState extends ConsumerState<PodcastShowScreen>
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: isDesktopPlatform
-                    ? desktopDetailSubtitleStyle(header)
-                    : TextStyle(
-                        color: HeaderPalette.of(header).primary,
-                        fontSize: context.tokens.headerSubtitleSize,
-                        fontWeight: context.isMornye
-                            ? FontWeight.w400
-                            : FontWeight.w600,
-                      ),
+                style: TextStyle(
+                  color: HeaderPalette.of(header).primary,
+                  fontSize: context.tokens.headerSubtitleSize,
+                  fontWeight: context.isMornye
+                      ? FontWeight.w400
+                      : FontWeight.w600,
+                ),
               ),
             ),
       meta: ConstrainedBox(
@@ -581,13 +520,6 @@ class _PodcastShowScreenState extends ConsumerState<PodcastShowScreen>
           ],
         ),
       ),
-      desktopDescription: show.description.trim().isNotEmpty && context.isMornye
-          ? AlbumDescription(
-              title: show.title,
-              description: show.description,
-              inHeader: true,
-            )
-          : null,
       actions: PodcastShowActions(
         playLabel: target?.isInProgress ?? false
             ? l10n.actionResume
@@ -816,25 +748,19 @@ class _FeedError extends StatelessWidget {
               mode: LaunchMode.externalApplication,
             ).then((_) {}),
           );
-    return context.isMornye && isDesktopPlatform
-        ? NetworkDesktopNote(
-            message: title,
-            detail: podcastFeedErrorText(context, error),
-            action: NetworkDesktopCapsule(label: label, onPressed: action),
-          )
-        : EmptyState(
-            icon: missing == null ? Icons.cloud_off_outlined : Icons.podcasts,
-            title: title,
-            message: podcastFeedErrorText(context, error),
-            action: ExpressiveButton(
-              tonal: true,
-              onPressed: action,
-              icon: AppIcon(
-                missing == null ? Icons.refresh : Icons.open_in_new_rounded,
-              ),
-              child: Text(label),
-            ),
-          );
+    return EmptyState(
+      icon: missing == null ? Icons.cloud_off_outlined : Icons.podcasts,
+      title: title,
+      message: podcastFeedErrorText(context, error),
+      action: ExpressiveButton(
+        tonal: true,
+        onPressed: action,
+        icon: AppIcon(
+          missing == null ? Icons.refresh : Icons.open_in_new_rounded,
+        ),
+        child: Text(label),
+      ),
+    );
   }
 }
 
@@ -873,16 +799,7 @@ class PodcastShowActions extends StatelessWidget {
         tonal: true,
         onPressed: onFollow,
       );
-      if (isDesktopPlatform) {
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 10,
-          children: [
-            SizedBox(width: 160, child: play),
-            SizedBox(width: 160, child: follow),
-          ],
-        );
-      }
+
       return Row(
         children: [
           Expanded(child: play),
@@ -913,13 +830,7 @@ class PodcastShowActions extends StatelessWidget {
       ),
       child: Text(followLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
-    if (isDesktopPlatform) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [play, follow],
-      );
-    }
+
     return ExpressiveButtonGroup(
       flexible: const {0, 1},
       spacing: tokens.gapMd,

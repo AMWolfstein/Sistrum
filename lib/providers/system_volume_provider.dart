@@ -3,12 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/services/playback_deck.dart';
-import 'package:mornye/services/playback_output_volume.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/system_volume_service.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:volume_controller/volume_controller.dart';
+import 'package:mornye/services/playback_output_volume.dart';
 
 final usbVolumeProvider = StreamProvider.autoDispose<UsbVolumeState?>((ref) {
   final events = StreamController<UsbVolumeState?>();
@@ -22,7 +20,7 @@ final usbVolumeProvider = StreamProvider.autoDispose<UsbVolumeState?>((ref) {
   return events.stream;
 });
 
-bool get fineVolumeAvailable => Platform.isAndroid || Platform.isIOS;
+bool get fineVolumeAvailable => Platform.isAndroid;
 
 bool get useFineVolume =>
     FinePlayerVolume.instance.value != null &&
@@ -65,10 +63,6 @@ final systemVolumeWriterProvider = Provider<Future<void> Function(double)>((
   ref,
 ) {
   return (value) {
-    if (isDesktopPlatform) {
-      playbackOutputVolume.value = value.clamp(0, 1).toDouble();
-      return Future.value();
-    }
     if (usbHardwareVolume.value != null) return setUsbHardwareVolume(value);
     final volume = VolumeController.instance;
     volume.showSystemUI = false;

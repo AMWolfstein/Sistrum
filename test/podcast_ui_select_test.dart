@@ -1,5 +1,4 @@
 import 'package:audio_service/audio_service.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +11,6 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/podcasts/podcast_common.dart';
 import 'package:mornye/widgets/selection_bottom_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -293,55 +291,4 @@ void main() {
       });
     });
   }
-
-  group('computer', () {
-    setUp(() => debugDesktopPlatformOverride = true);
-    tearDown(() => debugDesktopPlatformOverride = null);
-
-    for (final mornye in [false, true]) {
-      testWidgets(
-        '${mornye ? 'Mornye' : 'Material'}: a click plays, modifier clicks '
-        'select',
-        (tester) async {
-          final world = _followedWorld();
-          await _pump(
-            tester,
-            world,
-            mornye: mornye,
-            show: 1,
-            size: const Size(1200, 900),
-          );
-
-          await tester.tap(_row('Episode 2'));
-          await tester.pumpAndSettle();
-          expect(world.player!.plays.single.$2, 2);
-          expect(find.byType(SelectionBottomBar), findsNothing);
-
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-          await tester.tap(_row('Episode 4'));
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-          await tester.pumpAndSettle();
-          expect(_barText('1 selected'), findsOneWidget);
-
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-          await tester.tap(_row('Episode 2'));
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-          await tester.pumpAndSettle();
-          expect(_barText('3 selected'), findsOneWidget);
-
-          // While selecting, a plain click toggles and plays nothing.
-          await tester.tap(_row('Episode 3'));
-          await tester.pumpAndSettle();
-          expect(_barText('2 selected'), findsOneWidget);
-          expect(world.player!.plays, hasLength(1));
-
-          await tester.tap(_barText('Download (1)'));
-          await tester.pumpAndSettle();
-          expect(world.actions!.downloads, [_id(1, 2)]);
-          expect(find.byType(SelectionBottomBar), findsNothing);
-        },
-        variant: TargetPlatformVariant.only(TargetPlatform.windows),
-      );
-    }
-  });
 }

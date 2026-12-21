@@ -27,7 +27,6 @@ Desktop.ini
 /coverage/
 *.apk
 *.aab
-*.ipa
 
 # Generated from lib/l10n/arb by `dart scripts/gen_l10n.dart`.
 /lib/l10n/app_localizations*.dart
@@ -58,14 +57,6 @@ Desktop.ini
 /third_party/**/android/.gradle/
 /third_party/**/android/build/
 
-# iOS generated state
-/ios/build/
-/ios/Frameworks/
-/ios/Pods/
-/ios/.symlinks/
-/ios/Flutter/ephemeral/
-/ios/Flutter/Flutter.framework/
-/ios/Flutter/Flutter.podspec
 *.xcarchive
 DerivedData/
 .build/

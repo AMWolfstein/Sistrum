@@ -41,11 +41,11 @@ replacing them.
 - Mornye: `MornyeTheme.build(brightness, ...)` takes the Mornye accent
   (`MornyeAccent`, red by default), the system-font and custom-font choices,
   glass clarity (default 0.75) and glass outlines. It seeds a `ColorScheme`
-  from the accent and overrides the roles with iOS grouped colors (for
+  from the accent and overrides the roles with grouped-list colors (for
   example `#F2F2F7` and `#1C1C1E`). Text uses Cupertino styles. The font is
   the custom font when one is set; otherwise the Cupertino system font
-  (`CupertinoSystemText`, SF on Apple) on iOS and macOS or when the system
-  font is chosen, and Inter elsewhere. It registers its own
+  (`CupertinoSystemText`) when the system font is chosen, and Inter
+  otherwise. It registers its own
   `MornyeTheme.tokens`, a copy of `AppTokens.standard` with different radii
   (smaller for most shapes, larger for sheets) and iOS title sizes, and
   removes ink splashes.

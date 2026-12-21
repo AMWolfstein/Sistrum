@@ -12,17 +12,11 @@ import 'package:mornye/providers/transcript_provider.dart';
 import 'package:mornye/services/spoken_transcript.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
-import 'package:mornye/widgets/desktop/desktop_page_controls.dart'
-    show DesktopCheckRow;
-import 'package:mornye/widgets/desktop/desktop_sheet_controls.dart'
-    show DesktopSheetChoiceRow;
 import 'package:mornye/widgets/mini_player.dart';
 import 'package:mornye/widgets/mornye_player_actions_sheet.dart';
 import 'package:mornye/widgets/playback_seek_slider.dart';
 import 'package:mornye/widgets/playback_tempo_sheet.dart';
-import 'package:mornye/widgets/player_kinds/player_chapters_sheet.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_widgets.dart';
 import 'package:mornye/widgets/player_kinds/player_sleep_timer.dart';
@@ -491,40 +485,6 @@ void main() {
       expect(find.text(l10n.playerChapters), findsNothing);
     });
 
-    testWidgets('$style: a computer lists chapters as small rows only in '
-        'Mornye', (tester) async {
-      debugDesktopPlatformOverride = true;
-      addTearDown(() => debugDesktopPlatformOverride = null);
-      final player = _Player();
-      await _pump(
-        tester,
-        mornye: mornye,
-        item: _episode,
-        player: player,
-        chapters: _chapters,
-        child: const PlayerChaptersList(),
-      );
-      final rows = find.byType(DesktopSheetChoiceRow);
-      if (!mornye) {
-        expect(rows, findsNothing);
-        expect(find.byType(SettingsItem), findsNWidgets(_chapters.length));
-        return;
-      }
-      expect(find.byType(SettingsItem), findsNothing);
-      expect(rows, findsNWidgets(_chapters.length));
-      expect(tester.getSize(rows.first).height, DesktopSheetChoiceRow.height);
-      // At 1:30 the second chapter plays and carries the check.
-      expect(
-        tester.widgetList<DesktopSheetChoiceRow>(rows).map((r) => r.selected),
-        [false, true, false],
-      );
-      expect(find.text('2:00'), findsOneWidget);
-      await tester.tap(find.text('Opening'));
-      await tester.pump();
-      expect(player.calls, ['chapter:0']);
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('$style: the speed sheet keeps a show its own speed', (
       tester,
     ) async {
@@ -700,32 +660,6 @@ void main() {
         ),
         findsOneWidget,
       );
-    });
-
-    testWidgets('$style: a computer remembers a song with its own control', (
-      tester,
-    ) async {
-      debugDesktopPlatformOverride = true;
-      addTearDown(() => debugDesktopPlatformOverride = null);
-      final player = _Player();
-      await _pump(
-        tester,
-        mornye: mornye,
-        item: _song,
-        player: player,
-        child: _opener(showPlaybackTempoSheet),
-      );
-      await tester.tap(find.text('Open'));
-      await tester.pumpAndSettle();
-      final remember = find.byKey(_rememberKey);
-      // Mornye's small panel uses a checkbox; Material keeps its switch row.
-      expect(
-        tester.widget(remember),
-        mornye ? isA<DesktopCheckRow>() : isA<SettingsSwitchItem>(),
-      );
-      await tester.tap(remember);
-      await tester.pumpAndSettle();
-      expect(player.calls, ['songTempo:1.0,true,0.0']);
     });
 
     testWidgets('$style: the tempo label follows the settings otherwise', (

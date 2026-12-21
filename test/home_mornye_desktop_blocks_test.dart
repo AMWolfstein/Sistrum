@@ -28,12 +28,9 @@ import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/services/weekly_releases.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_content_card.dart';
 import 'package:mornye/widgets/app_crash_banner.dart';
-import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -218,8 +215,6 @@ Future<void> _open(
   Widget home, {
   bool desktop = true,
 }) async {
-  debugDesktopPlatformOverride = desktop;
-  addTearDown(() => debugDesktopPlatformOverride = null);
   tester.view.physicalSize = const Size(1400, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -229,101 +224,13 @@ Future<void> _open(
   }
 }
 
-double? _fontSize(WidgetTester tester, String text) =>
-    tester.widget<Text>(find.text(text)).style?.fontSize;
-
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  group('Mornye on a computer', () {
-    testWidgets('lists loose ends as flat 13 pt rows with glyph actions', (
-      tester,
-    ) async {
-      final queue = _Queue([_item('failed', DownloadStatus.failed)]);
-      await _open(tester, _home(wishlist: [_wish(0)], queue: queue));
-      expect(tester.takeException(), isNull);
-
-      expect(find.byType(SettingsGroup), findsNothing);
-      const wishlist = '1 song on your wishlist';
-      expect(_fontSize(tester, wishlist), 13);
-      final row = find
-          .ancestor(of: find.text(wishlist), matching: find.byType(Semantics))
-          .first;
-      expect(tester.getSize(row).height, lessThanOrEqualTo(36));
-      expect(tester.getSize(row).width, lessThanOrEqualTo(560));
-
-      final retry = find.byKey(const ValueKey('home-unfinished-retry'));
-      expect(tester.getSize(retry), const Size.square(28));
-      await tester.tap(retry);
-      await tester.pump();
-      expect(queue.retries, [false]);
-    });
-
-    testWidgets('shows Continue listening without a card, with the Play '
-        'capsule', (tester) async {
-      await _open(tester, _home(resume: true));
-      expect(tester.takeException(), isNull);
-
-      expect(_fontSize(tester, 'Saved song'), 15);
-      expect(
-        find.ancestor(of: find.text('Saved song'), matching: find.byType(Ink)),
-        findsNothing,
-      );
-      expect(find.widgetWithText(HeaderFilledButton, 'Play'), findsOneWidget);
-      final progress = tester.widget<AppProgressIndicator>(
-        find.byType(AppProgressIndicator),
-      );
-      expect(progress.minHeight, 3);
-    });
-
-    testWidgets('shows the queue as flat rows with a thin track', (
-      tester,
-    ) async {
-      await _open(tester, _home(player: false, downloading: true));
-      expect(tester.takeException(), isNull);
-      expect(find.byType(SettingsGroup), findsNothing);
-      expect(_fontSize(tester, 'Song now'), 13);
-      final progress = tester.widget<AppProgressIndicator>(
-        find.byType(AppProgressIndicator),
-      );
-      expect(progress.minHeight, 3);
-      expect(progress.value, closeTo(0.42, 0.001));
-    });
-
-    testWidgets('says Home is empty as every page does', (tester) async {
-      await _open(tester, _home());
-      expect(tester.takeException(), isNull);
-      // The shared gray notice: a 13 pt title and one accent capsule.
-      expect(find.byType(EmptyState), findsOneWidget);
-      expect(
-        find.widgetWithText(HeaderFilledButton, 'Find music'),
-        findsNothing,
-      );
-      expect(_fontSize(tester, 'Nothing here yet'), 13);
-      expect(
-        find.widgetWithText(DesktopPushButton, 'Find music'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('sets the status line at 13 pt', (tester) async {
-      await _open(tester, _home(arrivals: (count: 3, sinceYesterday: true)));
-      expect(_fontSize(tester, '3 songs added since yesterday'), 13);
-    });
-
-    testWidgets('notes a crash without a red card', (tester) async {
-      await _open(tester, _home(child: const AppCrashBanner()));
-      expect(tester.takeException(), isNull);
-      expect(find.byType(AppContentCard), findsNothing);
-      expect(find.text('Example fault'), findsOneWidget);
-      expect(find.byType(HeaderFilledButton), findsOneWidget);
-    });
-  });
 
   group('elsewhere nothing changes', () {
     for (final (name, mornye, desktop) in [
       ('a Mornye phone', true, false),
-      ('the Material desktop', false, true),
+      ('a Material phone', false, false),
     ]) {
       testWidgets('$name keeps the grouped rows', (tester) async {
         await _open(

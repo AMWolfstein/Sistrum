@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/collapsing_header_scroll_mixin.dart';
@@ -15,7 +14,6 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/image_cache_utils.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/animation_utils.dart';
@@ -30,9 +28,6 @@ import 'package:mornye/widgets/audiobooks/audiobook_widgets.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_media_row.dart';
-import 'package:mornye/widgets/desktop/detail_header.dart';
-import 'package:mornye/widgets/desktop/network_desktop_list.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/mornye_artist_header.dart';
@@ -170,13 +165,7 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
             const AppSliverHeader.page(title: ''),
             SliverFillRemaining(
               hasScrollBody: false,
-              child: context.isMornye && isDesktopPlatform
-                  ? (loaded
-                        ? NetworkDesktopNote(
-                            message: context.l10n.audiobookBookGone,
-                          )
-                        : const AlbumTrackListSkeleton(itemCount: 6))
-                  : loaded
+              child: loaded
                   ? EmptyState(
                       icon: audiobookIcon(mornye: context.isMornye),
                       title: context.l10n.audiobookBookGone,
@@ -210,29 +199,13 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
     final outline = ref.watch(audiobookOutlineProvider(book.id));
     final rows = outline.value;
     final inset = wideListInset(context);
-    final desktop = context.isMornye && isDesktopPlatform;
-    // On a computer the lists and titles start at the header's artwork edge.
-    final listStart = desktop
-        ? desktopMediaListInset(context, detail: true)
-        : null;
     return CollectionScaffold(
       scrollController: scrollController,
       isSelectionMode: false,
       onExitSelectionMode: () {},
       appBar: _header(context, book, progress, playingPart, playing),
       slivers: [
-        if (missing.isNotEmpty && listStart != null)
-          SliverToBoxAdapter(
-            child: _DesktopMissingLine(
-              start: listStart,
-              onRescan: () => unawaited(
-                ref
-                    .read(audiobooksProvider.notifier)
-                    .rescan(folderId: book.folderId),
-              ),
-            ),
-          )
-        else if (missing.isNotEmpty)
+        if (missing.isNotEmpty)
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.only(top: context.tokens.gapMd),
@@ -257,19 +230,14 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
           child: AudiobookSectionTitle(
             title: context.l10n.audiobookChapters,
             inset: inset,
-            start: listStart,
           ),
         ),
         if (rows == null)
           SliverToBoxAdapter(
-            child: desktop
-                ? AlbumTrackListSkeleton(
-                    itemCount: math.min(math.max(book.parts.length, 1), 8),
-                  )
-                : TrackListSkeleton(
-                    itemCount: math.min(math.max(book.parts.length, 1), 8),
-                    underHeader: false,
-                  ),
+            child: TrackListSkeleton(
+              itemCount: math.min(math.max(book.parts.length, 1), 8),
+              underHeader: false,
+            ),
           )
         else
           _ChapterList(
@@ -293,14 +261,8 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
           child: AudiobookSectionTitle(
             title: context.l10n.audiobookBookmarks,
             inset: inset,
-            start: listStart,
             trailing: playingPart == null
                 ? null
-                : desktop
-                ? NetworkDesktopCapsule(
-                    label: context.l10n.audiobookAddBookmark,
-                    onPressed: () => unawaited(_addBookmark(playingPart)),
-                  )
                 : ExpressiveButton(
                     text: true,
                     icon: const AppIcon.adaptive(Icons.bookmark_outline),
@@ -405,24 +367,22 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
             ),
       subtitle: book.author.isEmpty
           ? null
-          // Built inside the header, so desktop reads its artwork scheme.
+          // Built inside the header, so wide reads its artwork scheme.
           : Builder(
               builder: (header) => Text(
                 book.author,
-                style: isDesktopPlatform
-                    ? desktopDetailSubtitleStyle(header)
-                    : TextStyle(
-                        fontFamily: Theme.of(
-                          header,
-                        ).textTheme.titleMedium?.fontFamily,
-                        color: context.isMornye
-                            ? colorScheme.primary
-                            : HeaderPalette.of(header).onSurfaceVariant,
-                        fontSize: context.tokens.headerSubtitleSize,
-                        fontWeight: context.isMornye
-                            ? FontWeight.w400
-                            : FontWeight.w600,
-                      ),
+                style: TextStyle(
+                  fontFamily: Theme.of(
+                    header,
+                  ).textTheme.titleMedium?.fontFamily,
+                  color: context.isMornye
+                      ? colorScheme.primary
+                      : HeaderPalette.of(header).onSurfaceVariant,
+                  fontSize: context.tokens.headerSubtitleSize,
+                  fontWeight: context.isMornye
+                      ? FontWeight.w400
+                      : FontWeight.w600,
+                ),
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -444,18 +404,13 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
             ),
         ],
       ),
-      actions: isDesktopPlatform
-          ? mainAction
-          : Align(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: SizedBox(width: double.infinity, child: mainAction),
-              ),
-            ),
-      appBarActions: isDesktopPlatform
-          ? null
-          : [HeaderMoreButton(groups: menu)],
-      moreMenu: isDesktopPlatform ? menu : null,
+      actions: Align(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: SizedBox(width: double.infinity, child: mainAction),
+        ),
+      ),
+      appBarActions: [HeaderMoreButton(groups: menu)],
     );
   }
 }
@@ -479,57 +434,6 @@ int? _rowAt(List<AudiobookOutlineRow> rows, int partIndex, Duration position) {
   }
   if (low > 0 && rows[low - 1].partIndex == partIndex) return low - 1;
   return low < rows.length && rows[low].partIndex == partIndex ? low : null;
-}
-
-/// The sides of the chapter and bookmark lists: an album list's on a Mornye
-/// computer, lined up with the header's artwork.
-EdgeInsetsGeometry _listPadding(BuildContext context) {
-  if (!(context.isMornye && isDesktopPlatform)) {
-    return EdgeInsets.symmetric(horizontal: wideListInset(context));
-  }
-  final start = desktopMediaListInset(context, detail: true);
-  return EdgeInsetsDirectional.only(start: start, end: start - 8);
-}
-
-/// The quiet line on a Mornye computer for files that cannot be found,
-/// with a Rescan capsule in place of the warning card.
-class _DesktopMissingLine extends StatelessWidget {
-  const _DesktopMissingLine({required this.start, required this.onRescan});
-
-  final double start;
-  final VoidCallback onRescan;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(start, 18, start - 8, 0),
-      child: Row(
-        children: [
-          AppIcon.adaptive(
-            Icons.warning_amber_outlined,
-            size: 15,
-            color: theme.colorScheme.error,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              context.l10n.audiobookFilesMissing,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontSize: 13,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          NetworkDesktopCapsule(
-            label: context.l10n.audiobookRescan,
-            onPressed: onRescan,
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// The chapters across the whole book, the one playing marked, else the one
@@ -571,7 +475,7 @@ class _ChapterList extends ConsumerWidget {
         ? _rowAt(rows, progress.currentPart, progress.position)
         : null;
     return SliverPadding(
-      padding: _listPadding(context),
+      padding: EdgeInsets.symmetric(horizontal: wideListInset(context)),
       sliver: SliverList.builder(
         itemCount: rows.length,
         itemBuilder: (context, index) {
@@ -661,12 +565,6 @@ class _ChapterRow extends StatelessWidget {
         if (played) l10n.audiobookPlayed,
       ],
     ];
-    if (context.isMornye && isDesktopPlatform) {
-      return Opacity(
-        opacity: missing ? 0.5 : 1,
-        child: _desktop(context, title, partway: partway, played: played),
-      );
-    }
     return Opacity(
       opacity: missing ? 0.5 : 1,
       child: TrackCard(
@@ -713,83 +611,6 @@ class _ChapterRow extends StatelessWidget {
         isPlaying: current && playing,
         onTap: missing ? null : onTap,
       ),
-    );
-  }
-
-  /// An album page row: the number or speaker, the title over a gray line
-  /// of where it starts and whether it was heard, and the length at the end.
-  /// A started file shows a short bar and the time left instead.
-  Widget _desktop(
-    BuildContext context,
-    String title, {
-    required bool partway,
-    required bool played,
-  }) {
-    final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
-    final length = row.length;
-    final file = this.file;
-    final segment = context
-        .dependOnInheritedWidgetOfExactType<TrackCardSegment>();
-    final details = [
-      if (missing)
-        l10n.audiobookFileMissing
-      else ...[
-        if (stoppedHere) l10n.audiobookStoppedHere,
-        if (row.isChapter) audiobookClock(row.start),
-      ],
-    ].join(' · ');
-    final heard = played && !missing;
-    return DesktopMediaRow(
-      title: title,
-      mark: current
-          ? DesktopMediaSpeaker(playing: playing)
-          : Text(
-              '${row.number}',
-              style: TextStyle(
-                fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-                fontSize: 13,
-                color: scheme.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-      subtitle: details.isEmpty && !heard
-          ? null
-          : Text.rich(
-              TextSpan(
-                children: [
-                  if (heard) ...[
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 3),
-                        child: AppIcon.adaptive(
-                          Icons.check_circle,
-                          size: 11,
-                          color: scheme.outline,
-                        ),
-                      ),
-                    ),
-                    TextSpan(text: l10n.audiobookPlayed),
-                    if (details.isNotEmpty) const TextSpan(text: ' · '),
-                  ],
-                  TextSpan(text: details),
-                ],
-              ),
-            ),
-      figure: partway && file != null && length != null
-          ? DesktopMediaProgress(
-              fraction: file.position.inMilliseconds / length.inMilliseconds,
-              label: l10n.audiobookTimeLeft(
-                audiobookLength(context, length - file.position),
-              ),
-            )
-          : length != null && length > Duration.zero && !missing
-          // Words, so a length never reads as the start clock beside it.
-          ? Text(audiobookLength(context, length))
-          : null,
-      rule: !(segment?.last ?? false),
-      onTap: missing ? null : onTap,
     );
   }
 }
@@ -855,22 +676,6 @@ class _BookmarkList extends ConsumerWidget {
     final bookmarks =
         ref.watch(audiobookBookmarksProvider(book.id)).value ?? const [];
     final theme = Theme.of(context);
-    final desktop = context.isMornye && isDesktopPlatform;
-    if (bookmarks.isEmpty && desktop) {
-      final start = desktopMediaListInset(context, detail: true);
-      return SliverToBoxAdapter(
-        child: Padding(
-          padding: EdgeInsetsDirectional.fromSTEB(start, 0, start, 24),
-          child: Text(
-            context.l10n.audiobookBookmarksEmpty,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontSize: 13,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      );
-    }
     if (bookmarks.isEmpty) {
       final inset = wideListInset(context);
       final start = (context.isMornye ? 20.0 : context.tokens.gapLg + 4);
@@ -892,7 +697,7 @@ class _BookmarkList extends ConsumerWidget {
       );
     }
     return SliverPadding(
-      padding: _listPadding(context),
+      padding: EdgeInsets.symmetric(horizontal: wideListInset(context)),
       sliver: SliverList.builder(
         itemCount: bookmarks.length,
         itemBuilder: (context, index) {
@@ -924,25 +729,6 @@ class _BookmarkList extends ConsumerWidget {
               ],
             ),
           );
-          if (desktop) {
-            // A bookmark glyph in the number column and its clock at the end.
-            return DesktopMediaRow(
-              key: ValueKey('audiobook-bookmark:${bookmark.id}'),
-              title: bookmark.note.isEmpty ? place : bookmark.note,
-              mark: Icon(
-                CupertinoIcons.bookmark,
-                size: 13,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              subtitle: bookmark.note.isEmpty ? null : Text(place),
-              figure: Text(at),
-              rule: index < bookmarks.length - 1,
-              onTap: () => onPlay(bookmark),
-              onLongPress: () =>
-                  menu(contextMenuOriginOf(context) ?? Offset.zero),
-              onMenu: menu,
-            );
-          }
           return TrackCardSegment.at(
             key: ValueKey('audiobook-bookmark:${bookmark.id}'),
             index: index,

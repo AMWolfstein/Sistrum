@@ -11,21 +11,17 @@ import 'package:mornye/models/equalizer_settings.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/audio_route_info.dart';
 import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/int_utils.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/utils/usb_output_status_label.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/audio_analysis_widget.dart';
-import 'package:mornye/widgets/desktop/desktop_page_controls.dart';
-import 'package:mornye/widgets/desktop/desktop_sheet_controls.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/hires_check_card.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -87,7 +83,6 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
     WidgetsBinding.instance.addObserver(this);
     widget.metadata.addListener(_load);
     usbAudioStatus.addListener(_usbChanged);
-    playbackExclusiveStatus.addListener(_usbChanged);
     _refreshStatus();
     _scheduleStatusRefresh();
     _load();
@@ -98,7 +93,6 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
     WidgetsBinding.instance.removeObserver(this);
     widget.metadata.removeListener(_load);
     usbAudioStatus.removeListener(_usbChanged);
-    playbackExclusiveStatus.removeListener(_usbChanged);
     _statusTimer?.cancel();
     _copiedTimer?.cancel();
     super.dispose();
@@ -194,16 +188,8 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
 
   late Listenable _factsListenable = _buildFactsListenable();
 
-  Listenable _buildFactsListenable() => Listenable.merge([
-    widget.metadata,
-    usbAudioStatus,
-    playbackEqualizer,
-    playbackExclusiveStatus,
-    playbackExclusiveOutput,
-    playbackOutputVolume,
-    playbackSoftwareOutputGain,
-    playbackOutputDeviceName,
-  ]);
+  Listenable _buildFactsListenable() =>
+      Listenable.merge([widget.metadata, usbAudioStatus, playbackEqualizer]);
 
   @override
   void didUpdateWidget(covariant _AudioInfoSheet oldWidget) {
@@ -231,11 +217,6 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
         equalizer: playbackEqualizer.value,
         processing: musicPlayerRuntime.handler?.processing,
         settings: musicPlayerRuntime.settings,
-        exclusiveStatus: playbackExclusiveStatus.value,
-        // The deck applies the Windows volume itself in exclusive mode.
-        softwareVolume:
-            playbackOutputVolume.value *
-            (playbackSoftwareOutputGain.value ?? 1),
       );
       final sections = facts.sections();
       final path = widget.metadata.filePath;
@@ -249,9 +230,7 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
           : context.l10n.audioInfoCopied;
       return SingleChildScrollView(
         controller: widget.controller,
-        padding: EdgeInsets.only(
-          bottom: _desktop(context) ? 0 : context.tokens.gapLg,
-        ),
+        padding: EdgeInsets.only(bottom: context.tokens.gapLg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -282,49 +261,34 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
                 ),
               ),
             ],
-            if (_desktop(context))
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: _groupInset(context)),
-                child: DesktopSheetButtons(
-                  children: [
-                    DesktopPushButton(
-                      key: const ValueKey('audio-info-copy'),
-                      label: copyLabel,
-                      onPressed: () => _copy(context, sections),
-                    ),
-                  ],
-                ),
-              )
-            else ...[
-              SizedBox(height: context.tokens.gapLg),
-              if (context.isMornye)
-                _FactGroup(
-                  children: [
-                    CupertinoButton(
-                      minimumSize: Size.square(context.tokens.minTouchTarget),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      onPressed: () => _copy(context, sections),
-                      child: Text(
-                        copyLabel,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
+            SizedBox(height: context.tokens.gapLg),
+            if (context.isMornye)
+              _FactGroup(
+                children: [
+                  CupertinoButton(
+                    minimumSize: Size.square(context.tokens.minTouchTarget),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    onPressed: () => _copy(context, sections),
+                    child: Text(
+                      copyLabel,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
-                  ],
-                )
-              else
-                Center(
-                  child: ExpressiveButton(
-                    tonal: true,
-                    icon: AppIcon(
-                      _copiedTimer == null ? Icons.copy_rounded : Icons.check,
-                    ),
-                    onPressed: () => _copy(context, sections),
-                    child: Text(copyLabel),
                   ),
+                ],
+              )
+            else
+              Center(
+                child: ExpressiveButton(
+                  tonal: true,
+                  icon: AppIcon(
+                    _copiedTimer == null ? Icons.copy_rounded : Icons.check,
+                  ),
+                  onPressed: () => _copy(context, sections),
+                  child: Text(copyLabel),
                 ),
-            ],
+              ),
           ],
         ),
       );
@@ -359,10 +323,6 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
 double _groupInset(BuildContext context) =>
     context.isMornye ? context.tokens.gapXl : context.tokens.gapLg;
 
-/// Mornye on a computer lists the facts as a small info panel: bold 13 pt
-/// headings, 13 pt rows with gray values and hairlines, no filled groups.
-bool _desktop(BuildContext context) => context.isMornye && isDesktopPlatform;
-
 /// A section's header, on the row text of the group under it.
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.title});
@@ -371,12 +331,6 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (_desktop(context)) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: _groupInset(context)),
-        child: DesktopSheetHeading(title),
-      );
-    }
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: _groupInset(context) - context.tokens.gapLg,
@@ -397,12 +351,6 @@ class _FactGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!context.isMornye) {
       return SettingsGroup(connected: true, children: children);
-    }
-    if (_desktop(context)) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: _groupInset(context)),
-        child: Column(mainAxisSize: MainAxisSize.min, children: children),
-      );
     }
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -452,7 +400,6 @@ class _FactRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    if (_desktop(context)) return _buildDesktop(colors);
     final tokens = context.tokens;
     final mornye = context.isMornye;
     // Mornye rows line up with the section header, as in iOS inset lists.
@@ -525,83 +472,6 @@ class _FactRow extends StatelessWidget {
   }
 }
 
-extension on _FactRow {
-  /// A 13 pt label with its value in gray at the end, an 11 pt detail
-  /// under them and a hairline below unless [last].
-  Widget _buildDesktop(ColorScheme colors) {
-    final detail = fact.detail;
-    return MergeSemantics(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 28),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  LayoutBuilder(
-                    builder: (context, constraints) => Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            fact.label,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 16 / 13,
-                              color: colors.onSurface,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: constraints.maxWidth * 0.55,
-                          ),
-                          child: Text.rich(
-                            _FactRow._withTabularDigits(fact.value),
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 16 / 13,
-                              color: fact.emphasis
-                                  ? colors.primary
-                                  : colors.onSurfaceVariant,
-                              fontWeight: fact.emphasis
-                                  ? FontWeight.w600
-                                  : null,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (detail != null) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      detail,
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 14 / 11,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          if (!last) const DesktopHairline(),
-        ],
-      ),
-    );
-  }
-}
-
 class _Section {
   const _Section(this.title, this.facts);
 
@@ -635,8 +505,6 @@ class _AudioFacts {
     required this.equalizer,
     required this.processing,
     required this.settings,
-    required this.exclusiveStatus,
-    required this.softwareVolume,
   });
 
   final AppLocalizations l10n;
@@ -650,8 +518,6 @@ class _AudioFacts {
   final EqualizerSettings equalizer;
   final PlaybackProcessing? processing;
   final AppSettings settings;
-  final ExclusiveOutputStatus exclusiveStatus;
-  final double softwareVolume;
 
   /// The paired computer or phone the network song plays from.
 
@@ -672,7 +538,6 @@ class _AudioFacts {
       _losslessFormats.contains(codec.toLowerCase());
   late final bool direct =
       (processing?.direct ?? false) && usb.reason == 'active';
-  late final bool exclusive = exclusiveStatus == ExclusiveOutputStatus.active;
 
   List<_Section> sections() => [
     _Section(l10n.audioInfoSource, _source()),
@@ -800,7 +665,7 @@ class _AudioFacts {
       signalPath = l10n.audioInfoDeviceType('cast');
     } else if (direct && usb.driver == 'usb_direct') {
       signalPath = l10n.audioInfoPathDirect;
-    } else if ((direct && usb.driver == 'aaudio_exclusive') || exclusive) {
+    } else if (direct && usb.driver == 'aaudio_exclusive') {
       signalPath = l10n.audioInfoPathExclusive;
     } else {
       signalPath = l10n.audioInfoPathSystem;
@@ -839,10 +704,7 @@ class _AudioFacts {
       _Fact(l10n.equalizerTitle, eq),
       _Fact(
         'AutoMix',
-        !cast &&
-                settings.autoMix &&
-                !settings.usbBitPerfect &&
-                !playbackExclusiveOutput.value
+        !cast && settings.autoMix && !settings.usbBitPerfect
             ? l10n.audioInfoOn
             : l10n.audioInfoOff,
       ),
@@ -857,16 +719,7 @@ class _AudioFacts {
             : switch (_bitPerfect) {
                 AudioBitPerfectStatus.verified =>
                   l10n.audioInfoBitPerfectActive,
-                // iOS offers apps no direct or exclusive output, so no setting
-                // changes this there.
-                AudioBitPerfectStatus.systemMixed =>
-                  route?.platform == 'ios'
-                      ? l10n.audioInfoBitPerfectNoIos
-                      : l10n.audioInfoBitPerfectNo,
-                AudioBitPerfectStatus.processed =>
-                  l10n.audioInfoBitPerfectProcessed,
-                AudioBitPerfectStatus.unverified =>
-                  l10n.audioInfoBitPerfectUnverified,
+                AudioBitPerfectStatus.systemMixed => l10n.audioInfoBitPerfectNo,
                 AudioBitPerfectStatus.lossySource =>
                   l10n.audioInfoBitPerfectLossy,
                 AudioBitPerfectStatus.resampled =>
@@ -880,10 +733,6 @@ class _AudioFacts {
   // EQ settings alone do not confirm which filters the engine applied.
   AudioBitPerfectStatus get _bitPerfect => audioBitPerfectStatus(
     directActive: direct,
-    exclusiveActive: exclusive,
-    normalizationGain: processing?.normalizationGain ?? 1,
-    tempo: processing?.autoMixRate ?? 1,
-    softwareVolume: softwareVolume,
     lossySource: usb.lossy,
     resampled: usb.outputSampleRate != null,
   );
@@ -895,8 +744,7 @@ class _AudioFacts {
 
   int? get _outputRate {
     if (direct) return usb.outputSampleRate ?? usb.sampleRate;
-    // Shared mixer properties cannot describe an exclusive engine's output.
-    if (exclusive || _androidOutputUnreported) return null;
+    if (_androidOutputUnreported) return null;
     return route?.device?.mixerSampleRate ?? route?.mixerSampleRate;
   }
 
@@ -936,14 +784,7 @@ class _AudioFacts {
           ].join(' · '),
         )
       else
-        _Fact(
-          l10n.audioInfoDevice,
-          playbackOutputDeviceName.value.isNotEmpty
-              ? playbackOutputDeviceName.value
-              : exclusive && playbackExclusiveDevice.value.isNotEmpty
-              ? playbackExclusiveDevice.value
-              : l10n.audioInfoUnavailable,
-        ),
+        _Fact(l10n.audioInfoDevice, l10n.audioInfoUnavailable),
       if (_outputRate case final rate?)
         _Fact(l10n.audioInfoOutputRate, _khz(rate)),
       if (_bluetoothFormatUnreported) ...[
@@ -968,7 +809,7 @@ class _AudioFacts {
           ].join(' · '),
         )
       else if (device?.mixerBitDepth case final bits?
-          when !exclusive && !_androidOutputUnreported)
+          when !_androidOutputUnreported)
         _Fact(l10n.audioInfoOutputFormat, '$bits-bit'),
       if (device != null && route?.platform == 'android')
         _Fact(

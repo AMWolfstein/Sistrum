@@ -319,8 +319,7 @@ class PreviewPlayerController extends Notifier<PreviewPlayerState> {
 
   Future<void> play(String url, {PreviewLinkRefresh? refresh}) async {
     final trimmed = url.trim();
-    // The main player holds the device in exclusive mode.
-    if (trimmed.isEmpty || playbackExclusiveOutput.value) return;
+    if (trimmed.isEmpty) return;
 
     try {
       await ref.read(musicPlayerRuntimeProvider).handler?.pause();

@@ -5,8 +5,6 @@ import 'dart:math';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart'
     show ValueListenable, ValueNotifier, compute, visibleForTesting;
-import 'package:flutter/widgets.dart'
-    show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:mornye/services/playback_notification.dart';
 import 'package:audio_session/audio_session.dart'
     show
@@ -30,7 +28,6 @@ import 'package:mornye/services/content_uri_playback_cache.dart';
 import 'package:mornye/services/player_lyrics_persistence.dart';
 import 'package:mornye/services/direct_usb_handover.dart';
 import 'package:mornye/services/file_access_check.dart';
-import 'package:mornye/services/avplayer_formats.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/cast_playback_deck.dart'
     show CastSongRefused, CastUnsupportedMedia;
@@ -38,15 +35,11 @@ import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/media3_playback_deck.dart'
     show Media3EngineDeck, Media3PlaybackDeck;
-import 'package:mornye/services/media_kit_playback_deck.dart'
-    show MediaKitPlaybackDeck;
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/services/queue_dedup.dart';
 import 'package:mornye/services/switching_playback_deck.dart';
-import 'package:mornye/services/windows_media_playback_deck.dart'
-    show WindowsMediaPlaybackDeck;
 import 'package:mornye/services/automix_analysis.dart';
 import 'package:mornye/services/automix_phase_lock.dart';
 import 'package:mornye/services/autoplay_personalization.dart';
@@ -57,10 +50,8 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/automix_effect_renderer.dart';
 import 'package:mornye/services/automix_status.dart';
 import 'package:mornye/services/music_haptics.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/int_utils.dart';
 import 'package:mornye/utils/playback_artwork.dart';
-import 'package:mornye/utils/windows_path_identity.dart';
 import 'package:mornye/services/track_artwork_folder.dart';
 import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
 import 'package:mornye/utils/logger.dart';
@@ -68,6 +59,7 @@ import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/utils/file_access.dart'
     show fileExists, isCueVirtualPath;
 import 'package:mornye/services/playback_clip.dart';
+import 'package:mornye/utils/audio_format_utils.dart' show fileExtension;
 import 'package:mornye/services/song_tempo_store.dart';
 
 export 'autoplay_signal.dart';
@@ -81,7 +73,6 @@ part 'music_player_automix.dart';
 part 'music_player_autoplay.dart';
 part 'music_player_covers.dart';
 part 'music_player_cast.dart';
-part 'music_player_formats.dart';
 part 'music_player_failures.dart';
 part 'music_player_gapless.dart';
 
@@ -109,11 +100,6 @@ void _rememberSourceFormat(
   }
 }
 
-/// Muted artwork shares the music session. Recover its Now Playing ownership
-/// after video initialization, including failed or abandoned initialization.
-Future<void> restoreMusicAudioSessionAfterVideo() async =>
-    musicPlayerRuntime.handler?.restoreIosNowPlaying();
-
 /// Gain and rate the player applies to the current track.
 class PlaybackProcessing {
   const PlaybackProcessing({
@@ -129,7 +115,6 @@ class PlaybackProcessing {
   final double normalizationGain;
 
   /// A verified native direct path that bypasses the system mixer and DSP.
-  /// Desktop exclusive output may still apply software processing.
   final bool direct;
 
   /// AutoMix tempo matching; 1 outside a transition.
@@ -207,7 +192,7 @@ bool _opensThroughGateway(PlayableMedia media) =>
     (media.kind == MediaKind.episode && _isHttpSource(media.source));
 
 class MusicPlayerHandler extends BaseAudioHandler
-    with QueueHandler, SeekHandler, WidgetsBindingObserver {
+    with QueueHandler, SeekHandler {
   final MusicPlayerRuntime _runtime;
   PlaybackDependencies get _dependencies => _runtime.dependencies;
   AppSettings get _settings => _runtime.settings;
@@ -215,7 +200,6 @@ class MusicPlayerHandler extends BaseAudioHandler
   late final _MusicCast _cast;
   late final _MusicAutoMix _autoMix;
   late final _MusicGapless _gapless = _MusicGapless(this);
-  late final _MusicFormats _formats = _MusicFormats(this);
   late final _MusicFailures _failures = _MusicFailures(this);
   late final CueClipResolver _cue = CueClipResolver(
     _dependencies.parseCueSheet,
@@ -238,7 +222,6 @@ class MusicPlayerHandler extends BaseAudioHandler
   Set<AudioDevice>? _outputDevices;
   bool _outputMonitoringRequested = false;
   int _outputMonitoringRevision = 0;
-  bool _exclusiveHeld = false;
   final List<PlayableMedia> _media = [];
   final List<MediaItem> _queueItems = [];
   late final ContentUriPlaybackCache _sourceCache;
@@ -405,13 +388,10 @@ class MusicPlayerHandler extends BaseAudioHandler
     }
     // A prepared or queued next song must not keep the engine it was
     // prepared on; it prepares again on the new one.
-    final engineChanged =
-        previous.media3Engine != settings.media3Engine ||
-        previous.windowsDolbyEngine != settings.windowsDolbyEngine;
+    final engineChanged = previous.media3Engine != settings.media3Engine;
     if (previous.autoMix != settings.autoMix ||
         previous.autoMixOptions != settings.autoMixOptions ||
         previous.usbBitPerfect != settings.usbBitPerfect ||
-        previous.exclusiveOutput != settings.exclusiveOutput ||
         engineChanged) {
       unawaited(_autoMix.cancel());
     } else if (previous.autoMixAlbumsStraight !=
@@ -424,7 +404,6 @@ class MusicPlayerHandler extends BaseAudioHandler
         previous.autoMix != settings.autoMix ||
         previous.autoMixAlbumsStraight != settings.autoMixAlbumsStraight ||
         previous.usbBitPerfect != settings.usbBitPerfect ||
-        previous.exclusiveOutput != settings.exclusiveOutput ||
         engineChanged) {
       unawaited(_gapless.cancel());
     }
@@ -497,16 +476,12 @@ class MusicPlayerHandler extends BaseAudioHandler
     _player = _createDeck('music-player');
     _cast = _MusicCast(
       this,
-      castOutput ??
-          (Platform.isAndroid || Platform.isIOS || isDesktopPlatform
-              ? CastOutput.instance
-              : null),
+      castOutput ?? (Platform.isAndroid ? CastOutput.instance : null),
     );
     _normalizationCache = PlaybackNormalizationCache(
       readMetadata: _dependencies.readMetadata,
       onReadError: (error) =>
           _log.w('Failed to read gain tags for normalization: $error'),
-      playedLoudness: (path) => playbackPlayedLoudness(path),
     );
     _playbackAutomation = PlaybackAutomation(
       isPlaying: () =>
@@ -669,9 +644,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     _dependencies.songTempoStore.addListener(_songTemposChanged);
     unawaited(_dependencies.songTempoStore.load());
     usbAudioStatus.addListener(refreshPlaybackOutput);
-    playbackExclusiveStatus.addListener(refreshPlaybackOutput);
     _watchGateway(_dependencies.streamGateway);
-    playbackPlayedLoudnessChanges.addListener(_playedLoudnessChanged);
 
     _listenToPlayer(_player);
     if (_dependencies.isAndroid) {
@@ -679,7 +652,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     }
     _updateAndroidVolume();
     _cast.initialize();
-    if (_dependencies.isIOS) WidgetsBinding.instance.addObserver(this);
   }
 
   /// Writes listening time every 10 s from the start of playback until a
@@ -700,21 +672,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     _listeningTimer = null;
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused) {
-      unawaited(_runtime.personalization.flush());
-      unawaited(_runtime.taste.flush());
-      unawaited(_runtime.ranker.flush());
-    }
-    if (state == AppLifecycleState.resumed ||
-        state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused) {
-      unawaited(restoreIosNowPlaying());
-    }
-  }
-
   /// Haptics follow only decodable local files; streams have no full copy.
   void _updateHaptics() {
     if (_disposed) return;
@@ -728,7 +685,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     final path = document ? source : (resolved.isNotEmpty ? resolved : source);
     // Desktop has no vibration motor. A CUE track has no file of its own.
     final local =
-        !isDesktopPlatform &&
+        true &&
         mediaKindOf(mediaItem.value).isSong &&
         path.isNotEmpty &&
         !isCueVirtualPath(path) &&
@@ -814,49 +771,14 @@ class MusicPlayerHandler extends BaseAudioHandler
   void refreshPlaybackOutput() {
     if (_disposed) return;
     final usb = usbAudioStatus.value;
-    final exclusive = isDesktopPlatform && _settings.exclusiveOutput;
-    // Each new song reports pending before it opens the device again.
-    _exclusiveHeld = switch (playbackExclusiveStatus.value) {
-      _ when !exclusive => false,
-      ExclusiveOutputStatus.active => true,
-      ExclusiveOutputStatus.unavailable => false,
-      ExclusiveOutputStatus.pending => _exclusiveHeld,
-    };
     _runtime.personalization.output = playbackOutputKind(
       devices: _outputDevices,
       dac:
-          _exclusiveHeld ||
-          (_settings.usbBitPerfect &&
-              usb.driver == 'usb_direct' &&
-              usb.reason == 'active'),
+          _settings.usbBitPerfect &&
+          usb.driver == 'usb_direct' &&
+          usb.reason == 'active',
       elsewhere: _cast.active,
     );
-  }
-
-  /// Recover system controls without reloading, seeking or restarting audio.
-  /// Never reclaim audio focus for a paused/interrupted/stopped player.
-  Future<void> restoreIosNowPlaying() async {
-    final generation = _playRequestGeneration;
-    bool canRestore() =>
-        _dependencies.isIOS &&
-        !_disposed &&
-        generation == _playRequestGeneration &&
-        !_interruptionActive &&
-        !_userPaused &&
-        playbackState.value.playing &&
-        playbackState.value.processingState == AudioProcessingState.ready &&
-        mediaItem.value != null;
-    if (!canRestore()) return;
-    try {
-      final session = _audioSession ?? await _dependencies.audioSession();
-      if (!canRestore()) return;
-      await session.configure(const AudioSessionConfiguration.music());
-      if (!canRestore()) return;
-      if (!await session.setActive(true) || !canRestore()) return;
-      await AudioService.refreshNowPlayingInfo();
-    } catch (error) {
-      _log.w('Could not restore iOS playback controls: $error');
-    }
   }
 
   void _listenToPlayer(PlaybackDeck player) {
@@ -1053,7 +975,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// stuck on "playing".
   Future<void> _configureAudioSession() async {
     // audio_session models mobile audio focus; desktop has no equivalent.
-    if (isDesktopPlatform) return;
+
     try {
       final session = await _dependencies.audioSession();
       _audioSession = session;
@@ -1142,16 +1064,13 @@ class MusicPlayerHandler extends BaseAudioHandler
     // desktop does not use.
     final pauseOnMute =
         !_cast.active &&
-        !isDesktopPlatform &&
+        true &&
         _settings.playerMode == 'internal' &&
         _settings.pauseOnMute &&
         !_settings.usbBitPerfect;
     // Android and iOS: phones and tablets pair Bluetooth or USB headphones
     // too.
-    final headphoneResume =
-        !_cast.active &&
-            !isDesktopPlatform &&
-            _settings.playerMode == 'internal'
+    final headphoneResume = !_cast.active && _settings.playerMode == 'internal'
         ? _settings.headphoneResume
         : 'off';
     final playOnHeadphonesConnected = headphoneResume == 'always';
@@ -1430,7 +1349,7 @@ class MusicPlayerHandler extends BaseAudioHandler
 
   Future<bool> _activateAudioSession(int generation) async {
     if (_cast.active) return true;
-    if (isDesktopPlatform) return true;
+
     try {
       // Android 15+ rejects background focus requests without an active
       // foreground service. Publishing Dart state alone does not await it.
@@ -1440,11 +1359,6 @@ class MusicPlayerHandler extends BaseAudioHandler
       if (generation != _playRequestGeneration || _disposed) return false;
       final session = _audioSession ?? await _dependencies.audioSession();
       _audioSession = session;
-      // Other media plugins can change the process-wide iOS category/options
-      // after initialization. Mixing makes us ineligible for Now Playing.
-      if (_dependencies.isIOS) {
-        await session.configure(const AudioSessionConfiguration.music());
-      }
       if (generation != _playRequestGeneration || _disposed) return false;
       final granted = await session.setActive(true);
       if (!granted) {
@@ -1812,8 +1726,6 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// or is about to open, stays on disk until the deck lets go of it.
   Future<void> _retireTaggedCopies(String source) async {
     await _sourceCache.invalidate(source, waitForPending: true);
-    // A FLAC copy carries the tags it was made with.
-    await _formats.invalidate(source);
   }
 
   Future<double> _normalizationVolumeFor(
@@ -1855,7 +1767,6 @@ class MusicPlayerHandler extends BaseAudioHandler
         _normalizationVolume,
         player.maximumAppliedGain,
       ),
-      WindowsMediaPlaybackDeck() => min(_normalizationVolume, 1.0),
       _ => _normalizationVolume,
     };
     return PlaybackProcessing(
@@ -1867,7 +1778,6 @@ class MusicPlayerHandler extends BaseAudioHandler
           switch (player) {
             AudioplayersPlaybackDeck() => player.appliesEqualizer,
             Media3PlaybackDeck() => equalizerApplied(player.playerId),
-            MediaKitPlaybackDeck() => equalizerApplied(player.playerId),
             _ => false,
           },
       castDevice: _cast.active ? _cast.output?.deviceName ?? '' : null,
@@ -1890,17 +1800,6 @@ class MusicPlayerHandler extends BaseAudioHandler
   Future<void> refreshOutputStatus() async {
     final player = _activeDeck;
     if (player is AudioplayersPlaybackDeck) await player.refreshNativeStatus();
-  }
-
-  /// The playing song now plays at another loudness, such as a Dolby song
-  /// Windows just measured, or every song may after a Dolby loudness change:
-  /// normalization applies again.
-  void _playedLoudnessChanged() {
-    if (_disposed || !_settings.playbackNormalization) return;
-    if (_index < 0 || _index >= _media.length) return;
-    final path = playbackPlayedLoudnessChanges.path;
-    if (path != null && _media[_index].source != path) return;
-    reapplyNormalization();
   }
 
   /// Re-applies normalization to the playing track when the setting flips.
@@ -2912,52 +2811,37 @@ class MusicPlayerHandler extends BaseAudioHandler
     // source. Serialize preparation and recheck before making it audible.
     // Link may resolve a network song to its completed local copy.
     // A file still arriving resolves to its HTTP stream instead.
-    try {
-      final streams = const {
-        'http',
-        'https',
-      }.contains(Uri.tryParse(path)?.scheme);
-      if (_settings.usbBitPerfect && _dependencies.isAndroid) {
-        // The USB output plays whole local files only: a song that streams
-        // goes through Android's mixer, at the level the DAC was left on.
-        final scheme = Uri.tryParse(media.source)?.scheme ?? '';
-        final kind = scheme.isEmpty ? 'file' : scheme;
-        _log.i(
-          streams
-              ? 'USB output not used: this song streams ($kind source)'
-              : 'USB output requested ($kind source)',
-        );
-      }
-      if (streams) {
-        await _player.setNetworkSource(
-          path,
-          arriving: _runtime.streamsArrivingFile(path),
-        );
-      } else {
-        await _player.setFileSource(
-          path,
-          preferBitPerfect: _settings.usbBitPerfect,
-          directUsb: _settings.usbDirect,
-          allowFixedVolume: _settings.usbAllowFixedVolume,
-          dapExclusive: _settings.dapExclusive,
-          allowDop: _settings.usbDsdOverPcm,
-          usbMaxSampleRate: _settings.usbMaxSampleRate,
-          usbDitherHighPass: _settings.usbDitherHighPass,
-          requiresDsd: _requiresDsd(file),
-        );
-      }
-    } catch (_) {
-      if (!_isCurrentPlayRequest(generation, media)) rethrow;
-      final copy = await _formats.afterFailure(file, path);
-      if (copy == null || !_isCurrentPlayRequest(generation, media)) rethrow;
-      return _startResolvedSource(
-        copy,
-        generation,
-        media,
-        position,
-        startPaused: startPaused,
-        audio: audio,
-        clip: clip,
+    final streams = const {
+      'http',
+      'https',
+    }.contains(Uri.tryParse(path)?.scheme);
+    if (_settings.usbBitPerfect && _dependencies.isAndroid) {
+      // The USB output plays whole local files only: a song that streams
+      // goes through Android's mixer, at the level the DAC was left on.
+      final scheme = Uri.tryParse(media.source)?.scheme ?? '';
+      final kind = scheme.isEmpty ? 'file' : scheme;
+      _log.i(
+        streams
+            ? 'USB output not used: this song streams ($kind source)'
+            : 'USB output requested ($kind source)',
+      );
+    }
+    if (streams) {
+      await _player.setNetworkSource(
+        path,
+        arriving: _runtime.streamsArrivingFile(path),
+      );
+    } else {
+      await _player.setFileSource(
+        path,
+        preferBitPerfect: _settings.usbBitPerfect,
+        directUsb: _settings.usbDirect,
+        allowFixedVolume: _settings.usbAllowFixedVolume,
+        dapExclusive: _settings.dapExclusive,
+        allowDop: _settings.usbDsdOverPcm,
+        usbMaxSampleRate: _settings.usbMaxSampleRate,
+        usbDitherHighPass: _settings.usbDitherHighPass,
+        requiresDsd: _requiresDsd(file),
       );
     }
     if (!_isCurrentPlayRequest(generation, media)) return path;
@@ -3124,7 +3008,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     }
     var resolved =
         playbackLease?.path ??
-        (streamed ? await _openStream(media) : await _formats.resolve(audio));
+        (streamed ? await _openStream(media) : await _resolveSource(audio));
     var usingLocalSafCopy = audio.isContentUri && playbackLease == null;
     if (!_isCurrentPlayRequest(generation, media)) {
       if (playbackLease != null) {
@@ -3255,9 +3139,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       _heldPaused = startPaused;
       if (media.kind.isLive) _liveStartedAt = _positionClock.elapsed;
       _pendingRestorePosition = null;
-      _activeResolvedPath = usingLocalSafCopy || _formats.owns(resolved)
-          ? resolved
-          : null;
+      _activeResolvedPath = usingLocalSafCopy ? resolved : null;
       _failures.started(media, resolved);
       await _cleanupPendingResolvedPaths();
       if (!_isCurrentPlayRequest(generation, media)) return;
@@ -3293,14 +3175,6 @@ class MusicPlayerHandler extends BaseAudioHandler
         return;
       }
       if (!_isCurrentPlayRequest(generation, media)) return;
-      if (await _formats.skipUnplayable(
-        media,
-        resolved,
-        generation,
-        startPaused: startPaused,
-      )) {
-        return;
-      }
       if (!_isCurrentPlayRequest(generation, media)) return;
       if (_cast.skipRefused(media, e, generation, startPaused: startPaused)) {
         return;
@@ -4358,7 +4232,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     if (_dependencies.isAndroid) {
       usbHardwareVolume.removeListener(_updateAndroidVolume);
     }
-    playbackExclusiveStatus.removeListener(refreshPlaybackOutput);
     _watchedGateway?.live.removeListener(_liveInfoChanged);
     _watchedGateway = null;
     _liveRetryTimer?.cancel();
@@ -4367,12 +4240,10 @@ class MusicPlayerHandler extends BaseAudioHandler
     _runtime.itemSpeed = null;
     _runtime.songTempo = null;
     _runtime.naturalPitch = false;
-    playbackPlayedLoudnessChanges.removeListener(_playedLoudnessChanged);
     await _autoplay.history.flush();
     await _cast.dispose();
     _runtime.personalization.finish();
     await _runtime.personalization.flush();
-    if (_dependencies.isIOS) WidgetsBinding.instance.removeObserver(this);
     if (identical(musicPlayerRuntime.handler, this)) {
       autoMixStatus.value = AutoMixStatus.idle;
       autoMixPreparing.value = false;
@@ -4405,7 +4276,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     }
     _activeResolvedPath = null;
     await _sourceCache.dispose();
-    await _formats.dispose();
   }
 }
 

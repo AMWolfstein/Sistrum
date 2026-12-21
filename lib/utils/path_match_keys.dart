@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:mornye/utils/windows_path_identity.dart';
-
 const _androidStoragePathAliases = <String>[
   '/storage/emulated/0',
   '/storage/emulated/legacy',
@@ -85,8 +83,6 @@ Set<String> _buildPathMatchKeys(
 
   final keys = <String>{};
   final visited = <String>{};
-  final windowsPath = windowsPathIdentity(cleaned);
-  if (windowsPath != null) keys.add('windows-file:$windowsPath');
 
   // A DocumentsProvider document can be reached through an album tree, its
   // parent tree, or a direct document URI. Keep that identity independent of
@@ -167,14 +163,12 @@ Set<String> _buildPathMatchKeys(
   }
 
   addNormalized(cleaned);
-  if (windowsPath != null) addNormalized(windowsPath);
 
   // NAS downloads are converted before upload. Files in two formats can
   // coexist under the same name on the server.
   if (includeExtensionless && !cleaned.startsWith('network://')) {
     final extensionStrippedKeys = <String>{};
     for (final key in keys) {
-      if (key.startsWith('windows-file:')) continue;
       final stripped = _stripAudioExtension(key);
       if (stripped != null && stripped.isNotEmpty) {
         extensionStrippedKeys.add(stripped);
@@ -226,7 +220,7 @@ String? _androidDocumentMatchKey(Uri? uri) {
       segments[0] == 'tree' &&
       segments[1].isNotEmpty &&
       segments[2] == 'document';
-  if ((!isDirect && !isTreeDocument) || segments.last.isEmpty) return null;
+  if (!isDirect && !isTreeDocument || segments.last.isEmpty) return null;
   // Encode only the authority so the separator cannot be ambiguous. The ID
   // stays verbatim and keeps its extension for track/conversion match keys.
   final authority = base64Url.encode(utf8.encode(uri.authority.toLowerCase()));

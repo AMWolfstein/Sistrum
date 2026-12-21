@@ -12,7 +12,6 @@ import 'package:mornye/screens/audiobooks/audiobook_screen.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -26,13 +25,9 @@ import 'package:mornye/widgets/audiobooks/audiobook_view_data.dart';
 import 'package:mornye/widgets/audiobooks/audiobook_widgets.dart';
 import 'package:mornye/widgets/cover_caption.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_media_row.dart';
-import 'package:mornye/widgets/desktop/hover_play_button.dart';
-import 'package:mornye/widgets/desktop/network_desktop_list.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/radio/radio_common.dart' show radioPageInset;
-import 'package:mornye/widgets/radio/radio_tab_toolbar.dart';
 import 'package:mornye/widgets/header_toolbar_actions.dart';
 import 'package:mornye/widgets/sliver_layout_info_builder.dart';
 import 'package:mornye/widgets/track_card.dart';
@@ -164,7 +159,6 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
     final scanning = ref.watch(audiobooksProvider.select((s) => s.isScanning));
     final inset = radioPageInset(context);
     final gutter = (context.isMornye ? 20.0 : context.tokens.gapLg) + inset;
-    final desktop = context.isMornye && isDesktopPlatform;
 
     final List<Widget> body;
     if (!loaded) {
@@ -180,26 +174,16 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
       body = [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: desktop
-              ? NetworkDesktopNote(
-                  message: context.l10n.audiobookEmptyTitle,
-                  detail: context.l10n.audiobookEmptyMessage,
-                  action: NetworkDesktopCapsule(
-                    label: context.l10n.audiobookAddFolder,
-                    prominent: true,
-                    onPressed: _add,
-                  ),
-                )
-              : EmptyState(
-                  icon: audiobookIcon(mornye: context.isMornye),
-                  title: context.l10n.audiobookEmptyTitle,
-                  message: context.l10n.audiobookEmptyMessage,
-                  action: ExpressiveButton(
-                    onPressed: _add,
-                    icon: const AppIcon.adaptive(Icons.add),
-                    child: Text(context.l10n.audiobookAddFolder),
-                  ),
-                ),
+          child: EmptyState(
+            icon: audiobookIcon(mornye: context.isMornye),
+            title: context.l10n.audiobookEmptyTitle,
+            message: context.l10n.audiobookEmptyMessage,
+            action: ExpressiveButton(
+              onPressed: _add,
+              icon: const AppIcon.adaptive(Icons.add),
+              child: Text(context.l10n.audiobookAddFolder),
+            ),
+          ),
         ),
       ];
     } else if (count == 0) {
@@ -210,54 +194,27 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
         else
           SliverFillRemaining(
             hasScrollBody: false,
-            child: desktop
-                ? NetworkDesktopNote(
-                    message: context.l10n.audiobookNoBooksTitle,
-                    detail: context.l10n.audiobookNoBooksMessage,
-                    action: NetworkDesktopCapsule(
-                      label: context.l10n.audiobookRescan,
-                      onPressed: _rescan,
-                    ),
-                  )
-                : EmptyState(
-                    icon: audiobookIcon(mornye: context.isMornye),
-                    title: context.l10n.audiobookNoBooksTitle,
-                    message: context.l10n.audiobookNoBooksMessage,
-                    action: ExpressiveButton(
-                      tonal: true,
-                      onPressed: _rescan,
-                      icon: const AppIcon.adaptive(Icons.refresh),
-                      child: Text(context.l10n.audiobookRescan),
-                    ),
-                  ),
+            child: EmptyState(
+              icon: audiobookIcon(mornye: context.isMornye),
+              title: context.l10n.audiobookNoBooksTitle,
+              message: context.l10n.audiobookNoBooksMessage,
+              action: ExpressiveButton(
+                tonal: true,
+                onPressed: _rescan,
+                icon: const AppIcon.adaptive(Icons.refresh),
+                child: Text(context.l10n.audiobookRescan),
+              ),
+            ),
           ),
       ];
     } else {
       body = _bookSlivers(context, inset: inset, gutter: gutter, count: count);
     }
 
-    // A computer's toolbar takes Add, More and a long shelf's filter.
-    final tabHeader = radioTabHeader(
-      context,
-      buttons: hasFolders
-          ? [
-              IconButton(
-                tooltip: context.l10n.audiobookAddFolder,
-                icon: const AppIcon.adaptive(Icons.add),
-                onPressed: _add,
-              ),
-              RadioToolbarMoreButton(
-                groups: (button) => [_moreActions(button, withAdd: false)],
-              ),
-            ]
-          : const [],
-      search: loaded && count > _searchFrom ? _searchInput(context) : null,
-    );
     final scrollView = CustomScrollView(
       key: const PageStorageKey('audiobooks'),
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        ?tabHeader,
         if (widget.showHeader)
           AppSliverHeader.page(
             title: context.l10n.audiobookTitle,
@@ -281,7 +238,7 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
             child: _PagerToolbar(
               inset: gutter,
               count: count,
-              more: tabHeader == null ? _moreButton(withAdd: true) : null,
+              more: _moreButton(withAdd: true),
             ),
           ),
         ...body,
@@ -296,20 +253,6 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
       child: scrollView,
     );
   }
-
-  /// The filter of a long shelf, short on a computer.
-  Widget _searchInput(BuildContext context) => AppSearchField(
-    controller: _search,
-    hintText: context.l10n.audiobookSearchHint,
-    clearTooltip: context.l10n.dialogClear,
-    samplesBackdrop: false,
-    compact: context.isMornye && isDesktopPlatform,
-    onChanged: (value) => setState(() => _query = value),
-    onClear: () {
-      _search.clear();
-      setState(() => _query = '');
-    },
-  );
 
   List<Widget> _bookSlivers(
     BuildContext context, {
@@ -327,7 +270,7 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
     final tokens = context.tokens;
     return [
       SliverToBoxAdapter(child: _StatusLine(inset: gutter)),
-      if (count > _searchFrom && !inRadioTabToolbar(context))
+      if (count > _searchFrom)
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.fromLTRB(
@@ -336,17 +279,16 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
               gutter,
               tokens.gapSm,
             ),
-            // A Mornye computer keeps the filter a short field at the start.
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: context.isMornye && isDesktopPlatform
-                      ? 320
-                      : double.infinity,
-                ),
-                child: _searchInput(context),
-              ),
+            child: AppSearchField(
+              controller: _search,
+              hintText: context.l10n.audiobookSearchHint,
+              clearTooltip: context.l10n.dialogClear,
+              samplesBackdrop: false,
+              onChanged: (value) => setState(() => _query = value),
+              onClear: () {
+                _search.clear();
+                setState(() => _query = '');
+              },
             ),
           ),
         ),
@@ -359,12 +301,7 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
         ),
         SliverPadding(
           // On a computer the covers line up with the grid's.
-          padding: context.isMornye && isDesktopPlatform
-              ? EdgeInsetsDirectional.only(
-                  start: gutter - DesktopMediaRowLayout.coverMark,
-                  end: gutter - 8,
-                )
-              : EdgeInsets.symmetric(horizontal: inset),
+          padding: EdgeInsets.symmetric(horizontal: inset),
           sliver: SliverList.builder(
             itemCount: shown.length,
             itemBuilder: (context, index) => TrackCardSegment.at(
@@ -623,25 +560,7 @@ class _ContinueRow extends ConsumerWidget {
     Future<void> tap() => current
         ? ref.read(musicPlayerControllerProvider).togglePlayPause(playing)
         : playBook(ref, book);
-    if (context.isMornye && isDesktopPlatform) {
-      final segment = context
-          .dependOnInheritedWidgetOfExactType<TrackCardSegment>();
-      return DesktopMediaRow(
-        title: book.title,
-        mark: current ? DesktopMediaSpeaker(playing: playing) : null,
-        cover: AudiobookCover(
-          book: book,
-          size: DesktopMediaRowLayout.cover,
-          radius: 0,
-        ),
-        subtitle: book.author.isEmpty ? null : Text(book.author),
-        figure: DesktopMediaProgress(fraction: progress.fraction, label: left),
-        rule: !(segment?.last ?? false),
-        onTap: () => unawaited(tap()),
-        onLongPress: () => menu(contextMenuOriginOf(context) ?? Offset.zero),
-        onMenu: menu,
-      );
-    }
+
     return TrackCard(
       style: collectionTrackCardStyle(context),
       leading: AudiobookCover(book: book, size: context.tokens.coverList),
@@ -716,12 +635,6 @@ class _BookTile extends ConsumerWidget {
                       book: book,
                       size: size,
                       radius: mornye ? 8 : context.tokens.radiusCover,
-                    ),
-                    DesktopHoverPlayButton(
-                      tooltip: started
-                          ? context.l10n.audiobookResume
-                          : context.l10n.tooltipPlay,
-                      onPlay: () => unawaited(playBook(ref, book)),
                     ),
                   ],
                 ),

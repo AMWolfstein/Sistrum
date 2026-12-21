@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'dart:async';
 import 'dart:io';
@@ -20,8 +19,6 @@ import 'package:mornye/screens/mornye_library_screen.dart';
 import 'package:mornye/services/playable_media.dart' show PlayableMedia;
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/desktop/track_table.dart';
 import 'package:mornye/widgets/track_card.dart';
 
 import 'support/fixed_settings.dart';
@@ -127,8 +124,6 @@ Future<_Player> _pump(
   List<LibraryBrowseEntry> genres = const [_rock, _jazz],
   List<UnifiedLibraryItem> albumSongs = const [],
 }) async {
-  debugDesktopPlatformOverride = desktop;
-  addTearDown(() => debugDesktopPlatformOverride = null);
   tester.view.physicalSize = desktop
       ? const Size(1280, 900)
       : const Size(390, 844);
@@ -229,7 +224,7 @@ void main() {
     },
   );
   tearDownAll(() => _music.deleteSync(recursive: true));
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     testWidgets('the Mornye Library lists genres and opens one '
         '(desktop: $desktop)', (tester) async {
       await _pump(
@@ -281,45 +276,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'desktop genre rows survive selection and refresh with the Library',
-    (tester) async {
-      final previous = _songs[_rock.key]!;
-      addTearDown(() => _songs[_rock.key] = previous);
-      _songs[_rock.key] = List.generate(400, (index) => _song('track-$index'));
-      await _pump(
-        tester,
-        const LibraryMixScreen.genre(genre: _rock),
-        mornye: true,
-        desktop: true,
-      );
-      await _settle(tester);
-      SliverTrackTable table() =>
-          tester.widget<SliverTrackTable>(find.byType(SliverTrackTable));
-      final rows = table().rows;
-      expect(rows, hasLength(400));
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.tap(find.text('Song track-0'));
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await _settle(tester);
-      expect(table().selectedIds, {rows.first.id});
-      expect(table().rows, same(rows));
-
-      tester.view.physicalSize = const Size(1440, 900);
-      await _settle(tester);
-      expect(table().rows, same(rows));
-      _songs[_rock.key] = [_song('replacement')];
-      ProviderScope.containerOf(
-        tester.element(find.byType(LibraryMixScreen)),
-      ).invalidate(libraryGenreSongsProvider(_rock.key));
-      await _settle(tester);
-      expect(table().rows.single.title, 'Song replacement');
-      expect(table().selectedIds, isEmpty);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     for (final mornye in [false, true]) {
       testWidgets('a genre lists exactly its songs, and Play and Shuffle '
           'queue them (desktop: $desktop, Mornye: $mornye)', (tester) async {
@@ -339,11 +296,7 @@ void main() {
           expect(find.text('Song $id'), findsOneWidget);
         }
         expect(find.text('Song j1'), findsNothing);
-        if (desktop) {
-          expect(find.byType(SliverTrackTable), findsOneWidget);
-        } else {
-          expect(find.byType(TrackCard), findsNWidgets(3));
-        }
+        expect(find.byType(TrackCard), findsNWidgets(3));
 
         final played = player.nextPlay();
         await tester.tap(find.text('Play'));

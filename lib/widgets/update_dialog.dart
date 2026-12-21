@@ -1,24 +1,16 @@
-import 'dart:io' show exit;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:mornye/constants/app_info.dart';
 import 'package:mornye/services/update_checker.dart';
 import 'package:mornye/services/apk_downloader.dart';
-import 'package:mornye/services/desktop_diagnostics.dart';
-import 'package:mornye/services/desktop_updater.dart';
-import 'package:mornye/services/media_kit_playback_deck.dart';
 import 'package:mornye/services/notification_service.dart';
 import 'package:mornye/services/update_progress_notifications.dart';
 import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_action_button.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/widgets/desktop/desktop_alert_panel.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 
 class UpdateDialog extends StatefulWidget {
@@ -71,17 +63,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
   );
   static final RegExp _codePattern = RegExp(r'`([^`]+)`');
 
-  /// Set once a desktop update needs one more step from the user: quitting
-  /// (macOS) or restarting (Linux AppImage).
-  _DesktopFinish? _desktopFinish;
-
-  bool get _opensReleasePage {
-    final info = widget.updateInfo;
-    if (info.installKind == UpdateInstallKind.apk) {
-      return info.apkDownloadUrl == null;
-    }
-    return !info.hasDesktopPackage;
-  }
+  bool get _opensReleasePage => widget.updateInfo.apkDownloadUrl == null;
 
   Future<void> _openReleasePage() async {
     setState(() => _notice = null);
@@ -106,10 +88,6 @@ class _UpdateDialogState extends State<UpdateDialog> {
   Future<void> _downloadAndInstall() async {
     if (_opensReleasePage) {
       await _openReleasePage();
-      return;
-    }
-    if (widget.updateInfo.hasDesktopPackage) {
-      await _downloadAndInstallDesktop();
       return;
     }
     final apkUrl = widget.updateInfo.apkDownloadUrl!;
@@ -196,261 +174,9 @@ class _UpdateDialogState extends State<UpdateDialog> {
     }
   }
 
-  Future<void> _downloadAndInstallDesktop() async {
-    final info = widget.updateInfo;
-    final updater = DesktopUpdater();
-    setState(() {
-      _isDownloading = true;
-      _progress = 0;
-      _statusText = context.l10n.updateStartingDownload;
-      _notice = null;
-    });
-
-    try {
-      final file = await updater.download(
-        info,
-        onProgress: (received, total) {
-          if (!mounted) return;
-          setState(() {
-            _progress = total > 0 ? received / total : 0;
-            _statusText =
-                '${formatMegabytes(received)} / ${formatMegabytes(total)} MB';
-          });
-        },
-      );
-      if (!mounted) return;
-
-      switch (info.installKind) {
-        case UpdateInstallKind.windowsInstaller:
-          setState(() => _statusText = context.l10n.updateStartingInstaller);
-          await updater.startWindowsInstaller(file);
-          // The installer waits for this process to close its files. A
-          // planned quit, so the next launch reports no crash.
-          await _quitForUpdate();
-        case UpdateInstallKind.macosDiskImage:
-          await updater.openDiskImage(file);
-          if (mounted) {
-            setState(() {
-              _isDownloading = false;
-              _desktopFinish = _DesktopFinish.quit;
-            });
-          }
-        case UpdateInstallKind.linuxAppImage:
-          await updater.replaceAppImage(file, info.appImagePath!);
-          if (mounted) {
-            setState(() {
-              _isDownloading = false;
-              _desktopFinish = _DesktopFinish.restart;
-            });
-          }
-        case UpdateInstallKind.apk:
-        case UpdateInstallKind.releasePage:
-          break;
-      }
-    } catch (_) {
-      // DesktopUpdater logs the cause.
-      if (!mounted) return;
-      setState(() {
-        _isDownloading = false;
-        _statusText = context.l10n.updateDownloadFailed;
-        _notice = context.l10n.updateFailedMessage;
-      });
-    }
-  }
-
-  Future<void> _finishDesktopUpdate() async {
-    if (_desktopFinish == _DesktopFinish.restart) {
-      await DesktopUpdater().restartAppImage(widget.updateInfo.appImagePath!);
-    }
-    await _quitForUpdate();
-  }
-
-  /// `exit` asks nobody, so the audio device is given back here.
-  Future<Never> _quitForUpdate() async {
-    if (isDesktopPlatform) {
-      await MediaKitPlaybackDeck.releaseOutputs();
-      DesktopDiagnostics.instance?.endSession();
-    }
-    exit(0);
-  }
-
-  /// The main action's label and press, shared by both layouts.
-  String _primaryLabel(BuildContext context) => switch (_desktopFinish) {
-    _DesktopFinish.restart => context.l10n.updateRestartNow,
-    _DesktopFinish.quit => context.l10n.updateQuitApp,
-    null =>
-      _opensReleasePage
-          ? context.l10n.updateViewRelease
-          : context.l10n.updateDownloadInstall,
-  };
-
-  VoidCallback get _primaryAction =>
-      _desktopFinish != null ? _finishDesktopUpdate : _downloadAndInstall;
-
-  void _later() {
-    widget.onDismiss();
-    Navigator.pop(context);
-  }
-
-  void _dontRemind() {
-    widget.onDisableUpdates();
-    Navigator.pop(context);
-  }
-
-  /// A Mornye computer shows the update as an alert panel: the app mark, a
-  /// small title and note, the notes in a thin-bordered box and push buttons.
-  Widget _buildDesktopPanel(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final small = theme.textTheme.bodySmall?.copyWith(
-      fontSize: 11,
-      color: colorScheme.onSurfaceVariant,
-    );
-    final border = Border.all(
-      color: colorScheme.onSurface.withValues(alpha: 0.15),
-    );
-    final Widget body;
-    if (_isDownloading) {
-      body = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(context.l10n.updateDownloading, style: small),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: AppProgressIndicator.linear(
-              value: _progress,
-              minHeight: 4,
-              trackColor: colorScheme.onSurface.withValues(alpha: 0.1),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Expanded(child: Text(_statusText, style: small)),
-              Text('${(_progress * 100).toInt()}%', style: small),
-            ],
-          ),
-        ],
-      );
-    } else if (_desktopFinish != null) {
-      body = Text(
-        _desktopFinish == _DesktopFinish.restart
-            ? context.l10n.updateReadyToRestart
-            : context.l10n.updateMacInstallHint,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          fontSize: 12,
-          color: colorScheme.onSurface,
-        ),
-      );
-    } else {
-      body = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.l10n.updateWhatsNew,
-            style: small?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            constraints: const BoxConstraints(maxHeight: 180),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
-              border: border,
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: SizedBox(
-                width: double.infinity,
-                child: Text(
-                  _formatChangelog(
-                    widget.updateInfo.changelog,
-                    context.l10n.updateSeeReleaseNotes,
-                  ),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontSize: 12,
-                    height: 1.4,
-                    color: colorScheme.onSurface,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-    final versions =
-        'v${AppInfo.displayVersion} → v${widget.updateInfo.version}';
-    return PopScope(
-      canPop: !widget.forced,
-      child: DesktopAlertPanel(
-        icon: const DesktopAlertAppMark(),
-        title: widget.forced
-            ? context.l10n.updateRequiredTitle
-            : context.l10n.updateAvailable,
-        message: widget.forced
-            ? context.l10n.updateRequiredNotice(
-                widget.updateInfo.releasesBehind,
-              )
-            : '${context.l10n.updateNewVersionReady}\n$versions',
-        messageColor: widget.forced ? colorScheme.error : null,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (widget.forced) ...[
-              Text(versions, style: small),
-              const SizedBox(height: 12),
-            ],
-            body,
-            if (!_isDownloading && _notice != null) ...[
-              const SizedBox(height: 8),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  _notice!,
-                  style: small?.copyWith(color: colorScheme.error),
-                ),
-              ),
-            ],
-          ],
-        ),
-        leadingActions: [
-          if (!widget.forced && !_isDownloading && _desktopFinish == null)
-            DesktopPushButton(
-              label: context.l10n.updateDontRemind,
-              onPressed: _dontRemind,
-            ),
-        ],
-        actions: [
-          if (_isDownloading) ...[
-            if (!widget.forced)
-              DesktopPushButton(
-                label: context.l10n.dialogCancel,
-                onPressed: () => Navigator.pop(context),
-              ),
-          ] else ...[
-            if (!widget.forced)
-              DesktopPushButton(
-                label: context.l10n.updateLater,
-                onPressed: _later,
-              ),
-            DesktopPushButton(
-              accent: true,
-              label: _primaryLabel(context),
-              onPressed: _primaryAction,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    if (isDesktopPlatform && context.isMornye) {
-      return _buildDesktopPanel(context);
-    }
 
     return PopScope(
       canPop: !widget.forced,
@@ -618,13 +344,6 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       ],
                     ),
                   ),
-                ] else if (_desktopFinish != null) ...[
-                  Text(
-                    _desktopFinish == _DesktopFinish.restart
-                        ? context.l10n.updateReadyToRestart
-                        : context.l10n.updateMacInstallHint,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
                 ] else ...[
                   Text(
                     context.l10n.updateWhatsNew,
@@ -691,26 +410,18 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       SizedBox(
                         width: double.infinity,
                         child: AppActionButton(
-                          onPressed: _desktopFinish != null
-                              ? _finishDesktopUpdate
-                              : _downloadAndInstall,
-                          icon: Icon(switch (_desktopFinish) {
-                            _DesktopFinish.restart => Icons.restart_alt_rounded,
-                            _DesktopFinish.quit => Icons.exit_to_app_rounded,
-                            null =>
-                              _opensReleasePage
-                                  ? Icons.open_in_new_rounded
-                                  : Icons.download_rounded,
-                          }, size: 20),
-                          label: Text(switch (_desktopFinish) {
-                            _DesktopFinish.restart =>
-                              context.l10n.updateRestartNow,
-                            _DesktopFinish.quit => context.l10n.updateQuitApp,
-                            null =>
-                              _opensReleasePage
-                                  ? context.l10n.updateViewRelease
-                                  : context.l10n.updateDownloadInstall,
-                          }),
+                          onPressed: _downloadAndInstall,
+                          icon: Icon(
+                            _opensReleasePage
+                                ? Icons.open_in_new_rounded
+                                : Icons.download_rounded,
+                            size: 20,
+                          ),
+                          label: Text(
+                            _opensReleasePage
+                                ? context.l10n.updateViewRelease
+                                : context.l10n.updateDownloadInstall,
+                          ),
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
@@ -836,8 +547,6 @@ class _UpdateDialogState extends State<UpdateDialog> {
     return formatted.isEmpty ? emptyFallback : formatted;
   }
 }
-
-enum _DesktopFinish { quit, restart }
 
 class _VersionChip extends StatelessWidget {
   final String version;

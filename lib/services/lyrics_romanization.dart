@@ -246,7 +246,7 @@ ParsedLyrics lyricsWithRomanizedMainLines(ParsedLyrics lyrics) {
   for (final line in lyrics.lines) {
     final romanization = line.romanization?.trim() ?? '';
     if (romanization.isEmpty ||
-        (line.hasWordTiming && line.romanizationWords.isEmpty)) {
+        line.hasWordTiming && line.romanizationWords.isEmpty) {
       lines.add(line);
       continue;
     }

@@ -402,6 +402,8 @@ You can also write your own activity class from scratch, and override the `provi
 
 ## iOS setup
 
+> Upstream package reference. Mornye ships Android only and does not use the iOS or macOS steps below.
+
 Insert this in your `Info.plist` file:
 
 ```

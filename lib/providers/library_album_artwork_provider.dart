@@ -159,7 +159,7 @@ class LibraryAlbumArtworkNotifier extends Notifier<LibraryAlbumArtworkState> {
     required bool motion,
     String? albumKey,
   }) async {
-    if (state.running || (!covers && !motion)) return null;
+    if (state.running || !covers && !motion) return null;
     _cancelled = false;
     state = LibraryAlbumArtworkState(running: true, albumKey: albumKey);
     try {

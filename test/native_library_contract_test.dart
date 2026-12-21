@@ -23,15 +23,6 @@ void main() {
     expect(int.parse(backupVersion!.group(1)!), HistoryDatabase.schemaVersion);
   });
 
-  test('mobile native ingestion accepts the current Dart Library schema', () {
-    final source = File(
-      'rust_backend/crates/mobile/src/native_library.rs',
-    ).readAsStringSync();
-    final version = RegExp(
-      r'const SCHEMA_VERSION: i64 = (\d+);',
-    ).firstMatch(source);
-    expect(int.parse(version!.group(1)!), LibrarySchema.version);
-  });
   test(
     'native library fixtures preserve production Dart row and path codecs',
     () {
@@ -54,12 +45,34 @@ void main() {
       }
       for (final entry in fixture['paths'] as List) {
         final value = entry as Map<String, dynamic>;
-        expect(
-          buildPathMatchKeys(value['input'] as String).toList()..sort(),
-          value['expected'],
-          reason: value['input'] as String,
-        );
+        final input = value['input'] as String;
+        final expected = (value['expected'] as List).cast<String>();
+        final actual = buildPathMatchKeys(input).toList()..sort();
+        if (input.startsWith(r'C:\')) {
+          // Windows path-key generation was removed with desktop support;
+          // legacy rows remain readable through the shared normalization.
+          final filtered = expected
+              .where((key) => !key.startsWith('windows-file:'))
+              .toList();
+          expect(actual, filtered, reason: input);
+          expect(
+            actual.where((key) => key.startsWith('windows-file:')),
+            isEmpty,
+            reason: input,
+          );
+        } else {
+          expect(actual, expected, reason: input);
+        }
       }
     },
   );
+  test('mobile native ingestion accepts the current Dart Library schema', () {
+    final source = File(
+      'rust_backend/crates/mobile/src/native_library.rs',
+    ).readAsStringSync();
+    final version = RegExp(
+      r'const SCHEMA_VERSION: i64 = (\d+);',
+    ).firstMatch(source);
+    expect(int.parse(version!.group(1)!), LibrarySchema.version);
+  });
 }

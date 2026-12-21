@@ -7,8 +7,9 @@ adding another playback engine or native SDK.
 The root `pubspec.yaml` uses this copy as a path dependency
 (`audio_service: path: third_party/audio_service`), so the version is the one
 in this folder's `pubspec.yaml` (0.18.19, unchanged from upstream).
-`example/`, `test/`, `analysis_options.yaml` and `darwin/audio_service/.swiftpm`
-from the upstream package are not vendored.
+`example/`, `test/`, `analysis_options.yaml` and the upstream `darwin/`,
+`linux/`, `windows/` and `web/` platform folders are not vendored: the app
+ships Android only.
 
 ## Patches
 
@@ -116,7 +117,8 @@ from the upstream package are not vendored.
   its playback state refresh when the state already names the item's media
   ID, since the refresh only adds that ID. The notification is still
   rebuilt, as its title changes.
-- Darwin: `setMediaItem` reuses the last `MPMediaItemArtwork` while its
+- Historical, Darwin (the `darwin/` folder was removed from this copy; kept
+  only as a record of what was changed): `setMediaItem` reuses the last `MPMediaItemArtwork` while its
   `artCacheFile` has the same path, device, inode, size and modification time
   (`artworkForFile:`), instead of reading the file into a new image and
   artwork for each media item (two to four per song). `updateNowPlayingField`
@@ -133,13 +135,8 @@ from the upstream package are not vendored.
   `-Xlint:deprecation` dropped (androidx.media 1.8 deprecates the whole compat
   media-session API this plugin uses). The Gradle wrapper moves from 8.7 to
   9.8.2. These follow the app's Android toolchain.
-- iOS: allow the active music handler to re-publish retained Now Playing
-  metadata after restoring its audio session on app lifecycle/video changes.
-  Refresh keeps artwork and extrapolates elapsed time without restarting audio;
-  it never activates the audio session or revives a stopped service.
-  `lib/audio_service.dart` adds `AudioService.refreshNowPlayingInfo()`, which
-  calls the new `refreshNowPlayingInfo` method in AudioServicePlugin.m;
-  `lib/services/music_player_service.dart` in the app calls it.
+- Historical, iOS: a Now Playing refresh hook (`refreshNowPlayingInfo`) existed
+  here once. It and its Darwin plugin code are gone.
 - Dart: `_observeQueue` in `lib/audio_service.dart` sends the queue to the
   platform only on Android, the only plugin that reads it. The darwin plugin
   answers `setQueue` with `@{}` and drops it, the web plugin's `setQueue` is
@@ -216,7 +213,6 @@ Compared against the pub.dev 0.18.19 package in the local pub cache:
 - `android/src/test/java/com/ryanheise/audioservice/RecentArtCacheTest.java` (new)
 - `android/src/test/java/com/ryanheise/audioservice/QueueItemIndexTest.java` (new)
 - `android/src/test/java/com/ryanheise/audioservice/HeadsetClickTrackerTest.java`
-- `darwin/audio_service/Sources/audio_service/AudioServicePlugin.m`
 - `lib/audio_service.dart`
 - `lib/src/android_queue_window.dart` (new)
 
@@ -227,12 +223,13 @@ Compared against the pub.dev 0.18.19 package in the local pub cache:
 2. Record the local patch:
    `diff -ru ~/.pub-cache/hosted/pub.dev/audio_service-0.18.19 third_party/audio_service`.
 3. Replace the runtime sources with the new upstream files, then re-apply
-   each patch above by hand. Check first whether upstream now configures
+   each Android and Dart patch above by hand (the historical Darwin and iOS
+   notes need no action). Check first whether upstream now configures
    engines it creates, shows custom
    actions on Android 12 and older, bounds its metadata cache or art cache,
-   reuses its media executor, or compares Now Playing fields with `NSNull`.
+   or reuses its media executor.
 4. Keep the Gradle values in step with the app's `android/app/build.gradle.kts`.
 5. Test notification controls on Android 12 or older and on Android 13+,
-   Android Auto browsing, and iOS lock screen controls after a video plays.
+   and Android Auto browsing.
 6. Run `flutter pub get` so the root `pubspec.lock` records the new version,
    and update this file.

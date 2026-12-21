@@ -33,7 +33,6 @@ class LyricsSettingsPage extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final outputOffsets = ref.watch(lyricsOutputOffsetsProvider);
     final android = defaultTargetPlatform == TargetPlatform.android;
-    final ios = defaultTargetPlatform == TargetPlatform.iOS;
     final extensionProviderNames = <String, String>{
       for (final extension in ref.watch(extensionProvider).extensions)
         'extension:${extension.id.toLowerCase()}': extension.displayName,
@@ -72,13 +71,11 @@ class LyricsSettingsPage extends ConsumerWidget {
                         .read(settingsProvider.notifier)
                         .setKeepScreenOnLyrics(value),
                   ),
-                  if (android || ios) ...[
+                  if (android) ...[
                     SettingsSwitchItem(
                       icon: Icons.screen_lock_portrait_outlined,
                       title: context.l10n.lyricsLockScreen,
-                      subtitle: ios
-                          ? context.l10n.lyricsLockScreenSubtitleIos
-                          : context.l10n.lyricsLockScreenSubtitle,
+                      subtitle: context.l10n.lyricsLockScreenSubtitle,
                       value: settings.lockScreenLyrics,
                       onChanged: (value) => ref
                           .read(settingsProvider.notifier)
@@ -103,7 +100,7 @@ class LyricsSettingsPage extends ConsumerWidget {
                           .setLockScreenLyricsKeepTitle(value),
                     ),
                   ],
-                  // iOS shows the line wherever Mornye is in the background.
+                  // Android shows the line while Mornye plays in the background.
                   if (android)
                     SettingsSwitchItem(
                       key: const ValueKey('lock-screen-lyrics-notification'),
@@ -122,7 +119,7 @@ class LyricsSettingsPage extends ConsumerWidget {
                           .read(settingsProvider.notifier)
                           .setLockScreenLyricsInNotification(value),
                     ),
-                  if (android || ios)
+                  if (android)
                     SettingsSwitchItem(
                       key: const ValueKey('lock-screen-lyrics-widget'),
                       icon: Icons.widgets_outlined,

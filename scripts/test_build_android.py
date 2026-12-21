@@ -86,7 +86,7 @@ class AndroidBuildScriptTest(unittest.TestCase):
         self.assertEqual(preparation["tool"], "dart")
         self.assertLess(calls.index(preparation), calls.index(build))
         self.assertIn("android-arm64,android-arm", build["args"])
-        self.assertIn("--dart-define=MORNYE_MOBILE=true", build["args"])
+        self.assertTrue(any(arg.startswith("--dart-define=GIT_COMMIT=") for arg in build["args"]))
         self.assertIn("--verbose", build["args"])
         audits = [call["args"] for call in calls if call["tool"] == "audit"]
         self.assertEqual([Path(args[0]).name for args in audits], [

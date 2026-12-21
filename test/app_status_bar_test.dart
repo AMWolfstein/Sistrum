@@ -10,7 +10,6 @@ import 'package:mornye/screens/settings/appearance_settings_page.dart';
 import 'package:mornye/services/app_status_bar.dart';
 import 'package:mornye/theme/dynamic_color_wrapper.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -57,22 +56,6 @@ void main() {
     expect(sent, [true, false, true]);
   });
 
-  test('iOS hides the bar through the system overlays', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    final calls = <MethodCall>[];
-    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      calls.add(call);
-      return null;
-    });
-
-    AppStatusBar.hold();
-    expect(calls.single.method, 'SystemChrome.setEnabledSystemUIOverlays');
-    expect(calls.single.arguments, ['SystemUiOverlay.bottom']);
-    AppStatusBar.release();
-    expect(calls.last.method, 'SystemChrome.setEnabledSystemUIMode');
-    expect(calls.last.arguments, 'SystemUiMode.edgeToEdge');
-  });
-
   Future<void> openAppearance(WidgetTester tester) async {
     final prefs = await SharedPreferences.getInstance();
     tester.view.physicalSize = const Size(390, 1000);
@@ -116,15 +99,5 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('app_settings'), contains('"hideStatusBar":true'));
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a desktop window offers no status bar switch', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    await openAppearance(tester);
-
-    expect(find.text('Hide status bar', skipOffstage: false), findsNothing);
-    expect(find.text('Interface size', skipOffstage: false), findsOneWidget);
   });
 }

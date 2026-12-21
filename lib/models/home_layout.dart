@@ -50,12 +50,9 @@ enum HomeSection {
     required bool mornye,
     bool player = true,
     bool radio = true,
-    bool desktop = false,
-    bool ios = false,
   }) => switch (this) {
-    // A DAC or exclusive output plays only through the app's own player,
-    // and iOS has neither.
-    hiRes => player && !ios,
+    // A DAC or exclusive output plays only through the app's own player.
+    hiRes => player,
     downloads => !player,
     topPicks => mornye,
     recentlyPlayed => mornye && player,
@@ -64,7 +61,7 @@ enum HomeSection {
     spokenContinue || newEpisodes || stations => player && radio,
     shortcuts => !mornye,
     // Material phones and tablets show the pins among the Shortcuts.
-    pins => mornye || desktop,
+    pins => mornye,
     mixes => !mornye && player,
     _ => true,
   };

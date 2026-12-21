@@ -230,10 +230,7 @@ void main() {
             tester.widget<SettingsItem>(item).subtitle,
             contains(l10n.lyricsSettingNeedsSwitch(l10n.lyricsLockScreen)),
           );
-          expect(
-            find.text(l10n.lyricsLockScreenNotification),
-            mornye ? findsNothing : findsOneWidget,
-          );
+          expect(find.text(l10n.lyricsLockScreenNotification), findsOneWidget);
           await tester.tap(master);
           await tester.pumpAndSettle();
           expect(
@@ -269,21 +266,9 @@ void main() {
             contains(l10n.lyricsRomanization),
           );
         },
-        variant: TargetPlatformVariant.only(
-          mornye ? TargetPlatform.iOS : TargetPlatform.android,
-        ),
+        variant: TargetPlatformVariant.only(TargetPlatform.android),
       );
     }
-
-    testWidgets('desktop hides lock screen lyrics', (tester) async {
-      await _pump(
-        tester,
-        const LyricsSettingsPage(),
-        settings: const AppSettings(),
-      );
-      final l10n = tester.element(find.byType(LyricsSettingsPage)).l10n;
-      expect(find.text(l10n.lyricsLockScreenPreference), findsNothing);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
     testWidgets('the built-in player keeps its lyrics view settings', (
       tester,

@@ -1,8 +1,6 @@
-//! mDNS browses: Google Cast receivers (`_googlecast._tcp`, TXT `id` is a
-//! stable device id, `fn` the name the owner gave it, `md` the model) and
-//! FCast receivers (`_fcast._tcp`, named by their instance name).
+//! mDNS browses: FCast receivers (`_fcast._tcp`, named by their instance name).
 
-use crate::discovery::{Device, Kind, Registry};
+use crate::discovery::{Device, Registry};
 use mdns_sd::{IfKind, ResolvedService, ServiceDaemon, ServiceEvent};
 use std::collections::BTreeMap;
 use std::net::IpAddr;
@@ -13,11 +11,6 @@ pub(crate) struct Service {
     /// The device a resolved instance stands for, `None` to skip it.
     parse: fn(&ResolvedService) -> Option<Device>,
 }
-
-pub(crate) const GOOGLE_CAST: Service = Service {
-    ty: "_googlecast._tcp.local.",
-    parse: google_cast,
-};
 
 pub(crate) const FCAST: Service = Service {
     ty: "_fcast._tcp.local.",
@@ -88,14 +81,6 @@ impl Drop for Browse {
     }
 }
 
-pub(crate) fn txt(service: &ResolvedService, key: &str) -> String {
-    service
-        .txt_properties
-        .get_property_val_str(key)
-        .unwrap_or_default()
-        .to_owned()
-}
-
 pub(crate) fn ipv4(service: &ResolvedService) -> Option<IpAddr> {
     service
         .addresses
@@ -110,20 +95,4 @@ pub(crate) fn instance(service: &ResolvedService) -> &str {
         .fullname
         .strip_suffix(service.ty_domain.as_str())
         .map_or(service.fullname.as_str(), |name| name.trim_end_matches('.'))
-}
-
-fn google_cast(service: &ResolvedService) -> Option<Device> {
-    let host = ipv4(service)?;
-    let id = Some(txt(service, "id")).filter(|id| !id.is_empty())?;
-    let name = Some(txt(service, "fn"))
-        .filter(|name| !name.is_empty())
-        .unwrap_or_else(|| instance(service).to_owned());
-    Some(Device::new(
-        Kind::Cast,
-        &id,
-        &name,
-        &txt(service, "md"),
-        host,
-        service.port,
-    ))
 }

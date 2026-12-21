@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_platform_interface/audio_service_platform_interface.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/services/media_session_filter.dart';
@@ -92,7 +91,7 @@ Duration _android(_Os os, double at) {
 }
 
 /// What Apple's Now Playing shows at [at] on iOS and macOS, as audio_service's
-/// Darwin plugin publishes it: the last state's position as it arrived,
+/// Apple plugin publishes it: the last state's position as it arrived,
 /// published again when playing, speed or position change and with each media
 /// item, then advanced at the playing rate. A refresh, which only iOS asks
 /// for, advances it to its update time.
@@ -583,34 +582,22 @@ void main() {
     setUp(() => original = AudioServicePlatform.instance);
 
     tearDown(() {
-      debugDefaultTargetPlatformOverride = null;
       AudioServicePlatform.instance = original;
     });
 
-    test('filters the Android and Apple sessions only', () {
-      for (final platform in TargetPlatform.values) {
-        final os = _Os();
-        AudioServicePlatform.instance = os;
-        debugDefaultTargetPlatformOverride = platform;
-        installMediaSessionFilter();
-        installMediaSessionFilter();
-        final installed = AudioServicePlatform.instance;
-        if (platform == TargetPlatform.android ||
-            platform == TargetPlatform.iOS ||
-            platform == TargetPlatform.macOS) {
-          expect(
-            installed,
-            isA<MediaSessionFilter>().having(
-              (filter) => filter.platform,
-              'platform',
-              same(os),
-            ),
-            reason: platform.name,
-          );
-        } else {
-          expect(installed, same(os), reason: platform.name);
-        }
-      }
+    test('filters the Android session only', () {
+      final os = _Os();
+      AudioServicePlatform.instance = os;
+      installMediaSessionFilter();
+      installMediaSessionFilter();
+      expect(
+        AudioServicePlatform.instance,
+        isA<MediaSessionFilter>().having(
+          (filter) => filter.platform,
+          'platform',
+          same(os),
+        ),
+      );
     });
   });
 

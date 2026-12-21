@@ -35,21 +35,10 @@ abstract final class AppStatusBar {
     final hide = hidden;
     if (hide == _sent) return;
     _sent = hide;
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.android:
-        // Android's own call keeps the page edge to edge, which Flutter's
-        // overlay switch gives up on Android 14 and older.
-        unawaited(_channel.invokeMethod<void>('hideStatusBar', hide));
-      case TargetPlatform.iOS:
-        unawaited(
-          hide
-              ? SystemChrome.setEnabledSystemUIMode(
-                  SystemUiMode.manual,
-                  overlays: const [SystemUiOverlay.bottom],
-                )
-              : SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge),
-        );
-      default:
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      // Android's own call keeps the page edge to edge, which Flutter's
+      // overlay switch gives up on Android 14 and older.
+      unawaited(_channel.invokeMethod<void>('hideStatusBar', hide));
     }
   }
 

@@ -18,7 +18,6 @@ import 'package:mornye/screens/settings/podcasts_settings_page.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
 import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -131,8 +130,6 @@ void main() {
     testWidgets('the episode folder keeps out of the library ($style)', (
       tester,
     ) async {
-      debugDesktopPlatformOverride = true;
-      addTearDown(() => debugDesktopPlatformOverride = null);
       final container = await _pump(
         tester,
         const PodcastsSettingsPage(),
@@ -168,8 +165,6 @@ void main() {
     testWidgets('the Radio tab is off until switched on ($style)', (
       tester,
     ) async {
-      debugDesktopPlatformOverride = false;
-      addTearDown(() => debugDesktopPlatformOverride = null);
       final container = await _pump(
         tester,
         const PodcastsSettingsPage(),
@@ -305,25 +300,7 @@ void main() {
     });
   }
 
-  testWidgets('an iPhone has no episode folder row', (tester) async {
-    debugDesktopPlatformOverride = false;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    try {
-      await _pump(tester, const PodcastsSettingsPage());
-      expect(find.text('Episode folder'), findsNothing);
-      final catalog = SettingsSearchCatalog(await _l10n(tester));
-      expect([
-        for (final entry in catalog.spoken) entry.title,
-      ], isNot(contains('Episode folder')));
-    } finally {
-      debugDefaultTargetPlatformOverride = null;
-    }
-  });
-
   testWidgets('every new row is in the settings search', (tester) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
     final l10n = await _l10n(tester);
     final catalog = SettingsSearchCatalog(l10n);
     Map<String, String> targets(List<SettingsSearchEntry> entries) => {
@@ -356,5 +333,19 @@ void main() {
       findsNothing,
       reason: 'the catalog is data only',
     );
+  });
+
+  testWidgets('an iPhone has no episode folder row', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await _pump(tester, const PodcastsSettingsPage());
+      expect(find.text('Episode folder'), findsNothing);
+      final catalog = SettingsSearchCatalog(await _l10n(tester));
+      expect([
+        for (final entry in catalog.spoken) entry.title,
+      ], isNot(contains('Episode folder')));
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 }

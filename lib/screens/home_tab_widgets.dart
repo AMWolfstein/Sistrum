@@ -17,7 +17,6 @@ class _SearchProviderDropdown extends ConsumerWidget {
       ),
     );
     final colorScheme = Theme.of(context).colorScheme;
-    final desktopMornye = searchMornyeDesktop(context);
 
     final searchProviders = extensions
         .where((ext) => ext.enabled && ext.hasCustomSearch)
@@ -81,30 +80,14 @@ class _SearchProviderDropdown extends ConsumerWidget {
                   errorBuilder: (_, e, st) => Icon(displayIcon, size: 20),
                 ),
               )
-            else if (desktopMornye)
-              AppIcon.adaptive(
-                displayIcon,
-                size: 16,
-                color: colorScheme.onSurfaceVariant,
-              )
             else
               Icon(displayIcon, size: 20),
-            // A computer marks the pop-up with a small chevron.
-            if (desktopMornye) ...[
-              const SizedBox(width: 3),
-              Icon(
-                CupertinoIcons.chevron_down,
-                size: 10,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ] else ...[
-              const SizedBox(width: 2),
-              Icon(
-                Icons.arrow_drop_down,
-                size: 16,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ],
+            const SizedBox(width: 2),
+            Icon(
+              Icons.arrow_drop_down,
+              size: 16,
+              color: colorScheme.onSurfaceVariant,
+            ),
           ],
         ),
         tooltip: context.l10n.homeChangeSearchProviderTooltip,
@@ -770,54 +753,6 @@ class _QuickPicksPageViewState extends State<_QuickPicksPageView> {
                   ),
                 ),
               ),
-              if (isDesktopPlatform && widget.totalPages > 1) ...[
-                AppIconButton(
-                  tooltip: MaterialLocalizations.of(
-                    context,
-                  ).previousPageTooltip,
-                  icon: const AppIcon.adaptive(Icons.chevron_left),
-                  onPressed: _currentPage > 0
-                      ? () => _pageController.previousPage(
-                          duration: AppMotion.spatial(
-                            context,
-                            const AppMotionSpec(
-                              Duration(milliseconds: 250),
-                              Curves.easeOut,
-                            ),
-                          ).duration,
-                          curve: AppMotion.spatial(
-                            context,
-                            const AppMotionSpec(
-                              Duration(milliseconds: 250),
-                              Curves.easeOut,
-                            ),
-                          ).curve,
-                        )
-                      : null,
-                ),
-                AppIconButton(
-                  tooltip: MaterialLocalizations.of(context).nextPageTooltip,
-                  icon: const AppIcon.adaptive(Icons.chevron_right),
-                  onPressed: _currentPage < widget.totalPages - 1
-                      ? () => _pageController.nextPage(
-                          duration: AppMotion.spatial(
-                            context,
-                            const AppMotionSpec(
-                              Duration(milliseconds: 250),
-                              Curves.easeOut,
-                            ),
-                          ).duration,
-                          curve: AppMotion.spatial(
-                            context,
-                            const AppMotionSpec(
-                              Duration(milliseconds: 250),
-                              Curves.easeOut,
-                            ),
-                          ).curve,
-                        )
-                      : null,
-                ),
-              ],
             ],
           ),
         ),

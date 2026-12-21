@@ -96,10 +96,7 @@ extension _DownloadQueueConnectivity on DownloadQueueNotifier {
     final settings = ref.read(settingsProvider);
     if (settings.downloadNetworkMode != 'wifi_only') return;
 
-    if (DownloadConnectivityPolicy.allowsWifiOnly(
-      results,
-      desktop: isDesktopPlatform,
-    )) {
+    if (DownloadConnectivityPolicy.allowsWifiOnly(results)) {
       if (_networkPausedByWifiOnly && state.isPaused) {
         _networkPausedByWifiOnly = false;
         _log.i('Download connection restored, resuming network-paused queue');

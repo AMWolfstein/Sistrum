@@ -8,12 +8,10 @@ use std::time::Instant;
 
 /// Android's `MediaStatus` player states, which the app's player reads.
 pub(crate) mod state {
-    pub(crate) const UNKNOWN: i64 = 0;
     pub(crate) const IDLE: i64 = 1;
     pub(crate) const PLAYING: i64 = 2;
     pub(crate) const PAUSED: i64 = 3;
     pub(crate) const BUFFERING: i64 = 4;
-    pub(crate) const LOADING: i64 = 5;
 }
 
 /// Idle reasons the snapshot turns into `finished` and `failed`.
@@ -28,7 +26,6 @@ pub(crate) struct Status {
     /// 0 to 1; `None` for a receiver whose volume the app cannot know or set,
     /// which the snapshot then leaves out.
     pub(crate) volume: Option<f64>,
-    pub(crate) media_session: Option<i64>,
     pub(crate) token: Option<i64>,
     pub(crate) current_time: f64,
     pub(crate) reported: Option<Instant>,

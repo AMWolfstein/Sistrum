@@ -11,12 +11,9 @@ import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/screens/settings/appearance_settings_page.dart';
 import 'package:mornye/theme/dynamic_color_wrapper.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/animation_utils.dart' show slidePageRoute;
 import 'package:mornye/widgets/app_slider.dart';
 import 'package:mornye/widgets/app_switch.dart';
-import 'package:mornye/widgets/desktop/desktop_navigation.dart'
-    show DesktopSidebar;
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
@@ -134,43 +131,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a Mornye computer can go pure black in the dark', (
-    tester,
-  ) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    SharedPreferences.setMockInitialValues({
-      kThemeStyleKey: 'mornye',
-      kThemeModeKey: ThemeMode.dark.name,
-    });
-    final prefs = await SharedPreferences.getInstance();
-    await openSettings(tester, prefs);
-    final toggle = find.text('AMOLED Dark');
-    await tester.ensureVisible(toggle);
-    await tester.pumpAndSettle();
-    var context = tester.element(toggle);
-    expect(
-      MornyeTheme.fromContext(context).colorScheme.surface,
-      const Color(0xff232323),
-    );
-    expect(DesktopSidebar.panelColor(context, null), const Color(0xff282828));
-
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(prefs.getBool(kUseAmoledKey), isTrue);
-    context = tester.element(toggle);
-    expect(MornyeTheme.pureBlackOf(context), isTrue);
-    final local = MornyeTheme.fromContext(context).colorScheme;
-    expect(local.surface, Colors.black);
-    expect(local.onSurface, Colors.white);
-    expect(DesktopSidebar.panelColor(context, null), const Color(0xff1e1e20));
-  });
-
   testWidgets('a Mornye phone has no AMOLED switch: it is black already', (
     tester,
   ) async {
-    debugDesktopPlatformOverride = false;
-    addTearDown(() => debugDesktopPlatformOverride = null);
     SharedPreferences.setMockInitialValues({
       kThemeStyleKey: 'mornye',
       kThemeModeKey: ThemeMode.dark.name,
@@ -452,65 +415,6 @@ void main() {
         find.byKey(const ValueKey('mornye-glass-clear-performance')),
         findsNothing,
       );
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('glass clarity waits for blur outside the phone UI ($mode)', (
-      tester,
-    ) async {
-      debugDesktopPlatformOverride = true;
-      addTearDown(() => debugDesktopPlatformOverride = null);
-      SharedPreferences.setMockInitialValues({
-        kThemeStyleKey: 'mornye',
-        kThemeModeKey: mode.name,
-      });
-      final prefs = await SharedPreferences.getInstance();
-      await openSettings(tester, prefs, lowEnd: true);
-      final slider = find.byKey(const ValueKey('mornye-glass-clarity'));
-      final hint = find.byKey(
-        const ValueKey('mornye-glass-clarity-unavailable'),
-      );
-      await tester.ensureVisible(slider);
-      await tester.pumpAndSettle();
-      expect(tester.widget<AppSlider>(slider).onChanged, isNull);
-      expect(
-        find.byKey(const ValueKey('mornye-glass-clear-performance')),
-        findsNothing,
-      );
-      expect(
-        tester.widget<Text>(hint).data,
-        'Glass is opaque on this device. Turn on '
-        '“Always use blur effects” to adjust clarity.',
-      );
-      await tester.drag(slider, const Offset(160, 0));
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<AppSlider>(slider).value,
-        kDefaultMornyeGlassClarity,
-      );
-      expect(prefs.getDouble(kMornyeGlassClarityKey), isNull);
-
-      final forceBlur = find.text('Always use blur effects');
-      await tester.scrollUntilVisible(
-        forceBlur,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(forceBlur);
-      await tester.pumpAndSettle();
-      // The lazily built slider scrolled away; bring it back.
-      await tester.scrollUntilVisible(
-        slider,
-        -200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      expect(hint, findsNothing);
-      expect(tester.widget<AppSlider>(slider).onChanged, isNotNull);
-      await tester.drag(slider, const Offset(160, 0));
-      await tester.pumpAndSettle();
-      expect(prefs.getDouble(kMornyeGlassClarityKey), 1);
       expect(tester.takeException(), isNull);
     });
 

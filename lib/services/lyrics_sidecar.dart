@@ -5,7 +5,6 @@ import 'package:path/path.dart' as p;
 import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/saf_siblings.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/lyric_supplement_tags.dart';
 import 'package:mornye/utils/lyrics_draft.dart';
@@ -261,7 +260,7 @@ class LyricsSidecarStore {
   }
 
   bool _isDocument(String source) =>
-      isContentUri(source) && !isCueVirtualPath(source) && !isDesktopPlatform;
+      isContentUri(source) && !isCueVirtualPath(source);
 
   bool canWrite(String source) =>
       _localPath(source) != null || _isDocument(source);

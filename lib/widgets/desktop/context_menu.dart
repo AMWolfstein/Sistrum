@@ -1,8 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart'
-    show PointerDeviceKind, kPrimaryButton, kSecondaryButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -10,11 +7,9 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_menu_button.dart';
 import 'package:mornye/widgets/desktop/compact_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
 
 /// One row of a desktop context menu. Use `Icons.*`; Mornye swaps in the
@@ -99,30 +94,18 @@ Future<bool> showContextMenu(
           [for (final action in group) row(menuContext, action)],
       ],
     );
-    final chosen = isDesktopPlatform
-        // The compact desktop menu opens with its corner at the pointer.
-        ? await showCompactMenu<ContextMenuAction>(
-            context: context,
-            anchor: position & Size.zero,
-            builder: menu,
-          )
-        : await showMornyeContextMenu<ContextMenuAction>(
-            context: context,
-            // The layout aligns the menu's trailing edge with the anchor's,
-            // so a menu-wide anchor puts its leading edge at the pointer.
-            anchor: Rect.fromLTWH(
-              position.dx,
-              position.dy - 8,
-              _mornyeMenuWidth,
-              0,
-            ),
-            // That anchor is as wide as the menu, so its center is not the
-            // control.
-            origin: origin ?? position,
-            roundControl: roundControl,
-            maxWidth: _mornyeMenuWidth,
-            builder: menu,
-          );
+    final chosen = await showMornyeContextMenu<ContextMenuAction>(
+      context: context,
+      // The layout aligns the menu's trailing edge with the anchor's,
+      // so a menu-wide anchor puts its leading edge at the pointer.
+      anchor: Rect.fromLTWH(position.dx, position.dy - 8, _mornyeMenuWidth, 0),
+      // That anchor is as wide as the menu, so its center is not the
+      // control.
+      origin: origin ?? position,
+      roundControl: roundControl,
+      maxWidth: _mornyeMenuWidth,
+      builder: menu,
+    );
     chosen?.onSelected?.call();
     return chosen != null;
   }
@@ -269,11 +252,10 @@ Offset? contextMenuPositionBelow(BuildContext context) {
   return box.localToGlobal(box.size.bottomLeft(Offset.zero));
 }
 
-/// Opens [onContextMenu] on desktop on a right-click, a Control-click on
-/// macOS, or Shift+F10 and the Menu key while the item or its
-/// [DesktopListScope] has focus. Phones and tablets get [child] unchanged;
-/// their long press keeps the same actions, or opens this menu with [touch].
-class DesktopContextMenuRegion extends StatefulWidget {
+/// Opens [onContextMenu] on a long press when [touch] is true, for items
+/// with no long press of their own. Other items get [child] unchanged and
+/// keep their own actions.
+class DesktopContextMenuRegion extends StatelessWidget {
   const DesktopContextMenuRegion({
     super.key,
     required this.onContextMenu,
@@ -284,75 +266,21 @@ class DesktopContextMenuRegion extends StatefulWidget {
   /// Opens the item's menu at a global position. Null turns the region off.
   final ValueChanged<Offset>? onContextMenu;
 
-  /// Whether a long press opens the menu on phones and tablets, for items
-  /// with no long press of their own.
+  /// Whether a long press opens the menu, for items with no long press of
+  /// their own.
   final bool touch;
   final Widget child;
 
   @override
-  State<DesktopContextMenuRegion> createState() =>
-      _DesktopContextMenuRegionState();
-}
-
-class _DesktopContextMenuRegionState extends State<DesktopContextMenuRegion>
-    implements DesktopContextMenuTarget {
-  @override
-  void openContextMenuFromKeyboard() {
-    final origin = contextMenuOriginOf(context);
-    if (origin != null) widget.onContextMenu?.call(origin);
-  }
-
-  /// The press a region nearer the pointer already opened a menu for.
-  static int? _openedFor;
-
-  void _handlePointerDown(PointerDownEvent event) {
-    DesktopListScope.markCurrent(context, this);
-    final controlClick =
-        defaultTargetPlatform == TargetPlatform.macOS &&
-        event.buttons == kPrimaryButton &&
-        HardwareKeyboard.instance.isControlPressed;
-    if (controlClick) widget.onContextMenu?.call(event.position);
-    // As in the reference app, a Mornye menu opens on the right press
-    // itself, from the innermost region under it.
-    if (context.isMornye &&
-        event.kind == PointerDeviceKind.mouse &&
-        event.buttons == kSecondaryButton &&
-        _openedFor != event.pointer) {
-      _openedFor = event.pointer;
-      widget.onContextMenu?.call(event.position);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final onContextMenu = widget.onContextMenu;
-    if (!isDesktopPlatform || onContextMenu == null) {
-      if (!widget.touch || onContextMenu == null) return widget.child;
-      return GestureDetector(
-        onLongPressStart: (details) {
-          HapticFeedback.mediumImpact();
-          onContextMenu(details.globalPosition);
-        },
-        child: widget.child,
-      );
-    }
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: (_, event) {
-        if (!isContextMenuKey(event)) return KeyEventResult.ignored;
-        openContextMenuFromKeyboard();
-        return KeyEventResult.handled;
+    final onContextMenu = this.onContextMenu;
+    if (!touch || onContextMenu == null) return child;
+    return GestureDetector(
+      onLongPressStart: (details) {
+        HapticFeedback.mediumImpact();
+        onContextMenu(details.globalPosition);
       },
-      child: Listener(
-        onPointerDown: _handlePointerDown,
-        child: GestureDetector(
-          onSecondaryTapUp: context.isMornye
-              ? null
-              : (details) => onContextMenu(details.globalPosition),
-          child: widget.child,
-        ),
-      ),
+      child: child,
     );
   }
 }

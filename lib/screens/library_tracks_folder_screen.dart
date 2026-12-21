@@ -6,17 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/track_list_table.dart';
-import 'package:mornye/widgets/desktop/track_table.dart' show TrackTableLayout;
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
 import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/widgets/song_row_tap.dart';
@@ -467,36 +461,13 @@ class _LibraryTracksFolderScreenState
         ),
     };
     final folderTracks = _folderData.tracks;
-    // The desktop table and its keyboard actions share all the flags.
-    // Phone rows subscribe individually in the displayed order.
-    final inHistory = isDesktopPlatform && !_editingOrder
-        ? _folderData.inHistory(
-            ref.watch(
-              downloadHistoryVisibleBatchExistsProvider(
-                _folderData.historyRequest,
-              ),
-            ),
-          )
-        : null;
-    final rowHistory = !isDesktopPlatform && !_editingOrder
-        ? _folderData.historyForRows
-        : null;
+    final rowHistory = !_editingOrder ? _folderData.historyForRows : null;
     final artworkSources =
         TrackArtworkFolder.instance.enabled && folderTracks.isNotEmpty
         ? ref.watch(collectionArtworkSourcesProvider(folderTracks)).value
         : null;
     final ids = _folderData.ids;
     slideSelectIds = ids;
-    // The desktop table builds every row at once, so one lookup answers the
-    // covers the rows cannot load from their own stored path.
-    List<String?>? resolvedCovers;
-    if (isDesktopPlatform &&
-        !_editingOrder &&
-        _folderData.needsDesktopCoverLookup) {
-      resolvedCovers = ref
-          .watch(localLibraryCoversProvider(_folderData.coverRequest))
-          .maybeWhen(data: (covers) => covers, orElse: () => null);
-    }
     final scaffold = CollectionScaffold(
       scrollController: scrollController,
       isSelectionMode: showsSelectionBar,
@@ -506,29 +477,7 @@ class _LibraryTracksFolderScreenState
           : null,
       appBar: _buildAppBar(context, colorScheme, title, entries, playlist),
       slivers: [
-        if (_editingOrder && isDesktopPlatform && context.isMornye)
-          // A quiet note over the song covers, as the table's footer.
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                TrackTableLayout.titleStartFor(context) +
-                    wideListInset(context),
-                4,
-                TrackTableLayout.libraryGutter + wideListInset(context),
-                10,
-              ),
-              child: Text(
-                // No touch to hold on a computer.
-                context.l10n.playlistEditOrderDescriptionPointer,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 15 / 12,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          )
-        else if (_editingOrder)
+        if (_editingOrder)
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
@@ -581,31 +530,6 @@ class _LibraryTracksFolderScreenState
                 _orderDraft = next;
               });
             },
-          )
-        else if (inHistory != null)
-          TrackListTable(
-            tracks: folderTracks,
-            ids: ids,
-            isInHistory: inHistory,
-            selectedIds: selectedIds,
-            onSelect: applyDesktopClick,
-            onActivate: (index) =>
-                _activateEntry(entries, folderTracks, inHistory, index),
-            onContextMenu: (index, position) => showSelectionMenu(
-              entries[index].key,
-              () => _showEntryMenu(
-                context,
-                entries,
-                folderTracks,
-                inHistory,
-                index,
-                position,
-              ),
-            ),
-            showArtwork: true,
-            showAlbum: true,
-            covers: _folderData.desktopCovers(resolvedCovers),
-            artworkSources: artworkSources,
           )
         else if (rowHistory != null)
           SliverPadding(
@@ -666,74 +590,8 @@ class _LibraryTracksFolderScreenState
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _editingOrder) _cancelOrder();
       },
-      child: DesktopListScope(
-        onSelectAll: entries.isEmpty || _editingOrder
-            ? null
-            : () => selectAll(ids),
-        onClearSelection: _editingOrder
-            ? _cancelOrder
-            : isSelectionMode
-            ? exitSelectionMode
-            : null,
-        onDelete: isSelectionMode ? () => _removeSelected(entries) : null,
-        onActivate: () {
-          if (inHistory == null) return;
-          final index = entries.indexWhere(
-            (entry) => entry.key == selectionAnchorId,
-          );
-          if (index >= 0) {
-            _activateEntry(entries, folderTracks, inHistory, index);
-          }
-        },
-        child: scaffold,
-      ),
+      child: scaffold,
     );
-  }
-
-  /// Double click and Enter on a desktop row: plays a track that has a file
-  /// (a download or a Local Library song), downloads a wishlist one, and
-  /// otherwise opens what the mobile row opens.
-  Future<void> _activateEntry(
-    List<CollectionTrackEntry> entries,
-    List<Track> tracks,
-    List<bool> inHistory,
-    int index,
-  ) async {
-    final track = entries[index].track;
-    if (inHistory[index]) {
-      await _playFrom(tracks, index);
-    } else if (widget.mode == LibraryTracksFolderMode.wishlist) {
-      downloadSingleTrack(context, ref, track);
-    } else if (await _hasFile(track)) {
-      if (mounted) await _playFrom(tracks, index);
-    } else if (mounted) {
-      await _openCollectionTrack(context, ref, track);
-    }
-  }
-
-  /// Whether [track] can play from a file: the history flags of a row do
-  /// not know a song that is only in the Local Library.
-  Future<bool> _hasFile(Track track) async {
-    try {
-      final files = await ref.read(
-        collectionTrackFilesProvider(
-          CollectionTrackFilesRequest([track]),
-        ).future,
-      );
-      return files.isNotEmpty;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<void> _playFrom(List<Track> tracks, int index) async {
-    try {
-      await ref
-          .read(playbackProvider.notifier)
-          .playTrackList(tracks, startIndex: index);
-    } catch (error) {
-      if (mounted) showCannotOpenFileSnackBar(context, error);
-    }
   }
 
   CollectionTrackFilesRequest _selectedTrackFiles(
@@ -805,110 +663,6 @@ class _LibraryTracksFolderScreenState
     } finally {
       if (mounted) setState(() => _trackActionInProgress = false);
     }
-  }
-
-  /// The right-click menu of a desktop row: the selection bar's actions for
-  /// the selection the row joins, after the row's own Play and details, which
-  /// end the selection.
-  Future<bool> _showEntryMenu(
-    BuildContext context,
-    List<CollectionTrackEntry> entries,
-    List<Track> tracks,
-    List<bool> inHistory,
-    int index,
-    Offset position,
-  ) async {
-    final l10n = context.l10n;
-    final count = selectedIds.length;
-    final isPlaylist = widget.mode == LibraryTracksFolderMode.playlist;
-    final request = _selectedTrackFiles(entries);
-    final flacCandidates = ref
-        .read(collectionTrackFlacCandidatesProvider(request).future)
-        .catchError((Object _) => <LocalLibraryItem>[]);
-    final media = await ref
-        .read(collectionTrackFilesProvider(request).future)
-        .catchError((Object _) => <PlayableMedia>[]);
-    final flacEligible = await flacCandidates;
-    final canPlay = inHistory[index] || await _hasFile(tracks[index]);
-    if (!mounted ||
-        !context.mounted ||
-        request != _selectedTrackFiles(entries)) {
-      return false;
-    }
-    final showPlayer = ref.read(playerUiEnabledProvider);
-    final localCount = media
-        .where((item) => !item.isNetwork && !isCueVirtualPath(item.source))
-        .map((item) => item.source)
-        .toSet()
-        .length;
-    return showContextMenu(
-      context,
-      position: position,
-      groups: [
-        [
-          if (canPlay)
-            ContextMenuAction(
-              icon: Icons.play_arrow,
-              label: l10n.tooltipPlay,
-              onSelected: () {
-                exitSelectionMode();
-                _playFrom(tracks, index);
-              },
-            ),
-          if (count == 1)
-            ContextMenuAction(
-              icon: Icons.info_outline,
-              label: l10n.desktopMenuShowDetails,
-              onSelected: () {
-                exitSelectionMode();
-                _openCollectionTrack(this.context, ref, tracks[index]);
-              },
-            ),
-        ],
-        [
-          if (flacEligible.isNotEmpty)
-            ContextMenuAction(
-              icon: Icons.download_for_offline_outlined,
-              label: '${l10n.queueFlacAction} (${flacEligible.length})',
-              onSelected: () => _queueSelectedAsFlac(flacEligible),
-            ),
-          if (showPlayer && media.isNotEmpty)
-            for (final next in [true, false])
-              ContextMenuAction(
-                icon: next ? Icons.playlist_play : Icons.queue_music,
-                label: next ? l10n.trackPlayNext : l10n.trackAddToQueue,
-                onSelected: () => _playSelectedFiles(media, playNext: next),
-              ),
-          if (widget.mode == LibraryTracksFolderMode.wishlist)
-            ContextMenuAction(
-              icon: Icons.download,
-              label: '${l10n.settingsDownload} ($count)',
-              onSelected: () => _downloadSelected(entries),
-            ),
-          ContextMenuAction(
-            icon: Icons.playlist_add,
-            label: '${l10n.collectionAddToPlaylist} ($count)',
-            onSelected: () => _addSelectedToPlaylist(entries),
-          ),
-        ],
-        [
-          ContextMenuAction(
-            icon: Icons.remove_circle_outline,
-            label:
-                '${isPlaylist ? l10n.collectionRemoveFromPlaylist : l10n.collectionRemoveFromFolder} ($count)',
-            destructive: true,
-            onSelected: () => _removeSelected(entries),
-          ),
-          if (localCount > 0)
-            ContextMenuAction(
-              icon: Icons.delete_outline,
-              label: l10n.selectionDeleteTracksCount(localCount),
-              destructive: true,
-              onSelected: () => _deleteSelectedFiles(media),
-            ),
-        ],
-      ],
-    );
   }
 
   CollectionSelectionBarBuilder _selectionBarBuilder(
@@ -1003,19 +757,9 @@ class _LibraryTracksFolderScreenState
                   ? context.l10n.collectionRemoveFromPlaylist
                   : context.l10n.collectionRemoveFromFolder,
             ),
-            if (isDesktopPlatform && localCount > 0)
-              SelectionActionButton(
-                icon: Icons.delete_outline,
-                label: deleteLabel,
-                colorScheme: colorScheme,
-                destructive: true,
-                onPressed: _trackActionInProgress
-                    ? null
-                    : () => _deleteSelectedFiles(files),
-              ),
           ],
         ),
-        if (!isDesktopPlatform && localCount > 0) ...[
+        if (true && localCount > 0) ...[
           const SizedBox(height: 8),
           DestructiveSelectionButton(
             count: _trackActionInProgress ? 0 : localCount,
@@ -1111,13 +855,7 @@ class _LibraryTracksFolderScreenState
 
     final cacheWidth = detailHeaderCoverCacheWidth(context);
     // A Mornye computer draws the empty cover's glyph in its own icon set.
-    final coverGlyph = isDesktopPlatform && context.isMornye
-        ? mornyeIconFor(
-            widget.mode == LibraryTracksFolderMode.playlist
-                ? Icons.queue_music_rounded
-                : _modeIcon(),
-          )
-        : _modeIcon();
+    final coverGlyph = _modeIcon();
     final coverFallback = Container(
       color: colorScheme.surfaceContainerHighest,
       child: Icon(coverGlyph, size: 80, color: colorScheme.onSurfaceVariant),
@@ -1148,22 +886,18 @@ class _LibraryTracksFolderScreenState
     final sortable = !_editingOrder && !isSelectionMode && entries.length > 1;
     final toolbarActions = <Widget>[
       if (_editingOrder)
-        // A Mornye computer saves from an accent capsule push button.
-        DesktopPushButtonScope(
-          child: ExpressiveButton(
-            key: const ValueKey('collection-order-save'),
-            text: !(context.isMornye && isDesktopPlatform),
-            onPressed: !_orderChanged || _savingOrder || _draggingOrder
-                ? null
-                : _saveOrder,
-            child: Text(context.l10n.dialogSave),
-          ),
+        ExpressiveButton(
+          key: const ValueKey('collection-order-save'),
+          text: true,
+          onPressed: !_orderChanged || _savingOrder || _draggingOrder
+              ? null
+              : _saveOrder,
+          child: Text(context.l10n.dialogSave),
         ),
-      if (sortable && isDesktopPlatform)
-        CollectionTrackSortButton(sortKey: _sortKey),
+
       // Phones: Share stays a button; Sort and the rest share More. The
       // desktop header adds its own More from [moreMenu].
-      if (moreMenu != null && !isDesktopPlatform)
+      if (moreMenu != null)
         Builder(
           builder: (toolbar) => HeaderShareMore(
             onShare: entries.isEmpty
@@ -1187,10 +921,6 @@ class _LibraryTracksFolderScreenState
         ),
     ];
 
-    // A Mornye computer sets this header as the album pages': no title in
-    // the toolbar at rest, the small back button, and the action row from
-    // the title's edge.
-    final plain = isDesktopPlatform && context.isMornye;
     Widget back({double? buttonSize, double iconSize = 22}) =>
         HeaderCircleButton(
           icon: isSelectionMode || _editingOrder
@@ -1213,8 +943,6 @@ class _LibraryTracksFolderScreenState
           ? context.l10n.playlistEditOrder
           : isSelectionMode
           ? context.l10n.selectionSelected(selectedIds.length)
-          : plain
-          ? null
           : title,
       expandedHeight: expandedHeight,
       showTitleInAppBar: false,
@@ -1262,7 +990,7 @@ class _LibraryTracksFolderScreenState
               items: [
                 HeaderMetaItem(
                   context.l10n.tracksCount(entries.length),
-                  icon: plain ? null : _modeIcon(),
+                  icon: _modeIcon(),
                 ),
               ],
             )
@@ -1270,17 +998,6 @@ class _LibraryTracksFolderScreenState
       // Play is the one wide action, between Download All and Shuffle.
       actions: entries.isEmpty || _editingOrder
           ? null
-          : plain
-          // Shuffle, Play, then Download All, as the album pages order them.
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 12,
-              children: [
-                _buildShuffleButton(),
-                _buildPlayAllCenterButton(_folderData.tracks),
-                _buildDownloadAllCenterButton(_folderData.tracks),
-              ],
-            )
           : ExpressiveButtonGroup(
               flexible: const {1},
               spacing: 8,
@@ -1294,12 +1011,8 @@ class _LibraryTracksFolderScreenState
         if (toolbarActions.isNotEmpty)
           HeaderToolbarGroup(children: toolbarActions),
       ],
-      moreMenu: moreMenu,
-      // Centered so the tight leading slot cannot stretch it; the computer
-      // header of Mornye places its 36 pt button itself.
-      leading: plain
-          ? back(buttonSize: 36, iconSize: 18)
-          : Center(child: back()),
+      // Centered so the tight leading slot cannot stretch it.
+      leading: Center(child: back()),
     );
   }
 

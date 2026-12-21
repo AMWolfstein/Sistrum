@@ -102,15 +102,9 @@ SetStateRequest _state(DateTime at, {bool playing = true, num position = 0}) =>
 
 /// A session over [os] with lyrics for [_lyrics], at the test's fake time.
 class _Harness {
-  _Harness(
-    this.tester, {
-    this.restatePosition = false,
-    this.storedOffsets,
-    this.outputChanges,
-  });
+  _Harness(this.tester, {this.storedOffsets, this.outputChanges});
 
   final WidgetTester tester;
-  final bool restatePosition;
   int reads = 0;
   int searches = 0;
   final pending = <String, Future<String>>{};
@@ -150,7 +144,6 @@ class _Harness {
     ),
     lyricsOffset: storedOffsets == true ? null : (_) async => Duration.zero,
     outputChanges: outputChanges,
-    restatePosition: restatePosition,
     now: () => now,
   );
 
@@ -480,8 +473,7 @@ void main() {
     testWidgets(
       'applies changes while hidden, after seeking and on re-enable',
       (tester) async {
-        final h = _Harness(tester, restatePosition: true)
-          ..session.enabled = true;
+        final h = _Harness(tester)..session.enabled = true;
         await h.play('d', 'Song');
         await h.lock(true);
         await h.elapse(2);
@@ -874,25 +866,6 @@ void main() {
       expect(h.os.titles, ['Song', 'First line']);
       await h.elapse(0.5);
       expect(h.os.titles, ['Song', 'First line', 'Second line']);
-      await h.close();
-    });
-
-    testWidgets('restates the position before each change for iOS', (
-      tester,
-    ) async {
-      final h = _Harness(tester, restatePosition: true)..session.enabled = true;
-      await h.play('a', 'Song');
-      await h.lock(true);
-      await h.elapse(1);
-
-      final requests = h.os.requests;
-      final item = requests.last as SetMediaItemRequest;
-      expect(item.mediaItem.title, 'First line');
-      expect(item.mediaItem.artist, 'Artist');
-      final state = (requests[requests.length - 2] as SetStateRequest).state;
-      expect(state.updateTime, h.now);
-      expect(state.updatePosition, _seconds(1));
-      expect(state.playing, isTrue);
       await h.close();
     });
   });

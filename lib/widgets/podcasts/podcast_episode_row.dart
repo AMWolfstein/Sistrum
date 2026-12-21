@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -8,18 +7,10 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/utils/editorial_notes.dart' show editorialNotesLine;
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_media_row.dart';
-import 'package:mornye/widgets/desktop/desktop_page_controls.dart';
-import 'package:mornye/widgets/desktop/desktop_row_grid.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/reveal_action.dart';
 import 'package:mornye/widgets/podcasts/podcast_common.dart';
 import 'package:mornye/widgets/podcasts/podcast_episode_details.dart';
 import 'package:mornye/widgets/queue_swipe.dart';
@@ -34,7 +25,6 @@ class PodcastEpisodeSelection {
     required this.onStart,
     required this.onTap,
     required this.onHold,
-    required this.onModifierClick,
   });
 
   /// The list is selecting: a tap runs [onTap], a long press [onHold].
@@ -45,9 +35,6 @@ class PodcastEpisodeSelection {
   final VoidCallback onStart;
   final VoidCallback onTap;
   final VoidCallback onHold;
-
-  /// A Cmd/Ctrl or Shift click on a computer while not selecting.
-  final ValueChanged<DesktopClick> onModifierClick;
 }
 
 /// One episode in any list: artwork, title, date and length (or time
@@ -100,45 +87,9 @@ class PodcastEpisodeRow extends ConsumerWidget {
     void tap() {
       if (selection == null) return play();
       if (selecting) return selection.onTap();
-      // A computer plays on a click and selects on a modifier click.
-      if (!isDesktopPlatform) return play();
-      handleDesktopRowClick(
-        view.id,
-        select: selection.onModifierClick,
-        activate: play,
-      );
+      return play();
     }
 
-    if (context.isMornye && isDesktopPlatform) {
-      return Builder(
-        builder: (rowContext) => _desktopRow(
-          rowContext,
-          ref,
-          isCurrent: isCurrent,
-          isPlaying: isPlaying,
-          selected: selecting && selection!.selected,
-          onTap: tap,
-          onLongPress: selecting
-              ? selection!.onHold
-              : () => showPodcastEpisodeMenu(
-                  rowContext,
-                  ref,
-                  view,
-                  position: contextMenuOriginOf(rowContext) ?? Offset.zero,
-                  canDownload: canDownload,
-                  onSelect: selection?.onStart,
-                ),
-          onMenu: (position) => showPodcastEpisodeMenu(
-            rowContext,
-            ref,
-            view,
-            position: position,
-            canDownload: canDownload,
-            onSelect: selecting ? null : selection?.onStart,
-          ),
-        ),
-      );
-    }
     return Builder(
       builder: (rowContext) => TrackCard(
         style: collectionTrackCardStyle(context),
@@ -179,100 +130,6 @@ class PodcastEpisodeRow extends ConsumerWidget {
           onSelect: selecting ? null : selection?.onStart,
         ),
       ),
-    );
-  }
-
-  /// The row of a Mornye computer: a song table's cousin with a mark for
-  /// the current or a new episode, the length or time left at the end and
-  /// the download glyph before More.
-  Widget _desktopRow(
-    BuildContext context,
-    WidgetRef ref, {
-    required bool isCurrent,
-    required bool isPlaying,
-    required bool selected,
-    required VoidCallback onTap,
-    required VoidCallback onLongPress,
-    required ValueChanged<Offset> onMenu,
-  }) {
-    final l10n = context.l10n;
-    final progress = view.progress;
-    final length = view.episode.duration;
-    final fresh = isNew ?? view.isNew;
-    final segment = context
-        .dependOnInheritedWidgetOfExactType<TrackCardSegment>();
-    final content = selected ? Colors.white : null;
-    final date = view.episode.published;
-    final details = [
-      if (showShowTitle) view.show.title,
-      if (date != null) podcastDateLabel(context, date),
-    ].join(' · ');
-    return DesktopMediaRow(
-      title: view.episode.title,
-      semanticLabel: [
-        view.episode.title,
-        if (fresh) l10n.podcastNew,
-        if (view.isPlayed) l10n.podcastPlayed,
-      ].join(', '),
-      selected: selected,
-      rule: !(segment?.last ?? false),
-      mark: isCurrent
-          ? DesktopMediaSpeaker(playing: isPlaying, color: content)
-          : fresh
-          ? DesktopMediaDot(label: l10n.podcastNew)
-          : null,
-      cover: showShowTitle
-          ? PodcastArtwork(
-              url: view.episode.imageUrl ?? view.show.imageUrl,
-              size: DesktopMediaRowLayout.cover,
-              borderRadius: BorderRadius.zero,
-            )
-          : null,
-      subtitle: Text.rich(
-        TextSpan(
-          children: [
-            if (view.isPlayed) ...[
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 3),
-                  child: AppIcon.adaptive(
-                    Icons.check_circle,
-                    size: 11,
-                    color: content ?? Theme.of(context).colorScheme.outline,
-                  ),
-                ),
-              ),
-              TextSpan(text: l10n.podcastPlayed),
-              if (details.isNotEmpty) const TextSpan(text: ' · '),
-            ],
-            TextSpan(text: details),
-          ],
-        ),
-      ),
-      figure: view.isInProgress && progress != null
-          ? progress.duration > Duration.zero
-                ? DesktopMediaProgress(
-                    fraction: progress.fraction,
-                    label: l10n.podcastTimeLeft(
-                      podcastLengthLabel(context, progress.remaining),
-                    ),
-                  )
-                : null
-          : length != null && length > Duration.zero
-          ? Text(podcastLengthLabel(context, length))
-          : null,
-      actions: (hovered) => [
-        PodcastDesktopDownloadGlyph(
-          view: view,
-          canDownload: canDownload,
-          revealed: hovered,
-          color: content,
-        ),
-      ],
-      onTap: onTap,
-      onLongPress: onLongPress,
-      onMenu: onMenu,
     );
   }
 }
@@ -386,92 +243,6 @@ class _ProgressLine extends StatelessWidget {
   }
 }
 
-/// An episode as a cell of a [DesktopRowGrid], for Mornye on a computer, as
-/// the reference app's episode grid: the show over the episode's title and
-/// two lines of its notes, and the progress and time left while started. A
-/// tap plays it with [queue]; More and a right press open its menu.
-class PodcastEpisodeGridCell extends ConsumerWidget {
-  const PodcastEpisodeGridCell({
-    super.key,
-    required this.view,
-    required this.queue,
-    required this.index,
-  });
-
-  final PodcastEpisodeView view;
-  final List<PodcastEpisodeView> queue;
-  final int index;
-
-  static final _notes = <String, String>{};
-
-  /// The notes as one line, kept so a rebuild does not parse them again.
-  static String _notesLine(PodcastEpisode episode) {
-    if (_notes.length > 300) _notes.clear();
-    return _notes[episode.id] ??= editorialNotesLine(episode.description);
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final isCurrent = ref.watch(
-      currentMediaItemProvider.select((item) => item.value?.id == view.id),
-    );
-    final isPlaying = isCurrent && ref.watch(playbackPlayingProvider);
-    final progress = view.isInProgress ? view.progress : null;
-    final length = view.episode.duration;
-    final notes = _notesLine(view.episode);
-    // Without notes, the date and length say what the episode is.
-    final details = notes.isNotEmpty
-        ? notes
-        : [
-            if (view.episode.published case final date?)
-              podcastDateLabel(context, date),
-            if (length != null && length > Duration.zero)
-              podcastLengthLabel(context, length),
-          ].join(' · ');
-    final family = Theme.of(context).textTheme.bodyMedium?.fontFamily;
-    final colors = Theme.of(context).colorScheme;
-    return DesktopRowGridCell(
-      art: PodcastArtwork(
-        url: view.episode.imageUrl ?? view.show.imageUrl,
-        size: DesktopRowGrid.art,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      caption: view.show.title,
-      title: view.episode.title,
-      details: details,
-      explicit: view.episode.explicit,
-      below: progress == null || progress.duration <= Duration.zero
-          ? null
-          : Row(
-              children: [
-                Expanded(child: _ProgressLine(fraction: progress.fraction)),
-                const SizedBox(width: 8),
-                Text(
-                  l10n.podcastTimeLeft(
-                    podcastLengthLabel(context, progress.remaining),
-                  ),
-                  style: TextStyle(
-                    fontFamily: family,
-                    fontSize: 11,
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-      current: isCurrent,
-      playing: isPlaying,
-      onTap: () => ignorePodcastFuture(
-        isCurrent
-            ? ref.read(musicPlayerControllerProvider).togglePlayPause(isPlaying)
-            : ref.read(podcastEpisodePlayerProvider).play(queue, index),
-      ),
-      onMenu: (position) =>
-          showPodcastEpisodeMenu(context, ref, view, position: position),
-    );
-  }
-}
-
 /// Where the download of an episode stands, as one control: download, a
 /// ring with cancel, downloaded, or failed with try again.
 class PodcastDownloadControl extends ConsumerWidget {
@@ -561,142 +332,6 @@ class PodcastDownloadControl extends ConsumerWidget {
   }
 }
 
-/// The download slot of a Mornye desktop episode row: a gray glyph for a
-/// saved file, a small ring while it downloads, a red mark after a failure,
-/// and Download only while [revealed]. A blank slot keeps rows aligned.
-class PodcastDesktopDownloadGlyph extends ConsumerWidget {
-  const PodcastDesktopDownloadGlyph({
-    super.key,
-    required this.view,
-    required this.canDownload,
-    required this.revealed,
-    this.color,
-  });
-
-  final PodcastEpisodeView view;
-  final bool canDownload;
-  final bool revealed;
-
-  /// White on a selected row.
-  final Color? color;
-
-  static const _blank = SizedBox.square(dimension: DesktopMediaRowLayout.glyph);
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!canDownload) return _blank;
-    final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
-    final state = ref.watch(podcastDownloadStateProvider(view.id));
-    final actions = ref.read(podcastActionsProvider);
-    Widget glyph(
-      IconData icon,
-      String tooltip,
-      VoidCallback onPressed, {
-      Color? tint,
-    }) => Tooltip(
-      message: tooltip,
-      excludeFromSemantics: true,
-      child: DesktopGlyphButton(
-        icon: icon,
-        label: tooltip,
-        size: DesktopMediaRowLayout.glyph,
-        glyphSize: 16,
-        color: color ?? tint,
-        onPressed: onPressed,
-      ),
-    );
-    final downloaded =
-        state.phase == PodcastDownloadPhase.done ||
-        (state.phase == PodcastDownloadPhase.none && view.isDownloaded);
-    if (downloaded) {
-      // A filled arrow, so it does not read as the played check.
-      return glyph(
-        CupertinoIcons.arrow_down_circle_fill,
-        l10n.podcastDownloaded,
-        () => confirmRemovePodcastDownload(context, ref, view),
-      );
-    }
-    switch (state.phase) {
-      case PodcastDownloadPhase.queued || PodcastDownloadPhase.running:
-        final running = state.phase == PodcastDownloadPhase.running;
-        final fraction = running ? state.fraction : null;
-        final tooltip = state.waitingForWifi
-            ? l10n.podcastDownloadWaitingWifi
-            : running && fraction != null
-            ? l10n.podcastDownloadProgress((fraction * 100).round())
-            : running
-            ? l10n.podcastDownloadCancel
-            : l10n.podcastDownloadQueued;
-        final ring = SizedBox.square(
-          dimension: 15,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned.fill(
-                child: fraction == null
-                    ? DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: color ?? scheme.onSurfaceVariant,
-                            width: 1.5,
-                          ),
-                        ),
-                      )
-                    : CircularProgressIndicator(
-                        value: fraction,
-                        strokeWidth: 1.75,
-                        color: color ?? scheme.primary,
-                        backgroundColor: (color ?? scheme.onSurface).withValues(
-                          alpha: 0.15,
-                        ),
-                      ),
-              ),
-              SizedBox.square(
-                dimension: 5,
-                child: ColoredBox(color: color ?? scheme.onSurfaceVariant),
-              ),
-            ],
-          ),
-        );
-        return Tooltip(
-          message: tooltip,
-          excludeFromSemantics: true,
-          child: Semantics(
-            button: true,
-            label: tooltip,
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => ignorePodcastFuture(actions.cancel(view.id)),
-              child: SizedBox.square(
-                dimension: DesktopMediaRowLayout.glyph,
-                child: Center(child: ring),
-              ),
-            ),
-          ),
-        );
-      case PodcastDownloadPhase.failed:
-        return glyph(
-          Icons.error_outline,
-          '${l10n.podcastDownloadFailed}. '
-          '${podcastDownloadErrorText(context, state.failure)} '
-          '${l10n.podcastTryAgain}',
-          () => ignorePodcastFuture(actions.download(view.episode)),
-          tint: scheme.error,
-        );
-      case PodcastDownloadPhase.none || PodcastDownloadPhase.done:
-        if (!revealed) return _blank;
-        return glyph(
-          Icons.download_outlined,
-          l10n.podcastDownloadEpisode,
-          () => ignorePodcastFuture(actions.download(view.episode)),
-        );
-    }
-  }
-}
-
 /// Asks before deleting the downloaded file of [view].
 Future<void> confirmRemovePodcastDownload(
   BuildContext context,
@@ -735,11 +370,6 @@ Future<void> showPodcastEpisodeMenu(
   final downloaded =
       state.phase == PodcastDownloadPhase.done ||
       (state.phase == PodcastDownloadPhase.none && view.isDownloaded);
-  final savedPath = !downloaded
-      ? null
-      : state.phase == PodcastDownloadPhase.done
-      ? state.path
-      : view.downloadedPath;
   final active = state.isActive;
   final link = view.episode.link ?? view.episode.audioUrl;
   void queue({required bool playNext}) {
@@ -796,7 +426,6 @@ Future<void> showPodcastEpisodeMenu(
             onSelected: null,
           )
         else if (downloaded) ...[
-          ?revealMenuAction(context, savedPath),
           ContextMenuAction(
             icon: Icons.delete_outline,
             label: l10n.podcastRemoveDownload,

@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_action_button.dart';
 import 'package:mornye/widgets/app_slider.dart';
 import 'package:mornye/widgets/app_switch.dart';
@@ -69,8 +68,6 @@ class _Page extends StatelessWidget {
 }
 
 Future<void> _pump(WidgetTester tester, {required bool desktop}) async {
-  debugDesktopPlatformOverride = desktop;
-  addTearDown(() => debugDesktopPlatformOverride = null);
   tester.view.physicalSize = const Size(900, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -86,86 +83,6 @@ Future<void> _pump(WidgetTester tester, {required bool desktop}) async {
 }
 
 void main() {
-  testWidgets('a Mornye computer sets Settings rows in a gray group box', (
-    tester,
-  ) async {
-    await _pump(tester, desktop: true);
-
-    final title = tester.widget<Text>(find.text('Example switch'));
-    final context = tester.element(find.text('Example switch'));
-    expect(MornyeSettingsTheme.desktopList(context), isTrue);
-    expect(
-      (title.style ?? DefaultTextStyle.of(context).style).fontSize ??
-          Theme.of(context).textTheme.bodyLarge!.fontSize,
-      15,
-    );
-    expect(Theme.of(context).textTheme.bodyLarge!.fontSize, 15);
-    expect(Theme.of(context).textTheme.titleLarge!.fontSize, 17);
-
-    // Both rows sit in one rounded box, with a hairline only between them.
-    final box = find.ancestor(
-      of: find.text('Example switch'),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Material &&
-            widget.color == MornyeSettingsTheme.desktopGroupColor(context),
-      ),
-    );
-    expect(box, findsOneWidget);
-    expect(
-      find.descendant(of: box, matching: find.text('Example choice')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: box, matching: find.byType(Divider)),
-      findsOneWidget,
-    );
-    final boxRect = tester.getRect(box);
-    final page = tester.getRect(find.byType(ListView));
-    expect(boxRect.left - page.left, MornyeSettingsTheme.desktopColumnEdge);
-    expect(page.right - boxRect.right, MornyeSettingsTheme.desktopColumnEdge);
-
-    // The switch is the desktop one.
-    expect(
-      tester.getSize(find.byType(AppSwitch)).height,
-      AppSwitch.desktopHeight,
-    );
-
-    // The choice sits at the row's end, beside its title.
-    final segments = find.byType(SettingsFormSegments);
-    expect(segments, findsOneWidget);
-    final choiceTitle = tester.getRect(find.text('Example choice'));
-    final choice = tester.getRect(segments);
-    expect(choice.left, greaterThan(choiceTitle.right));
-    expect(choice.center.dy, closeTo(choiceTitle.center.dy, 6));
-
-    // Chips are gray capsules that start at the row's leading edge.
-    expect(find.byType(DesktopScopeCapsule), findsNWidgets(2));
-    final first = tester.getRect(find.byType(DesktopScopeCapsule).first);
-    final second = tester.getRect(find.byType(DesktopScopeCapsule).last);
-    expect(second.left, closeTo(first.right + 8, 0.5));
-    // Its own width: the test font draws each letter 12 wide.
-    expect(first.width, lessThan(200));
-
-    expect(find.byType(SettingsFormSlider), findsOneWidget);
-    expect(
-      find.widgetWithText(DesktopPushButton, 'Example action'),
-      findsOneWidget,
-    );
-
-    // The note is plain text on the page.
-    final note = find.ancestor(
-      of: find.text('Example message'),
-      matching: find.byType(DecoratedBox),
-    );
-    final card = find.descendant(
-      of: find.byType(SettingsInfoCard),
-      matching: note,
-    );
-    expect(card, findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('a phone keeps the grouped Settings look', (tester) async {
     await _pump(tester, desktop: false);
 
@@ -182,13 +99,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final desktop in [true, false]) {
+  for (final desktop in [false]) {
     testWidgets(
       'an order row is ${desktop ? 'a group box row on a computer' : 'a card '
                 'on a phone'}',
       (tester) async {
-        debugDesktopPlatformOverride = desktop;
-        addTearDown(() => debugDesktopPlatformOverride = null);
         tester.view.physicalSize = const Size(900, 1200);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);

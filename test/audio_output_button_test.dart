@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,34 +44,6 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
     messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
   });
-  const searching = 'Looking for Google Cast, DLNA and FCast devices…';
-
-  testWidgets(
-    'iOS opens AirPlay from the sheet and keeps controls up until it closes',
-    (tester) async {
-      final picker = Completer<bool>();
-      final visibility = <bool>[];
-      final requests = <String>[];
-      messenger.setMockMethodCallHandler(channel, (call) {
-        requests.add(call.method);
-        return picker.future;
-      });
-      await tester.pumpWidget(app(onChanged: visibility.add));
-      await tester.tap(findByTooltip('Audio Output'));
-      await tester.pumpAndSettle();
-      expect(find.text('Cast to TV'), findsOneWidget);
-      await tester.tap(find.text('AirPlay and Bluetooth'));
-      await tester.pumpAndSettle();
-      expect(requests, ['show']);
-      expect(visibility, [true]);
-      picker.complete(true);
-      await tester.pumpAndSettle();
-      expect(visibility, [true, false]);
-      expect(find.byType(SnackBar), findsNothing);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
-
   testWidgets('a button removed under its sheet still reports it closed', (
     tester,
   ) async {
@@ -105,80 +76,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(visibility, [true, false]);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
-
-  testWidgets(
-    'iOS lists Cast receivers in the app and connects to the chosen one',
-    (tester) async {
-      const castChannel = MethodChannel('cast-test');
-      final events = StreamController<Object?>.broadcast(sync: true);
-      final calls = <MethodCall>[];
-      messenger.setMockMethodCallHandler(castChannel, (call) async {
-        calls.add(call);
-        if (call.method == 'connect') {
-          events.add({
-            'connected': true,
-            'deviceId': 'tv-1',
-            'deviceName': 'Living Room',
-            'host': '192.0.2.10',
-          });
-        }
-        return call.method == 'state' ? {'connected': false} : null;
-      });
-      final output = CastOutput(
-        channel: castChannel,
-        events: events.stream,
-        nativePicker: false,
-      );
-      addTearDown(() async {
-        output.dispose();
-        await events.close();
-        messenger.setMockMethodCallHandler(castChannel, null);
-      });
-      await tester.pumpWidget(app(output: output));
-      await tester.tap(findByTooltip('Audio Output'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text(
-          'Google Cast, DLNA and FCast devices on the same Wi-Fi network',
-        ),
-        findsOneWidget,
-      );
-      // iOS lists every kind under one row.
-      expect(find.text('Other TVs and speakers'), findsNothing);
-      await tester.tap(find.text('Cast to TV'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text(searching), findsOneWidget);
-      final discover = calls.lastWhere((call) => call.method == 'discover');
-      expect(discover.arguments, {'on': true});
-
-      events.add({
-        'devices': [
-          {'id': 'tv-1', 'name': 'Living Room', 'model': 'Chromecast'},
-          {'id': '', 'name': 'Broken entry'},
-        ],
-      });
-      await tester.pump();
-      expect(find.text('Living Room'), findsOneWidget);
-      expect(find.text('Google Cast · Chromecast'), findsOneWidget);
-      expect(find.text('Broken entry'), findsNothing);
-      expect(find.text(searching), findsNothing);
-
-      await tester.tap(find.text('Living Room'));
-      await tester.pumpAndSettle();
-      final connect = calls.lastWhere((call) => call.method == 'connect');
-      expect(connect.arguments, {'deviceId': 'tv-1'});
-      expect(output.connected, isTrue);
-      expect(find.text(searching), findsNothing);
-      // Closing the list stops looking for receivers.
-      expect(calls.last.method, 'discover');
-      expect(calls.last.arguments, {'on': false});
-      expect(find.byIcon(Icons.cast_connected), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('opens native output picker once and reports failure visibly', (
     tester,
@@ -243,27 +141,6 @@ void main() {
       await tester.pumpAndSettle();
     }
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
-
-  testWidgets('iOS draws the pointer under rings in both styles, never the '
-      'glyph with a screen', (tester) async {
-    for (final mornye in [false, true]) {
-      await tester.pumpWidget(
-        ProviderScope(
-          key: ValueKey(mornye),
-          child: app(
-            theme: mornye ? MornyeTheme.build(Brightness.light) : null,
-          ),
-        ),
-      );
-      expect(find.byType(OutputWavesGlyph), findsOneWidget);
-      await tester.tap(findByTooltip('Audio Output'));
-      await tester.pumpAndSettle();
-      expect(find.byType(OutputWavesGlyph), findsNWidgets(2));
-      expect(find.byIcon(Icons.airplay), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpAndSettle();
-    }
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('a failed picker shows the Mornye message look', (tester) async {
     messenger.setMockMethodCallHandler(channel, (_) async => false);
@@ -429,48 +306,26 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets(
-    'a filled button is a pill as wide as asked and still opens',
-    (tester) async {
-      var requests = 0;
-      messenger.setMockMethodCallHandler(channel, (_) async {
-        requests++;
-        return true;
-      });
-      messenger.setMockMethodCallHandler(
-        SystemChannels.platform_views,
-        (_) async => null,
-      );
-      await tester.pumpWidget(app(background: Colors.grey));
-      await tester.pumpAndSettle();
-      expect(
-        tester.getSize(find.byType(AudioOutputButton)),
-        const Size(56, 48),
-      );
-      await tester.tap(findByTooltip('Audio Output'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.text(
-          defaultTargetPlatform == TargetPlatform.iOS
-              ? 'AirPlay and Bluetooth'
-              : 'This device and Bluetooth',
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(requests, 1);
-      await tester.pumpWidget(const SizedBox());
-    },
-    variant: TargetPlatformVariant({
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-    }),
-  );
-
-  testWidgets('unsupported desktop does not expose an inert control', (
+  testWidgets('a filled button is a pill as wide as asked and still opens', (
     tester,
   ) async {
-    await tester.pumpWidget(app());
-    expect(find.byType(IconButton), findsNothing);
-    expect(find.byType(UiKitView), findsNothing);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+    var requests = 0;
+    messenger.setMockMethodCallHandler(channel, (_) async {
+      requests++;
+      return true;
+    });
+    messenger.setMockMethodCallHandler(
+      SystemChannels.platform_views,
+      (_) async => null,
+    );
+    await tester.pumpWidget(app(background: Colors.grey));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(AudioOutputButton)), const Size(56, 48));
+    await tester.tap(findByTooltip('Audio Output'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('This device and Bluetooth'));
+    await tester.pumpAndSettle();
+    expect(requests, 1);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }

@@ -6,7 +6,6 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/raster_snapshots.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
@@ -42,7 +41,7 @@ class MornyeAlbumPick extends StatefulWidget {
   /// Share the card's decode with the album while its larger cover loads.
   static int coverCacheWidth(BuildContext context, double width) {
     final pixels = (width * MediaQuery.devicePixelRatioOf(context)).round();
-    return isDesktopPlatform ? ((pixels + 63) ~/ 64) * 64 : pixels;
+    return pixels;
   }
 
   /// Where down the cover its soft copy starts to show, as a share of the
@@ -482,7 +481,7 @@ class _MornyeAlbumPickState extends State<MornyeAlbumPick>
     );
     final textTheme = Theme.of(context).textTheme;
     // One small size for all three lines; pointer layouts go one smaller.
-    final captionSize = isDesktopPlatform ? 12.0 : 13.0;
+    final captionSize = 13.0;
     return RepaintBoundary(
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.2,

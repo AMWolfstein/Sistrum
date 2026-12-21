@@ -228,6 +228,7 @@ void main() {
         endpoint: 'https://example.test/config',
         client: MockClient((request) async {
           requestCount++;
+          expect(request.url.queryParameters['platform'], 'android');
           return http.Response(
             jsonEncode(
               _configPayload(

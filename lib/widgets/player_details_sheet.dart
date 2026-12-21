@@ -4,7 +4,6 @@ import 'package:mornye/controllers/player_metadata_controller.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/isrc_utils.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/mornye_player_details_sheet.dart';
@@ -52,8 +51,8 @@ Future<void> showPlayerDetailsSheet(
     mornyeGlass: false,
     // As tall as its rows; the desktop dialog brings its own cap.
     builder: (context) => AppScrollableSheet(
-      initialSize: isDesktopPlatform ? 1 : 0.75,
-      maxSize: isDesktopPlatform ? 1 : 0.9,
+      initialSize: 0.75,
+      maxSize: 0.9,
       builder: (context, scrollController) => details(scrollController),
     ),
   );

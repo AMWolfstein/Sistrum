@@ -3,10 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/routes/mornye_zoom_route.dart';
 import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/page_transitions.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 
 final _navigatorKey = GlobalKey<NavigatorState>();
 const _cardKey = Key('card');
@@ -41,7 +39,7 @@ Future<void> _pumpApp(
     MaterialApp(
       navigatorKey: _navigatorKey,
       theme: (theme ?? MornyeTheme.build(Brightness.light)).copyWith(
-        platform: TargetPlatform.iOS,
+        platform: TargetPlatform.android,
       ),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
@@ -207,30 +205,6 @@ void main() {
     expect(_opacity(tester), 0);
     await tester.pumpAndSettle();
     expect(find.text('page'), findsNothing);
-  });
-
-  testWidgets('Material, a computer and a tap outside a card slide', (
-    tester,
-  ) async {
-    await _pumpApp(tester, theme: AppTheme.light());
-    await tester.tap(find.byKey(_cardKey));
-    await tester.pumpAndSettle();
-    expect(_pageRoute(tester), isA<SteadyPageRoute<void>>());
-    _navigatorKey.currentState!.pop();
-    await tester.pumpAndSettle();
-
-    await _pumpApp(tester);
-    await tester.tap(find.byKey(_plainKey));
-    await tester.pumpAndSettle();
-    expect(_pageRoute(tester), isA<SteadyPageRoute<void>>());
-    _navigatorKey.currentState!.pop();
-    await tester.pumpAndSettle();
-
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    await tester.tap(find.byKey(_cardKey));
-    await tester.pumpAndSettle();
-    expect(_pageRoute(tester), isA<SteadyPageRoute<void>>());
   });
 
   testWidgets('reduced motion opens and closes the page at once', (

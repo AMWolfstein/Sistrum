@@ -3,17 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/smart_playlist.dart';
 import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/smart_playlist_labels.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_choice_chip.dart';
 import 'package:mornye/widgets/app_text_field.dart';
-import 'package:mornye/widgets/desktop/desktop_info_section.dart';
-import 'package:mornye/widgets/desktop/desktop_sheet_controls.dart';
-import 'package:mornye/widgets/settings_form.dart';
-import 'package:mornye/widgets/settings_form_choice.dart';
 
 /// Day counts offered beside the field of a rule that counts days back.
 const smartRuleDayChoices = [7, 30, 90, 365];
@@ -170,7 +164,6 @@ class _SmartRuleFormState extends State<_SmartRuleForm> {
 
   @override
   Widget build(BuildContext context) {
-    if (context.isMornye && isDesktopPlatform) return _buildDesktop(context);
     final l10n = context.l10n;
     final edge = context.tokens.gapXl;
     final heading = Theme.of(
@@ -294,129 +287,4 @@ class _SmartRuleFormState extends State<_SmartRuleForm> {
         ],
         _ => const [],
       };
-
-  /// Mornye on a computer: right-aligned labels with a pop-up or a field
-  /// each, as the Library filters, and Cancel and Done below.
-  Widget _buildDesktop(BuildContext context) {
-    final l10n = context.l10n;
-    final note = desktopInfoNoteStyle(context);
-    final edge = context.tokens.gapXl;
-    Widget row(String label, Widget control) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: [
-          SizedBox(
-            width: desktopInfoLabelWidth,
-            child: Text(label, textAlign: TextAlign.end, style: note),
-          ),
-          const SizedBox(width: desktopInfoLabelGap),
-          Flexible(child: control),
-        ],
-      ),
-    );
-    Widget field(TextEditingController controller) => KeyedSubtree(
-      key: _valueKey(controller),
-      child: SettingsFormTextField(
-        controller: controller,
-        maxLength: switch (_operator.input) {
-          SmartRuleInput.year => 4,
-          SmartRuleInput.days => 5,
-          _ => null,
-        },
-        onSubmitted: (_) => _done(),
-      ),
-    );
-    final quick = _quickValues(l10n);
-    return Column(
-      key: const ValueKey('smart-rule-desktop'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Flexible(
-          child: SingleChildScrollView(
-            controller: widget.controller,
-            padding: EdgeInsets.fromLTRB(edge, 8, edge, 0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                row(
-                  l10n.smartPlaylistRuleField,
-                  SettingsFormPopUp(
-                    labels: [
-                      for (final option in widget.fields)
-                        smartRuleFieldLabel(l10n, option.id) ?? '',
-                    ],
-                    selectedIndex: widget.fields.indexOf(_field),
-                    semanticLabel: l10n.smartPlaylistRuleField,
-                    onChanged: (index) => _setField(widget.fields[index]),
-                  ),
-                ),
-                row(
-                  l10n.smartPlaylistRuleCondition,
-                  SettingsFormPopUp(
-                    labels: [
-                      for (final option in _field.operators)
-                        smartRuleOperatorLabel(l10n, option) ?? '',
-                    ],
-                    selectedIndex: _field.operators.indexOf(_operator),
-                    semanticLabel: l10n.smartPlaylistRuleCondition,
-                    onChanged: (index) => _setOperator(_field.operators[index]),
-                  ),
-                ),
-                if (_operator.values == 1)
-                  row(_valueLabel(l10n), field(_first))
-                else if (_operator.values == 2) ...[
-                  row(l10n.smartPlaylistRuleFrom, field(_first)),
-                  row(l10n.smartPlaylistRuleTo, field(_second)),
-                ],
-                if (_reversed)
-                  row(
-                    '',
-                    Text(
-                      l10n.smartPlaylistIssueRangeReversed,
-                      style: note.copyWith(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-                if (quick.isNotEmpty)
-                  row(
-                    '',
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final (value, label) in quick)
-                          DesktopPushButton(
-                            label: label,
-                            onPressed: () => _first.text = value,
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: edge),
-          child: DesktopSheetButtons(
-            children: [
-              const Spacer(),
-              DesktopPushButton(
-                label: l10n.dialogCancel,
-                onPressed: () => Navigator.pop(context),
-              ),
-              DesktopPushButton(
-                label: l10n.dialogDone,
-                onPressed: _rule == null ? null : _done,
-                accent: true,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }

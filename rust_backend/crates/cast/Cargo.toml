@@ -16,8 +16,6 @@ http-body-util.workspace = true
 bytes.workspace = true
 futures-util.workspace = true
 tokio-util.workspace = true
-rustls.workspace = true
-tokio-rustls.workspace = true
 mdns-sd.workspace = true
 if-addrs.workspace = true
 # Both already in the app through hyper-util and the network crate.
@@ -30,7 +28,6 @@ mornye-network.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
-rcgen.workspace = true
 
 [lints]
 workspace = true

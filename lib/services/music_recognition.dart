@@ -10,7 +10,6 @@ import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 final _log = AppLogger('MusicRecognition');
 
@@ -226,9 +225,7 @@ abstract interface class RecognitionMicrophone {
   Future<void> dispose();
 }
 
-/// Captures with the `record` plugin on every platform: AudioRecord on
-/// Android, AVFoundation on iOS and macOS, Media Foundation on Windows and
-/// `parecord` on Linux.
+/// Captures through the `record` plugin's Android AudioRecord source.
 class RecordMicrophone implements RecognitionMicrophone {
   RecordMicrophone();
 
@@ -239,18 +236,11 @@ class RecordMicrophone implements RecognitionMicrophone {
   @override
   Future<MicrophoneAccess> requestAccess() async {
     try {
-      if (Platform.isAndroid) {
-        final status = await Permission.microphone.request();
-        if (status.isGranted || status.isLimited) {
-          return MicrophoneAccess.granted;
-        }
-        return status.isPermanentlyDenied || status.isRestricted
-            ? MicrophoneAccess.blocked
-            : MicrophoneAccess.denied;
+      final status = await Permission.microphone.request();
+      if (status.isGranted || status.isLimited) {
+        return MicrophoneAccess.granted;
       }
-      if (await _active.hasPermission()) return MicrophoneAccess.granted;
-      // Apple platforms prompt once; afterwards only Settings can allow it.
-      return Platform.isIOS || Platform.isMacOS
+      return status.isPermanentlyDenied || status.isRestricted
           ? MicrophoneAccess.blocked
           : MicrophoneAccess.denied;
     } on Object catch (error) {
@@ -286,26 +276,12 @@ class RecordMicrophone implements RecognitionMicrophone {
   }
 
   @override
-  bool get canOpenSettings =>
-      Platform.isAndroid ||
-      Platform.isIOS ||
-      Platform.isMacOS ||
-      Platform.isWindows;
+  bool get canOpenSettings => Platform.isAndroid;
 
   @override
   Future<void> openSettings() async {
     try {
-      if (Platform.isAndroid || Platform.isIOS) {
-        await openAppSettings();
-      } else if (Platform.isMacOS) {
-        await launchUrl(
-          Uri.parse(
-            'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
-          ),
-        );
-      } else if (Platform.isWindows) {
-        await launchUrl(Uri.parse('ms-settings:privacy-microphone'));
-      }
+      if (Platform.isAndroid) await openAppSettings();
     } on Object catch (error) {
       _log.w('Could not open microphone settings (${error.runtimeType})');
     }

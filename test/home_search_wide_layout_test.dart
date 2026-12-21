@@ -1,10 +1,8 @@
-import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/desktop/desktop_scroll_arrows.dart';
@@ -26,23 +24,11 @@ const _grid = AppSettings(
 Finder _viewTool(String tooltip) => find
     .byWidgetPredicate(
       (widget) =>
+          (widget is Tooltip && widget.message == tooltip) ||
           (widget is Semantics && widget.properties.label == tooltip) ||
           (widget is M3EButton && widget.tooltip == tooltip),
     )
     .hitTestable();
-
-/// The Mornye desktop filter menu glyph, read by its label.
-Finder _filtersButton() => find.bySemanticsLabel('Filters').hitTestable();
-
-Future<void> _rightClick(WidgetTester tester, Finder finder) async {
-  final gesture = await tester.startGesture(
-    tester.getCenter(finder),
-    kind: PointerDeviceKind.mouse,
-    buttons: kSecondaryButton,
-  );
-  await gesture.up();
-  await tester.pumpAndSettle();
-}
 
 /// The cover save started: its progress notice, or the failure a test
 /// binding reports in its place.
@@ -73,70 +59,6 @@ Future<void> _dismissSnackBars(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('Mornye desktop results move between kinds without chips', (
-    tester,
-  ) async {
-    final results = SearchFixtureResults(count: 3, songCount: 8);
-    await pumpSearchFixture(
-      tester,
-      size: _desktop,
-      mornye: true,
-      desktop: true,
-      settings: _grid,
-      results: results,
-      filters: searchFixtureAllFilters,
-    );
-    expect(find.text('Albums filter'), findsNothing);
-    expect(find.text('All'), findsNothing);
-
-    await tester.tap(find.text('Albums'));
-    await tester.pumpAndSettle();
-    expect(results.requestedFilters.last, 'album');
-
-    await tester.tap(find.text('All'));
-    await tester.pumpAndSettle();
-    expect(find.text('All'), findsNothing);
-    expect(find.byKey(const ValueKey('top-album-album-0')), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  for (final view in ['list', 'grid']) {
-    testWidgets('Mornye $view keeps custom and empty filters reachable', (
-      tester,
-    ) async {
-      final results = SearchFixtureResults(count: 0, songCount: 2);
-      await pumpSearchFixture(
-        tester,
-        size: _desktop,
-        mornye: true,
-        desktop: true,
-        settings: _grid.copyWith(searchViewMode: view),
-        results: results,
-        filters: const [
-          SearchFilter(id: 'all', label: 'All entries'),
-          ...searchFixtureAllFilters,
-          SearchFilter(id: 'spoken', label: 'Spoken audio'),
-        ],
-      );
-      expect(find.text('Albums'), findsNothing);
-      await tester.tap(_filtersButton());
-      await tester.pumpAndSettle();
-      expect(find.text('All'), findsOneWidget);
-      expect(find.text('All entries'), findsNothing);
-      await tester.tap(find.text('Albums filter'));
-      await tester.pumpAndSettle();
-      expect(results.requestedFilters.last, 'album');
-
-      // The previous search has no results, but other filters remain usable.
-      await tester.tap(_filtersButton());
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Spoken audio'));
-      await tester.pumpAndSettle();
-      expect(results.requestedFilters.last, 'spoken');
-      expect(tester.takeException(), isNull);
-    });
-  }
-
   testWidgets('Mornye All view opens with Search Results cards', (
     tester,
   ) async {
@@ -202,10 +124,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final (platform, size, desktop) in [
-      ('desktop', _desktop, true),
-      ('tablet', _tablet, false),
-    ]) {
+    for (final (platform, size, desktop) in [('tablet', _tablet, false)]) {
       testWidgets('$style $platform album filter shows a grid of covers', (
         tester,
       ) async {
@@ -222,9 +141,7 @@ void main() {
           results: results,
           filters: searchFixtureAllFilters,
         );
-        await tester.tap(
-          find.text(mornye && desktop ? 'Albums' : 'Albums filter'),
-        );
+        await tester.tap(find.text('Albums filter'));
         await tester.pumpAndSettle();
         expect(results.requestedFilters.last, 'album');
 
@@ -254,20 +171,9 @@ void main() {
         );
         await _dismissSnackBars(tester);
 
-        // The cover stays savable: a right-click menu on desktop, a long
-        // press on the cover elsewhere.
-        if (desktop) {
-          await _rightClick(tester, cells.first);
-          expect(find.text('Open'), findsOneWidget);
-          await tester.tap(find.text('Save Cover Art'));
-          await tester.pump();
-          // The chosen row blinks before its action runs.
-          await tester.pump(const Duration(milliseconds: 120));
-          await tester.pump();
-        } else {
-          await tester.longPress(cells.first);
-          await tester.pump();
-        }
+        // A long press on the cover offers saving it.
+        await tester.longPress(cells.first);
+        await tester.pump();
         _expectCoverSaveStarted();
         await _dismissSnackBars(tester);
 
@@ -470,10 +376,6 @@ void main() {
       await tester.pump();
       expect(find.text(notice), findsOneWidget);
       await _dismissSnackBars(tester);
-
-      // The right-click menu is the song's track options.
-      await _rightClick(tester, find.text('Found track 1'));
-      expect(find.text('Download'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 

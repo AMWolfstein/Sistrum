@@ -10,7 +10,6 @@ import 'package:mornye/services/audio_analysis_jobs.dart';
 import 'package:mornye/services/ffmpeg_support.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/song_features.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/file_access.dart' show isContentUri;
 import 'package:mornye/utils/logger.dart';
 
@@ -49,9 +48,7 @@ class SongFeatureAnalyzer {
     List<String> arguments,
   ) async {
     final inputIndex = arguments.indexOf('-i') + 1;
-    if (!isDesktopPlatform &&
-        inputIndex > 0 &&
-        isContentUri(arguments[inputIndex])) {
+    if (inputIndex > 0 && isContentUri(arguments[inputIndex])) {
       // As haptics does: FFmpegKit opens and closes its own descriptor of the
       // document, so a Library sweep never copies the file.
       final input = await FFmpegKitConfig.getSafParameterForRead(

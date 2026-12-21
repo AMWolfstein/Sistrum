@@ -130,22 +130,12 @@ class _HomeSpokenContinueShelf extends ConsumerWidget {
                 start: 8,
                 end: 8,
                 bottom: 8,
-                // On a computer a thin white track, as artwork overlays are.
-                child: _homeMornyeDesktop(context)
-                    ? AppProgressIndicator.linear(
-                        value: item.fraction,
-                        minHeight: 3,
-                        borderRadius: BorderRadius.circular(1.5),
-                        wavy: false,
-                        color: Colors.white,
-                        trackColor: Colors.black.withValues(alpha: 0.35),
-                      )
-                    : AppProgressIndicator.linear(
-                        value: item.fraction,
-                        minHeight: 4,
-                        borderRadius: BorderRadius.circular(2),
-                        wavy: false,
-                      ),
+                child: AppProgressIndicator.linear(
+                  value: item.fraction,
+                  minHeight: 4,
+                  borderRadius: BorderRadius.circular(2),
+                  wavy: false,
+                ),
               ),
             ],
           );

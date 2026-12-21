@@ -3,14 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/audiobooks/audiobook_widgets.dart';
 import 'package:mornye/widgets/audiobooks/audiobooks_view.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/podcasts/podcasts_view.dart';
 import 'package:mornye/widgets/profile_avatar.dart';
-import 'package:mornye/widgets/radio/radio_tab_toolbar.dart';
 import 'package:mornye/widgets/radio/radio_view.dart';
 
 /// The pages of the Radio tab, in the order its switcher lists them.
@@ -130,17 +128,7 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
         ];
     // A Mornye computer's pages each lead with one toolbar: the switcher,
     // then the page's own buttons and search, as a Library section's.
-    if (mornye && isDesktopPlatform) {
-      return Scaffold(
-        body: RadioTabScope(
-          labels: labels,
-          selected: controller.index,
-          onSelected: (index) =>
-              radioTabPage.value = RadioTabPage.values[index],
-          child: _DesktopPages(index: controller.index, pages: pages),
-        ),
-      );
-    }
+
     return Scaffold(
       // Stretch overscroll throws inside a NestedScrollView, as in Library.
       body: ScrollConfiguration(
@@ -151,9 +139,7 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
               title: l10n.navRadio,
               alignToContent: true,
               // The desktop sidebar's account row already opens the profile.
-              titleTrailing: mornye && !isDesktopPlatform
-                  ? const HomeProfileButton()
-                  : null,
+              titleTrailing: mornye ? const HomeProfileButton() : null,
             ),
             SliverToBoxAdapter(
               child: Padding(
@@ -199,47 +185,6 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// A computer's pages, each built at its first showing and kept with its
-/// scroll offset after.
-class _DesktopPages extends StatefulWidget {
-  const _DesktopPages({required this.index, required this.pages});
-
-  final int index;
-  final List<Widget> pages;
-
-  @override
-  State<_DesktopPages> createState() => _DesktopPagesState();
-}
-
-class _DesktopPagesState extends State<_DesktopPages> {
-  final _shown = <int>{};
-
-  @override
-  Widget build(BuildContext context) {
-    _shown.add(widget.index);
-    return IndexedStack(
-      index: widget.index,
-      children: [
-        for (final (index, page) in widget.pages.indexed)
-          KeyedSubtree(
-            key: ValueKey(index),
-            child: !_shown.contains(index)
-                ? const SizedBox.shrink()
-                // A page out of sight runs no animation and holds no
-                // keyboard focus.
-                : TickerMode(
-                    enabled: index == widget.index,
-                    child: ExcludeFocus(
-                      excluding: index != widget.index,
-                      child: page,
-                    ),
-                  ),
-          ),
-      ],
     );
   }
 }

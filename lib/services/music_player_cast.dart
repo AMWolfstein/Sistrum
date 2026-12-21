@@ -7,6 +7,10 @@ class _MusicCast {
 
   final MusicPlayerHandler handler;
   final CastOutput? output;
+
+  /// Bounds automatic skips of songs the receiver refuses.
+  static const _skipLimit = 10;
+
   String? _requestedDevice;
   String? _appliedDevice;
   StreamSubscription<Map<Object?, Object?>>? _volumeSubscription;
@@ -98,9 +102,7 @@ class _MusicCast {
     await handler._disposeDeck(previous);
     handler._refreshPlaybackAutomation();
     if (device != null) {
-      // iOS keeps the session for the Cast plugin's silent keep-alive, which
-      // lets the app keep serving the TV in the background.
-      if (!Platform.isIOS) await handler._audioSession?.setActive(false);
+      await handler._audioSession?.setActive(false);
     }
     handler._updateAndroidVolume();
   }
@@ -120,7 +122,7 @@ class _MusicCast {
     final skip = handler._failures.canSkip(
       generation,
       startPaused: startPaused,
-      limit: _MusicFormats._skipLimit,
+      limit: _skipLimit,
     );
     handler._runtime.notifyUnplayableSong(error.format, skipped: skip);
     _log.w('The cast device refused ${media.title} (${error.format}): $error');

@@ -13,9 +13,7 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/library_tracks_folder_screen.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/collection_reorder_sliver.dart';
-import 'package:mornye/widgets/desktop/track_list_table.dart';
 import 'package:mornye/widgets/in_library_badge.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -116,7 +114,6 @@ Future<void> _open(
   LibraryTracksFolderMode mode = LibraryTracksFolderMode.playlist,
   Provider<bool>? downloaded,
 }) async {
-  debugDesktopPlatformOverride = desktop;
   tester.view.physicalSize = desktop
       ? const Size(1200, 900)
       : const Size(430, 1000);
@@ -158,13 +155,6 @@ Future<void> _open(
 
 /// The song titles from the top of the page down.
 List<String> _shown(WidgetTester tester, {bool desktop = false}) {
-  if (desktop) {
-    return [
-      for (final track
-          in tester.widget<TrackListTable>(find.byType(TrackListTable)).tracks)
-        track.name,
-    ];
-  }
   final names = ['Zebra', 'apple 10', 'Apple 2'];
   return names..sort(
     (a, b) => tester
@@ -180,14 +170,10 @@ Future<void> _openMore(WidgetTester tester) async {
 }
 
 Future<void> _pick(WidgetTester tester, String label) async {
-  if (isDesktopPlatform) {
-    await tester.tap(findByTooltip('Sort Songs').hitTestable().first);
-  } else {
-    // A phone keeps Sort as the first row of More.
-    expect(findByTooltip('Sort Songs'), findsNothing);
-    await _openMore(tester);
-    await tester.tap(find.text('Sort Songs'));
-  }
+  // A phone keeps Sort as the first row of More.
+  expect(findByTooltip('Sort Songs'), findsNothing);
+  await _openMore(tester);
+  await tester.tap(find.text('Sort Songs'));
   await tester.pumpAndSettle();
   // The last choices start below the menu's edge.
   await tester.ensureVisible(find.text(label));
@@ -198,7 +184,6 @@ Future<void> _pick(WidgetTester tester, String label) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  tearDown(() => debugDesktopPlatformOverride = null);
 
   test('each sort orders the songs and ties keep the saved order', () {
     List<String> sorted(CollectionTrackSort sort) =>
@@ -290,7 +275,7 @@ void main() {
     });
   }
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     for (final mornye in [false, true]) {
       testWidgets('a playlist lists its songs by the chosen sort and keeps '
           'the choice (desktop: $desktop, Mornye: $mornye)', (tester) async {
@@ -372,43 +357,4 @@ void main() {
     expect(findByTooltip('Sort Songs'), findsNothing);
     expect(tester.takeException(), isNull);
   });
-
-  for (final mornye in [false, true]) {
-    testWidgets('a playlist header on a computer, Mornye=$mornye', (
-      tester,
-    ) async {
-      await _open(tester, desktop: true, mornye: mornye);
-      double x(Finder finder) => tester.getCenter(finder).dx;
-      final shuffle = x(find.byKey(const ValueKey('collection-shuffle')));
-      final play = x(find.text('Play'));
-      final download = x(find.byKey(const ValueKey('collection-download-all')));
-      final toolbarTitle = tester.widget<AnimatedOpacity>(
-        find
-            .ancestor(
-              of: find.text('My mix'),
-              matching: find.byType(AnimatedOpacity),
-            )
-            .first,
-      );
-      if (mornye) {
-        // As on an album page: Shuffle, Play, then Download All, from the
-        // title's edge, and no second title in the toolbar.
-        expect(shuffle, lessThan(play));
-        expect(play, lessThan(download));
-        expect(
-          tester
-              .getTopLeft(find.byKey(const ValueKey('collection-shuffle')))
-              .dx,
-          tester.getTopLeft(find.text('My mix').last).dx,
-        );
-        expect(toolbarTitle.opacity, 0);
-        expect(tester.getSize(findByTooltip('Back')), const Size(36, 36));
-      } else {
-        expect(download, lessThan(play));
-        expect(play, lessThan(shuffle));
-        expect(toolbarTitle.opacity, 1);
-      }
-      expect(tester.takeException(), isNull);
-    });
-  }
 }

@@ -20,7 +20,6 @@ import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/image_cache_utils.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -28,7 +27,6 @@ import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/cross_extension_share_sheet.dart'
     show shareOriginOf;
-import 'package:mornye/widgets/desktop/desktop_commands.dart';
 import 'package:mornye/widgets/header_toolbar_actions.dart';
 
 /// The longest side a cover is decoded at: larger pictures cost memory
@@ -277,7 +275,7 @@ class _CoverViewerState extends ConsumerState<CoverViewer>
   Size _viewport = Size.zero;
   final _aspectStreams = <ImageStream, ImageStreamListener>{};
 
-  bool get _dragDismisses => !isDesktopPlatform;
+  bool get _dragDismisses => true;
 
   @override
   void initState() {
@@ -400,14 +398,10 @@ class _CoverViewerState extends ConsumerState<CoverViewer>
   }
 
   void _onTapUp(TapUpDetails details) {
-    final shown = MatrixUtils.transformRect(_transform.value, _imageRect);
     // A computer closes on a click beside the picture; a phone shows or
     // hides the buttons on any tap.
-    if (isDesktopPlatform) {
-      if (!shown.contains(details.localPosition)) _close();
-    } else {
-      setState(() => _chrome = !_chrome);
-    }
+
+    setState(() => _chrome = !_chrome);
   }
 
   void _onInteractionStart(ScaleStartDetails details) {
@@ -682,7 +676,6 @@ class _CoverViewerState extends ConsumerState<CoverViewer>
   Widget _chromeBar(BuildContext context) {
     final l10n = context.l10n;
     final canAct = _full != null && !_busy;
-    final share = !Platform.isLinux;
     final edge = detailHeaderEdgeInset(context);
     return DecoratedBox(
       // Keeps the buttons readable over a zoomed, bright picture.
@@ -704,23 +697,18 @@ class _CoverViewerState extends ConsumerState<CoverViewer>
             children: [
               HeaderCircleButton(
                 icon: Icons.close,
-                tooltip: desktopTooltip(
-                  context,
-                  MaterialLocalizations.of(context).closeButtonTooltip,
-                  DesktopCommand.dismiss,
-                ),
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                 onPressed: _close,
               ),
               const Spacer(),
               HeaderToolbarGroup(
                 children: [
-                  if (share)
-                    HeaderCircleButton(
-                      key: _shareButton,
-                      icon: Icons.share,
-                      tooltip: l10n.trackMetadataShare,
-                      onPressed: canAct ? _share : null,
-                    ),
+                  HeaderCircleButton(
+                    key: _shareButton,
+                    icon: Icons.share,
+                    tooltip: l10n.trackMetadataShare,
+                    onPressed: canAct ? _share : null,
+                  ),
                   HeaderCircleButton(
                     icon: Icons.save_alt,
                     tooltip: l10n.coverViewerSave,
@@ -758,14 +746,7 @@ class _CoverViewerState extends ConsumerState<CoverViewer>
                   _viewport = constraints.biggest;
                   final padding = MediaQuery.paddingOf(context);
                   // A computer leaves room around the picture to click.
-                  final area = isDesktopPlatform
-                      ? EdgeInsets.fromLTRB(
-                          48,
-                          padding.top + 80,
-                          48,
-                          padding.bottom + 48,
-                        ).deflateRect(Offset.zero & _viewport)
-                      : padding.deflateRect(Offset.zero & _viewport);
+                  final area = padding.deflateRect(Offset.zero & _viewport);
                   _imageRect = _fit(area);
                   final picture = GestureDetector(
                     behavior: HitTestBehavior.opaque,

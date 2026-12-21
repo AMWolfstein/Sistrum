@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mornye/models/settings.dart';
@@ -70,12 +68,7 @@ AppSettings _normalizeLoadedSettings(AppSettings loaded) {
     loaded.defaultSearchTab,
   );
   return loaded.copyWith(
-    downloadDirectory:
-        Platform.isWindows &&
-            loaded.storageMode == 'app' &&
-            p.windows.isAbsolute(loaded.downloadDirectory)
-        ? p.windows.normalize(loaded.downloadDirectory)
-        : loaded.downloadDirectory,
+    downloadDirectory: loaded.downloadDirectory,
     useExtensionProviders: true,
     downloadFallbackExtensionIds: sanitizedDownloadFallbackExtensionIds,
     clearDownloadFallbackExtensionIds:
@@ -234,7 +227,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
   Future<SharedPreferences> get _prefs => _loadPreferences();
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
     aOptions: secureStorageAndroidOptions,
-    mOptions: secureStorageMacOsOptions,
   );
   Future<void>? _saveSettingsFuture;
   final _previousDownloadDirectories = <String>{};
@@ -273,7 +265,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
         identical(state, _lastBootstrapSettings);
     if (matchesBootstrap) {
       await _runMigrations(prefs);
-      await _normalizeIosDownloadDirectoryIfNeeded();
       await _normalizeSongLinkRegionIfNeeded();
     } else if (rawSettings != null) {
       AppSettings? loaded;
@@ -297,7 +288,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
         state = _normalizeLoadedSettings(loaded);
 
         await _runMigrations(prefs);
-        await _normalizeIosDownloadDirectoryIfNeeded();
         await _normalizeSongLinkRegionIfNeeded();
       }
     }
@@ -548,30 +538,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await _syncExtensionFallbackSettingsToBackend();
   }
 
-  Future<void> _normalizeIosDownloadDirectoryIfNeeded() async {
-    if (!Platform.isIOS) return;
-
-    // A security-scoped bookmark is the source of truth for folders picked
-    // from Files: its stored path may legitimately point outside the app
-    // container, and the download flow re-resolves the real path from the
-    // bookmark. "Fixing" the path here would also drop the bookmark and
-    // silently revert the user's chosen folder.
-    if (state.downloadDirectoryBookmark.isNotEmpty) return;
-
-    final currentDir = state.downloadDirectory.trim();
-    if (currentDir.isEmpty) return;
-
-    final normalizedDir = await validateOrFixIosPath(currentDir);
-    if (normalizedDir == currentDir) return;
-
-    _log.i('Normalized iOS download directory: $currentDir -> $normalizedDir');
-    state = state.copyWith(
-      downloadDirectory: normalizedDir,
-      downloadDirectoryBookmark: '',
-    );
-    await _saveSettings();
-  }
-
   String _normalizeSongLinkRegion(String region) {
     final normalized = region.trim().toUpperCase();
     if (_isoRegionPattern.hasMatch(normalized)) return normalized;
@@ -665,11 +631,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setSingleFilenameFormat(String format) =>
       _commit(state.copyWith(singleFilenameFormat: format));
 
-  void setDownloadDirectory(String directory, {String? iosBookmark}) => _commit(
-    state.copyWith(
-      downloadDirectory: directory,
-      downloadDirectoryBookmark: iosBookmark ?? '',
-    ),
+  void setDownloadDirectory(String directory) => _commit(
+    state.copyWith(downloadDirectory: directory, downloadDirectoryBookmark: ''),
   );
 
   void setStorageMode(String mode) =>
@@ -944,23 +907,11 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setSpatialAudio(bool enabled) =>
       _commit(state.copyWith(spatialAudio: enabled));
 
-  void setWindowsDolbyEngine(bool enabled) =>
-      _commit(state.copyWith(windowsDolbyEngine: enabled));
-
-  void setWindowsDolbyLoudness(String loudness) =>
-      _commit(state.copyWith(windowsDolbyLoudness: loudness));
-
   void setQueueNoDuplicates(bool enabled) =>
       _commit(state.copyWith(queueNoDuplicates: enabled));
 
   void setQueueLocked(bool locked) =>
       _commit(state.copyWith(queueLocked: locked));
-
-  void setExclusiveOutput(bool enabled) =>
-      _commit(state.copyWith(exclusiveOutput: enabled));
-
-  void setExclusiveOutputDevice(String device) =>
-      _commit(state.copyWith(exclusiveOutputDevice: device));
 
   void setEmbedMetadata(bool enabled) =>
       _commit(state.copyWith(embedMetadata: enabled));
@@ -1367,9 +1318,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   void setHideStatusBar(bool hidden) =>
       _commit(state.copyWith(hideStatusBar: hidden));
-
-  void setDesktopSongsTable(bool enabled) =>
-      _commit(state.copyWith(desktopSongsTable: enabled));
 
   void setInterfaceScale(double scale) =>
       _commit(state.copyWith(interfaceScale: interfaceScaleFromJson(scale)));

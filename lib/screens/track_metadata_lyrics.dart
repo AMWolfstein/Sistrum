@@ -6,14 +6,6 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
     final hasDisplaySource =
         (hasDisplayLyrics || _isInstrumental) &&
         _lyricsSource?.trim().isNotEmpty == true;
-    if (desktopInfoLayout(context)) {
-      return _buildDesktopLyricsSection(
-        context,
-        colorScheme,
-        hasDisplayLyrics: hasDisplayLyrics,
-        hasDisplaySource: hasDisplaySource,
-      );
-    }
     return _metadataSectionSurface(
       context,
       colorScheme,
@@ -121,7 +113,7 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
                       fadeContent: true,
                       child: Scrollbar(
                         controller: _lyricsScrollController,
-                        thumbVisibility: isDesktopPlatform,
+                        thumbVisibility: false,
                         child: SingleChildScrollView(
                           controller: _lyricsScrollController,
                           child: Text(
@@ -201,85 +193,6 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
           ],
         ),
       ),
-    );
-  }
-
-  /// The lyrics group of the desktop info layout: the same states and
-  /// actions as the card, as gray lines and push buttons on the window.
-  Widget _buildDesktopLyricsSection(
-    BuildContext context,
-    ColorScheme colorScheme, {
-    required bool hasDisplayLyrics,
-    required bool hasDisplaySource,
-  }) {
-    final l10n = context.l10n;
-    final note = desktopInfoNoteStyle(context);
-    final body = desktopInfoValueStyle(context);
-    Widget button(String title, VoidCallback? onPressed) => Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: SettingsFormPushButton(title: title, onPressed: onPressed),
-      ),
-    );
-    return DesktopInfoSection(
-      title: l10n.trackLyrics,
-      trailing: hasDisplayLyrics
-          ? DesktopGlyphButton(
-              icon: CupertinoIcons.doc_on_doc,
-              label: l10n.trackCopyLyrics,
-              size: 22,
-              onPressed: () => _copyToClipboard(context, _lyrics!),
-            )
-          : null,
-      children: [
-        if (hasDisplaySource)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(l10n.trackLyricsSource(_lyricsSource!), style: note),
-          ),
-        if (_lyricsLoading)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AppLoadingIndicator(size: 16, strokeWidth: 2),
-            ),
-          )
-        else if (_lyricsError != null) ...[
-          Text(_lyricsError!, style: body.copyWith(color: colorScheme.error)),
-          button(l10n.dialogRetry, _fetchLyrics),
-        ] else if (_isInstrumental)
-          Text(
-            l10n.trackInstrumental,
-            style: note.copyWith(fontStyle: FontStyle.italic, fontSize: 13),
-          )
-        else if (hasDisplayLyrics) ...[
-          // The scrollbar and the fade at the cut show that the box scrolls.
-          Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(maxHeight: 300),
-            child: ScrollEdgeFade(
-              size: 40,
-              fadeContent: true,
-              child: Scrollbar(
-                controller: _lyricsScrollController,
-                thumbVisibility: true,
-                child: SingleChildScrollView(
-                  controller: _lyricsScrollController,
-                  child: Text(_lyrics!, style: body.copyWith(height: 1.6)),
-                ),
-              ),
-            ),
-          ),
-          if (!_lyricsEmbedded && _canEditMetadataFile)
-            button(l10n.trackEmbedLyrics, _isEmbedding ? null : _embedLyrics),
-        ] else if (_embeddedLyricsChecked && _fileExists) ...[
-          Text(l10n.trackLyricsNotInFile, style: note.copyWith(fontSize: 13)),
-          button(l10n.trackFetchOnlineLyrics, _fetchLyrics),
-        ] else
-          button(l10n.trackLoadLyrics, () => _fetchLyrics(checkEmbedded: true)),
-      ],
     );
   }
 
@@ -705,25 +618,13 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
 
   bool get _isSafFile => isContentUri(cleanFilePath);
 
-  /// A folder the user chose, as a SAF tree on Android and otherwise a path,
-  /// with a security-scoped bookmark on iOS. Null when they cancel.
+  /// A folder the user chose as an Android SAF tree. Null when they cancel.
   Future<({String? treeUri, String? path, String? bookmark})?>
   _pickSidecarFolder() async {
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.android:
-        final picked = await PlatformBridge.pickSafTree();
-        final treeUri = picked?['tree_uri'] as String? ?? '';
-        if (treeUri.isEmpty) return null;
-        return (treeUri: treeUri, path: null, bookmark: null);
-      case TargetPlatform.iOS:
-        final picked = await PlatformBridge.pickIosDirectory();
-        if (picked == null) return null;
-        return (treeUri: null, path: picked.path, bookmark: picked.bookmark);
-      default:
-        final path = await pickDesktopDirectoryPath();
-        if (path == null) return null;
-        return (treeUri: null, path: path, bookmark: null);
-    }
+    final picked = await PlatformBridge.pickSafTree();
+    final treeUri = picked?['tree_uri'] as String? ?? '';
+    if (treeUri.isEmpty) return null;
+    return (treeUri: treeUri, path: null, bookmark: null);
   }
 
   /// Writes `baseName.extension` as a sidecar of the current track.
@@ -824,29 +725,10 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
       return;
     }
 
-    final bookmark = folder?.bookmark;
-    final access = bookmark == null
-        ? null
-        : await PlatformBridge.startAccessingIosBookmark(bookmark);
-    if (bookmark != null && access == null) {
-      if (mounted) {
-        showMessage(
-          context.l10n.trackSaveFailed(context.l10n.trackNoFolderAccess),
-        );
-      }
-      return;
-    }
-    final dir = access?.path ?? folder?.path ?? _getFileDirectory();
+    final dir = folder?.path ?? _getFileDirectory();
     final outputPath = '$dir${Platform.pathSeparator}$fileName';
 
-    final Map<String, dynamic>? result;
-    try {
-      result = await writeTo(outputPath);
-    } finally {
-      if (access != null) {
-        await PlatformBridge.stopAccessingIosBookmark(access);
-      }
-    }
+    final result = await writeTo(outputPath);
     if (result == null) {
       return;
     }

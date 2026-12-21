@@ -15,21 +15,6 @@ pub(crate) fn configuration(extra_roots: &[CertificateDer<'static>]) -> io::Resu
         .collect::<Result<Vec<_>, _>>()
         .map_err(io::Error::other)?;
 
-    #[cfg(any(windows, target_vendor = "apple"))]
-    let builder = {
-        // Windows can build a trusted chain using intermediates and roots
-        // unavailable in a snapshot of the local root store. Use the OS for
-        // both chain and hostname validation, retaining scoped extra roots.
-        let mut supplemental = supplemental;
-        supplemental.extend_from_slice(extra_roots);
-        let verifier =
-            rustls_platform_verifier::Verifier::new_with_extra_roots(supplemental, provider)
-                .map_err(io::Error::other)?;
-        builder
-            .dangerous()
-            .with_custom_certificate_verifier(Arc::new(verifier))
-    };
-    #[cfg(not(any(windows, target_vendor = "apple")))]
     let builder = {
         let load = || {
             let mut roots = rustls::RootCertStore::empty();

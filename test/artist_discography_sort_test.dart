@@ -1,6 +1,3 @@
-import 'dart:async';
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,39 +6,10 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/track_provider.dart';
 import 'package:mornye/screens/artist_screen.dart';
-import 'package:mornye/services/backend/native_backend_transport.dart';
-import 'package:mornye/services/backend/rust_ffi_backend.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-class _FakeTransport implements NativeBackendTransport {
-  _FakeTransport(this.handler);
-
-  final Future<Object?> Function(MethodCall) handler;
-  late NativeMessageListener listener;
-
-  @override
-  void init(Uint8List configJson, NativeMessageListener listener) =>
-      this.listener = listener;
-
-  @override
-  void call(int id, String method, Uint8List argsJson, Uint8List? bytes) {
-    unawaited(() async {
-      final args = jsonDecode(utf8.decode(argsJson));
-      final result = await handler(MethodCall(method, args));
-      listener(id, NativeMessageKind.result, utf8.encode(jsonEncode(result)));
-    }());
-  }
-
-  @override
-  void subscribe(int kind) {}
-
-  @override
-  void unsubscribe(int kind) {}
-}
 
 ArtistAlbum _album(String id, String date, {String type = 'album'}) =>
     ArtistAlbum(
@@ -81,7 +49,6 @@ Future<void> _pumpArtist(
   List<ArtistAlbum>? albums,
   Future<Object?> Function(MethodCall)? backend,
 }) async {
-  debugDesktopPlatformOverride = desktop;
   SharedPreferences.setMockInitialValues({});
   await tester.binding.setSurfaceSize(
     desktop ? const Size(1200, 1600) : const Size(430, 932),
@@ -92,17 +59,6 @@ Future<void> _pumpArtist(
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   messenger.setMockMethodCallHandler(channel, backend ?? (_) async => null);
   addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-  if (desktop) {
-    final transport = _FakeTransport(backend ?? (_) async => null);
-    RustFfiBackend.debugShared = RustFfiBackend(
-      openTransport: () => transport,
-      loadConfig: () async => const DesktopBackendConfig(
-        appSupportDir: '/support',
-        documentsDir: '/documents',
-        tempDir: '/tmp',
-      ),
-    );
-  }
   await PlatformBridge.clearTrackCache();
   await tester.pumpWidget(
     ProviderScope(
@@ -160,11 +116,6 @@ Future<void> _disposeArtist(WidgetTester tester) async {
 }
 
 void main() {
-  tearDown(() {
-    debugDesktopPlatformOverride = null;
-    RustFfiBackend.debugShared = null;
-  });
-
   for (final desktop in [false, true]) {
     for (final mornye in [false, true]) {
       final variant =

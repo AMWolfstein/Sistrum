@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -21,9 +20,6 @@ import 'package:mornye/services/backup_service.dart';
 import 'package:mornye/services/learning_backup.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_folders.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/utils/file_access.dart' show isContentUri;
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
@@ -32,46 +28,21 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 
-/// A folder chosen for automatic backups: a path or storage tree, the name
-/// it is shown by, and on iOS its access bookmark.
+/// A folder chosen for automatic backups: a storage tree and the name it is
+/// shown by.
 typedef AutoBackupPickedFolder = ({
   String folder,
   String label,
   String bookmark,
 });
 
-/// Asks for the automatic backup folder: a path on a computer, a storage
-/// tree on Android, a Files folder with a kept grant on iOS. Null when the
-/// person cancels.
+/// Asks for the automatic backup folder: a storage tree on Android. Null
+/// when the person cancels.
 final autoBackupFolderPickerProvider =
     Provider<
       Future<AutoBackupPickedFolder?> Function(String title, String current)
     >(
       (ref) => (title, current) async {
-        if (isDesktopPlatform) {
-          final path = await pickDesktopDirectoryPath(
-            dialogTitle: title,
-            initialDirectory: await resolveDesktopPickerInitialDirectory(
-              isContentUri(current) ? null : current,
-            ),
-          );
-          if (path == null || path.isEmpty) return null;
-          return (folder: path, label: path, bookmark: '');
-        }
-        if (Platform.isIOS) {
-          final picked = await PlatformBridge.pickIosDirectory();
-          if (picked == null) return null;
-          return (
-            folder: picked.path,
-            label: picked.path
-                .split('/')
-                .lastWhere(
-                  (part) => part.isNotEmpty,
-                  orElse: () => picked.path,
-                ),
-            bookmark: picked.bookmark,
-          );
-        }
         final result = await PlatformBridge.pickSafTree();
         final tree = result?['tree_uri'] as String? ?? '';
         if (tree.isEmpty) return null;

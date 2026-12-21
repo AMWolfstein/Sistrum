@@ -6,8 +6,6 @@ import 'package:mornye/providers/library_counts_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/connectivity_monitor.dart';
 import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/services/playback_deck.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 
 /// The Library's own Hi-Res quality filter: 24-bit and up.
 const homeHiResQuality = 'hires';
@@ -69,23 +67,8 @@ bool homeUsbHiResOutput(
   return previous;
 }
 
-/// Whether the desktop exclusive output is still held after [status], given
-/// [previous]. Each new song reports pending before it opens the device.
-@visibleForTesting
-bool homeExclusiveHiResOutput(
-  bool previous,
-  ExclusiveOutputStatus status, {
-  required bool enabled,
-}) => switch (status) {
-  _ when !enabled => false,
-  ExclusiveOutputStatus.active => true,
-  ExclusiveOutputStatus.unavailable => false,
-  ExclusiveOutputStatus.pending => previous,
-};
-
-/// Whether a DAC or an exclusive hi-res output is the player's output: the
-/// Android direct USB output, or desktop exclusive mode, since it last
-/// opened. Nothing is known before the first song plays through it.
+/// Whether a DAC is the player's output: the Android direct USB output, since
+/// it last opened. Nothing is known before the first song plays through it.
 final homeHiResOutputProvider = NotifierProvider<HomeHiResOutput, bool>(
   HomeHiResOutput.new,
 );
@@ -96,27 +79,17 @@ class HomeHiResOutput extends Notifier<bool> {
     final usbEnabled = ref.watch(
       settingsProvider.select((s) => s.usbBitPerfect),
     );
-    final exclusiveEnabled =
-        isDesktopPlatform &&
-        ref.watch(settingsProvider.select((s) => s.exclusiveOutput));
+
     var usb = false;
-    var exclusive = false;
     bool read() {
       usb = homeUsbHiResOutput(usb, usbAudioStatus.value, enabled: usbEnabled);
-      exclusive = homeExclusiveHiResOutput(
-        exclusive,
-        playbackExclusiveStatus.value,
-        enabled: exclusiveEnabled,
-      );
-      return usb || exclusive;
+      return usb;
     }
 
     void changed() => state = read();
     usbAudioStatus.addListener(changed);
-    playbackExclusiveStatus.addListener(changed);
     ref.onDispose(() {
       usbAudioStatus.removeListener(changed);
-      playbackExclusiveStatus.removeListener(changed);
     });
     return read();
   }

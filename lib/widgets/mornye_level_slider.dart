@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 
 /// An iOS-style slider: a thin rounded track and a white shadowed knob.
 ///
@@ -65,7 +64,7 @@ class MornyeLevelSlider extends StatelessWidget {
     final track = CupertinoColors.systemFill.resolveFrom(context);
     final increment = step ?? (max - min) / 100;
     final rtl = !vertical && Directionality.of(context) == TextDirection.rtl;
-    final keyboardFocusable = isDesktopPlatform;
+
     String format(double v) =>
         semanticFormatterCallback?.call(v) ?? v.toStringAsFixed(1);
     return Semantics(
@@ -82,31 +81,10 @@ class MornyeLevelSlider extends StatelessWidget {
           ? () => onChanged!((value - increment).clamp(min, max))
           : null,
       child: Focus(
-        canRequestFocus: keyboardFocusable && enabled,
-        skipTraversal: !keyboardFocusable,
+        canRequestFocus: false,
+        skipTraversal: true,
         onKeyEvent: (node, event) {
-          if (!keyboardFocusable || !enabled || !node.hasPrimaryFocus) {
-            return KeyEventResult.ignored;
-          }
-          final increaseKey = vertical
-              ? LogicalKeyboardKey.arrowUp
-              : rtl
-              ? LogicalKeyboardKey.arrowLeft
-              : LogicalKeyboardKey.arrowRight;
-          final decreaseKey = vertical
-              ? LogicalKeyboardKey.arrowDown
-              : rtl
-              ? LogicalKeyboardKey.arrowRight
-              : LogicalKeyboardKey.arrowLeft;
-          final increase = event.logicalKey == increaseKey;
-          final decrease = event.logicalKey == decreaseKey;
-          if (!increase && !decrease) return KeyEventResult.ignored;
-          if (event is KeyDownEvent || event is KeyRepeatEvent) {
-            onChanged!(
-              (value + (increase ? increment : -increment)).clamp(min, max),
-            );
-          }
-          return KeyEventResult.handled;
+          return KeyEventResult.ignored;
         },
         child: LayoutBuilder(
           builder: (context, constraints) {

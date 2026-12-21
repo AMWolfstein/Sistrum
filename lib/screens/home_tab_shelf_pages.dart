@@ -84,12 +84,7 @@ class _HomeTopPicksPage extends ConsumerWidget {
       inset: inset,
       shelf: true,
       onShowAll: onShowAll,
-      child: _HomeTopPicksShelf(
-        picks: picks,
-        inset: inset + 8,
-        drift: drift,
-        wrap: true,
-      ),
+      child: _HomeTopPicksShelf(picks: picks, inset: inset + 8, drift: drift),
     );
 
     return _HomeShelfPage(
@@ -168,11 +163,7 @@ class _HomeRecommendedPage extends ConsumerWidget {
             title: l10n.homeRecommendedFromLibrary,
             inset: inset,
             shelf: true,
-            child: _HomeRecommendationsShelf(
-              tracks: daily,
-              inset: shelfInset,
-              wrap: true,
-            ),
+            child: _HomeRecommendationsShelf(tracks: daily, inset: shelfInset),
           ),
         for (final mix in genres)
           if (shelves[mix.key] case final tracks?)
@@ -184,7 +175,6 @@ class _HomeRecommendedPage extends ConsumerWidget {
                 tracks: tracks,
                 inset: shelfInset,
                 learns: false,
-                wrap: true,
               ),
             )
           else if (loads[mix.key]?.isLoading ?? false)
@@ -215,7 +205,6 @@ class _HomeShelfSkeleton extends StatelessWidget {
           builder: (context, coverSize) => _HomeShelf(
             inset: inset,
             coverSize: coverSize,
-            wrap: true,
             itemCount: 6,
             itemBuilder: (context, _) => SizedBox(
               width: coverSize,

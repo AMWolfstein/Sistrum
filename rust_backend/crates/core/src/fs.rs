@@ -96,24 +96,16 @@ pub trait OpenOptionsPortableExt {
 
 impl OpenOptionsPortableExt for std::fs::OpenOptions {
     fn nofollow_nonblock(&mut self) -> &mut Self {
-        #[cfg(unix)]
         {
             use std::os::unix::fs::OpenOptionsExt;
             self.custom_flags(
                 (rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK).bits() as i32,
             );
         }
-        #[cfg(windows)]
-        {
-            use std::os::windows::fs::OpenOptionsExt;
-            use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
-            self.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
-        }
         self
     }
 
     fn nonblock(&mut self) -> &mut Self {
-        #[cfg(unix)]
         {
             use std::os::unix::fs::OpenOptionsExt;
             self.custom_flags(rustix::fs::OFlags::NONBLOCK.bits() as i32);
@@ -122,13 +114,10 @@ impl OpenOptionsPortableExt for std::fs::OpenOptions {
     }
 
     fn unix_mode(&mut self, mode: u32) -> &mut Self {
-        #[cfg(unix)]
         {
             use std::os::unix::fs::OpenOptionsExt;
             self.mode(mode);
         }
-        #[cfg(not(unix))]
-        let _ = mode;
         self
     }
 }
@@ -142,13 +131,10 @@ pub trait DirBuilderPortableExt {
 
 impl DirBuilderPortableExt for std::fs::DirBuilder {
     fn unix_mode(&mut self, mode: u32) -> &mut Self {
-        #[cfg(unix)]
         {
             use std::os::unix::fs::DirBuilderExt;
             self.mode(mode);
         }
-        #[cfg(not(unix))]
-        let _ = mode;
         self
     }
 }

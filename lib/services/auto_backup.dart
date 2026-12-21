@@ -219,17 +219,6 @@ Future<T> withAutoBackupFolder<T>(
   if (isContentUri(settings.folder)) {
     return body(SafBackupFolder(settings.folder));
   }
-  if (Platform.isIOS && settings.bookmark.isNotEmpty) {
-    final access = await PlatformBridge.startAccessingIosBookmark(
-      settings.bookmark,
-    );
-    if (access == null) throw const AutoBackupFolderUnavailable();
-    try {
-      return await body(DirectoryBackupFolder(access.path));
-    } finally {
-      await PlatformBridge.stopAccessingIosBookmark(access);
-    }
-  }
   return body(DirectoryBackupFolder(settings.folder));
 }
 

@@ -4,16 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/screens/track_metadata_edit_sheet.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_action_button.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/desktop/desktop_page_controls.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/settings_form.dart';
 
 Future<void> _openAutoFill(WidgetTester tester, {required bool desktop}) async {
-  debugDesktopPlatformOverride = desktop;
-  addTearDown(() => debugDesktopPlatformOverride = null);
   tester.view.physicalSize = desktop
       ? const Size(1200, 1100)
       : const Size(430, 932);
@@ -67,47 +62,10 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('a computer lists the auto-fill fields as checkboxes', (
-    tester,
-  ) async {
-    await _openAutoFill(tester, desktop: true);
-
-    expect(find.byType(MornyeFilterChip), findsNothing);
-    final title = find.ancestor(
-      of: find.text('Cover Art'),
-      matching: find.byType(DesktopCheckRow),
-    );
-    expect(title, findsOneWidget);
-    expect(tester.widget<DesktopCheckRow>(title).value, isFalse);
-    await tester.ensureVisible(title);
-    await _settle(tester);
-    await tester.tap(title);
-    await tester.pump();
-    expect(tester.widget<DesktopCheckRow>(title).value, isTrue);
-
-    // MusicBrainz is a small push button beside Find, not a wide tonal one.
-    expect(
-      find.ancestor(
-        of: find.text('Fetch from MusicBrainz'),
-        matching: find.byType(SettingsFormPushButton),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.ancestor(
-        of: find.text('Fetch from MusicBrainz'),
-        matching: find.byType(AppActionButton),
-      ),
-      findsNothing,
-    );
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('a phone keeps its field chips and wide buttons', (tester) async {
     await _openAutoFill(tester, desktop: false);
 
     expect(find.byType(MornyeFilterChip), findsWidgets);
-    expect(find.byType(DesktopCheckRow), findsNothing);
     expect(
       find.ancestor(
         of: find.text('Fetch from MusicBrainz'),

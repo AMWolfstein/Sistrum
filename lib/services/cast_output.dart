@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('CastOutput');
@@ -112,17 +110,6 @@ class MethodChannelCastTransport implements CastTransport {
       ).receiveBroadcastStream();
 }
 
-class DesktopCastTransport implements CastTransport {
-  const DesktopCastTransport();
-
-  @override
-  Future<Object?> invoke(String method, [Map<String, Object?>? arguments]) =>
-      PlatformBridge.castCall(method, arguments);
-
-  @override
-  Stream<Object?> events() => PlatformBridge.castEvents();
-}
-
 /// The Cast session. On Android it survives Activity recreation with the
 /// shared engine; elsewhere it lives in the Rust backend.
 class CastOutput extends ChangeNotifier {
@@ -136,9 +123,7 @@ class CastOutput extends ChangeNotifier {
            MethodChannelCastTransport(channel: channel, eventStream: events),
        _nativePicker = nativePicker;
 
-  static final instance = CastOutput(
-    transport: isDesktopPlatform ? const DesktopCastTransport() : null,
-  );
+  static final instance = CastOutput(transport: null);
 
   /// Android shows Google's own device dialog ([showPicker]) for Google
   /// Cast; every other kind, and every kind elsewhere, is listed in

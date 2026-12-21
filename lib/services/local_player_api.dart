@@ -11,7 +11,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mornye/services/cover_cache_manager.dart';
 import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/secure_storage_options.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final localPlayerApi = LocalPlayerApi();
@@ -25,9 +24,7 @@ class LocalPlayerApi extends ValueNotifier<LocalPlayerStatus> {
 
   static const _enabledKey = 'local_player_api_enabled';
   static const _tokenKey = 'local_player_api_token';
-  static const _store = FlutterSecureStorage(
-    mOptions: secureStorageMacOsOptions,
-  );
+  static const _store = FlutterSecureStorage();
   static const address = 'http://127.0.0.1:47821/v1';
   Future<Object?> Function(String)? _handle;
   StreamSubscription<Map<String, dynamic>>? _requests;

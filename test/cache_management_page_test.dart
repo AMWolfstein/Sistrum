@@ -42,7 +42,7 @@ class _Library extends LocalLibraryNotifier {
   LocalLibraryState build() => LocalLibraryState();
 
   @override
-  Future<int> cleanupMissingFiles({String? iosBookmark}) async => 0;
+  Future<int> cleanupMissingFiles() async => 0;
 }
 
 Future<void> _write(String path, int bytes) async {

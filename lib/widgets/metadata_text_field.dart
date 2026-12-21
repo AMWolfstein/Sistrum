@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_text_field.dart';
-import 'package:mornye/widgets/desktop/desktop_info_section.dart';
 
 /// Width of the label column of the editor's fields in the desktop info
 /// layout.
@@ -52,47 +51,6 @@ class MetadataTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = colorScheme;
     final radius = BorderRadius.circular(14);
-    if (desktopInfoLayout(context)) {
-      // A right-aligned label beside a thin-rimmed field.
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Row(
-          crossAxisAlignment: maxLines > 1
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: metadataEditorLabelWidth,
-              child: Padding(
-                padding: EdgeInsets.only(top: maxLines > 1 ? 5 : 0),
-                child: Text(
-                  label,
-                  textAlign: TextAlign.end,
-                  style: desktopInfoNoteStyle(context),
-                ),
-              ),
-            ),
-            const SizedBox(width: desktopInfoLabelGap),
-            Expanded(
-              child: TextField(
-                controller: controller,
-                keyboardType: keyboard,
-                inputFormatters: inputFormatters,
-                maxLines: maxLines,
-                minLines: 1,
-                onSubmitted: onSubmitted,
-                textInputAction: textInputAction,
-                autofocus: autofocus,
-                autocorrect: autocorrect,
-                cursorColor: cs.primary,
-                style: desktopInfoValueStyle(context),
-                decoration: desktopInfoFieldDecoration(context, hintText: hint),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
     if (materialExpressiveEnabled(context)) {
       // The expressive field floats its own label.
       return Padding(

@@ -8,7 +8,6 @@ import 'package:mornye/services/audiobooks/audiobook_models.dart';
 import 'package:mornye/services/audiobooks/audiobook_names.dart';
 import 'package:mornye/services/audiobooks/audiobook_probe.dart';
 import 'package:mornye/services/media_chapters.dart';
-import 'package:mornye/services/platform_bridge.dart';
 
 /// How far a scan of one folder got.
 @immutable
@@ -128,21 +127,9 @@ class AudiobookScanner {
           const DocumentTreeAudiobookListing(),
       };
 
-  /// Opens an iOS folder through its bookmark; others open as they are.
   static Future<AudiobookFolderOpening> defaultOpen(
     AudiobookFolder folder,
   ) async {
-    final bookmark = folder.bookmark;
-    if (Platform.isIOS && bookmark != null && bookmark.isNotEmpty) {
-      final access = await PlatformBridge.startAccessingIosBookmark(bookmark);
-      if (access == null) {
-        throw AudiobookFolderUnavailable(folder.location, 'Bookmark refused');
-      }
-      return (
-        location: access.path,
-        close: () => PlatformBridge.stopAccessingIosBookmark(access),
-      );
-    }
     return (location: folder.location, close: () async {});
   }
 

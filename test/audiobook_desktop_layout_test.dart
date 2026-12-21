@@ -13,13 +13,7 @@ import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_progress.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/audiobooks/audiobook_view_data.dart';
-import 'package:mornye/widgets/audiobooks/audiobooks_view.dart';
-import 'package:mornye/widgets/desktop/desktop_media_row.dart';
-import 'package:mornye/widgets/desktop/network_desktop_list.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart' show Database;
@@ -177,78 +171,9 @@ Future<void> _pump(
   }
 }
 
-Finder _rowOf(String title) =>
-    find.ancestor(of: find.text(title), matching: find.byType(DesktopMediaRow));
-
 void main() {
-  group('Mornye computer', () {
-    setUp(() => debugDesktopPlatformOverride = true);
-    tearDown(() => debugDesktopPlatformOverride = null);
-
-    testWidgets('chapters are album page rows with no card', (tester) async {
-      await _pump(tester, AudiobookScreen(bookId: _book.id), playingPart: 0);
-
-      expect(find.byType(TrackCard), findsNothing);
-      expect(find.byType(DesktopMediaRow), findsNWidgets(3));
-      expect(
-        tester.getSize(_rowOf('Part 3')).height,
-        DesktopMediaRowLayout.height,
-      );
-      expect(tester.widget<Text>(find.text('Part 3')).style?.fontSize, 13);
-      expect(
-        find.descendant(
-          of: _rowOf('Part 1'),
-          matching: find.byType(DesktopMediaSpeaker),
-        ),
-        findsOne,
-      );
-      expect(find.text('3'), findsOne);
-      expect(find.text('15 min left'), findsOne);
-      expect(find.byType(DesktopMediaProgress), findsOne);
-    });
-
-    testWidgets('missing files are a line with a Rescan capsule', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        AudiobookScreen(bookId: _book.id),
-        missing: {'$_root/2.mp3'},
-      );
-      expect(find.byType(SettingsInfoCard), findsNothing);
-      expect(find.widgetWithText(NetworkDesktopCapsule, 'Rescan'), findsOne);
-      expect(find.text('File missing'), findsOne);
-    });
-
-    testWidgets('Continue rows carry a 34 pt cover', (tester) async {
-      await _pump(tester, const AudiobooksView());
-      expect(find.byType(TrackCard), findsNothing);
-      final row = _rowOf('Novel').first;
-      expect(tester.getSize(row).height, DesktopMediaRowLayout.coverHeight);
-    });
-
-    testWidgets('an empty library is a gray line', (tester) async {
-      await _pump(
-        tester,
-        const AudiobooksView(),
-        state: AudiobooksState(isLoaded: true),
-      );
-      expect(find.byType(EmptyState), findsNothing);
-      expect(find.byType(NetworkDesktopNote), findsOne);
-    });
-  });
-
   testWidgets('a phone keeps its cards', (tester) async {
     await _pump(tester, AudiobookScreen(bookId: _book.id));
     expect(find.byType(TrackCard), findsNWidgets(3));
-    expect(find.byType(DesktopMediaRow), findsNothing);
-  });
-
-  testWidgets('Material on a computer keeps its cards', (tester) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    await _pump(tester, AudiobookScreen(bookId: _book.id), mornye: false);
-    expect(find.byType(TrackCard), findsNWidgets(3));
-    expect(find.byType(DesktopMediaRow), findsNothing);
   });
 }

@@ -107,49 +107,6 @@ void main() {
     },
   );
 
-  test('iOS opens the bookmarked folder for indexing and reading', () async {
-    const channel = MethodChannel('com.zarz.mornye/backend');
-    final calls = <String>[];
-    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-      call,
-    ) async {
-      calls.add(call.method);
-      final arguments = call.arguments as Map<Object?, Object?>;
-      if (call.method == 'startAccessingIosBookmark') {
-        expect(arguments['bookmark'], 'saved');
-        return {'path': pictures.path, 'token': 'lease'};
-      }
-      expect(call.method, 'stopAccessingIosBookmark');
-      expect(arguments['token'], 'lease');
-      return null;
-    });
-    addTearDown(
-      () => binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        channel,
-        null,
-      ),
-    );
-    await write('Intro.png', png);
-    await folder.select((
-      path: '/previous/location',
-      name: 'Covers',
-      bookmark: 'saved',
-    ));
-    final art = await folder.resolve(
-      'file:///music/Intro.m4a',
-      'First song',
-      '',
-      '',
-    );
-    expect(await File(art!.poster).exists(), isTrue);
-    expect(calls, [
-      'startAccessingIosBookmark',
-      'stopAccessingIosBookmark',
-      'startAccessingIosBookmark',
-      'stopAccessingIosBookmark',
-    ]);
-  });
-
   test(
     'SAF matches an opaque song by filename and handles unknown image size',
     () async {

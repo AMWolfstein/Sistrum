@@ -77,9 +77,7 @@ class _MusicFailures {
 
   static bool _networkLibrarySource(PlayableMedia media) =>
       media.source.startsWith('network://') ||
-      media.originSource?.startsWith('network://') == true ||
-      (Platform.isWindows &&
-          windowsPathIdentity(media.source)?.startsWith('//') == true);
+      media.originSource?.startsWith('network://') == true;
 
   /// Skip an unavailable network song in place. Only confirmed absence of a
   /// local file permits removing its queue entries.
@@ -109,12 +107,10 @@ class _MusicFailures {
     if (media.isNetwork ||
         media.originSource != null ||
         (resolved == null && !media.isContentUri) ||
-        _MusicFormats._isUrl(resolved ?? '')) {
+        _isHttpUrl(resolved ?? '')) {
       return false;
     }
-    final path = media.isContentUri || handler._formats.owns(resolved)
-        ? media.source
-        : resolved ?? media.source;
+    final path = media.isContentUri ? media.source : resolved ?? media.source;
     if (path.isEmpty) return false;
     final access = await handler._dependencies.fileAccess(path);
     if (!handler._isCurrentPlayRequest(generation, media)) return true;
@@ -182,4 +178,9 @@ class _MusicFailures {
       }),
     );
   }
+}
+
+bool _isHttpUrl(String path) {
+  final scheme = Uri.tryParse(path)?.scheme;
+  return scheme == 'http' || scheme == 'https';
 }

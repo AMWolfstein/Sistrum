@@ -531,9 +531,7 @@ class _DownloadRun {
 
     if (!useSaf) {
       await n._ensureDirExists(outputDir, label: 'Output folder');
-      final scope = isDesktopPlatform && payload.albumFolderTemplate.isNotEmpty
-          ? desktopAlbumDownloadScope(n.state.outputDir, outputDir)
-          : outputDir;
+      final scope = outputDir;
       if (!_directoryScopes.containsKey(scope)) {
         _directoryScopes[scope] = await PlatformBridge.acquireDownloadDirectory(
           scope,

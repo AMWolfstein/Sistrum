@@ -3,10 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/desktop/desktop_page_controls.dart'
-    show DesktopGlyphButton;
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/library_track_selection_bar.dart';
 import 'package:mornye/widgets/selection_action_button.dart';
 
@@ -131,108 +127,6 @@ void main() {
         }
         expect(tester.takeException(), isNull);
       }
-    });
-
-    testWidgets('desktop delete leads the Remove RG row ($mornye)', (
-      tester,
-    ) async {
-      debugDesktopPlatformOverride = true;
-      addTearDown(() => debugDesktopPlatformOverride = null);
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      var deleted = false;
-      await tester.pumpWidget(
-        _app(
-          mornye,
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: LibraryTrackSelectionBar(
-              selectedCount: 1,
-              allSelected: false,
-              onClose: () {},
-              onToggleSelectAll: () {},
-              bottomPadding: 0,
-              onReEnrich: () {},
-              onConvert: () {},
-              onReplayGain: ({required remove}) {},
-              onDelete: () => deleted = true,
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      Rect button(IconData icon) => tester.getRect(
-        find.byWidgetPredicate(
-          (widget) => widget is SelectionActionButton && widget.icon == icon,
-        ),
-      );
-      final delete = button(Icons.delete_outline);
-      final removeGain = button(Icons.remove_circle_outline);
-      expect(delete.top, removeGain.top);
-      expect(delete.height, removeGain.height);
-      expect(delete.right, lessThan(removeGain.left));
-      final lowest = tester
-          .widgetList<SelectionActionButton>(find.byType(SelectionActionButton))
-          .map((widget) => button(widget.icon).top)
-          .reduce((a, b) => a > b ? a : b);
-      expect(lowest, delete.top);
-      await tester.tap(find.text('Delete 1 track'));
-      expect(deleted, isTrue);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('a computer selection bar is small capsules only in Mornye '
-        '($mornye)', (tester) async {
-      debugDesktopPlatformOverride = true;
-      addTearDown(() => debugDesktopPlatformOverride = null);
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      var closed = false;
-      var toggled = false;
-      await tester.pumpWidget(
-        _app(
-          mornye,
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: LibraryTrackSelectionBar(
-              selectedCount: 2,
-              allSelected: false,
-              onClose: () => closed = true,
-              onToggleSelectAll: () => toggled = true,
-              bottomPadding: 0,
-              onReEnrich: () {},
-              onConvert: () {},
-              onReplayGain: ({required remove}) {},
-              onDelete: () {},
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final capsules = find.byType(DesktopPushButton);
-      if (!mornye) {
-        expect(capsules, findsNothing);
-        expect(find.byType(DesktopGlyphButton), findsNothing);
-        return;
-      }
-      // Every action is a 28 pt capsule; delete keeps a gray one, in red.
-      expect(capsules, findsNWidgets(5));
-      for (final capsule in capsules.evaluate()) {
-        expect(capsule.size!.height, DesktopPushButton.height);
-      }
-      final delete = tester.widget<DesktopPushButton>(
-        find.widgetWithText(DesktopPushButton, 'Delete 2 tracks'),
-      );
-      expect(delete.destructive, isTrue);
-      expect(delete.accent, isFalse);
-      expect(tester.widget<Text>(find.text('2 selected')).style?.fontSize, 13);
-      await tester.tap(find.byType(DesktopGlyphButton));
-      await tester.tap(find.text('Select All'));
-      expect(closed, isTrue);
-      expect(toggled, isTrue);
-      expect(tester.takeException(), isNull);
     });
   }
 }

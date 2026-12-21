@@ -1,5 +1,4 @@
 import 'package:audio_service/audio_service.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -10,26 +9,17 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/podcasts/podcast_downloads_screen.dart';
-import 'package:mornye/screens/podcasts/podcast_list_screens.dart';
 import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
 import 'package:mornye/services/media_chapters.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_progress.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/desktop/desktop_download_row.dart';
-import 'package:mornye/widgets/desktop/desktop_media_row.dart';
-import 'package:mornye/widgets/desktop/desktop_page_controls.dart';
-import 'package:mornye/widgets/desktop/network_desktop_list.dart';
-import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/podcasts/podcast_episode_details.dart';
-import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
-import 'support/tooltip_finder.dart';
 
 const _feedUrl = 'https://example.com/feeds/show.xml';
 
@@ -99,8 +89,6 @@ final _views = [
   _view(1),
 ];
 
-_Actions? _actions;
-
 List<Override> _overrides({List<PodcastDownloadEntry> entries = const []}) => [
   settingsProvider.overrideWith(
     () => FixedSettingsNotifier(const AppSettings(localLibraryEnabled: false)),
@@ -116,7 +104,7 @@ List<Override> _overrides({List<PodcastDownloadEntry> entries = const []}) => [
   podcastDownloadStateProvider.overrideWith(
     (ref, id) => PodcastDownloadState.none,
   ),
-  podcastActionsProvider.overrideWith((ref) => _actions = _Actions(ref)),
+  podcastActionsProvider.overrideWith((ref) => _Actions(ref)),
   podcastDownloadEntriesProvider.overrideWith((ref) async => entries),
   podcastDownloadsSizeProvider.overrideWith((ref) async => 0),
   podcastChartProvider.overrideWith(
@@ -161,122 +149,9 @@ Future<void> _pump(
   }
 }
 
-Finder _rowOf(String title) =>
-    find.ancestor(of: find.text(title), matching: find.byType(DesktopMediaRow));
-
 void main() {
-  group('Mornye computer', () {
-    setUp(() => debugDesktopPlatformOverride = true);
-    tearDown(() => debugDesktopPlatformOverride = null);
-
-    testWidgets('episodes are compact rows with no card', (tester) async {
-      await _pump(tester, const PodcastShowScreen(feedUrl: _feedUrl));
-
-      expect(find.byType(TrackCard), findsNothing);
-      expect(find.byType(DesktopMediaRow), findsNWidgets(3));
-      expect(
-        tester.getSize(_rowOf('Episode 1')).height,
-        DesktopMediaRowLayout.height,
-      );
-      expect(tester.widget<Text>(find.text('Episode 1')).style?.fontSize, 13);
-      // A new episode shows a dot; a started one its time left.
-      expect(
-        find.descendant(
-          of: _rowOf('Episode 3'),
-          matching: find.byType(DesktopMediaDot),
-        ),
-        findsOne,
-      );
-      expect(find.text('20 min left'), findsOne);
-      expect(find.byType(DesktopMediaProgress), findsOne);
-    });
-
-    testWidgets('Download shows on hover and More opens the menu', (
-      tester,
-    ) async {
-      await _pump(tester, const PodcastShowScreen(feedUrl: _feedUrl));
-      final download = find.descendant(
-        of: _rowOf('Episode 1'),
-        matching: find.byType(DesktopGlyphButton),
-      );
-      expect(download, findsNothing);
-
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
-      await mouse.moveTo(tester.getCenter(find.text('Episode 1')));
-      await tester.pump();
-      expect(download, findsOne);
-      await tester.tap(download);
-      await tester.pump();
-      expect(_actions!.downloads, [_episode(1).id]);
-
-      await tester.tap(
-        find.descendant(
-          of: _rowOf('Episode 1'),
-          matching: findByTooltip('Show menu'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Mark as played'), findsOne);
-    });
-
-    testWidgets('downloads use the Downloads page rows', (tester) async {
-      await _pump(
-        tester,
-        const PodcastDownloadsScreen(),
-        entries: [
-          PodcastDownloadEntry(
-            view: _view(1),
-            downloading: false,
-            bytes: 1024 * 1024,
-          ),
-        ],
-      );
-      expect(find.byType(DesktopDownloadRow), findsOne);
-      expect(find.byType(TrackCard), findsNothing);
-    });
-
-    testWidgets('an empty downloads page is a gray line', (tester) async {
-      await _pump(tester, const PodcastDownloadsScreen());
-      expect(find.byType(EmptyState), findsNothing);
-      expect(find.byType(NetworkDesktopNote), findsOne);
-    });
-
-    testWidgets('a chart is a ranked list', (tester) async {
-      await _pump(tester, const PodcastChartScreen());
-      expect(find.byType(DesktopRankRow), findsOne);
-      expect(find.text('1'), findsOne);
-    });
-
-    testWidgets('details set facts and chapters without groups', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        Scaffold(body: PodcastEpisodeDetails(view: _view(1))),
-      );
-      expect(find.byType(SettingsGroup), findsNothing);
-      expect(find.text('Opening'), findsOne);
-      expect(find.byType(DesktopMediaRow), findsOne);
-    });
-  });
-
   testWidgets('a phone keeps its cards', (tester) async {
     await _pump(tester, const PodcastShowScreen(feedUrl: _feedUrl));
     expect(find.byType(TrackCard), findsNWidgets(3));
-    expect(find.byType(DesktopMediaRow), findsNothing);
-  });
-
-  testWidgets('Material on a computer keeps its cards', (tester) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    await _pump(
-      tester,
-      const PodcastShowScreen(feedUrl: _feedUrl),
-      mornye: false,
-    );
-    expect(find.byType(TrackCard), findsNWidgets(3));
-    expect(find.byType(DesktopMediaRow), findsNothing);
   });
 }

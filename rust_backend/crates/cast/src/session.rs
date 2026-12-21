@@ -1,11 +1,11 @@
-//! One connected receiver of any kind behind the same commands. Google Cast
-//! keeps its own sender; the other kinds run an actor fed by [`Remote`].
+//! One connected receiver of any kind behind the same commands. Every
+//! kind runs an actor fed by [`Remote`].
 
 use crate::discovery::{Device, Kind};
-use crate::sender::{self, Emit, Sender};
+use crate::emit::Emit;
 use crate::status::Status;
 use crate::{dlna, fcast};
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
@@ -105,31 +105,19 @@ impl Remote {
 
 #[derive(Clone)]
 pub(crate) enum Session {
-    Cast(Sender),
     Remote(Remote),
 }
 
 impl Session {
     pub(crate) fn is_closed(&self) -> bool {
         match self {
-            Self::Cast(sender) => sender.is_closed(),
             Self::Remote(remote) => remote.commands.is_closed(),
         }
     }
 
     pub(crate) async fn control(&self, control: Control) -> Result<(), String> {
-        let sender = match self {
-            Self::Cast(sender) => sender,
-            Self::Remote(remote) => return remote.ask(control).await,
-        };
-        match control {
-            Control::Load(item) => sender.load(&item).await,
-            Control::Play => sender.media("PLAY", json!({})).await,
-            Control::Pause => sender.media("PAUSE", json!({})).await,
-            Control::Stop => sender.media("STOP", json!({})).await,
-            Control::Seek(seconds) => sender.media("SEEK", json!({"currentTime": seconds})).await,
-            Control::Volume(level) => sender.volume(level).await,
-            Control::Disconnect => sender.disconnect().await,
+        match self {
+            Self::Remote(remote) => remote.ask(control).await,
         }
     }
 }
@@ -141,9 +129,6 @@ pub(crate) async fn connect(
     emit: Emit,
 ) -> Result<Session, String> {
     match device.kind {
-        Kind::Cast => sender::connect(device, status, emit)
-            .await
-            .map(Session::Cast),
         Kind::Dlna => dlna::connect(device, status, emit)
             .await
             .map(Session::Remote),
@@ -157,6 +142,7 @@ pub(crate) async fn connect(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn load_arguments_keep_the_cast_keys() {

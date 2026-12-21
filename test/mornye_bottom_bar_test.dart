@@ -201,7 +201,7 @@ void main() {
     );
 
     for (final (profile, lowEnd, liquidGlass, platforms) in [
-      ('flagship', false, true, {TargetPlatform.android, TargetPlatform.iOS}),
+      ('flagship', false, true, {TargetPlatform.android}),
       ('midrange', false, false, {TargetPlatform.android}),
       ('low end', true, false, {TargetPlatform.android}),
     ]) {

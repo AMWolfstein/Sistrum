@@ -67,7 +67,7 @@ void main() {
           return 60000;
         } else if (call.method == 'setPitch' && refusePitch) {
           throw PlatformException(
-            code: 'DarwinAudioError',
+            code: 'AudioPlayerError',
             message: 'Pitch is unavailable for protected audio',
           );
         }

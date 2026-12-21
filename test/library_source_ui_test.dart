@@ -13,7 +13,6 @@ import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/mornye_library_screen.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/library_source_options.dart';
 import 'package:mornye/widgets/library_source_note.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -81,7 +80,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     _Library.builds = 0;
   });
-  tearDown(() => debugDesktopPlatformOverride = null);
 
   ProviderContainer scope(
     List<LocalLibrarySource> folders, {
@@ -291,10 +289,9 @@ void main() {
     expect(find.byKey(const ValueKey('library-source-note')), findsNothing);
   });
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     testWidgets('Albums choose the source and Artists follow '
         '(desktop: $desktop)', (tester) async {
-      debugDesktopPlatformOverride = desktop;
       tester.view.physicalSize = desktop
           ? const Size(1200, 900)
           : const Size(390, 844);

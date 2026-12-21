@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart'
     show PipelineOwner, RenderProxySliver, RenderTransform;
@@ -24,10 +23,8 @@ import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
 import 'package:mornye/widgets/expressive_icon_button.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/compact_menu.dart' show CompactMenuPress;
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/detail_header.dart';
 import 'package:mornye/widgets/mornye_bar_anchor.dart';
 import 'package:mornye/widgets/separated_wrap.dart';
 import 'package:mornye/widgets/settled_blur.dart';
@@ -78,19 +75,7 @@ class AlbumDetailHeader extends StatelessWidget {
     this.backgroundColor,
     this.immersive = false,
     this.squareArtwork = true,
-    this.moreMenu,
-    this.desktopCompactArtworkSize,
-    this.desktopDescription,
   });
-
-  /// Mornye on a computer: a smaller header with the cover at this side.
-  final double? desktopCompactArtworkSize;
-
-  /// Mornye on a computer: notes over the actions, as an album's.
-  final Widget? desktopDescription;
-
-  /// Desktop only: page actions behind a "More" button in the toolbar.
-  final List<List<ContextMenuAction>> Function()? moreMenu;
 
   final String title;
 
@@ -161,8 +146,7 @@ class AlbumDetailHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isDesktopPlatform ||
-        (context.isMornye && (coverBuilder != null || immersive))) {
+    if (context.isMornye && (coverBuilder != null || immersive)) {
       final scheme = Theme.of(context).colorScheme;
       return HeaderPalette(
         scheme: scheme,
@@ -182,7 +166,6 @@ class AlbumDetailHeader extends StatelessWidget {
   /// Keep the toolbar at the collection scroll-view level so it stays pinned
   /// after the dynamically sized artwork and metadata have scrolled away.
   List<Widget> buildSlivers(BuildContext context) {
-    if (isDesktopPlatform) return _buildDesktopSlivers(context);
     if (!context.isMornye || (coverBuilder == null && !immersive)) {
       return [this];
     }
@@ -318,26 +301,6 @@ class AlbumDetailHeader extends StatelessWidget {
       SliverToBoxAdapter(child: details),
     ];
   }
-
-  List<Widget> _buildDesktopSlivers(BuildContext context) =>
-      desktopDetailHeaderSlivers(
-        context,
-        title: title,
-        titlePlaceholder: titlePlaceholder,
-        artwork: (context, size) =>
-            coverBuilder?.call(context, size) ?? background,
-        paletteSource: paletteSource,
-        subtitle: subtitle,
-        meta: meta,
-        description: desktopDescription,
-        actions: actions,
-        appBarActions: appBarActions,
-        moreMenu: moreMenu,
-        appBarTitle: appBarTitle,
-        leading: leading,
-        backgroundColor: backgroundColor,
-        compactArtworkSize: desktopCompactArtworkSize,
-      );
 
   // A centered cover's details sit as tight as the platform's and close with
   // a line over the first song.
@@ -817,7 +780,7 @@ class MornyeActionCapsule extends ConsumerWidget {
         // On a computer only the button under the pointer lights, at once.
         child: MornyeGlassPress(
           radius: radius,
-          enabled: !isDesktopPlatform,
+          enabled: true,
           child: MornyeGlass.navigation(
             radius: radius,
             tintColor: dark ? Colors.black : Colors.white,
@@ -989,7 +952,7 @@ class AlbumPlayActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final scheme = HeaderPalette.of(context);
-    if (isDesktopPlatform) return _buildDesktop(context, scheme);
+
     if (context.isMornye) {
       // The reference phone's row: round buttons either side of a 160 pt
       // Play capsule.
@@ -1069,87 +1032,6 @@ class AlbumPlayActions extends StatelessWidget {
       ],
     );
   }
-
-  /// Shuffle, Play and "+" at their own widths along the artwork's bottom
-  /// edge: shuffle, the high-contrast Play capsule, then download and "+" as
-  /// round buttons in Mornye; a filled Play button with tonal icon buttons
-  /// in Material.
-  Widget _buildDesktop(BuildContext context, ColorScheme scheme) {
-    final addLabel = context.l10n.collectionAddToPlaylist;
-    if (context.isMornye) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 12,
-        children: [
-          if (showShuffle)
-            HeaderCircleButton(
-              icon: CupertinoIcons.shuffle,
-              tooltip: shuffleTooltip,
-              tonal: true,
-              onPressed: onShuffle,
-            ),
-          _MornyeHeaderButton(
-            icon: isPlaying
-                ? CupertinoIcons.pause_fill
-                : CupertinoIcons.play_fill,
-            label: playLabel,
-            onPressed: onPlay,
-            prominent: true,
-          ),
-          if (onDownload != null)
-            HeaderCircleButton(
-              icon: Icons.download_for_offline_outlined,
-              tooltip: context.l10n.offlineSave,
-              tonal: true,
-              onPressed: onDownload,
-            ),
-          if (onAddToPlaylist != null)
-            HeaderCircleButton(
-              icon: CupertinoIcons.add,
-              tooltip: addLabel,
-              tonal: true,
-              onPressed: onAddToPlaylist,
-            ),
-        ],
-      );
-    }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        if (onDownload != null)
-          HeaderCircleButton(
-            icon: Icons.download_for_offline_outlined,
-            tooltip: context.l10n.offlineSave,
-            onPressed: onDownload,
-          ),
-        FilledButton.icon(
-          onPressed: onPlay,
-          icon: AppIcon(isPlaying ? Icons.pause : Icons.play_arrow, size: 20),
-          label: Text(playLabel),
-          // As tall as the 40dp icon buttons beside it, whatever the theme's
-          // button height and the desktop's compact density say.
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(112, 40),
-            fixedSize: const Size.fromHeight(40),
-            visualDensity: VisualDensity.standard,
-          ),
-        ),
-        if (showShuffle)
-          IconButton.filledTonal(
-            tooltip: shuffleTooltip,
-            onPressed: onShuffle,
-            icon: const AppIcon(Icons.shuffle),
-          ),
-        if (onAddToPlaylist != null)
-          IconButton.filledTonal(
-            tooltip: addLabel,
-            onPressed: onAddToPlaylist,
-            icon: const AppIcon(Icons.playlist_add),
-          ),
-      ],
-    );
-  }
 }
 
 /// Primary action pill in a detail header (download all, play all). Reads its
@@ -1196,56 +1078,6 @@ class HeaderFilledButton extends StatelessWidget {
   }
 }
 
-/// Builds a [CupertinoButton] child with whether a press is on it, using the
-/// button's own reach: a press slid farther off stops counting.
-class _PressedBuilder extends StatefulWidget {
-  const _PressedBuilder({required this.builder});
-
-  final Widget Function(bool pressed) builder;
-
-  @override
-  State<_PressedBuilder> createState() => _PressedBuilderState();
-}
-
-class _PressedBuilderState extends State<_PressedBuilder> {
-  bool _pressed = false;
-
-  void _set(bool pressed) {
-    if (pressed != _pressed) setState(() => _pressed = pressed);
-  }
-
-  @override
-  Widget build(BuildContext context) => Listener(
-    onPointerDown: (event) => _set(event.buttons == kPrimaryButton),
-    onPointerMove: (event) {
-      final size = context.size;
-      if (size == null || event.buttons != kPrimaryButton) return;
-      final reach = (Offset.zero & size).inflate(CupertinoButton.tapMoveSlop());
-      _set(reach.contains(event.localPosition));
-    },
-    onPointerUp: (_) => _set(false),
-    onPointerCancel: (_) => _set(false),
-    child: widget.builder(_pressed),
-  );
-}
-
-/// As in the reference app, the pointer lights a desktop circle a step in one
-/// frame and a press keeps that look, with no swell or fade.
-ButtonStyle _desktopCircleHover(ColorScheme scheme) => ButtonStyle(
-  animationDuration: Duration.zero,
-  splashFactory: NoSplash.splashFactory,
-  overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-  backgroundColor: WidgetStateProperty.resolveWith(
-    (states) =>
-        states.contains(WidgetState.hovered) ||
-            states.contains(WidgetState.pressed)
-        ? scheme.onSurface.withValues(alpha: 0.105)
-        : Colors.transparent,
-  ),
-);
-
-/// Circular header icon button (add-to-playlist, love-all, ...). Sized to the
-/// minimum touch target and tinted from the [HeaderPalette].
 class HeaderCircleButton extends ConsumerWidget {
   const HeaderCircleButton({
     super.key,
@@ -1286,16 +1118,8 @@ class HeaderCircleButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.tokens;
     final scheme = HeaderPalette.of(context);
-    // Desktop headers use pointer-sized controls.
-    final desktop = isDesktopPlatform;
-    // Tonal circles stay level with the action pills beside them.
-    final toolbarGlass = context.isMornye && !tonal;
-    final buttonSize =
-        this.buttonSize ??
-        (desktop ? (context.isMornye ? (tonal ? 36.0 : 44.0) : 40.0) : null);
-    final iconSize = desktop && this.iconSize == 22 && !toolbarGlass
-        ? 18.0
-        : this.iconSize;
+    final buttonSize = this.buttonSize;
+    final iconSize = this.iconSize;
     if (context.isMornye && HeaderActionGroup.of(context)) {
       // A shorter capsule sizes its buttons and glyphs to match.
       final extent = HeaderActionGroup.extentOf(context);
@@ -1306,87 +1130,55 @@ class HeaderCircleButton extends ConsumerWidget {
           mornyeIconFor(icon),
           size: extent != null && this.iconSize == 22 ? 18 : iconSize,
         ),
-        style: (desktop ? _desktopCircleHover(scheme) : const ButtonStyle())
-            .merge(
-              IconButton.styleFrom(
-                // Pointer controls use a compact width within the shared
-                // capsule.
-                minimumSize: extent != null
-                    ? Size.square(extent)
-                    : desktop
-                    ? Size(42, buttonSize ?? 44)
-                    : Size.square(buttonSize ?? 44),
-                padding: desktop ? EdgeInsets.zero : null,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                foregroundColor: iconColor ?? scheme.onSurface,
-              ),
-            ),
+        style: const ButtonStyle().merge(
+          IconButton.styleFrom(
+            minimumSize: extent != null
+                ? Size.square(extent)
+                : Size.square(buttonSize ?? 44),
+            padding: null,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            foregroundColor: iconColor ?? scheme.onSurface,
+          ),
+        ),
       );
     }
     if (context.isMornye) {
       if (tonal) {
         final dark = scheme.brightness == Brightness.dark;
-        // On a dark desktop page a press lights the fill (42 to 60 on a 30
-        // page, as measured) instead of dimming the button.
-        final lightOnPress = desktop && dark && onPressed != null;
         Widget circle(bool pressed) => CupertinoButton(
           padding: EdgeInsets.zero,
           minimumSize: Size.square(buttonSize ?? 44),
           borderRadius: BorderRadius.circular((buttonSize ?? 48) / 2),
-          pressedOpacity: lightOnPress ? 1 : 0.4,
-          // Desktop circles take a monochrome glyph; in the dark theme their
-          // fill lands on the reference app's (50 on a 34 page).
-          color: scheme.onSurface.withValues(
-            alpha: dark ? (desktop ? (pressed ? 0.16 : 0.075) : 0.10) : 0.06,
-          ),
+          pressedOpacity: 0.4,
+          color: scheme.onSurface.withValues(alpha: dark ? 0.10 : 0.06),
           onPressed: onPressed,
           child: AppIcon(
             mornyeIconFor(icon),
             size: iconSize,
             color: onPressed == null
                 ? scheme.onSurfaceVariant
-                : iconColor ?? (desktop ? scheme.onSurface : scheme.primary),
+                : iconColor ?? scheme.primary,
           ),
         );
-        final button = lightOnPress
-            ? _PressedBuilder(builder: circle)
-            : circle(false);
+        final button = circle(false);
         return Tooltip(
           message: tooltip,
           child: SizedBox.square(
             dimension: buttonSize ?? 44,
-            // The reference app's circle does not change under the pointer.
             child: MornyeGlassPress(
               radius: (buttonSize ?? 44) / 2,
-              enabled: onPressed != null && !desktop,
-              child: desktop
-                  ? DecoratedBox(
-                      position: DecorationPosition.foreground,
-                      decoration: ShapeDecoration(
-                        shape: CircleBorder(
-                          side: BorderSide(
-                            color: Colors.black.withValues(
-                              alpha: dark ? 0.35 : 0.08,
-                            ),
-                            width: 0.5,
-                          ),
-                        ),
-                      ),
-                      child: button,
-                    )
-                  : button,
+              enabled: onPressed != null,
+              child: button,
             ),
           ),
         );
       }
       final blurEnabled = ref.watch(mornyeBlurEnabledProvider);
-      var style = IconButton.styleFrom(
+      final style = IconButton.styleFrom(
         minimumSize: Size.square(buttonSize ?? 44),
-        // Keep the glass circle at the button's size for the pointer.
-        tapTargetSize: desktop ? MaterialTapTargetSize.shrinkWrap : null,
+        tapTargetSize: null,
         foregroundColor: iconColor ?? scheme.onSurface,
       );
-      if (desktop) style = _desktopCircleHover(scheme).merge(style);
       final button = IconButton(
         onPressed: onPressed,
         tooltip: tooltip,
@@ -1397,7 +1189,7 @@ class HeaderCircleButton extends ConsumerWidget {
         widthFactor: 1,
         child: MornyeGlassPress(
           radius: (buttonSize ?? 48) / 2,
-          enabled: onPressed != null && !desktop,
+          enabled: onPressed != null,
           child: MornyeGlass.navigation(
             radius: (buttonSize ?? 48) / 2,
             tintColor:
@@ -1490,41 +1282,23 @@ class _MornyeHeaderButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = HeaderPalette.of(context);
-    // Desktop action pills are compact: the prominent one inverts the page
-    // (white with black content on a dark page), the rest a neutral fill.
-    final desktop = isDesktopPlatform;
-    final filled = prominent && !desktop;
-    final inverse = prominent && desktop;
-    final transport =
-        icon == CupertinoIcons.play_fill || icon == CupertinoIcons.pause_fill;
+    final filled = prominent;
     final foreground = onPressed == null
         ? scheme.onSurfaceVariant
-        : inverse
-        ? scheme.surface
         : filled
         ? scheme.onPrimary
         : scheme.primary;
     return ConstrainedBox(
-      constraints: desktop
-          ? const BoxConstraints(minHeight: 36, maxHeight: 36, minWidth: 130)
-          : const BoxConstraints(minHeight: 50),
-      // The reference app's desktop pill neither dims nor swells under a
-      // press.
+      constraints: const BoxConstraints(minHeight: 50),
       child: MornyeGlassPress(
-        radius: desktop ? 18 : 28,
-        enabled: onPressed != null && !desktop,
+        radius: 28,
+        enabled: onPressed != null,
         child: CupertinoButton(
-          padding: desktop
-              ? const EdgeInsets.symmetric(horizontal: 18)
-              : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          minimumSize: desktop ? const Size(130, 36) : null,
-          borderRadius: BorderRadius.circular(desktop ? 18 : 28),
-          pressedOpacity: inverse ? 1 : 0.4,
-          // The inverse pill is 95% opaque: 243 on the reference app's dark
-          // page, brighter than its 85% labels.
-          color: inverse
-              ? scheme.onSurface.withValues(alpha: 0.95)
-              : filled
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          minimumSize: null,
+          borderRadius: BorderRadius.circular(28),
+          pressedOpacity: 0.4,
+          color: filled
               ? scheme.primary
               : scheme.onSurface.withValues(
                   alpha: scheme.brightness == Brightness.dark ? 0.10 : 0.06,
@@ -1534,22 +1308,16 @@ class _MornyeHeaderButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // The inverse pill's triangle is 12 by 13.5 pt, its ink 5 pt
-              // before the label, as measured; other glyphs keep a gap.
-              AppIcon(
-                icon,
-                size: desktop ? (inverse && transport ? 20 : 16) : 20,
-                color: foreground,
-              ),
-              SizedBox(width: desktop ? (inverse && transport ? 0 : 6) : 8),
+              AppIcon(icon, size: 20, color: foreground),
+              const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: desktop ? 15 : 17,
-                    fontWeight: inverse ? FontWeight.w700 : FontWeight.w600,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
                     color: foreground,
                   ),
                 ),
@@ -1572,45 +1340,20 @@ class HeaderMetaRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = HeaderPalette.of(context);
-    // Mornye desktop joins its details with a middle dot.
-    final dot = isDesktopPlatform && context.isMornye;
     // No dot is left hanging where the details break onto a second line.
     return SeparatedWrap(
-      center: !isDesktopPlatform,
+      center: true,
       runSpacing: 4,
       separator: Padding(
-        padding: EdgeInsets.symmetric(horizontal: dot ? 4 : 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Text(
-          dot ? '·' : '•',
-          style: TextStyle(
-            color: scheme.onSurfaceVariant,
-            fontSize: dot ? 13 : 12,
-            fontWeight: dot ? FontWeight.w600 : null,
-          ),
+          '•',
+          style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
         ),
       ),
       items: items,
     );
   }
-}
-
-/// The details of a Library album on a Mornye desktop header: genre, release
-/// year and quality, whichever are known.
-HeaderMetaRow libraryAlbumDetailsMeta({
-  String? genre,
-  String? releaseDate,
-  String? quality,
-}) {
-  final year = RegExp(r'\d{4}').firstMatch(releaseDate ?? '')?.group(0);
-  return HeaderMetaRow(
-    items: [
-      if (genre != null && genre.trim().isNotEmpty)
-        HeaderMetaItem(genre.trim()),
-      if (year != null) HeaderMetaItem(year),
-      if (quality != null && quality.isNotEmpty)
-        HeaderMetaItem(quality, icon: Icons.graphic_eq),
-    ],
-  );
 }
 
 /// Single meta label (optional leading icon) for [HeaderMetaRow].
@@ -1623,24 +1366,16 @@ class HeaderMetaItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = HeaderPalette.of(context);
-    final desktop = isDesktopPlatform;
-    // A Mornye computer sets the details in 12pt, as the reference.
     final textStyle = TextStyle(
-      color: context.isMornye || desktop
-          ? scheme.onSurfaceVariant
-          : scheme.onSurface,
-      fontSize: context.isMornye && desktop ? 12 : 13,
-      fontWeight: desktop ? FontWeight.w600 : FontWeight.w500,
+      color: context.isMornye ? scheme.onSurfaceVariant : scheme.onSurface,
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
     );
     if (icon == null) return Text(label, style: textStyle);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AppIcon(
-          icon,
-          size: 15,
-          color: desktop ? scheme.onSurfaceVariant : scheme.onSurface,
-        ),
+        AppIcon(icon, size: 15, color: scheme.onSurface),
         const SizedBox(width: 4),
         Text(label, style: textStyle),
       ],

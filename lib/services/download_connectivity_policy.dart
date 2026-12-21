@@ -2,12 +2,8 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 
 /// Debounces independent responses to network changes without UI dependencies.
 class DownloadConnectivityPolicy {
-  static bool allowsWifiOnly(
-    List<ConnectivityResult> results, {
-    required bool desktop,
-  }) =>
-      results.contains(ConnectivityResult.wifi) ||
-      (desktop && results.contains(ConnectivityResult.ethernet));
+  static bool allowsWifiOnly(List<ConnectivityResult> results) =>
+      results.contains(ConnectivityResult.wifi);
 
   Set<ConnectivityResult>? _previous;
   DateTime? _lastCleanup;

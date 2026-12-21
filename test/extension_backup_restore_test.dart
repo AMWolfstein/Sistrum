@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,9 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/backend/native_backend_transport.dart';
-import 'package:mornye/services/backend/rust_ffi_backend.dart';
-import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/services/platform_bridge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _registry = 'https://example.test/extensions/registry.json';
@@ -39,8 +36,7 @@ class _ReadyExtensions extends ExtensionNotifier {
   ExtensionState build() => const ExtensionState(isInitialized: true);
 }
 
-class _RepositoryTransport implements NativeBackendTransport {
-  late NativeMessageListener _listener;
+class _RepositoryBackend {
   bool initialized = false;
   String cacheDir = '';
   List<String> registryUrls = const [];
@@ -52,31 +48,11 @@ class _RepositoryTransport implements NativeBackendTransport {
   final downloadSources = <String, String>{};
   final unavailable = <String>{};
 
-  @override
-  void init(Uint8List configJson, NativeMessageListener listener) {
-    _listener = listener;
-  }
-
-  @override
-  void call(int id, String method, Uint8List argsJson, Uint8List? bytes) {
-    scheduleMicrotask(() {
-      try {
-        final args = ((jsonDecode(utf8.decode(argsJson)) as Map?) ?? const {})
-            .cast<String, dynamic>();
-        final result = _invoke(method, args);
-        _listener(
-          id,
-          NativeMessageKind.result,
-          utf8.encode(jsonEncode(result)),
-        );
-      } catch (error) {
-        _listener(
-          id,
-          NativeMessageKind.error,
-          utf8.encode(jsonEncode({'code': 'repository', 'message': '$error'})),
-        );
-      }
-    });
+  Future<Object?> handle(MethodCall call) async {
+    final args = ((call.arguments as Map?) ?? const {}).cast<String, dynamic>();
+    final result = _invoke(call.method, args);
+    if (call.method == 'downloadRepoExtension') return result;
+    return jsonEncode(result);
   }
 
   Object? _invoke(String method, Map<String, dynamic> args) {
@@ -123,12 +99,6 @@ class _RepositoryTransport implements NativeBackendTransport {
     }
     return null;
   }
-
-  @override
-  void subscribe(int kind) {}
-
-  @override
-  void unsubscribe(int kind) {}
 }
 
 void main() {
@@ -137,22 +107,18 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late Directory temporary;
-  late _RepositoryTransport repository;
+  late _RepositoryBackend repository;
   late ProviderContainer container;
 
   setUp(() async {
+    PlatformBridge.debugSupportsCoreBackend = true;
     SharedPreferences.setMockInitialValues({'store_registry_url': _registry});
     temporary = await Directory.systemTemp.createTemp('extension-backup-');
     messenger.setMockMethodCallHandler(paths, (_) async => temporary.path);
-    debugDesktopPlatformOverride = true;
-    repository = _RepositoryTransport();
-    RustFfiBackend.debugShared = RustFfiBackend(
-      openTransport: () => repository,
-      loadConfig: () async => DesktopBackendConfig(
-        appSupportDir: temporary.path,
-        documentsDir: temporary.path,
-        tempDir: temporary.path,
-      ),
+    repository = _RepositoryBackend();
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('com.zarz.mornye/backend'),
+      repository.handle,
     );
     container = ProviderContainer(
       overrides: [
@@ -162,41 +128,17 @@ void main() {
     );
   });
   tearDown(() async {
+    PlatformBridge.debugSupportsCoreBackend = null;
     container.dispose();
-    RustFfiBackend.debugShared = null;
-    debugDesktopPlatformOverride = null;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('com.zarz.mornye/backend'),
+      null,
+    );
     messenger.setMockMethodCallHandler(paths, null);
     await temporary.delete(recursive: true);
   });
 
   ExtensionNotifier notifier() => container.read(extensionProvider.notifier);
-
-  test('export keeps the saved repository before Repo is opened', () async {
-    repository.installed['example-one'] = _manifest('example-one');
-    final data = await notifier().exportBackup(includeSecrets: false);
-    expect(data['registry_urls'], [_registry]);
-    expect(data['registry_url'], _registry);
-    expect(((data['items'] as List).single as Map)['id'], 'example-one');
-    expect(repository.downloads, isEmpty);
-  });
-
-  test('export lists every repository and each extension pin', () async {
-    SharedPreferences.setMockInitialValues({
-      'store_registry_urls': jsonEncode([_registry, _second]),
-      'store_extension_sources': jsonEncode({'example-one': _second}),
-    });
-    repository.installed['example-one'] = _manifest('example-one');
-    repository.installed['example-two'] = _manifest('example-two');
-    final data = await notifier().exportBackup(includeSecrets: false);
-    expect(data['registry_urls'], [_registry, _second]);
-    expect(data['registry_url'], _registry);
-    final items = {
-      for (final item in (data['items'] as List).cast<Map<String, dynamic>>())
-        item['id']: item,
-    };
-    expect(items['example-one']!['registry_url'], _second);
-    expect(items['example-two']!.containsKey('registry_url'), isFalse);
-  });
 
   for (final includeSecrets in [false, true]) {
     test(
@@ -243,6 +185,33 @@ void main() {
       expect(repository.settings['example-one'], {'region': 'jp'});
     });
   }
+
+  test('export keeps the saved repository before Repo is opened', () async {
+    repository.installed['example-one'] = _manifest('example-one');
+    final data = await notifier().exportBackup(includeSecrets: false);
+    expect(data['registry_urls'], [_registry]);
+    expect(data['registry_url'], _registry);
+    expect(((data['items'] as List).single as Map)['id'], 'example-one');
+    expect(repository.downloads, isEmpty);
+  });
+
+  test('export lists every repository and each extension pin', () async {
+    SharedPreferences.setMockInitialValues({
+      'store_registry_urls': jsonEncode([_registry, _second]),
+      'store_extension_sources': jsonEncode({'example-one': _second}),
+    });
+    repository.installed['example-one'] = _manifest('example-one');
+    repository.installed['example-two'] = _manifest('example-two');
+    final data = await notifier().exportBackup(includeSecrets: false);
+    expect(data['registry_urls'], [_registry, _second]);
+    expect(data['registry_url'], _registry);
+    final items = {
+      for (final item in (data['items'] as List).cast<Map<String, dynamic>>())
+        item['id']: item,
+    };
+    expect(items['example-one']!['registry_url'], _second);
+    expect(items['example-two']!.containsKey('registry_url'), isFalse);
+  });
 
   test('new backup restores on a fresh device without opening Repo', () async {
     repository.installed['example-one'] = _manifest('example-one');

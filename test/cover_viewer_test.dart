@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +9,6 @@ import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/services/full_size_cover.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/cover_viewer.dart';
 
 import 'support/tooltip_finder.dart';
@@ -128,25 +126,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(CoverViewer), findsOneWidget);
       await tester.drag(find.byType(InteractiveViewer), const Offset(0, 300));
-      await tester.pumpAndSettle();
-      expect(find.byType(CoverViewer), findsNothing);
-    });
-
-    testWidgets('$style: a computer closes on a click beside the picture', (
-      tester,
-    ) async {
-      debugDesktopPlatformOverride = true;
-      addTearDown(() => debugDesktopPlatformOverride = null);
-      await _pumpPage(tester, mornye: mornye);
-      await _open(tester);
-      // On the picture a click does nothing. A click waits out a double
-      // click.
-      await tester.tapAt(const Offset(210, 450));
-      await tester.pump(kDoubleTapTimeout);
-      await tester.pumpAndSettle();
-      expect(find.byType(CoverViewer), findsOneWidget);
-      await tester.tapAt(const Offset(20, 880));
-      await tester.pump(kDoubleTapTimeout);
       await tester.pumpAndSettle();
       expect(find.byType(CoverViewer), findsNothing);
     });

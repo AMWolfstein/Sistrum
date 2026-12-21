@@ -4,12 +4,9 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/settings.dart';
-import 'package:mornye/services/alsa_output_devices.dart';
 import 'package:mornye/services/app_state_database.dart';
-import 'package:mornye/services/exclusive_output_deck.dart';
 import 'package:mornye/services/file_access_check.dart';
 import 'package:mornye/services/ffmpeg_support.dart' show FFmpegExecution;
 import 'package:mornye/services/autoplay_personalization.dart';
@@ -31,20 +28,15 @@ import 'package:mornye/services/lyrics_output.dart';
 import 'package:mornye/services/media3_playback_deck.dart';
 import 'package:mornye/services/media_chapters.dart';
 import 'package:mornye/services/media_kind.dart';
-import 'package:mornye/services/media_kit_playback_deck.dart';
-import 'package:mornye/services/windows_media_playback_deck.dart';
-import 'package:mornye/services/windows_dolby_loudness.dart';
 import 'package:mornye/services/media_library_browser.dart';
 import 'package:mornye/services/media_progress.dart';
 import 'package:mornye/services/media_session_art_cache.dart';
-import 'package:mornye/services/media_session_desktop.dart';
 import 'package:mornye/services/media_session_filter.dart';
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/playback_notification.dart';
-import 'package:mornye/services/playback_output_volume.dart';
 import 'package:mornye/services/player_lyrics_persistence.dart';
 import 'package:mornye/services/player_widget_service.dart';
 import 'package:mornye/services/scrobbling/scrobbler.dart';
@@ -55,9 +47,9 @@ import 'package:mornye/services/source_metadata_events.dart';
 import 'package:mornye/services/stream_gateway.dart';
 import 'package:mornye/services/suggestion_outcomes.dart';
 import 'package:mornye/services/system_volume_service.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/file_access.dart' show fileExists;
+import 'package:mornye/services/playback_output_volume.dart';
 
 final _log = AppLogger('MusicPlayerRuntime');
 
@@ -103,12 +95,7 @@ class PlaybackDependencies {
     SourceDeletionEvents? sourceDeletionEvents,
     SourceMetadataEvents? sourceMetadataEvents,
     Stream<double>? volumeChanges,
-    bool? isIOS,
     bool? isAndroid,
-    bool? isMacOS,
-    this.notificationChannel = const MethodChannel(
-      'com.zarz.mornye/playback_notification',
-    ),
   }) : _streamGateway = streamGateway,
        _progressStore = progressStore,
        _songTempoStore = songTempoStore,
@@ -122,9 +109,7 @@ class PlaybackDependencies {
        _sourceDeletionEvents = sourceDeletionEvents,
        _sourceMetadataEvents = sourceMetadataEvents,
        _volumeChanges = volumeChanges,
-       _isIOS = isIOS,
-       _isAndroid = isAndroid,
-       _isMacOS = isMacOS;
+       _isAndroid = isAndroid;
 
   final PlaybackDeck Function(String playerId) createDeck;
   final PlaybackDeck Function(CastOutput output, MediaItem? Function() metadata)
@@ -158,7 +143,6 @@ class PlaybackDependencies {
   final Future<MusicPlayerHandler> Function(MusicPlayerHandler Function())
   initializeHandler;
   final Future<void> Function() synchronizePlaybackState;
-  final MethodChannel notificationChannel;
   final AutoplayPersonalization Function() createPersonalization;
   final AutoplayTaste Function() createTaste;
   final AutoplayRanker Function() createRanker;
@@ -207,7 +191,7 @@ class PlaybackDependencies {
   final SourceDeletionEvents? _sourceDeletionEvents;
   final SourceMetadataEvents? _sourceMetadataEvents;
   final Stream<double>? _volumeChanges;
-  final bool? _isIOS, _isAndroid, _isMacOS;
+  final bool? _isAndroid;
 
   AppStateDatabase get sessionDatabase =>
       _sessionDatabase ?? AppStateDatabase.instance;
@@ -225,43 +209,14 @@ class PlaybackDependencies {
       _sourceMetadataEvents ?? SourceMetadataEvents.instance;
   Stream<double> get volumeChanges =>
       _volumeChanges ?? SystemVolumeService.instance.changes;
-  bool get isIOS => _isIOS ?? Platform.isIOS;
   bool get isAndroid => _isAndroid ?? Platform.isAndroid;
 
-  /// The macOS app, which plays through AVPlayer like iOS.
-  bool get isMacOS => _isMacOS ?? (isDesktopPlatform && Platform.isMacOS);
-
   static int _media3Decks = 0;
-  static int _windowsMediaDecks = 0;
 
-  // Windows and Linux play through libmpv. Without the library they fall
-  // back to audioplayers, which has no equalizer there. Windows moves Dolby
-  // songs (E-AC-3, AC-4) to its own media engine, which keeps Dolby Atmos.
-  // macOS plays through AVPlayer and moves to libmpv for exclusive output
-  // (hog mode). Android moves ordinary sources to media3 while its beta
-  // engine is on.
+  // Android moves ordinary sources to media3 while its beta engine is on.
   static PlaybackDeck _createDeck(String playerId) {
-    if (!kMornyeMobileBuild &&
-        playbackEngine == PlaybackEngine.mediaKit &&
-        MediaKitPlaybackDeck.isAvailable) {
-      final mpv = MediaKitPlaybackDeck(playerId: playerId);
-      if (defaultTargetPlatform != TargetPlatform.windows) return mpv;
-      // Both engines follow the default output; a change tells libmpv to
-      // try exclusive mode on the new device.
-      watchWindowsOutputDevice();
-      watchWindowsDolbyLoudness();
-      return WindowsDolbyEngineDeck(
-        mpv: mpv,
-        // A fresh native id each time, so a player still being released
-        // never shares one with its successor.
-        createWindowsMedia: () => WindowsMediaPlaybackDeck(
-          playerId: '$playerId-dolby-${_windowsMediaDecks++}',
-          beforeOutput: () => mpv.outputClosed(),
-        ),
-      );
-    }
     final shared = AudioplayersPlaybackDeck(playerId: playerId);
-    if (!isDesktopPlatform && defaultTargetPlatform == TargetPlatform.android) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
       return Media3EngineDeck(
         audioplayers: shared,
         // A fresh native id each time, so a player still being released
@@ -270,14 +225,7 @@ class PlaybackDependencies {
             Media3PlaybackDeck(playerId: '$playerId-media3-${_media3Decks++}'),
       );
     }
-    if (!isDesktopPlatform || defaultTargetPlatform != TargetPlatform.macOS) {
-      return shared;
-    }
-    return ExclusiveOutputDeck(
-      shared: shared,
-      createExclusive: () => MediaKitPlaybackDeck(playerId: playerId),
-      exclusiveAvailable: () => MediaKitPlaybackDeck.isAvailable,
-    );
+    return shared;
   }
 
   static PlaybackDeck _createCastDeck(
@@ -285,13 +233,11 @@ class PlaybackDependencies {
     MediaItem? Function() metadata,
   ) => CastPlaybackDeck(output: output, metadata: metadata);
 
-  // Previews follow the in-app volume on desktop. Mobile previews keep
-  // playing without the equalizer, and on Android through audioplayers
+  // Previews keep playing without the equalizer, and through audioplayers
   // whichever engine the music player uses: they are short streamed clips,
   // and a second media3 player would only add one more output to manage.
-  static PlaybackDeck _createPreviewDeck(String playerId) => isDesktopPlatform
-      ? _createDeck(playerId)
-      : AudioplayersPlaybackDeck(playerId: playerId, equalizerAvailable: false);
+  static PlaybackDeck _createPreviewDeck(String playerId) =>
+      AudioplayersPlaybackDeck(playerId: playerId, equalizerAvailable: false);
   static Future<AudioSession> _getAudioSession() => AudioSession.instance;
   static Future<bool> _convertAudio(List<String> arguments) async =>
       (await FFmpegExecution.arguments(arguments)).success;
@@ -332,9 +278,6 @@ class PlaybackDependencies {
   static Future<MusicPlayerHandler> _initializeAudioHandler(
     MusicPlayerHandler Function() builder,
   ) async {
-    // MPRIS on Linux and SMTC on Windows; other OSes keep the plugin and
-    // send it only the states their sessions cannot advance themselves.
-    installDesktopMediaSession();
     // Under the filter, so lyrics replace the title for the system alone.
     installLockScreenLyrics();
     installMediaSessionFilter();
@@ -476,33 +419,6 @@ class MusicPlayerRuntime {
     if (!_disposed) _missingSongs.add(title);
   }
 
-  /// Feeds the exclusive output setting to the decks.
-  void _configureExclusiveOutput(AppSettings settings) {
-    final exclusive = settings.exclusiveOutput && isDesktopPlatform;
-    if (!exclusive) {
-      playbackExclusiveStatus.value = ExclusiveOutputStatus.pending;
-    } else if (!playbackExclusiveOutput.value) {
-      // Stop a playing preview before its deck would reopen the output too.
-      unawaited(exclusiveAudioHook?.call());
-    }
-    if (exclusive && defaultTargetPlatform == TargetPlatform.linux) {
-      final device = settings.exclusiveOutputDevice;
-      if (device.isNotEmpty) {
-        playbackExclusiveDevice.value = device;
-      } else {
-        // No choice yet: the first card, as ALSA's own default.
-        unawaited(
-          listAlsaOutputDevices().then((devices) {
-            if (devices.isNotEmpty && _settings.exclusiveOutputDevice.isEmpty) {
-              playbackExclusiveDevice.value = devices.first.id;
-            }
-          }),
-        );
-      }
-    }
-    playbackExclusiveOutput.value = exclusive;
-  }
-
   double? _itemSpeed;
 
   /// The speed the current item plays at in place of the `playbackSpeed`
@@ -579,7 +495,6 @@ class MusicPlayerRuntime {
     final settings = _override?.call(requested) ?? requested;
     final previous = _settings;
     _settings = settings;
-    _configureExclusiveOutput(settings);
     // The decks read it as each song loads.
     playbackMedia3Engine.value =
         settings.media3Engine && dependencies.isAndroid;
@@ -591,9 +506,6 @@ class MusicPlayerRuntime {
         !settings.autoMix &&
         dependencies.isAndroid;
     playbackSpatialAudio.value = settings.spatialAudio;
-    // Windows decks read it as each song loads.
-    playbackWindowsDolbyEngine.value = settings.windowsDolbyEngine;
-    playbackWindowsDolbyLoudness.value = settings.windowsDolbyLoudness;
     playbackSpeed.value = _speedFor(settings);
     playbackPitch.value = _pitchFor(settings);
     configureLockScreenLyrics(
@@ -698,14 +610,6 @@ class MusicPlayerRuntime {
     _notification = presentation;
     _toggleFavorite = toggleFavorite;
     _handler?.refreshNotificationControls();
-    if (dependencies.isIOS) {
-      dependencies.notificationChannel.setMethodCallHandler((call) async {
-        if (call.method == 'favorite') {
-          await _handler?.customAction(PlaybackNotification.favoriteAction);
-        }
-      });
-      unawaited(_publishNotificationFavorite());
-    }
   }
 
   Future<bool?> toggleFavorite(MediaItem item) async =>
@@ -714,21 +618,6 @@ class MusicPlayerRuntime {
   void updateFavorite(MediaItem item, bool loved) {
     _notification = _notification.withFavorite(item, loved);
     _handler?.refreshNotificationControls();
-    if (dependencies.isIOS) unawaited(_publishNotificationFavorite());
-  }
-
-  Future<void> _publishNotificationFavorite() async {
-    try {
-      await dependencies.notificationChannel.invokeMethod<void>('update', {
-        'enabled': _notification.mornye && _notification.mediaId != null,
-        'loved': _notification.loved,
-        'label': _notification.favoriteActionLabel,
-      });
-    } on MissingPluginException {
-      // Tests do not install the iOS remote-command bridge.
-    } on PlatformException catch (error) {
-      _log.w('Could not update the system favorite action: ${error.code}');
-    }
   }
 
   void attach(MusicPlayerHandler handler) {
@@ -788,10 +677,7 @@ class MusicPlayerRuntime {
           }),
         );
       }
-      // Desktop decks start at the in-app volume the listener left.
-      if (isDesktopPlatform) await PlaybackOutputVolumeStore.ensureRestored();
-      if (!isDesktopPlatform &&
-          (dependencies.isAndroid || dependencies.isIOS)) {
+      if (dependencies.isAndroid) {
         await FinePlayerVolume.instance.restore();
       }
       PlaybackDependencies._skipIntervals = (
@@ -809,7 +695,7 @@ class MusicPlayerRuntime {
       }
       _initializing = false;
       _handlers.add(handler);
-      if (dependencies.isAndroid || dependencies.isIOS) {
+      if (dependencies.isAndroid) {
         PlayerWidgetService.instance.bind(
           handler,
           isLoved: (item) => _notification.isLoved(item),

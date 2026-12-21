@@ -20,7 +20,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/utils/image_cache_utils.dart';
 import 'package:mornye/utils/cover_art_utils.dart';
@@ -34,15 +33,11 @@ import 'package:mornye/widgets/cover_viewer.dart';
 import 'package:mornye/widgets/motion_header_banner.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_list_tile.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/track_list_table.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
 import 'package:mornye/controllers/collapsing_header_scroll_mixin.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/collection_suggestions_section.dart';
 import 'package:mornye/widgets/downloadable_cover.dart';
-import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/mornye_artist_header.dart';
 
@@ -77,7 +72,6 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
   final _historySnapshot = TrackHistorySnapshot();
 
   late final _selection = CatalogTrackSelection(_trackSelectionId);
-  ValueChanged<int>? _activateDesktopRow;
   List<Track>? _fetchedTracks;
   bool _isLoading = false;
   String? _error;
@@ -117,12 +111,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
       ids: ids,
       bottomPadding: bottomPadding,
       // A Mornye computer keeps the capsule at its own width.
-      children: [
-        if (context.isMornye && isDesktopPlatform)
-          SelectionActionGrid(children: [download])
-        else
-          SizedBox(width: double.infinity, child: download),
-      ],
+      children: [SizedBox(width: double.infinity, child: download)],
     );
   }
 
@@ -274,52 +263,41 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
     final ids = _selection.ids;
     slideSelectIds = ids;
     pruneSelection(_selection.validIds);
-    _activateDesktopRow = null;
 
-    return DesktopListScope(
-      onSelectAll: ids.isEmpty ? null : () => selectAll(ids),
-      onClearSelection: isSelectionMode ? exitSelectionMode : null,
-      onActivate: () {
-        final anchor = selectionAnchorId;
-        if (anchor == null) return;
-        final index = ids.indexOf(anchor);
-        if (index >= 0) _activateDesktopRow?.call(index);
-      },
-      child: CollectionScaffold(
-        scrollController: scrollController,
-        isSelectionMode: isSelectionMode,
-        onExitSelectionMode: exitSelectionMode,
-        selectionBarBuilder: isSelectionMode
-            ? _selectionBarBuilder(context, colorScheme, ids)
-            : null,
-        appBar: _buildAppBar(context, colorScheme),
-        slivers: [
-          // The desktop table fades in once over its skeleton's place;
-          // phone rows stagger in on their own.
-          LoadedSliverFadeIn(
-            loading: _isLoading,
-            enabled: isDesktopPlatform,
-            sliver: _buildTrackList(context, colorScheme),
+    return CollectionScaffold(
+      scrollController: scrollController,
+      isSelectionMode: isSelectionMode,
+      onExitSelectionMode: exitSelectionMode,
+      selectionBarBuilder: isSelectionMode
+          ? _selectionBarBuilder(context, colorScheme, ids)
+          : null,
+      appBar: _buildAppBar(context, colorScheme),
+      slivers: [
+        // The desktop table fades in once over its skeleton's place;
+        // phone rows stagger in on their own.
+        LoadedSliverFadeIn(
+          loading: _isLoading,
+          enabled: false,
+          sliver: _buildTrackList(context, colorScheme),
+        ),
+        if (!_isLoading && _tracks.isNotEmpty)
+          CollectionEndSliver(
+            key: ValueKey((
+              widget.metadataProviderId,
+              widget.playlistId ?? widget.playlistName,
+            )),
+            builder: (context) => [
+              _buildPlaylistFooter(context, colorScheme),
+              if (!isSelectionMode)
+                CollectionSuggestionsSliver(
+                  collectionKey:
+                      'playlist:${widget.metadataProviderId}:'
+                      '${widget.playlistId ?? widget.playlistName}',
+                  tracks: _tracks,
+                ),
+            ],
           ),
-          if (!_isLoading && _tracks.isNotEmpty)
-            CollectionEndSliver(
-              key: ValueKey((
-                widget.metadataProviderId,
-                widget.playlistId ?? widget.playlistName,
-              )),
-              builder: (context) => [
-                _buildPlaylistFooter(context, colorScheme),
-                if (!isSelectionMode)
-                  CollectionSuggestionsSliver(
-                    collectionKey:
-                        'playlist:${widget.metadataProviderId}:'
-                        '${widget.playlistId ?? widget.playlistName}',
-                    tracks: _tracks,
-                  ),
-              ],
-            ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -334,17 +312,11 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
     final bgCacheWidth = !context.isMornye && !hasMotion
         ? metadataBackdropCacheExtent(context)
         : cacheWidth;
-    // A Mornye computer sets this header as the album pages': the style's
-    // own glyph on an empty cover, a plain song count, and Download as the
-    // one bright capsule.
-    final plain = isDesktopPlatform && context.isMornye;
     Widget playlistPlaceholder({double? size}) {
       return Container(
         color: colorScheme.surfaceContainerHighest,
         child: Icon(
-          plain
-              ? mornyeIconFor(Icons.queue_music_rounded)
-              : Icons.playlist_play,
+          Icons.playlist_play,
           size: size ?? 80,
           color: colorScheme.onSurfaceVariant,
         ),
@@ -371,7 +343,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
       background: hasMotion
           ? MotionHeaderBanner(videoUrl: motionUrl, fallback: coverImage)
           // A Mornye phone shows the cover across the top instead.
-          : context.isMornye && !isDesktopPlatform
+          : context.isMornye
           ? CoverViewerTap(
               cover: highResCoverUrl(_coverUrl) ?? _coverUrl,
               title: _playlistName,
@@ -405,7 +377,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
           if (!_isLoading && _error == null)
             HeaderMetaItem(
               context.l10n.tracksCount(_tracks.length),
-              icon: plain ? null : Icons.playlist_play,
+              icon: Icons.playlist_play,
             ),
         ],
       ),
@@ -422,13 +394,13 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
         tracks: _tracks,
         onLoveAll: () => loveAllTracks(this.context, ref, _tracks),
         downloadIcon: Icons.download_rounded,
-        tonalDownload: !plain,
+        tonalDownload: true,
         onDownloadAll: () => confirmDownloadAllDialog(
           context,
           _tracks.length,
           () => _downloadAll(context),
         ),
-        addToPlaylistIcon: plain ? Icons.add : Icons.playlist_add,
+        addToPlaylistIcon: Icons.playlist_add,
         onAddToPlaylist: () => showAddTracksToPlaylistSheet(
           context,
           ref,
@@ -567,41 +539,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
 
     final tracks = _tracks;
     final ids = _selection.ids;
-    if (isDesktopPlatform) {
-      _historySnapshot.update(tracks);
-      final existingHistoryKeys = ref.watch(
-        downloadHistoryVisibleBatchExistsProvider(_historySnapshot.request),
-      );
-      final inHistory = [
-        for (final key in _historySnapshot.lookupKeys)
-          existingHistoryKeys.contains(key),
-      ];
-      void activate(int index) => TrackListTile.activate(
-        context,
-        ref,
-        tracks[index],
-        isInHistory: inHistory[index],
-        queue: tracks,
-        queueIndex: index,
-        onDownload: ({bool forceQualityPicker = false}) => _downloadTrack(
-          context,
-          tracks[index],
-          playlistPosition: index + 1,
-          forceQualityPicker: forceQualityPicker,
-        ),
-      );
-      _activateDesktopRow = activate;
-      return TrackListTable(
-        tracks: tracks,
-        ids: ids,
-        isInHistory: inHistory,
-        selectedIds: selectedIds,
-        onSelect: applyDesktopClick,
-        onActivate: activate,
-        showArtwork: true,
-        showAlbum: true,
-      );
-    }
+
     final history = _historySnapshot.historyFor(tracks);
     return SliverPadding(
       padding: EdgeInsets.symmetric(

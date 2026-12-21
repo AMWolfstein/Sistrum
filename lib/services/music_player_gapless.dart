@@ -39,13 +39,8 @@ class _MusicGapless {
     final cue = handler._playsCueTrack;
     return settings.gaplessPlayback &&
         !handler._cast.active &&
-        (!settings.autoMix ||
-            playbackExclusiveOutput.value ||
-            cue ||
-            _albumStraight) &&
+        (!settings.autoMix || cue || _albumStraight) &&
         !settings.usbBitPerfect &&
-        // Exclusive devices must be fed by their existing output instance.
-        (!playbackExclusiveOutput.value || _canQueue || cue) &&
         !handler._player.isDirect &&
         !handler._disposed &&
         handler._sourceReady &&
@@ -156,12 +151,11 @@ class _MusicGapless {
         lease = await handler._openPlaybackLease(audio, read);
         if (!_current(generation)) return;
       }
-      final path = lease?.path ?? await handler._formats.resolve(audio);
+      final path = lease?.path ?? await handler._resolveSource(audio);
       if (path == null || !_current(generation)) return;
       final isCopy =
           (audio.isContentUri && lease == null) ||
-          handler._sourceCache.ownsPath(path) ||
-          handler._formats.owns(path);
+          handler._sourceCache.ownsPath(path);
       if (isCopy) _pins.add(path);
       final volume = await handler._normalizationVolumeFor(
         path,
@@ -218,8 +212,6 @@ class _MusicGapless {
         // The native queue declined. Ordinary completion loads the next song.
         return;
       }
-      // Exclusive devices must be fed by their existing output instance.
-      if (playbackExclusiveOutput.value) return;
       deck = handler._createDeck(
         'music-gapless-$generation-${DateTime.now().microsecondsSinceEpoch}',
       );

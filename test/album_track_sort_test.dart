@@ -5,9 +5,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/album_track_order.dart';
 import 'package:mornye/providers/album_track_sort_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/album_track_sort_button.dart';
-import 'package:mornye/widgets/desktop/desktop_sheet_controls.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _album = (album: 'Example Album', artist: 'Example Artist');
@@ -120,11 +118,9 @@ void main() {
     });
   }
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     testWidgets('Mornye custom order rows are 30 pt panel rows only on a '
         'computer (desktop=$desktop)', (tester) async {
-      debugDesktopPlatformOverride = desktop;
-      addTearDown(() => debugDesktopPlatformOverride = null);
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -144,14 +140,7 @@ void main() {
       await tester.tap(find.text('Custom Order'));
       await tester.pumpAndSettle();
 
-      final rows = find.byType(DesktopSheetChoiceRow);
-      expect(rows, findsNWidgets(desktop ? _songs.length : 0));
-      expect(find.byType(ListTile), findsNWidgets(desktop ? 0 : _songs.length));
-      if (desktop) {
-        expect(tester.getSize(rows.first).height, DesktopSheetChoiceRow.height);
-        expect(find.byType(ReorderableDragStartListener), findsNWidgets(3));
-      }
-      debugDesktopPlatformOverride = null;
+      expect(find.byType(ListTile), findsNWidgets(_songs.length));
     });
   }
 }

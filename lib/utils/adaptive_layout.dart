@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/scaled_drag_proxy.dart';
 import 'package:mornye/widgets/settings_form.dart';
 
@@ -57,24 +56,16 @@ double playerCoverMaxSize(Size size, {double userScale = 1}) =>
     (size.shortestSide * userScale >= 600 ? 520 : 360) / userScale;
 
 /// Explicit horizontal safe spacing for controls drawn in full-bleed detail
-/// headers. iOS reports no left/right safe-area inset in portrait, so toolbar
-/// buttons otherwise land only a few pixels from the device edge. Filled
-/// expressive circles need the same breathing room on Android.
-double detailHeaderEdgeInset(BuildContext context) {
-  final platform = Theme.of(context).platform;
-  return platform == TargetPlatform.iOS || platform == TargetPlatform.macOS
-      ? 12
-      : 8;
-}
+/// headers. Filled expressive circles need breathing room from the device
+/// edge.
+double detailHeaderEdgeInset(BuildContext context) => 8;
 
 /// Visual scale for touch-first tablet surfaces. Large iPads have enough
 /// pixels to make an unscaled phone density feel miniature, especially when
 /// Simulator shrinks the whole device to fit a desktop display. Desktop
 /// windows keep native density at every size.
 double adaptiveUiScaleForSize(Size size) {
-  if (isDesktopPlatform ||
-      size.shortestSide < 600 ||
-      size.width >= navigationRailBreakpoint) {
+  if (size.shortestSide < 600 || size.width >= navigationRailBreakpoint) {
     return 1;
   }
   return size.shortestSide >= 800 ? 1.2 : 1.1;
@@ -234,13 +225,11 @@ double wideListInset(BuildContext context, {double? contentMaxWidth}) {
 /// windows (the 16dp phone edge plus 8), so its cover shelves reach the
 /// edge; elsewhere Home centers with [wideListInset]. Mornye desktop adds 10
 /// for the reference app's 34pt page margin.
-double homeContentInset(BuildContext context) => isDesktopPlatform
-    ? (context.isMornye ? wideListInset(context) + 10 : 8)
-    : wideListInset(context);
+double homeContentInset(BuildContext context) => wideListInset(context);
 
 /// A Mornye page's side margin: the reference phone's 20 pt on a phone or
 /// tablet. A computer keeps its own 24.
-double mornyePageMargin() => isDesktopPlatform ? 24 : 20;
+double mornyePageMargin() => 20;
 
 const double desktopContentMaxWidth = 1600;
 
@@ -277,35 +266,12 @@ const double searchCoverGap = 16;
 /// The height of a Mornye Top Results card.
 const double searchTopResultHeight = 80;
 
-/// The height of a Recently Searched tile on a Mornye computer, as the
-/// reference app sets its sideways row.
-const double searchDesktopRecentHeight = 70;
-
 /// Mornye Top Results cards across a pane [width] wide.
 int searchTopResultColumns(double width) => width >= 840 ? 3 : 2;
 
-/// Whether Search takes the Mornye computer layout: Home's shelf measures,
-/// flat rows and 15 pt headings.
-bool searchMornyeDesktop(BuildContext context) =>
-    context.isMornye && isDesktopPlatform;
-
-/// A flat result row on a Mornye computer, as an Up Next row measures.
-const double searchDesktopRowHeight = 48;
-
-/// The space between columns of flat result rows, as desktop row grids set.
-const double searchDesktopRowGap = 26;
-
-/// Columns of flat result rows across a pane [width] wide.
-int searchDesktopRowColumns(double width) => width >= 840
-    ? 3
-    : width >= 520
-    ? 2
-    : 1;
-
 /// The space between covers of a search shelf: Home's 20 pt on a Mornye
 /// computer.
-double searchShelfGap(BuildContext context) =>
-    searchMornyeDesktop(context) ? 20 : searchCoverGap;
+double searchShelfGap(BuildContext context) => searchCoverGap;
 
 /// The cover side of a search shelf in a pane [paneWidth] wide. Mornye sizes
 /// covers to the pane with the next one peeking: a little over
@@ -317,7 +283,7 @@ double searchShelfExtentFor(
   required bool round,
 }) {
   if (!context.isMornye) return searchCoverShelfExtent;
-  if (isDesktopPlatform) return round ? 160 : 204;
+
   final content = paneWidth - 2 * searchCoverEdge(context);
   final perPane = round ? 5.2 : 4.17;
   return ((content + searchCoverGap) / perPane - searchCoverGap).clamp(
@@ -346,7 +312,7 @@ double searchCoverTextHeight(BuildContext context) {
   double line(TextStyle? style, double fallback) =>
       scaler.scale(style?.fontSize ?? fallback) * (style?.height ?? 1.3);
   // Home's cover captions: two 12 pt lines on 15 pt, 7 pt under the cover.
-  if (searchMornyeDesktop(context)) return 7 + 2 * scaler.scale(15) + 4;
+
   // The cover gap, both lines with the gap between them, and slack for
   // fonts whose line box runs past their nominal height.
   return 8 +
@@ -359,12 +325,7 @@ double searchCoverTextHeight(BuildContext context) {
 /// The side margin of search result grids and shelves: the section titles'
 /// inset, so covers line up under them.
 double searchCoverEdge(BuildContext context) =>
-    (searchMornyeDesktop(context)
-        ? 24
-        : context.isMornye
-        ? 20
-        : 16) +
-    homeContentInset(context);
+    (context.isMornye ? 20 : 16) + homeContentInset(context);
 
 /// Scales fixed sizes with the shortest screen side, clamped to [min]..[max].
 double responsiveScale({

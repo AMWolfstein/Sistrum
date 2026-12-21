@@ -16,7 +16,6 @@ import 'package:mornye/screens/artist_screen.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -375,7 +374,7 @@ void main() {
     });
   }
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     testWidgets('Mornye discography options are panel rows only on a '
         'computer (desktop=$desktop)', (tester) async {
       await _pumpArtist(
@@ -386,8 +385,6 @@ void main() {
         topTracks: _topTracks,
       );
       // Set after loading: the page's data calls need the phone backend.
-      debugDesktopPlatformOverride = desktop;
-      addTearDown(() => debugDesktopPlatformOverride = null);
       await tester.tap(find.byIcon(CupertinoIcons.arrow_down).first);
       await tester.pumpAndSettle();
 
@@ -399,7 +396,6 @@ void main() {
       expect(title.style?.fontSize, desktop ? 15 : isNot(15));
       await tester.tapAt(const Offset(4, 4));
       await tester.pumpAndSettle();
-      debugDesktopPlatformOverride = null;
       await _disposeArtist(tester);
     });
   }

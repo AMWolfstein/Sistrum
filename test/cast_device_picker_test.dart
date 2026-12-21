@@ -10,7 +10,6 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/cast_device_picker.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 
@@ -216,14 +215,12 @@ void main() {
     });
   }
 
-  for (final computer in [true, false]) {
+  for (final computer in [false]) {
     testWidgets(
       computer
           ? 'a Mornye computer panel searches quietly and ends in Done'
           : 'a Mornye phone keeps its searching row',
       (tester) async {
-        debugDesktopPlatformOverride = computer;
-        addTearDown(() => debugDesktopPlatformOverride = null);
         output.dispose();
         output = CastOutput(
           transport: _FailingConnect(sender),

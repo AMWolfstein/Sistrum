@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/audiobook_provider.dart';
 import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/utils/desktop_folders.dart';
 import 'package:mornye/utils/saf_display_path.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -32,9 +31,8 @@ final audiobookDevicePickerProvider = Provider<AudiobookDevicePicker>(
   (ref) => pickAudiobookDeviceFolder,
 );
 
-/// The folder picker each platform's Library settings use: a document tree
-/// on Android 10 and later, a path on older Android and on desktop, and a
-/// bookmarked folder from Files on iOS.
+/// The folder picker the Library settings use: a document tree on Android 10
+/// and later, or a path on older Android.
 Future<AudiobookPickedFolder?> pickAudiobookDeviceFolder(
   BuildContext context,
 ) async {
@@ -77,26 +75,7 @@ Future<AudiobookPickedFolder?> pickAudiobookDeviceFolder(
       bookmark: null,
     );
   }
-  if (Platform.isIOS) {
-    // The app's own Documents folder holds the music Library, so books come
-    // from a folder picked in Files, kept open by its bookmark.
-    final picked = await PlatformBridge.pickIosDirectory();
-    if (picked == null) return null;
-    return (
-      kind: AudiobookFolderKind.localPath,
-      location: picked.path,
-      name: null,
-      bookmark: picked.bookmark.isEmpty ? null : picked.bookmark,
-    );
-  }
-  final path = await pickDesktopDirectoryPath();
-  if (path == null) return null;
-  return (
-    kind: AudiobookFolderKind.localPath,
-    location: path,
-    name: null,
-    bookmark: null,
-  );
+  return null;
 }
 
 enum _FolderPlace { device }

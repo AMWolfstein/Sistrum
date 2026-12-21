@@ -4,18 +4,14 @@ import 'package:mornye/services/download_connectivity_policy.dart';
 
 void main() {
   test(
-    'WiFi-only downloads accept wired desktops and reject cellular-only connections',
+    'WiFi-only downloads accept WiFi and reject wired or cellular connections',
     () {
-      for (final desktop in [false, true]) {
-        bool allows(ConnectivityResult result) =>
-            DownloadConnectivityPolicy.allowsWifiOnly([
-              result,
-            ], desktop: desktop);
-        expect(allows(ConnectivityResult.wifi), isTrue);
-        expect(allows(ConnectivityResult.ethernet), desktop);
-        expect(allows(ConnectivityResult.mobile), isFalse);
-        expect(allows(ConnectivityResult.none), isFalse);
-      }
+      bool allows(ConnectivityResult result) =>
+          DownloadConnectivityPolicy.allowsWifiOnly([result]);
+      expect(allows(ConnectivityResult.wifi), isTrue);
+      expect(allows(ConnectivityResult.ethernet), isFalse);
+      expect(allows(ConnectivityResult.mobile), isFalse);
+      expect(allows(ConnectivityResult.none), isFalse);
     },
   );
 

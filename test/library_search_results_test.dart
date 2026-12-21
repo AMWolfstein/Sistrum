@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -22,12 +21,9 @@ import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/library_search.dart';
 import 'package:mornye/services/library_lyrics_search.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_choice_chip.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/desktop/desktop_media_row.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/library_search_results.dart';
 import 'package:mornye/widgets/song_row_tap.dart';
 import 'package:mornye/widgets/track_card.dart';
@@ -294,13 +290,11 @@ void main() {
     },
   );
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     for (final mornye in [false, true]) {
       testWidgets(
         'All includes saved lyrics, reuses indexing while typing, and cancels on exit ($desktop/$mornye)',
         (tester) async {
-          debugDesktopPlatformOverride = desktop;
-          addTearDown(() => debugDesktopPlatformOverride = null);
           tester.view.physicalSize = Size(desktop ? 1280 : 390, 900);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
@@ -383,8 +377,7 @@ void main() {
           expect(find.text('Title songs 0'), findsOneWidget);
           expect(find.text('Duplicate songs 0'), findsNothing);
           expect(find.text('Matching songs 1'), findsOneWidget);
-          // A Mornye computer draws its own list row.
-          final rowType = desktop && mornye ? DesktopMediaRow : TrackCard;
+          final rowType = TrackCard;
           expect(find.byType(rowType), findsWidgets);
           var rowBuilds = 0;
           debugOnRebuildDirtyWidget = (element, _) {
@@ -1076,63 +1069,6 @@ void main() {
     });
   }
 
-  testWidgets('a right press on a Mornye computer opens a cover menu at once', (
-    tester,
-  ) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    SharedPreferences.setMockInitialValues({});
-    FlutterSecureStorage.setMockInitialValues({});
-    tester.view.physicalSize = const Size(1280, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          ...emptyLibraryLyrics,
-          librarySearchProvider.overrideWith(
-            (ref, request) async => List.generate(
-              request.limit,
-              (i) => _hit(request.kind, request.offset + i),
-            ),
-          ),
-        ],
-        child: MaterialApp(
-          theme: MornyeTheme.build(Brightness.dark),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: CustomScrollView(
-              slivers: [
-                LibrarySearchResults(query: 'Found', onOpenArtist: (_) {}),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(findByTooltip('Grid'));
-    await tester.pumpAndSettle();
-    expect(find.text('Open'), findsNothing);
-    // Shelf covers take the online search's sizes on a computer.
-    expect(tester.getSize(find.byKey(const ValueKey('albums::0'))).width, 204);
-    expect(tester.getSize(find.byKey(const ValueKey('artists::0'))).width, 160);
-
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.byKey(const ValueKey('albums::0'))),
-      kind: PointerDeviceKind.mouse,
-      buttons: kSecondaryButton,
-    );
-    await tester.pumpAndSettle();
-    // As in the reference app, the menu is up before the release.
-    expect(find.text('Open'), findsOneWidget);
-    await gesture.up();
-    await tester.pumpAndSettle();
-    expect(find.text('Open'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('crossing the cover breakpoint keeps the overview hits', (
     tester,
   ) async {
@@ -1224,117 +1160,6 @@ void main() {
       );
       expect(find.text('Try another keyword'), findsOneWidget);
       expect(tester.takeException(), isNull);
-    });
-  }
-
-  for (final mornye in [false, true]) {
-    testWidgets('a computer lists results as small rows only in Mornye '
-        '($mornye)', (tester) async {
-      debugDesktopPlatformOverride = true;
-      addTearDown(() => debugDesktopPlatformOverride = null);
-      SharedPreferences.setMockInitialValues({});
-      FlutterSecureStorage.setMockInitialValues({});
-      tester.view.physicalSize = const Size(1280, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final requests = <LibrarySearchRequest>[];
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            ...emptyLibraryLyrics,
-            librarySearchProvider.overrideWith((ref, request) async {
-              requests.add(request);
-              return [for (var i = 0; i < 3; i++) _hit(request.kind, i)];
-            }),
-          ],
-          child: MaterialApp(
-            theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: CustomScrollView(
-                slivers: [
-                  LibrarySearchResults(query: 'Found', onOpenArtist: (_) {}),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      if (!mornye) {
-        expect(find.byType(DesktopMediaRow), findsNothing);
-        expect(find.byType(TrackCard), findsWidgets);
-        return;
-      }
-      expect(find.byType(TrackCard), findsNothing);
-      final rows = find.byType(DesktopMediaRow);
-      expect(rows, findsWidgets);
-      // A 34 pt cover in a 48 pt row, under a 15 pt semibold heading.
-      expect(tester.getSize(rows.first).height, 48);
-      final heading = tester.widget<Text>(find.text('Songs').last);
-      expect(heading.style?.fontSize, 15);
-      expect(heading.style?.fontWeight, FontWeight.w600);
-      // The last row of a kind draws no rule.
-      final songs = tester
-          .widgetList<DesktopMediaRow>(rows)
-          .where((row) => row.title.startsWith('Found songs'))
-          .toList();
-      expect(songs.map((row) => row.rule), [true, true, false]);
-      // The heading opens its kind alone, as the phone's does.
-      await tester.tap(find.text('Albums').last);
-      await tester.pumpAndSettle();
-      expect(requests.last.kind, LibrarySearchKind.albums);
-      expect(find.text('Found songs 0'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('a failed kind offers retry as a push button only on a '
-        'Mornye computer ($mornye)', (tester) async {
-      debugDesktopPlatformOverride = true;
-      addTearDown(() => debugDesktopPlatformOverride = null);
-      SharedPreferences.setMockInitialValues({});
-      tester.view.physicalSize = const Size(1280, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      var calls = 0;
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            ...emptyLibraryLyrics,
-            librarySearchProvider.overrideWith((ref, request) async {
-              if (request.kind == LibrarySearchKind.songs) {
-                calls++;
-                throw StateError('search failed');
-              }
-              return [_hit(request.kind, 0)];
-            }),
-          ],
-          child: MaterialApp(
-            theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: CustomScrollView(
-                slivers: [
-                  LibrarySearchResults(query: 'Found', onOpenArtist: (_) {}),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final retry = find.text('Songs · Retry');
-      expect(retry, findsOneWidget);
-      expect(
-        find.ancestor(of: retry, matching: find.byType(DesktopPushButton)),
-        mornye ? findsOneWidget : findsNothing,
-      );
-      final before = calls;
-      await tester.tap(retry);
-      await tester.pumpAndSettle();
-      expect(calls, greaterThan(before));
     });
   }
 }

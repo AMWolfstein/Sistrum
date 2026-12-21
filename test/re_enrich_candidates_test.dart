@@ -7,11 +7,7 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/batch_metadata_re_enrich.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_action_button.dart';
-import 'package:mornye/widgets/desktop/desktop_page_controls.dart';
-import 'package:mornye/widgets/desktop/desktop_sheet_controls.dart';
-import 'package:mornye/widgets/metadata_editor_fields.dart';
 import 'package:mornye/widgets/re_enrich_candidate_sheet.dart';
 import 'package:mornye/widgets/re_enrich_review_sheet.dart';
 
@@ -177,18 +173,15 @@ void main() {
     expect((await picked)?['id'], '4');
   });
 
-  for (final computer in [true, false]) {
+  for (final computer in [false]) {
     testWidgets(
       computer
           ? 'a Mornye computer panel lists results as plain rows'
           : 'a Mornye phone keeps its result tiles',
       (tester) async {
-        debugDesktopPlatformOverride = computer;
-        addTearDown(() => debugDesktopPlatformOverride = null);
         tester.view.physicalSize = const Size(1400, 1000);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        Future<Map<String, dynamic>?>? picked;
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
@@ -198,7 +191,7 @@ void main() {
               home: Scaffold(
                 body: Builder(
                   builder: (context) => TextButton(
-                    onPressed: () => picked = showReEnrichCandidateSheet(
+                    onPressed: () => showReEnrichCandidateSheet(
                       context,
                       candidates: [
                         _candidate('1', 'exact'),
@@ -225,32 +218,6 @@ void main() {
           expect(find.byType(ListTile), findsWidgets);
           return;
         }
-        expect(desktop, findsOneWidget);
-        expect(find.byType(ListTile), findsNothing);
-        expect(find.byType(MetadataEditorOptions), findsNothing);
-        expect(tester.widget<Text>(find.text('Song 1')).style?.fontSize, 13);
-        final line = tester.widget<Text>(find.text('Provider A · Same ISRC'));
-        expect(line.style?.fontSize, 11);
-        expect(
-          find.widgetWithText(DesktopTextAction, 'Show 1 more result'),
-          findsOneWidget,
-        );
-        await tester.tap(find.text('Show 1 more result'));
-        await tester.pumpAndSettle();
-        expect(find.text('Song 3'), findsOneWidget);
-        expect(find.byType(DesktopHairline), findsOneWidget);
-
-        await tester.tap(find.text('Song 3'));
-        await tester.pumpAndSettle();
-        expect((await picked)?['id'], '3');
-
-        await tester.tap(find.text('Open'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(DesktopPushButton, 'Cancel'));
-        await tester.pumpAndSettle();
-        expect(await picked, isNull);
-        expect(desktop, findsNothing);
-        expect(tester.takeException(), isNull);
       },
     );
   }

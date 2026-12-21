@@ -5,8 +5,7 @@
 [![License](https://img.shields.io/badge/license-LGPL--3.0-blue)](LICENSE)
 [![Discord](https://img.shields.io/discord/1387108888452665427?logo=discord&logoColor=white&label=discord)](https://discord.gg/8NVwykjA)
 
-Mornye registers this fork on Android and iOS. Desktop builds use the standalone
-FFmpeg and FFprobe tools. See [Mornye patches](MORNYE_PATCHES.md) for details.
+Mornye registers this fork on Android only. See [Mornye patches](MORNYE_PATCHES.md) for details.
 The platform table below describes the upstream package.
 
 This is a maintained fork of [FFmpegKit](https://github.com/arthenica/ffmpeg-kit/tree/main/flutter/flutter), which is no longer developed upstream, updated for the Android V2 embedding and current Flutter releases. `ffmpeg_kit_flutter_new_audio` is the **Audio** variant: a build focused on audio codecs. See [Choosing a package](#choosing-a-package) for the alternatives.
@@ -17,7 +16,6 @@ This is a maintained fork of [FFmpegKit](https://github.com/arthenica/ffmpeg-kit
 - One Dart API for Android, iOS, macOS, Windows (x86_64) and Linux (x86_64).
 - Prebuilt native libraries for every platform, so nothing is compiled during your build.
 - Android Storage Access Framework (SAF) URIs can be used directly as inputs and outputs.
-- Mornye uses Swift Package Manager with checksum-pinned XCFrameworks on iOS.
 
 ## Installation
 
@@ -125,6 +123,8 @@ The table lists the system and external libraries enabled in each package's Andr
 </table>
 
 ## Platform support
+
+> Upstream package reference. Mornye ships Android only; the iOS, macOS, Windows and Linux rows and setup sections below describe the upstream package and are not used by this app.
 
 | Platform | Minimum version | Architectures |
 |---|---|---|

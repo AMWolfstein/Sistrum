@@ -19,13 +19,13 @@
 //! | `register`   | `{"source","mime"}`                | `{"url"}`         |
 //! | `clearMedia`, `closeMedia` |                      | null              |
 //!
-//! Kinds are `cast`, `dlna`, `fcast` and `roku`; without `kinds` all are
-//! browsed. Android keeps Google's sender for Google Cast and uses this one
-//! for the other kinds and the media methods.
+//! Kinds are `dlna`, `fcast` and `roku`; without `kinds` all are browsed.
+//! Android keeps Google's Cast SDK for Google Cast and uses this service for
+//! the other kinds and the media methods.
 
 use crate::discovery::{Device, Discovery, Kind, Registry};
+use crate::emit::{self, Emit};
 use crate::media::{MediaServer, local_address_towards};
-use crate::sender::{self, Emit};
 use crate::session::{self, Control, Item, Session};
 use crate::status::Status;
 use serde_json::{Value, json};
@@ -108,7 +108,7 @@ impl CastService {
                     .expect("cast devices")
                     .get(&id)
                     .cloned()
-                    .ok_or_else(|| gone(&id))?;
+                    .ok_or("This device is no longer on the network")?;
                 let (slot, status, emit) = (
                     Arc::clone(&self.session),
                     Arc::clone(&self.status),
@@ -178,7 +178,7 @@ impl CastService {
                     let server = MediaServer::bind(local).await.map_err(failed)?;
                     server.set_dlna(dlna.as_deref());
                     server.set_log(Arc::new(move |level, message| {
-                        sender::log(&emit, level, message);
+                        emit::log(&emit, level, message);
                     }));
                     *media.lock().expect("cast media") = Some(server);
                     Ok(Value::Null)
@@ -217,24 +217,14 @@ impl CastService {
         dlna.then(|| status.sink.clone().unwrap_or_default())
     }
 
-    /// The kind of the session's receiver, also after it disconnected.
-    fn kind(&self) -> Option<Kind> {
-        let status = self.status.lock().expect("cast status");
-        status.device.as_ref().map(|device| device.kind)
-    }
-
     fn control(&self, control: Control) -> Result<Value, String> {
         let slot = Arc::clone(&self.session);
-        let disconnected = match self.kind() {
-            None | Some(Kind::Cast) => "TV is disconnected",
-            Some(_) => "Device is disconnected",
-        };
         self.wait(async move {
             let guard = slot.lock().await;
             let session = guard
                 .as_ref()
                 .filter(|session| !session.is_closed())
-                .ok_or(disconnected)?
+                .ok_or("Device is disconnected")?
                 .clone();
             drop(guard);
             session.control(control).await.map(|()| Value::Null)
@@ -267,18 +257,6 @@ fn kinds(listed: &Value) -> BTreeSet<Kind> {
     }
 }
 
-fn gone(id: &str) -> String {
-    let cast = Kind::ALL
-        .into_iter()
-        .filter(|kind| *kind != Kind::Cast)
-        .all(|kind| !id.starts_with(&format!("{}:", kind.name())));
-    if cast {
-        "This TV is no longer on the network".into()
-    } else {
-        "This device is no longer on the network".into()
-    }
-}
-
 impl Drop for CastService {
     fn drop(&mut self) {
         self.discovery.lock().expect("cast discovery").take();
@@ -298,7 +276,7 @@ mod tests {
 
     #[test]
     fn discovery_kinds_default_to_all() {
-        assert_eq!(kinds(&Value::Null).len(), 4);
+        assert_eq!(kinds(&Value::Null).len(), 3);
         let listed = kinds(&json!(["dlna", "fcast", "roku", "other"]));
         assert_eq!(
             listed.into_iter().collect::<Vec<_>>(),
@@ -325,14 +303,5 @@ mod tests {
         assert!(timing.load_budget < session::LOAD_LIMIT);
         assert!(session::COMMAND_LIMIT < session::LOAD_LIMIT);
         assert!(session::LOAD_LIMIT < WAIT_LIMIT);
-    }
-
-    #[test]
-    fn a_missing_device_is_worded_for_its_kind() {
-        assert_eq!(gone("abc123"), "This TV is no longer on the network");
-        assert_eq!(
-            gone("dlna:uuid:1"),
-            "This device is no longer on the network"
-        );
     }
 }

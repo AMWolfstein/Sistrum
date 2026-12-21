@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_platform_interface/audio_service_platform_interface.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mornye/controllers/player_metadata_controller.dart';
@@ -328,48 +327,16 @@ bool _afterPunctuation(List<int> runes, int index) {
 }
 
 /// Whether the lock screen is showing. Android reports the screen on with
-/// the keyguard up. iOS tells an app nothing about the lock screen, so
-/// there it is whether Mornye is in the background, which includes it.
-Stream<bool> lockScreenShowing() {
-  if (defaultTargetPlatform == TargetPlatform.android) {
-    return const EventChannel(
-      'com.zarz.mornye/lock_screen',
-    ).receiveBroadcastStream().map((showing) => showing == true);
-  }
-  return _inBackground();
-}
+/// the keyguard up.
+Stream<bool> lockScreenShowing() => const EventChannel(
+  'com.zarz.mornye/lock_screen',
+).receiveBroadcastStream().map((showing) => showing == true);
 
-/// Whether the display is currently interactive (awake). Used on Android so
-/// widget-only lyric updates pause while the screen is off in a pocket.
-Stream<bool> screenInteractive() {
-  if (defaultTargetPlatform == TargetPlatform.android) {
-    return const EventChannel(
-      'com.zarz.mornye/screen_interactive',
-    ).receiveBroadcastStream().map((interactive) => interactive != false);
-  }
-  return Stream<bool>.value(true);
-}
-
-Stream<bool> _inBackground() {
-  bool hidden(AppLifecycleState? state) =>
-      state == AppLifecycleState.hidden || state == AppLifecycleState.paused;
-  AppLifecycleListener? listener;
-  late final StreamController<bool> states;
-  states = StreamController<bool>(
-    onListen: () {
-      states.add(hidden(WidgetsBinding.instance.lifecycleState));
-      listener = AppLifecycleListener(
-        onStateChange: (state) => states.add(hidden(state)),
-      );
-    },
-    onCancel: () {
-      listener?.dispose();
-      listener = null;
-      return states.close();
-    },
-  );
-  return states.stream.distinct();
-}
+/// Whether the display is currently interactive (awake). Used so widget-only
+/// lyric updates pause while the screen is off in a pocket.
+Stream<bool> screenInteractive() => const EventChannel(
+  'com.zarz.mornye/screen_interactive',
+).receiveBroadcastStream().map((interactive) => interactive != false);
 
 /// The stored offset of the playing output (or the app-wide one) plus
 /// [item]'s own, as the player times it.
@@ -414,7 +381,6 @@ class LockScreenLyrics extends AudioServicePlatform {
     Future<Duration> Function(MediaItemMessage item)? lyricsOffset,
     Listenable? outputChanges,
     ValueNotifier<PlacedLyricLine?>? widgetLine,
-    this.restatePosition = false,
     DateTime Function()? now,
   }) : _lockScreen = lockScreen ?? lockScreenShowing,
        _screenOnStream = screenOn ?? screenInteractive,
@@ -428,11 +394,6 @@ class LockScreenLyrics extends AudioServicePlatform {
 
   /// The system's end of the session.
   final AudioServicePlatform platform;
-
-  /// Whether each change goes out after a state at the current position.
-  /// iOS's Now Playing takes a changed item's elapsed time from the last
-  /// state as it was, so the scrubber would jump back to it.
-  final bool restatePosition;
 
   /// The shortest time between two changes, below the rate at which
   /// Android drops notification updates.
@@ -727,26 +688,19 @@ class LockScreenLyrics extends AudioServicePlatform {
   void _publish() {
     final item = _item;
     if (item == null || _published) return;
-    final now = _publishedAt = _now();
+    _publishedAt = _now();
     widgetLine.value = _placed(_onWidget);
     // The widget alone leaves the session as it is.
     final session = _placed(_onSession);
     if (session == _sent) return;
     _sent = session;
-    final state = _state;
-    final sends = [
-      // Both go out now, in order, so no newer item can come between them.
-      if (restatePosition && state != null)
-        platform.setState(
-          SetStateRequest(state: _state = _restated(state, now)),
-        ),
-      platform.setMediaItem(_shown(item)),
-    ];
     unawaited(
-      Future.wait(sends).then<void>(
-        (_) {},
-        onError: (Object error) => _log.w('Could not show lyrics: $error'),
-      ),
+      platform
+          .setMediaItem(_shown(item))
+          .then<void>(
+            (_) {},
+            onError: (Object error) => _log.w('Could not show lyrics: $error'),
+          ),
     );
   }
 
@@ -780,32 +734,6 @@ class LockScreenLyrics extends AudioServicePlatform {
       ),
     );
   }
-
-  /// [state] at the position it has reached at [now].
-  static PlaybackStateMessage _restated(
-    PlaybackStateMessage state,
-    DateTime now,
-  ) => PlaybackStateMessage(
-    processingState: state.processingState,
-    playing: state.playing,
-    controls: state.controls,
-    androidCompactActionIndices: state.androidCompactActionIndices,
-    systemActions: state.systemActions,
-    updatePosition:
-        state.playing &&
-            state.processingState == AudioProcessingStateMessage.ready
-        ? _positionAt(state, now)
-        : state.updatePosition,
-    bufferedPosition: state.bufferedPosition,
-    speed: state.speed,
-    updateTime: now,
-    errorCode: state.errorCode,
-    errorMessage: state.errorMessage,
-    repeatMode: state.repeatMode,
-    shuffleMode: state.shuffleMode,
-    captioningEnabled: state.captioningEnabled,
-    queueIndex: state.queueIndex,
-  );
 
   @override
   Future<void> setMediaItem(SetMediaItemRequest request) {
@@ -886,16 +814,12 @@ bool _inWidget = false;
 bool _widgetPresent = true;
 
 /// Installs [LockScreenLyrics] before `installMediaSessionFilter` and
-/// `AudioService.init`, which reads the platform instance once. Android and
-/// iOS only: elsewhere no lock screen shows the session.
+/// `AudioService.init`, which reads the platform instance once.
 void installLockScreenLyrics() {
   if (_installed != null) return;
-  final ios = defaultTargetPlatform == TargetPlatform.iOS;
-  if (!ios && defaultTargetPlatform != TargetPlatform.android) return;
   final installed = _installed = LockScreenLyrics(
     AudioServicePlatform.instance,
     outputChanges: LyricsOutputWatcher.instance.current,
-    restatePosition: ios,
   );
   AudioServicePlatform.instance = installed;
   _apply(installed);

@@ -11,13 +11,9 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/smart_playlist_provider.dart';
 import 'package:mornye/screens/smart_playlist_editor_screen.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/smart_playlist_labels.dart';
 import 'package:mornye/widgets/app_choice_chip.dart';
 import 'package:mornye/widgets/create_playlist_sheet.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
-import 'package:mornye/widgets/settings_form_choice.dart'
-    show SettingsFormPopUp;
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -375,43 +371,6 @@ void main() {
       expect(find.text('Saved Nineties rock'), findsOneWidget);
     });
   }
-
-  testWidgets('Mornye on a computer edits a rule in a form', (tester) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    tester.view.physicalSize = const Size(1280, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    Future<void> choose(String popUp, String label) async {
-      await tester.tap(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is SettingsFormPopUp && widget.semanticLabel == popUp,
-        ),
-      );
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      await tester.tap(find.text(label).last);
-      await tester.pumpAndSettle();
-    }
-
-    final backend = _Backend();
-    await openEditor(tester, backend, mornye: true);
-    await addRule(tester);
-    expect(find.byKey(const ValueKey('smart-rule-desktop')), findsOneWidget);
-    expect(find.byType(AppChoiceChip), findsNothing);
-
-    await choose('Field', 'Last played');
-    await choose('Condition', 'in the last');
-    await tester.tap(find.widgetWithText(DesktopPushButton, '90 days'));
-    await tester.pumpAndSettle();
-    expect(tester.widget<EditableText>(valueField()).controller.text, '90');
-    await done(tester);
-    expect(find.text('Last played in the last 90 days'), findsOneWidget);
-    expect(find.text('10 songs match'), findsOneWidget);
-  });
 
   testWidgets('days come from a quick choice or the field', (tester) async {
     final backend = _Backend();

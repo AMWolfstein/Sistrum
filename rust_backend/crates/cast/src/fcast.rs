@@ -6,8 +6,8 @@
 //! which send no `Version`, are not supported.
 
 use crate::discovery::{Device, Kind};
+use crate::emit::Emit;
 use crate::mdns;
-use crate::sender::Emit;
 use crate::session::{Commands, Control, Item, Remote};
 use crate::status::{self, Status, state};
 use mdns_sd::ResolvedService;

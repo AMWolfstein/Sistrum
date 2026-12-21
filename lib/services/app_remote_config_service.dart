@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -387,7 +386,7 @@ class AppRemoteConfigService {
     try {
       final uri = Uri.parse(endpoint).replace(
         queryParameters: {
-          'platform': Platform.isAndroid ? 'android' : Platform.operatingSystem,
+          'platform': 'android',
           'version': AppInfo.version,
           'build': AppInfo.buildNumber,
           if (locale != null && locale.isNotEmpty) 'locale': locale,

@@ -1,33 +1,16 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
-import 'package:mornye/services/linux_audio_route.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('AudioRoute');
 
-enum AudioBitPerfectStatus {
-  verified,
-  systemMixed,
-  processed,
-  unverified,
-  lossySource,
-  resampled,
-}
+enum AudioBitPerfectStatus { verified, systemMixed, lossySource, resampled }
 
-/// Exclusive access bypasses mixing but does not verify unchanged PCM samples.
-/// Only an active verified direct path proves that. Applied software gain or
-/// tempo changes rule it out even when the output is exclusive. A direct path
-/// fed by a decoded lossy source has no lossless original to preserve, and
-/// one [resampled] for a DAC that refused the song's rate changed every
+/// Only an active verified direct path proves unchanged PCM samples. A direct
+/// path fed by a decoded lossy source has no lossless original to preserve,
+/// and one [resampled] for a DAC that refused the song's rate changed every
 /// sample.
 AudioBitPerfectStatus audioBitPerfectStatus({
   required bool directActive,
-  required bool exclusiveActive,
-  double normalizationGain = 1,
-  double tempo = 1,
-  double softwareVolume = 1,
   bool lossySource = false,
   bool resampled = false,
 }) {
@@ -37,15 +20,7 @@ AudioBitPerfectStatus audioBitPerfectStatus({
         ? AudioBitPerfectStatus.resampled
         : AudioBitPerfectStatus.verified;
   }
-  if (!exclusiveActive) return AudioBitPerfectStatus.systemMixed;
-  if ([
-    normalizationGain,
-    tempo,
-    softwareVolume,
-  ].any((value) => value.isFinite && (value - 1).abs() > 0.000001)) {
-    return AudioBitPerfectStatus.processed;
-  }
-  return AudioBitPerfectStatus.unverified;
+  return AudioBitPerfectStatus.systemMixed;
 }
 
 /// Output route and platform stream facts for the audio information sheet.
@@ -228,15 +203,6 @@ const _channel = MethodChannel('com.zarz.mornye/audio_route');
 /// local file. Returns null where the platform has no implementation.
 Future<AudioRouteInfo?> readAudioRouteInfo({String? path}) async {
   try {
-    if (isDesktopPlatform && Platform.isLinux) {
-      final name = await linuxPlaybackDeviceName();
-      return AudioRouteInfo(
-        platform: 'linux',
-        device: name == null
-            ? null
-            : AudioRouteDevice.fromMap({'type': 'other', 'name': name}),
-      );
-    }
     final map = await _channel.invokeMapMethod<String, dynamic>('read', {
       'path': ?path,
     });

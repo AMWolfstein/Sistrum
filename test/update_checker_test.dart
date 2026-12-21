@@ -420,9 +420,8 @@ void main() {
                   context,
                   updateInfo: UpdateInfo(
                     version: '5.3.0',
-                    changelog: '- Desktop builds',
+                    changelog: '- Bug fixes',
                     downloadUrl: 'https://example.test/releases/v5.3.0',
-                    installKind: UpdateInstallKind.releasePage,
                   ),
                   onDisableUpdates: () {},
                 ),
@@ -488,7 +487,6 @@ void main() {
                         '### New Features\n\n- **scope**: A commit subject\n\n'
                         '</details>\n\n---\n\n### Downloads\n',
                     downloadUrl: 'https://example.test/releases/v5.5.0',
-                    installKind: UpdateInstallKind.releasePage,
                   ),
                   onDisableUpdates: () {},
                 ),

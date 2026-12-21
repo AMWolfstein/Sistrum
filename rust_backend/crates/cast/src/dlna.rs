@@ -8,8 +8,8 @@ mod soap;
 pub(crate) use soap::sink_mime;
 
 use crate::discovery::{Device, Kind, Registry};
+use crate::emit::{self, Emit};
 use crate::http;
-use crate::sender::{self, Emit};
 use crate::session::{self, Commands, Control, Item, Remote};
 use crate::ssdp::{self, Announce, Message};
 use crate::status::{self, Status, state};
@@ -364,7 +364,7 @@ pub(crate) async fn connect_with(
     {
         actor.sink = value(&answer, "Sink").to_owned();
     }
-    sender::log(
+    emit::log(
         &actor.emit,
         "info",
         format!(
@@ -528,7 +528,7 @@ impl Actor {
         let mut failed = self.failed_calls.lock().expect("dlna failed calls");
         match failure {
             Some(failure) if failed.get(action) != Some(&failure) => {
-                sender::log(&self.emit, "warn", format!("DLNA {action} {failure}"));
+                emit::log(&self.emit, "warn", format!("DLNA {action} {failure}"));
                 failed.insert(action.to_owned(), failure);
             }
             Some(_) => {}
@@ -611,7 +611,7 @@ impl Actor {
         );
         if reported != self.logged_transport {
             let at = |seconds: Option<f64>| seconds.map_or_else(|| "?".into(), soap::time);
-            sender::log(
+            emit::log(
                 &self.emit,
                 "info",
                 format!(
@@ -771,7 +771,7 @@ impl Actor {
             _ => {}
         }
         if let Some(note) = note {
-            sender::log(&self.emit, "info", format!("DLNA song {note}"));
+            emit::log(&self.emit, "info", format!("DLNA song {note}"));
         }
         None
     }

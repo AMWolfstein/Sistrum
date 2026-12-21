@@ -13,12 +13,10 @@ import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/download_service_picker.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/desktop/track_table.dart';
 import 'package:mornye/widgets/view_queue_snackbar_action.dart';
 
 /// Shared single-track "add to queue" flow for detail screens: shows the
@@ -338,7 +336,7 @@ String formatReleaseDate(String date) {
 /// Shared release-date/track-count/duration footer for album/playlist detail
 /// screens. Set [excludeEpochReleaseDate] to hide a `1970-...` placeholder
 /// release date (playlists can carry one; albums never do). Set
-/// [albumLayout] under a [SliverTrackTable.albumLayout] list.
+/// [albumLayout] for an album-style track list.
 Widget buildTrackListFooter(
   BuildContext context,
   ColorScheme colorScheme,
@@ -359,7 +357,7 @@ Widget buildTrackListFooter(
 
   // A Mornye phone writes the platform's album footer: a long date and
   // "12 songs, 53 minutes" in body text.
-  final phone = context.isMornye && !isDesktopPlatform;
+  final phone = context.isMornye;
   final lines = <String>[];
   final hasReleaseDate =
       releaseDate != null &&
@@ -384,13 +382,7 @@ Widget buildTrackListFooter(
   // Lines up with the track list, which centers on tablets, and on desktop
   // with the album layout's disc headings. Under a Mornye computer's song
   // table it starts with the song titles.
-  final inset =
-      wideListInset(context) +
-      (isDesktopPlatform && albumLayout
-          ? TrackTableLayout.albumNoteStart
-          : isDesktopPlatform && context.isMornye
-          ? TrackTableLayout.titleStartFor(context)
-          : 20);
+  final inset = wideListInset(context) + (20);
   return SliverToBoxAdapter(
     child: Padding(
       padding: EdgeInsets.fromLTRB(inset, phone ? 16 : 8, inset, 8),

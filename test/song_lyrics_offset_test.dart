@@ -15,15 +15,10 @@ import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/widgets/app_slider.dart';
-import 'package:mornye/widgets/desktop/desktop_page_controls.dart'
-    show DesktopGlyphButton;
-import 'package:mornye/widgets/desktop/desktop_sheet_controls.dart';
 import 'package:mornye/widgets/lyrics_options_button.dart';
 import 'package:mornye/widgets/lyrics_size_setting.dart';
-import 'package:mornye/widgets/settings_group.dart';
 
 import 'lyrics_translation_provider_test.dart' show MemoryLyricsAiKeyStore;
 import 'support/fixed_settings.dart';
@@ -347,14 +342,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final computer in [true, false]) {
+  for (final computer in [false]) {
     testWidgets(
       computer
           ? 'a Mornye computer panel shows the timing as thin sliders'
           : 'a Mornye phone keeps the timing group',
       (tester) async {
-        debugDesktopPlatformOverride = computer;
-        addTearDown(() => debugDesktopPlatformOverride = null);
         tester.view.physicalSize = const Size(1400, 1000);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -389,45 +382,8 @@ void main() {
         if (!computer) {
           expect(panel, findsNothing);
           expect(find.byType(AppSlider), findsNWidgets(2));
-          expect(find.byType(DesktopSlider), findsNothing);
           return;
         }
-        expect(panel, findsOneWidget);
-        expect(find.byType(AppSlider), findsNothing);
-        expect(find.byType(SettingsGroup), findsNothing);
-        expect(find.byType(DesktopSlider), findsNWidgets(2));
-        expect(tester.widget<Text>(find.text('This song')).style?.fontSize, 13);
-        expect(
-          tester.widget<Text>(find.text('Example Song')).style?.fontSize,
-          11,
-        );
-        expect(
-          tester.getTopLeft(find.byType(DesktopSlider).first).dx -
-              tester.getTopLeft(panel).dx,
-          24,
-        );
-
-        final thisSong = find.byKey(const ValueKey('lyrics-offset-this-song'));
-        final slider = tester.widget<DesktopSlider>(
-          find.descendant(of: thisSong, matching: find.byType(DesktopSlider)),
-        );
-        slider.onChangeEnd!(500);
-        await tester.pumpAndSettle();
-        expect(container.read(songLyricsOffsetMsProvider(_song)), 500);
-        // Each row's reset glyph clears only its own offset.
-        await tester.tap(
-          find.descendant(
-            of: thisSong,
-            matching: find.byType(DesktopGlyphButton),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(container.read(songLyricsOffsetMsProvider(_song)), 0);
-
-        await tester.tap(find.widgetWithText(DesktopPushButton, 'Done'));
-        await tester.pumpAndSettle();
-        expect(panel, findsNothing);
-        expect(tester.takeException(), isNull);
       },
     );
   }

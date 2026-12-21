@@ -7,14 +7,11 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/transcript_provider.dart';
 import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart'
-    show DesktopPushButtonScope;
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/lyrics_text_scale.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
@@ -225,9 +222,7 @@ class _TranscriptEmpty extends ConsumerWidget {
         job != null &&
         (job.task == TranscriptTask.download || job.title == media.title);
     final installed = ref.watch(speechModelInstalledProvider).value == true;
-    final content = context.isMornye && isDesktopPlatform
-        ? _desktop(context, ref, job, ownJob ? job : null, installed)
-        : _phone(context, ref, job, ownJob ? job : null, installed);
+    final content = _phone(context, ref, job, ownJob ? job : null, installed);
     // Centered in the part the controls leave visible, and scrolls when a
     // short screen leaves too little room for the buttons.
     return LayoutBuilder(
@@ -358,91 +353,4 @@ class _TranscriptEmpty extends ConsumerWidget {
   }
 
   // A computer says it in one gray line with small capsules under it.
-  Widget _desktop(
-    BuildContext context,
-    WidgetRef ref,
-    TranscriptProgress? busy,
-    TranscriptProgress? job,
-    bool installed,
-  ) {
-    final l10n = context.l10n;
-    final enabled = busy == null;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            job != null
-                ? transcriptJobLabel(l10n, job)
-                : failed
-                ? l10n.transcriptFailed
-                : l10n.transcriptEmpty,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-              fontSize: 13,
-              height: 16 / 13,
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          if (job != null) ...[
-            const SizedBox(height: 10),
-            SizedBox(width: 200, child: _bar(context, job)),
-          ],
-          const SizedBox(height: 12),
-          // The capsules take the player's colors, not the page's.
-          Theme(
-            data: Theme.of(context).copyWith(colorScheme: colorScheme),
-            child: DesktopPushButtonScope(
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: job != null
-                    ? [
-                        ExpressiveButton(
-                          key: const ValueKey('transcript-cancel'),
-                          tonal: true,
-                          onPressed: () =>
-                              _run(context, ref, TranscriptAction.cancel),
-                          child: Text(_cancelLabel(l10n, job)),
-                        ),
-                      ]
-                    : [
-                        ExpressiveButton(
-                          key: const ValueKey('transcript-model'),
-                          tonal: true,
-                          onPressed: enabled
-                              ? () => _run(
-                                  context,
-                                  ref,
-                                  installed
-                                      ? TranscriptAction.transcribe
-                                      : TranscriptAction.download,
-                                )
-                              : null,
-                          child: Text(
-                            installed
-                                ? l10n.transcriptGenerate
-                                : l10n.transcriptDownload,
-                          ),
-                        ),
-                        ExpressiveButton(
-                          key: const ValueKey('transcript-import'),
-                          tonal: true,
-                          onPressed: enabled
-                              ? () =>
-                                    _run(context, ref, TranscriptAction.import)
-                              : null,
-                          child: Text(l10n.transcriptImport),
-                        ),
-                      ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

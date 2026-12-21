@@ -10,9 +10,6 @@ import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/player_lyrics.dart';
 import 'package:mornye/widgets/player_lyrics_section.dart';
@@ -73,13 +70,11 @@ void main() {
 
   final search = find.widgetWithText(ExpressiveButton, 'Search online');
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     for (final mornye in [false, true]) {
       testWidgets(
         'Search online saves found lyrics and reports write failure (desktop=$desktop, Mornye=$mornye)',
         (tester) async {
-          debugDesktopPlatformOverride = desktop;
-          addTearDown(() => debugDesktopPlatformOverride = null);
           final saving = Completer<void>();
           final writes = <(String, String)>[];
           final metadata = PlayerMetadataController(
@@ -139,48 +134,6 @@ void main() {
       );
     }
   }
-
-  testWidgets('a Mornye computer says no lyrics in a gray line and capsules', (
-    tester,
-  ) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    final metadata = _NoLyrics();
-    final preview = PlaybackSeekPreview();
-    addTearDown(metadata.dispose);
-    addTearDown(preview.dispose);
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          theme: MornyeTheme.build(Brightness.dark),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: PlayerLyricsSection(
-              metadata: metadata,
-              seekPreview: preview,
-              colorScheme: const ColorScheme.dark(),
-              isActive: true,
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AppIcon), findsNothing);
-    final line = tester.widget<Text>(find.text('No lyrics in this file'));
-    expect(line.style?.fontSize, 13);
-    final capsule = find.descendant(
-      of: search,
-      matching: find.byType(DesktopPushButton),
-    );
-    expect(capsule, findsOneWidget);
-    expect(tester.getSize(capsule).height, DesktopPushButton.height);
-    await tester.tap(search);
-    await tester.pumpAndSettle();
-    expect(metadata.searches, 1);
-  });
 
   testWidgets('no-lyrics state centers above the covered controls', (
     tester,

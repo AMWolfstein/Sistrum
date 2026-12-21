@@ -115,7 +115,7 @@ class _MornyeMotionGlowState extends ConsumerState<MornyeMotionGlow> {
         !reducedMotion &&
         ref.watch(mornyeLiquidGlassProvider) &&
         ref.watch(settingsProvider.select((s) => s.motionArtworkEnabled));
-    if (!allowed || (!widget.visible && !_keepVideoMounted)) {
+    if (!allowed || !widget.visible && !_keepVideoMounted) {
       _video.clear();
     } else {
       _video.watch(ref, widget.videoUrl, resolving: widget.resolvingVideo);

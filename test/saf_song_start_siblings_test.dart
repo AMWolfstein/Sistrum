@@ -9,7 +9,6 @@ import 'package:mornye/controllers/player_metadata_controller.dart';
 import 'package:mornye/services/lyrics_sidecar.dart';
 import 'package:mornye/services/motion_artwork_folder.dart';
 import 'package:mornye/services/source_metadata_events.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 
 const _channel = MethodChannel('com.zarz.mornye/backend');
@@ -77,12 +76,10 @@ void main() {
   late Directory root;
 
   setUp(() async {
-    debugDesktopPlatformOverride = false;
     root = await Directory.systemTemp.createTemp('saf-siblings-');
   });
 
   tearDown(() async {
-    debugDesktopPlatformOverride = null;
     messenger.setMockMethodCallHandler(_channel, null);
     await root.delete(recursive: true);
   });

@@ -91,11 +91,7 @@ impl ExtensionManager {
                 "invalid audio descriptor".into(),
             ));
         }
-        let directory = if cfg!(any(target_os = "android", target_os = "linux")) {
-            "/proc/self/fd"
-        } else {
-            "/dev/fd"
-        };
+        let directory = "/proc/self/fd";
         let audio_path = format!("{directory}/{descriptor}");
         let mut file = open_audio_file(&audio_path).map_err(ExtensionManagerError::Operation)?;
         let format = tags::library_extension(&audio_path, &hint);
@@ -330,10 +326,7 @@ pub(crate) fn check_lease(lease: Option<&RequestLease>) -> Result<(), String> {
 
 pub(crate) fn open_audio_file(path: &str) -> Result<File, String> {
     #[cfg(unix)]
-    if let Some(descriptor) = path
-        .strip_prefix("/proc/self/fd/")
-        .or_else(|| path.strip_prefix("/dev/fd/"))
-    {
+    if let Some(descriptor) = path.strip_prefix("/proc/self/fd/") {
         use std::os::fd::BorrowedFd;
         let descriptor = descriptor.parse::<i32>().map_err(|e| e.to_string())?;
         if descriptor < 0 {

@@ -4,11 +4,8 @@ import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/cover_caption.dart';
-import 'package:mornye/widgets/desktop/desktop_media_row.dart';
-import 'package:mornye/widgets/desktop/desktop_page_controls.dart';
 import 'package:mornye/widgets/podcasts/podcast_common.dart';
 import 'package:mornye/widgets/shelf_tile_ink.dart';
 import 'package:mornye/widgets/track_card.dart';
@@ -33,43 +30,7 @@ class PodcastShowRow extends StatelessWidget {
       if (result.genre case final genre? when genre.trim().isNotEmpty)
         genre.trim(),
     ];
-    if (context.isMornye && isDesktopPlatform) {
-      final artwork = PodcastArtwork(
-        url: result.imageUrl,
-        size: DesktopMediaRowLayout.cover,
-        borderRadius: BorderRadius.zero,
-      );
-      final rank = this.rank;
-      final last =
-          context
-              .dependOnInheritedWidgetOfExactType<TrackCardSegment>()
-              ?.last ??
-          false;
-      if (rank == null) {
-        return DesktopMediaRow(
-          title: result.title,
-          cover: artwork,
-          subtitle: details.isEmpty ? null : Text(details.join(' · ')),
-          rule: !last,
-          onTap: () => openPodcastShow(context, result.feedUrl),
-        );
-      }
-      // A chart reads as the desktop's other ranked lists.
-      return Semantics(
-        button: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => openPodcastShow(context, result.feedUrl),
-          child: DesktopRankRow(
-            rank: rank,
-            artwork: artwork,
-            title: result.title,
-            subtitle: details.join(' · '),
-            rule: !last,
-          ),
-        ),
-      );
-    }
+
     return TrackCard(
       style: collectionTrackCardStyle(context),
       leadingArtwork: true,
@@ -92,11 +53,8 @@ class PodcastShowRow extends StatelessWidget {
 
 /// The corner radius of a show cover in a grid or shelf: 6 on a Mornye
 /// computer, as the reference app's station tiles.
-double podcastCoverRadius(BuildContext context) => !context.isMornye
-    ? context.tokens.radiusCover
-    : isDesktopPlatform
-    ? 6
-    : 10;
+double podcastCoverRadius(BuildContext context) =>
+    !context.isMornye ? context.tokens.radiusCover : 10;
 
 /// A show cover with its title and one line under it, for the grid of
 /// followed shows and the chart shelf.

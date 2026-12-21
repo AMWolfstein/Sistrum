@@ -8,7 +8,6 @@ import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/utils/album_track_metadata.dart';
 import 'package:mornye/providers/collection_track_files_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
@@ -43,10 +42,6 @@ import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/cross_extension_share_sheet.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_list_tile.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/desktop/detail_header.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/track_list_table.dart';
 import 'package:mornye/widgets/audio_quality_badges.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/motion_header_banner.dart';
@@ -142,7 +137,6 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
       : super.titleRevealOffset;
 
   late final _selection = CatalogTrackSelection(_trackSelectionId);
-  ValueChanged<int>? _activateDesktopRow;
 
   String get _cacheKey =>
       '${_effectiveMetadataProviderIdFromAlbumId()}:${widget.albumId}';
@@ -501,7 +495,6 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
     final ids = _selection.ids;
     slideSelectIds = ids;
     pruneSelection(_selection.validIds);
-    _activateDesktopRow = null;
 
     final scaffold = CollectionScaffold(
       scrollController: scrollController,
@@ -519,12 +512,12 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
       ),
       slivers: [
         // A Mornye computer shows the notes in the header.
-        if (_description != null && !(context.isMornye && isDesktopPlatform))
+        if (_description != null)
           SliverToBoxAdapter(
             child: AlbumDescription(
               title: _albumName,
               description: _description!,
-              underSheetEdge: !context.isMornye && !isDesktopPlatform,
+              underSheetEdge: !context.isMornye,
             ),
           ),
         if (_isLoading || (_error == null && tracks.isNotEmpty))
@@ -533,7 +526,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
           LoadedSliverFadeIn(
             key: const ValueKey('album-tracks'),
             loading: _isLoading,
-            enabled: isDesktopPlatform,
+            enabled: false,
             sliver: _isLoading
                 // The skeleton rows carry the list's own inset.
                 ? const SliverToBoxAdapter(
@@ -585,17 +578,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
           ),
       ],
     );
-    return DesktopListScope(
-      onSelectAll: ids.isEmpty ? null : () => selectAll(ids),
-      onClearSelection: isSelectionMode ? exitSelectionMode : null,
-      onActivate: () {
-        final anchor = selectionAnchorId;
-        if (anchor == null) return;
-        final index = ids.indexOf(anchor);
-        if (index >= 0) _activateDesktopRow?.call(index);
-      },
-      child: scaffold,
-    );
+    return scaffold;
   }
 
   Widget _buildAppBar(
@@ -669,7 +652,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
     // banner fills the top.
     final immersive =
         context.isMornye && (hasMotion || headerBgUrl != coverThumbUrl);
-    _centeredCover = context.isMornye && !immersive && !isDesktopPlatform;
+    _centeredCover = context.isMornye && !immersive;
 
     final albumName = _albumName;
     return AlbumDetailHeader(
@@ -715,27 +698,18 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
                 artistId: _artistId,
                 coverUrl: widget.coverUrl,
                 extensionId: widget.extensionId,
-                style: isDesktopPlatform
-                    ? desktopDetailSubtitleStyle(header)
-                    : TextStyle(
-                        color: HeaderPalette.of(header).primary,
-                        fontSize: context.tokens.headerSubtitleSize,
-                        fontWeight: context.isMornye
-                            ? FontWeight.w400
-                            : FontWeight.w600,
-                      ),
+                style: TextStyle(
+                  color: HeaderPalette.of(header).primary,
+                  fontSize: context.tokens.headerSubtitleSize,
+                  fontWeight: context.isMornye
+                      ? FontWeight.w400
+                      : FontWeight.w600,
+                ),
                 textAlign: TextAlign.center,
               ),
             )
           : null,
       meta: _buildHeaderMeta(context, releaseDate, commonQualityTrack),
-      desktopDescription: _description != null && context.isMornye
-          ? AlbumDescription(
-              title: albumName,
-              description: _description!,
-              inHeader: true,
-            )
-          : null,
       actions: isSelectionMode
           ? null
           : CollectionHeaderActions(
@@ -764,28 +738,15 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
       appBarActions: isSelectionMode
           ? const []
           : [
-              if (isDesktopPlatform)
-                HeaderToolbarActions(
-                  actions: (toolbar, ref) => [
-                    ContextMenuAction(
-                      icon: Icons.open_in_new_rounded,
-                      label: context.l10n.openInOtherServices,
-                      onSelected: () =>
-                          _showShareSheet(context, tracks, artistName),
-                    ),
-                  ],
-                )
-              else
-                // Share stays a button; the album's other actions share More.
-                Consumer(
-                  builder: (toolbar, ref, _) {
-                    return HeaderShareMore(
-                      onShare: () => _shareAlbum(tracks, artistName),
-                      onMore: (button) =>
-                          _showAlbumMenu(button, tracks, artistName),
-                    );
-                  },
-                ),
+              Consumer(
+                builder: (toolbar, ref, _) {
+                  return HeaderShareMore(
+                    onShare: () => _shareAlbum(tracks, artistName),
+                    onMore: (button) =>
+                        _showAlbumMenu(button, tracks, artistName),
+                  );
+                },
+              ),
             ],
     );
   }
@@ -808,44 +769,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
     Track? commonQualityTrack,
   ) {
     final ids = _selection.ids;
-    if (isDesktopPlatform) {
-      _historySnapshot.update(tracks);
-      final existingHistoryKeys = ref.watch(
-        downloadHistoryVisibleBatchExistsProvider(_historySnapshot.request),
-      );
-      final inHistory = [
-        for (final key in _historySnapshot.lookupKeys)
-          existingHistoryKeys.contains(key),
-      ];
-      void activate(int index) => TrackListTile.activate(
-        context,
-        ref,
-        tracks[index],
-        isInHistory: inHistory[index],
-        queue: tracks,
-        queueIndex: index,
-        onDownload: ({bool forceQualityPicker = false}) => _downloadTrack(
-          context,
-          tracks[index],
-          forceQualityPicker: forceQualityPicker,
-        ),
-      );
-      _activateDesktopRow = activate;
-      return TrackListTable(
-        tracks: tracks,
-        ids: ids,
-        isInHistory: inHistory,
-        selectedIds: selectedIds,
-        onSelect: applyDesktopClick,
-        onActivate: activate,
-        albumLayout: context.isMornye,
-        albumArtist:
-            widget.artistName ??
-            (tracks.isEmpty
-                ? null
-                : (tracks.first.albumArtist ?? tracks.first.artistName)),
-      );
-    }
+
     final history = _historySnapshot.historyFor(tracks);
     int discNumber(Track track) {
       final number = track.discNumber ?? 1;
@@ -982,15 +906,11 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
       ids: ids,
       bottomPadding: bottomPadding,
       // A Mornye computer lays the capsules in one row, as the Library's.
-      children: barContext.isMornye && isDesktopPlatform
-          ? [
-              SelectionActionGrid(children: [addToPlaylist, download]),
-            ]
-          : [
-              SizedBox(width: double.infinity, child: addToPlaylist),
-              const SizedBox(height: 8),
-              SizedBox(width: double.infinity, child: download),
-            ],
+      children: [
+        SizedBox(width: double.infinity, child: addToPlaylist),
+        const SizedBox(height: 8),
+        SizedBox(width: double.infinity, child: download),
+      ],
     );
   }
 
