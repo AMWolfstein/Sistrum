@@ -5,7 +5,7 @@
   "missions": {
     "M001": {
       "title": "Android arm64-only Mornye",
-      "status": "ACTIVE",
+      "status": "CLOSED",
       "next_task": 7,
       "plan": {
         "spec": "Android arm64-only Mornye. Remove Discord Rich Presence and SDK, Mornye Link, Network Storage including Subsonic, Android TV support, and all non-Android platform targets (Windows, Linux, macOS, iOS). Restrict builds, signing, release assets and in-app updates to a single Android arm64-v8a APK. Preserve existing 5.5.5 behavior and persisted user data for features that remain, including local library, playback, queue, lyrics, downloads, Cast, Android Auto, extensions, notifications and backup. Acceptance: no removed feature identifiers, UI, settings, permissions, dependencies, assets, localization keys, build branches or CI jobs remain; flutter analyze passes; remaining Dart and Rust tests pass; an Android arm64 release APK builds and is audited as arm64-v8a only.",
@@ -332,7 +332,8 @@
             "binary_files": 20
           }
         }
-      }
+      },
+      "closed_at": "2026-12-21T18:12:53.084599+00:00"
     }
   },
   "tasks": {
