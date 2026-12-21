@@ -1,9 +1,5 @@
 {
   "extensionsUnsecuredStorage": "使用不安全的扩展存储",
-  "extensionsUnsecuredStorageDescription": "在没有 Linux 密钥环的情况下运行扩展。密钥保存在本地，因此任何能访问应用文件的人都能读取扩展凭据。关闭时使用系统密钥环。",
-  "extensionsStorageKeyringRequired": "现有扩展数据需要其原始密钥。请先解锁一次系统密钥环，然后再次启用不安全存储。你的数据已保留。",
-  "extensionsStorageKeyConflict": "本地密钥与系统密钥环中的密钥不同。存储未更改，两个密钥均已保留。",
-  "extensionsStorageKeyringUnavailable": "系统密钥环不可用或已锁定。切换到安全存储前，请先启动或解锁它。你的本地密钥已保留。",
   "trackBpm": "BPM",
   "trackMood": "情绪",
   "extensionAccountTitle": "扩展账号",
@@ -28,20 +24,10 @@
   "dapExclusive": "DAP高解析（AAudio独占）",
   "dapExclusiveDescription": "以曲目原始采样率和精度使用Oboe/AAudio播放FLAC/WAV PCM。需要Android 8.1及以上和兼容硬件。将检查独占访问；不可用的格式使用普通播放。DSD需要直接USB驱动。从下一曲目生效。",
   "dapExclusiveUnavailable": "此曲目和当前输出无法使用AAudio独占访问。使用普通播放。对于USB DAC，请尝试直接USB驱动。",
-  "exclusiveOutputWindows": "WASAPI 独占模式",
-  "exclusiveOutputMacos": "独占访问 (hog 模式)",
-  "exclusiveOutputLinux": "ALSA 直接输出",
-  "exclusiveOutputDescriptionWindows": "Bypass the Windows mixer so the output follows each track's sample rate and bit depth. Other apps cannot play sound while Mornye holds the device. AutoMix and previews are off in this mode. For bit-perfect output, keep the volume at 100% with the equalizer and normalization off.",
-  "exclusiveOutputDescriptionMacos": "让 Mornye 独占输出设备，并将其切换到每首曲目的采样率和位深，以免 Core Audio 重新采样。Mornye 占用设备期间，其他应用无法播放声音。此模式下 AutoMix 和预览已关闭。如需位完美输出，请将音量保持在 100%，并关闭均衡器和音量标准化。",
-  "exclusiveOutputDescriptionLinux": "直接播放到 ALSA 硬件设备，绕过 PipeWire 或 PulseAudio，使输出跟随每首曲目的采样率和位深。设备必须空闲：声音服务器会在几秒后释放空闲声卡，或将其配置文件设置为“关闭”。此模式下 AutoMix 和预览已关闭。",
   "exclusiveOutputPending": "曲目播放时占用设备。",
   "exclusiveOutputActive": "正在以独占模式播放。",
-  "exclusiveOutputUnavailableWindows": "The device refused exclusive access, so this track plays through the Windows mixer. Close other apps using the device, or allow exclusive control in the device's Windows sound properties.",
-  "exclusiveOutputUnavailableMacos": "另一应用占用了输出设备，因此此曲目通过系统混音器播放。",
-  "exclusiveOutputUnavailableLinux": "ALSA 设备正忙，通常被声音服务器占用，因此此曲目通过它播放。请在声音设置中将声卡的配置文件设置为“关闭”，或选择其他设备。",
   "exclusiveOutputDevice": "输出设备",
   "exclusiveOutputDeviceFirst": "第一张声卡",
-  "exclusiveOutputNoDevices": "未找到 ALSA 播放设备",
   "usbDirect": "直接USB驱动",
   "usbDirectDescription": "对FLAC/WAV、DSF/DFF和WavPack DSD使用独占USB音频，需要Android USB权限。原生DSD需要识别的兼容DAC。其他PCM格式使用普通播放。从下一曲目生效。",
   "usbDsdOverPcm": "DSD over PCM（DoP）",
@@ -134,18 +120,6 @@
   "homeRecent": "最近",
   "@homeRecent": {
     "description": "Section header for recent searches"
-  },
-  "searchRecentlySearched": "最近搜索",
-  "@searchRecentlySearched": {
-    "description": "Section header for recent searches on the desktop Search page"
-  },
-  "searchLibraryPrompt": "搜索你的乐库",
-  "@searchLibraryPrompt": {
-    "description": "Shown on the desktop Search page when the Library scope has no search words yet"
-  },
-  "searchBrowse": "浏览",
-  "@searchBrowse": {
-    "description": "Section header for home feed tiles on the desktop Search page"
   },
   "historyFilterAll": "全部",
   "@historyFilterAll": {
@@ -1503,26 +1477,6 @@
   "updateViewRelease": "查看发行版",
   "@updateViewRelease": {
     "description": "Update button - open the release page when this install cannot update itself (deb, Flatpak, no matching package)"
-  },
-  "updateStartingInstaller": "正在启动安装程序…",
-  "@updateStartingInstaller": {
-    "description": "Update status on Windows - the downloaded installer is starting and the app will close"
-  },
-  "updateMacInstallHint": "磁盘映像已在 Finder 中打开。请退出 Mornye，然后将 Mornye 从磁盘映像拖到“应用程序”并替换旧副本。",
-  "@updateMacInstallHint": {
-    "description": "Update instructions on macOS after the downloaded disk image opens"
-  },
-  "updateQuitApp": "退出 Mornye",
-  "@updateQuitApp": {
-    "description": "Update button on macOS - quit the app so the new version can replace it"
-  },
-  "updateReadyToRestart": "更新已安装。重启 Mornye 即可使用。",
-  "@updateReadyToRestart": {
-    "description": "Update status on Linux after the AppImage was replaced"
-  },
-  "updateRestartNow": "立即重启",
-  "@updateRestartNow": {
-    "description": "Update button on Linux - restart the app after the AppImage was replaced"
   },
   "providerPriorityTitle": "提供商优先级",
   "@providerPriorityTitle": {
@@ -8451,42 +8405,6 @@
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
   },
-  "desktopShortcutTooltip": "{action} ({shortcut})",
-  "@desktopShortcutTooltip": {
-    "description": "Desktop tooltip that names an action and its keyboard shortcut, for example 'Next track (Ctrl+Right)'",
-    "placeholders": {
-      "action": {
-        "type": "String"
-      },
-      "shortcut": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopPlayerIdle": "未在播放",
-  "@desktopPlayerIdle": {
-    "description": "Desktop player bar text when no track is loaded"
-  },
-  "desktopVolumeUp": "增大音量",
-  "desktopVolumeDown": "减小音量",
-  "desktopTableSortedAscending": "{column}，升序排列",
-  "@desktopTableSortedAscending": {
-    "description": "Screen reader label of a song table column header that sorts the table A to Z",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopTableSortedDescending": "{column}，降序排列",
-  "@desktopTableSortedDescending": {
-    "description": "Screen reader label of a song table column header that sorts the table Z to A",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
-  },
   "desktopMenuOpen": "打开",
   "@desktopMenuOpen": {
     "description": "Context menu item that opens an album, artist, playlist or folder"
@@ -8494,102 +8412,6 @@
   "desktopMenuShowDetails": "显示详情",
   "@desktopMenuShowDetails": {
     "description": "Context menu item that opens a track's metadata page"
-  },
-  "desktopDropToImport": "松开以添加到乐库",
-  "@desktopDropToImport": {
-    "description": "Overlay shown while music files or folders are dragged over the desktop window"
-  },
-  "desktopDropImported": "正在将 {count} 个{count, plural, =1{文件夹} other{文件夹}}添加到乐库",
-  "@desktopDropImported": {
-    "description": "Snackbar after dropping music onto the desktop window; the folders are scanned into the library",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "desktopDropNothingToImport": "拖放音乐文件或文件夹，将其添加到乐库",
-  "@desktopDropNothingToImport": {
-    "description": "Snackbar when the dropped items contain no folders or audio files"
-  },
-  "desktopAllPlaylists": "所有播放列表",
-  "@desktopAllPlaylists": {
-    "description": "Desktop sidebar row that opens the list of every playlist"
-  },
-  "desktopMenuSettings": "设置…",
-  "@desktopMenuSettings": {
-    "description": "macOS app menu item that opens Settings"
-  },
-  "desktopMenuFile": "文件",
-  "desktopMenuEdit": "编辑",
-  "desktopMenuView": "查看",
-  "desktopWindowMode": "窗口模式",
-  "desktopWindowed": "窗口化",
-  "desktopWindowFullscreen": "全屏",
-  "desktopWindowBorderless": "无边框",
-  "desktopExitFullscreen": "退出全屏",
-  "desktopMinimizeWindow": "最小化窗口",
-  "desktopZoomWindow": "最大化或还原窗口",
-  "desktopWindowModeUnavailable": "无法更改窗口模式。请在当前窗口切换完成后再试。",
-  "desktopMenuControls": "控制",
-  "desktopMenuWindow": "窗口",
-  "desktopMenuHelp": "帮助",
-  "desktopMenuPlayPause": "播放/暂停",
-  "desktopMenuMiniPlayer": "迷你播放器",
-  "@desktopMenuMiniPlayer": {
-    "description": "Window menu item, player bar button and Keyboard Shortcuts row that shrink the window into a small player floating above other windows"
-  },
-  "desktopMiniPlayerExpand": "显示完整窗口",
-  "@desktopMiniPlayerExpand": {
-    "description": "Mini player button that returns the window to its full size"
-  },
-  "desktopMenuRefresh": "刷新",
-  "@desktopMenuRefresh": {
-    "description": "View menu item and Keyboard Shortcuts row that reloads the page on screen (Home, Repo, statistics)"
-  },
-  "desktopMenuProjectPage": "项目页面",
-  "@desktopMenuProjectPage": {
-    "description": "Help menu item that opens the app's source repository"
-  },
-  "desktopDownloadsShowAll": "显示全部",
-  "@desktopDownloadsShowAll": {
-    "description": "Button in the desktop downloads popover that opens the full download queue"
-  },
-  "desktopDownloadsQueued": "等待中",
-  "@desktopDownloadsQueued": {
-    "description": "Status of a download in the desktop downloads popover that has not started yet"
-  },
-  "desktopDownloadsCancel": "取消下载",
-  "@desktopDownloadsCancel": {
-    "description": "Tooltip of the button that cancels one download in the desktop downloads popover"
-  },
-  "desktopScrollBack": "向后滚动",
-  "@desktopScrollBack": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists back"
-  },
-  "desktopScrollForward": "向前滚动",
-  "@desktopScrollForward": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists forward"
-  },
-  "settingsKeyboardShortcuts": "键盘快捷键",
-  "@settingsKeyboardShortcuts": {
-    "description": "Desktop Settings page that lists the app's keyboard shortcuts"
-  },
-  "settingsKeyboardShortcutsSubtitle": "用于播放、导航和面板的按键",
-  "@settingsKeyboardShortcutsSubtitle": {
-    "description": "Subtitle of the Keyboard Shortcuts entry in desktop Settings"
-  },
-  "desktopShortcutsNavigation": "导航",
-  "@desktopShortcutsNavigation": {
-    "description": "Keyboard Shortcuts section for moving between pages"
-  },
-  "desktopShortcutDismiss": "关闭对话框或页面",
-  "@desktopShortcutDismiss": {
-    "description": "Keyboard Shortcuts row for Escape, which leaves a text field or closes the top dialog or page"
-  },
-  "desktopShortcutToggleSidebar": "显示或隐藏侧边栏",
-  "@desktopShortcutToggleSidebar": {
-    "description": "Keyboard Shortcuts row for the shortcut that collapses or expands the desktop sidebar"
   },
   "playlistEditOrder": "编辑顺序",
   "@playlistEditOrder": {
@@ -9148,38 +8970,6 @@
   "@windowsDolbyEngine": {
     "description": "Title of the Windows switch that plays Dolby songs (E-AC-3, AC-4) through Windows' own media engine so Dolby Atmos is kept"
   },
-  "windowsDolbyEngineDescription": "通过 Windows 自身的 Dolby 解码器播放 Dolby 歌曲（E-AC-3 和 AC-4），以保留 Windows 声音设置中所选空间声音格式的 Dolby Atmos。Windows 内置 E-AC-3 解码器；AC-4 解码器仅在制造商已安装的 PC 上提供。均衡器、速度和音高不适用于这些歌曲。从下一首歌曲开始生效。",
-  "@windowsDolbyEngineDescription": {
-    "description": "Subtitle of the Dolby Atmos through Windows switch"
-  },
-  "windowsDolbyEngineExclusive": "独占输出已开启，因此 Dolby 歌曲将通过应用自身的引擎播放，不含 Atmos。",
-  "@windowsDolbyEngineExclusive": {
-    "description": "Added to the Dolby Atmos through Windows subtitle while exclusive output is on"
-  },
-  "windowsDolbyEac3Supported": "E-AC-3：此 PC 支持。",
-  "@windowsDolbyEac3Supported": {
-    "description": "Status under the Dolby Atmos through Windows switch: Windows has a Dolby Digital Plus (E-AC-3) decoder"
-  },
-  "windowsDolbyEac3Missing": "E-AC-3：此 PC 没有解码器。Windows N 版需要媒体功能包。",
-  "@windowsDolbyEac3Missing": {
-    "description": "Status under the Dolby Atmos through Windows switch: Windows has no Dolby Digital Plus decoder"
-  },
-  "windowsDolbyAc4Supported": "AC-4：此 PC 支持。",
-  "@windowsDolbyAc4Supported": {
-    "description": "Status under the Dolby Atmos through Windows switch: the PC maker installed Dolby's AC-4 decoder"
-  },
-  "windowsDolbyAc4Missing": "AC-4：此 PC 没有解码器。只有 PC 制造商才能安装它，因此 AC-4 歌曲无法在此播放。",
-  "@windowsDolbyAc4Missing": {
-    "description": "Status under the Dolby Atmos through Windows switch: the PC has no AC-4 decoder"
-  },
-  "windowsDolbySpatialOn": "空间声音：已开启，因此 Atmos 以 3D 播放。",
-  "@windowsDolbySpatialOn": {
-    "description": "Status under the Dolby Atmos through Windows switch: a spatial sound format (Dolby Atmos or Windows Sonic) is on"
-  },
-  "windowsDolbySpatialOff": "空间声音：已关闭，因此 Dolby 歌曲播放时不含 Atmos。请在 Windows 声音设置中开启一种空间声音格式。",
-  "@windowsDolbySpatialOff": {
-    "description": "Status under the Dolby Atmos through Windows switch: no spatial sound format is on"
-  },
   "usbMaxSampleRate": "最高采样率",
   "usbMaxSampleRateDescription": "高于此采样率的歌曲会降采样到此采样率。当 DAC 在播放高分辨率歌曲时无声，请设置它。从下一首曲目开始生效。",
   "usbMaxSampleRateAuto": "自动",
@@ -9662,10 +9452,6 @@
   "@artistLatestRelease": {
     "description": "Artist page on desktop: heading above the newest album"
   },
-  "artistTopSongs": "热门歌曲",
-  "@artistTopSongs": {
-    "description": "Artist page on desktop: heading above the artist's best known songs"
-  },
   "storeRequiresNewerApp": "此版本需要应用版本 {version} 或更高版本。请先更新应用。",
   "@storeRequiresNewerApp": {
     "description": "Notice on a store extension page when the extension needs a newer app version than the one installed",
@@ -9953,18 +9739,6 @@
       }
     }
   },
-  "revealInFinder": "在 Finder 中显示",
-  "@revealInFinder": {
-    "description": "macOS menu item: shows a song's file or a folder in Finder"
-  },
-  "revealInFileExplorer": "在文件资源管理器中显示",
-  "@revealInFileExplorer": {
-    "description": "Windows menu item: shows a song's file or a folder in File Explorer"
-  },
-  "revealInFileManager": "在文件管理器中显示",
-  "@revealInFileManager": {
-    "description": "Linux menu item: opens the folder of a song's file, or a folder, in the file manager"
-  },
   "trackSectionRelease": "发行信息",
   "@trackSectionRelease": {
     "description": "Section title on the track details page: facts about the release the song belongs to (label, copyright, ISRC, barcode)"
@@ -10080,14 +9854,6 @@
   "appearanceHideStatusBarSubtitle": "从屏幕顶部向下滑动可短暂查看",
   "@appearanceHideStatusBarSubtitle": {
     "description": "Subtitle for the hide status bar toggle; 'it' is the status bar"
-  },
-  "appearanceDesktopSongsTable": "歌曲以完整表格显示",
-  "@appearanceDesktopSongsTable": {
-    "description": "Toggle on a computer in the Mornye style: the Library Songs page is a striped table across the window with columns such as Time, Genre and Quality"
-  },
-  "appearanceDesktopSongsTableSubtitle": "横跨窗口的条纹行，包含更多列。关闭后恢复之前的列表",
-  "@appearanceDesktopSongsTableSubtitle": {
-    "description": "Subtitle for the full Songs table toggle; turning it off brings back the earlier, narrower song list"
   },
   "appearanceContinueListeningSubtitle": "在首页显示上一首歌曲",
   "@appearanceContinueListeningSubtitle": {
@@ -10353,10 +10119,6 @@
   "playbackOffWhileBitPerfect": "位完美输出开启时关闭。",
   "@playbackOffWhileBitPerfect": {
     "description": "Playback setting subtitle line: why a switch is greyed out while Hi-res and bit-perfect audio is on"
-  },
-  "playbackOffWhileExclusiveOutput": "独占输出开启时关闭。",
-  "@playbackOffWhileExclusiveOutput": {
-    "description": "Playback setting subtitle line: why AutoMix is greyed out while desktop exclusive output is on"
   },
   "playbackNotUsedByMornyeStyle": "Mornye 风格不使用此选项。",
   "@playbackNotUsedByMornyeStyle": {
@@ -13435,10 +13197,6 @@
   "@homeNothingYetMessageNoPlayer": {
     "description": "Message under homeNothingYetTitle on an empty Home while another app plays music, so plays are not recorded"
   },
-  "weeklyReleasesLoadErrorNoPull": "无法检查新发行作品。",
-  "@weeklyReleasesLoadErrorNoPull": {
-    "description": "Error on the New releases page on desktop, where the page cannot be pulled to refresh; a Retry button follows"
-  },
   "homeContinueListeningGone": "上次播放的歌曲已不可用。",
   "@homeContinueListeningGone": {
     "description": "Snack bar after tapping Continue listening on Home when none of the saved session's songs can be found any more; the card then leaves Home"
@@ -13631,10 +13389,6 @@
     "description": "Button that saves the lyrics card as an image file"
   },
   "lyricsShareSaved": "歌词卡片已保存",
-  "audioInfoBitPerfectNoIos": "否，iOS 会混合所有应用的音频",
-  "@audioInfoBitPerfectNoIos": {
-    "description": "Audio info sheet, Bit-perfect row on iPhone and iPad: iOS sends every app's sound through its mixer, so no setting can make playback bit-perfect"
-  },
   "audioInfoBitPerfectUnverified": "未验证",
   "audioInfoBitPerfectProcessed": "否，音频处理正在生效",
   "audioInfoBitPerfectLossy": "否，源文件为有损格式",
@@ -13791,17 +13545,9 @@
   "@lyricsOffsetOptions": {
     "description": "Tooltip for the player lyrics menu button when it offers lyrics timing (and editing) but no language options"
   },
-  "desktopShortcutForward": "前进",
-  "@desktopShortcutForward": {
-    "description": "Keyboard Shortcuts row and View menu item that returns to the destination left with Back"
-  },
   "playlistEditOrderDescriptionPointer": "拖动曲目旁的把手即可移动它。",
   "@playlistEditOrderDescriptionPointer": {
     "description": "Explanation at the top of the playlist reorder page on a computer, where there is a pointer and no touch"
-  },
-  "playlistBrowseFolder": "浏览文件夹…",
-  "@playlistBrowseFolder": {
-    "description": "Desktop row in the create playlist folder sheet that opens the system folder picker"
   },
   "playlistBrowseFolderSubtitle": "包括其中的所有子文件夹",
   "@playlistBrowseFolderSubtitle": {
@@ -14014,10 +13760,6 @@
   "audioOutputCastNetworkUnavailable": "无法连接投屏设备。请检查本地网络访问权限。",
   "@audioOutputCastNetworkUnavailable": {
     "description": "Snackbar when the app's own receiver list or Stop casting fails"
-  },
-  "audioOutputAirPlay": "AirPlay 和蓝牙",
-  "@audioOutputAirPlay": {
-    "description": "iOS Audio output sheet row that opens the system picker for AirPlay, Bluetooth and this iPhone"
   },
   "audioOutputCastSearching": "正在查找 {kinds} 设备…",
   "@audioOutputCastSearching": {

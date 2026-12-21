@@ -36,6 +36,8 @@ val rustBackendDir = rootProject.file("../rust_backend")
 val dolbyDecoderDir = layout.buildDirectory.dir("generated/dolbyDecoder")
 // Mornye ships a single arm64-v8a APK.
 val rustAndroidAbis = listOf("arm64-v8a")
+// Flutter sets this only for `flutter build apk --split-per-abi`.
+val splitPerAbi = project.findProperty("split-per-abi")?.toString()?.toBoolean() ?: false
 
 // The Flutter plugin compiles for the platforms in `-Ptarget-platform`
 // (default: arm, arm64, x64). Arm64 is the only supported target, so any
@@ -155,9 +157,17 @@ android {
             }
         }
 
-        ndk {
-            abiFilters.clear()
-            abiFilters += rustAndroidAbis
+        // Gradle rejects ndk abiFilters next to ABI splits, so exactly one of
+        // them narrows the build. The mode follows Flutter's `split-per-abi`
+        // property (set by `flutter build apk --split-per-abi`), never the
+        // task names: with it, the splits below produce one arm64 APK; without
+        // it (plain APK, AAB, direct Gradle), this filter replaces the one the
+        // Flutter plugin adds for all of its ABIs.
+        if (!splitPerAbi) {
+            ndk {
+                abiFilters.clear()
+                abiFilters += rustAndroidAbis
+            }
         }
     }
 
@@ -198,10 +208,7 @@ android {
 
     splits {
         abi {
-            // ABI splits apply to APK builds only; AAB handles splits natively.
-            isEnable = !gradle.startParameter.taskNames.any {
-                it.contains("bundle", ignoreCase = true)
-            }
+            isEnable = splitPerAbi
             reset()
             include(*rustAndroidAbis.toTypedArray())
             isUniversalApk = false

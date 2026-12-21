@@ -281,7 +281,7 @@ class PlaybackDependencies {
     // Under the filter, so lyrics replace the title for the system alone.
     installLockScreenLyrics();
     installMediaSessionFilter();
-    // Lyrics timing follows the output music plays on (Android and iOS).
+    // Lyrics timing follows the output music plays on (Android).
     LyricsOutputWatcher.instance.start();
     late final MusicPlayerHandler handler;
     final skips = _skipIntervals;
@@ -289,8 +289,8 @@ class PlaybackDependencies {
       builder: () => handler = builder(),
       cacheManager: mediaSessionArtCache(),
       config: AudioServiceConfig(
-        // iOS labels its skip buttons with these once, at start; a later
-        // change of the settings jumps by the new amount under the old label.
+        // Android reads these once, at start; a later change of the
+        // settings jumps by the new amount under the old label.
         fastForwardInterval: skips.forward,
         rewindInterval: skips.back,
         androidNotificationChannelId: 'com.zarz.mornye.playback',
@@ -512,7 +512,6 @@ class MusicPlayerRuntime {
       enabled: settings.lockScreenLyrics,
       preference: settings.lockScreenLyricsPreference,
       keepTitle: settings.lockScreenLyricsKeepTitle,
-      // iOS already shows the line wherever Mornye is in the background.
       inNotification:
           settings.lockScreenLyricsInNotification && dependencies.isAndroid,
       inWidget: settings.lockScreenLyricsInWidget,

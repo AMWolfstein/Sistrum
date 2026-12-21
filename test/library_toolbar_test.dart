@@ -42,8 +42,6 @@ import 'package:mornye/widgets/animated_library_sliver_grid.dart';
 import 'package:mornye/widgets/library_directory_view.dart';
 import 'package:mornye/widgets/library_fast_scroller.dart';
 import 'package:mornye/widgets/library_track_selection_bar.dart';
-import 'package:mornye/widgets/settings_form_choice.dart'
-    show SettingsFormPopUp;
 import 'package:mornye/widgets/song_row_tap.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -312,23 +310,6 @@ void main() {
     required bool desktop,
     required bool mornye,
   }) async {
-    if (desktop && mornye) {
-      await tester.tap(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is SettingsFormPopUp &&
-              widget.semanticLabel == l10nOf(tester).libraryFilterSort,
-        ),
-      );
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      await tester.tap(find.text(label).last);
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      return;
-    }
     final choice = find.text(label);
     await tester.ensureVisible(choice);
     await tester.pump(const Duration(milliseconds: 300));
@@ -1897,35 +1878,17 @@ void main() {
         }
       }
 
-      await tester.tap(
-        desktop
-            ? findByTooltip(l10n.libraryFilterTitle).hitTestable()
-            : find.text(l10n.libraryFilterTitle).hitTestable(),
-      );
+      await tester.tap(find.text(l10n.libraryFilterTitle).hitTestable());
       await settle();
       final away = l10n.librarySourceUnavailable('Shelf');
-      if (desktop) {
-        await tester.tap(
-          find.byWidgetPredicate(
-            (widget) =>
-                widget is SettingsFormPopUp &&
-                widget.semanticLabel == l10n.libraryFilterSource,
-          ),
-        );
-        await settle();
-        expect(find.text(l10n.librarySourceAll), findsWidgets);
-        expect(find.text(away), findsOneWidget);
-        await tester.tap(find.text('Studio').last);
-      } else {
-        Finder chip(String label) => find.widgetWithText(AppChoiceChip, label);
-        expect(chip(l10n.librarySourceAll), findsOneWidget);
-        expect(chip(l10n.libraryFilterDownloaded), findsOneWidget);
-        expect(chip(l10n.libraryFilterLocal), findsOneWidget);
-        // The folder that is away is listed and cannot be chosen.
-        await tester.tap(chip(away));
-        await tester.pump();
-        await tester.tap(chip('Studio'));
-      }
+      Finder chip(String label) => find.widgetWithText(AppChoiceChip, label);
+      expect(chip(l10n.librarySourceAll), findsOneWidget);
+      expect(chip(l10n.libraryFilterDownloaded), findsOneWidget);
+      expect(chip(l10n.libraryFilterLocal), findsOneWidget);
+      // The folder that is away is listed and cannot be chosen.
+      await tester.tap(chip(away));
+      await tester.pump();
+      await tester.tap(chip('Studio'));
       await settle();
       await tester.ensureVisible(find.text(l10n.libraryFilterApply));
       await tester.tap(find.text(l10n.libraryFilterApply));

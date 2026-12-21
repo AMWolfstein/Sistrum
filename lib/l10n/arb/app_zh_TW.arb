@@ -117,18 +117,6 @@
   "@homeRecent": {
     "description": "Section header for recent searches"
   },
-  "searchRecentlySearched": "Recently Searched",
-  "@searchRecentlySearched": {
-    "description": "Section header for recent searches on the desktop Search page"
-  },
-  "searchLibraryPrompt": "Search Your Library",
-  "@searchLibraryPrompt": {
-    "description": "Shown on the desktop Search page when the Library scope has no search words yet"
-  },
-  "searchBrowse": "Browse",
-  "@searchBrowse": {
-    "description": "Section header for home feed tiles on the desktop Search page"
-  },
   "historyFilterAll": "全部",
   "@historyFilterAll": {
     "description": "Filter chip - show all items"
@@ -8372,24 +8360,6 @@
   "optionsEmbeddedCoverSizeOriginal": "Original resolution",
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
-  },
-  "desktopTableSortedAscending": "{column}, sorted ascending",
-  "@desktopTableSortedAscending": {
-    "description": "Screen reader label of a song table column header that sorts the table A to Z",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopTableSortedDescending": "{column}, sorted descending",
-  "@desktopTableSortedDescending": {
-    "description": "Screen reader label of a song table column header that sorts the table Z to A",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
   },
   "desktopMenuOpen": "Open",
   "@desktopMenuOpen": {

@@ -20,7 +20,6 @@ import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
 /// Asks for the notification permission; true once notices may show.
@@ -119,24 +118,13 @@ class PodcastsSettingsPage extends ConsumerWidget {
     }
   }
 
-  /// Opens a content page. The desktop settings form leaves Settings for
-  /// Radio's [page] in the main window instead, while Radio is shown.
+  /// Opens a content page.
   void _openContent(
     BuildContext context,
     WidgetRef ref,
     RadioTabPage page,
     WidgetBuilder builder,
   ) {
-    if (MornyeSettingsForm.of(context) &&
-        ref.read(settingsProvider).showsRadioTab) {
-      radioTabPage.value = page;
-      if (ShellNavigationService.requestTab(ShellTab.radio)) {
-        ShellNavigationService.radioTabNavigatorKey.currentState?.popUntil(
-          (route) => route.isFirst,
-        );
-        return;
-      }
-    }
     pushPage<void>(context, builder);
   }
 

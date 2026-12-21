@@ -11,7 +11,6 @@ import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/cast_device_picker.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 
 /// A sender whose `connect` reports a session of the chosen device's kind.
 class _FakeSender implements CastTransport {
@@ -215,54 +214,15 @@ void main() {
     });
   }
 
-  for (final computer in [false]) {
-    testWidgets(
-      computer
-          ? 'a Mornye computer panel searches quietly and ends in Done'
-          : 'a Mornye phone keeps its searching row',
-      (tester) async {
-        output.dispose();
-        output = CastOutput(
-          transport: _FailingConnect(sender),
-          nativePicker: false,
-        );
-        await open(tester, mornye: true);
-        final panel = find.byKey(const ValueKey('cast-device-desktop'));
-        if (!computer) {
-          expect(panel, findsNothing);
-          expect(find.byType(DesktopPushButton), findsNothing);
-          return;
-        }
-        expect(panel, findsOneWidget);
-        final searching = tester.widget<Text>(
-          find.descendant(
-            of: find.byKey(const ValueKey('cast-device-searching')),
-            matching: find.byType(Text),
-          ),
-        );
-        expect(searching.style?.fontSize, 12);
-        expect(searching.textAlign, TextAlign.center);
-
-        sender.devices(_receivers);
-        await tester.pump();
-        await tester.tap(find.text('Den'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        final notice = find.descendant(
-          of: find.byKey(const ValueKey('cast-notice')),
-          matching: find.byType(Text),
-        );
-        expect(tester.widget<Text>(notice).style?.fontSize, 12);
-        // The notice lines up with the panel title, 24 pt in.
-        expect(tester.getTopLeft(notice).dx - tester.getTopLeft(panel).dx, 24);
-
-        await tester.tap(find.widgetWithText(DesktopPushButton, 'Done'));
-        await tester.pumpAndSettle();
-        expect(panel, findsNothing);
-        expect(lastCall('discover'), {'on': false});
-      },
+  testWidgets('a Mornye phone keeps its searching row', (tester) async {
+    output.dispose();
+    output = CastOutput(
+      transport: _FailingConnect(sender),
+      nativePicker: false,
     );
-  }
+    await open(tester, mornye: true);
+    expect(find.byKey(const ValueKey('cast-device-searching')), findsOneWidget);
+  });
 
   testWidgets('a search that finds nothing says what to check', (tester) async {
     const searching = 'Looking for Google Cast, DLNA and FCast devices…';

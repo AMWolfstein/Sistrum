@@ -372,8 +372,7 @@ class AppSettings {
   /// decodes to 16-bit, which its silence detection needs.
   final bool skipSilence;
 
-  /// Android, iOS and macOS: let the system spatialize songs (Android
-  /// spatialization behavior auto, Apple mono, stereo and multichannel).
+  /// Android: let the system spatialize songs (spatialization behavior auto).
   /// Off asks the system never to spatialize them. The app renders nothing.
   final bool spatialAudio;
 

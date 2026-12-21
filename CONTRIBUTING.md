@@ -93,7 +93,9 @@ builds the Rust native artifacts automatically.
 
 ### Android Crash Symbols
 
-Android release builds, including plain `flutter build apk --release`, keep Dart
+Android release builds, including a direct
+`flutter build apk --release --target-platform android-arm64` (the only supported
+target; `scripts/build_android.sh` passes it for you), keep Dart
 debug data in `build/symbols/android/app.<architecture>.symbols` to reduce APK
 size. The release script also uses `--obfuscate` to shorten internal Dart names;
 when building directly, add `--obfuscate --split-debug-info=build/symbols/android`

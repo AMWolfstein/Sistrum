@@ -13,7 +13,6 @@ import 'package:mornye/screens/library_tracks_folder_screen.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/collection_reorder_sliver.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -215,14 +214,6 @@ void main() {
               // A computer has no touch to hold.
               expect(
                 find.text('Drag a track by its handle to move it.'),
-                desktop && mornye ? findsOneWidget : findsNothing,
-              );
-              // A Mornye computer saves from a capsule push button.
-              expect(
-                find.descendant(
-                  of: find.byKey(const ValueKey('collection-order-save')),
-                  matching: find.byType(DesktopPushButton),
-                ),
                 desktop && mornye ? findsOneWidget : findsNothing,
               );
               await tester.tap(

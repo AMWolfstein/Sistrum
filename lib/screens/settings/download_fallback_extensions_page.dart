@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
@@ -59,10 +58,9 @@ class _DownloadFallbackExtensionsPageState
     final colorScheme = Theme.of(context).colorScheme;
     // A computer's Settings: the toolbar's own back button, and text and
     // rows on the column's edge.
-    final desktop = MornyeSettingsTheme.desktopList(context);
-    final wideInset = desktop ? 0.0 : wideListInset(context);
-    final rowSide = desktop ? MornyeSettingsTheme.desktopColumnEdge : 16.0;
-    final textSide = desktop ? rowSide + context.tokens.rowPaddingH : 16.0;
+    final wideInset = wideListInset(context);
+    final rowSide = 16.0;
+    final textSide = 16.0;
 
     return MornyeSettingsTheme(
       child: PopScope(
@@ -81,15 +79,11 @@ class _DownloadFallbackExtensionsPageState
                 title: context.l10n.extensionsFallbackTitle,
                 // A blocked pop asks about unsaved changes.
                 onBack: () => Navigator.maybePop(context),
-                leading: desktop
-                    ? null
-                    : AppIconButton(
-                        tooltip: MaterialLocalizations.of(
-                          context,
-                        ).backButtonTooltip,
-                        icon: const AppIcon.adaptive(Icons.arrow_back),
-                        onPressed: () => Navigator.maybePop(context),
-                      ),
+                leading: AppIconButton(
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  icon: const AppIcon.adaptive(Icons.arrow_back),
+                  onPressed: () => Navigator.maybePop(context),
+                ),
                 actions: [
                   if (_hasChanges)
                     ExpressiveButton(
@@ -103,9 +97,9 @@ class _DownloadFallbackExtensionsPageState
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
                     textSide + wideInset,
-                    desktop ? 8 : 16,
+                    16,
                     textSide + wideInset,
-                    desktop ? 8 : 16,
+                    16,
                   ),
                   child: Text(
                     context.l10n.providerPriorityFallbackExtensionsDescription,
@@ -122,13 +116,11 @@ class _DownloadFallbackExtensionsPageState
                       horizontal: textSide + wideInset,
                     ),
                     child: Container(
-                      padding: EdgeInsets.all(desktop ? 0 : 20),
-                      decoration: desktop
-                          ? null
-                          : BoxDecoration(
-                              color: settingsGroupColor(context),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
+                      padding: EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: settingsGroupColor(context),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                       child: Text(
                         context.l10n.extensionsNoDownloadProvider,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(

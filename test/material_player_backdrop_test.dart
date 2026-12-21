@@ -663,10 +663,12 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(_app(_bandMask(_item(_cover), true)));
-    // Both copies of the cover, above the fade and in it, fade together.
+    // Both copies of the cover, above the fade and in it, fade together. A
+    // full-bleed cover decodes to its box's height: 0.66 of the 400 dp
+    // screen is 264 dp, 528 px at 2x.
     final covers = tester.widgetList<PlayerArtwork>(
       find.byWidgetPredicate(
-        (widget) => widget is PlayerArtwork && widget.cacheWidth == 400,
+        (widget) => widget is PlayerArtwork && widget.cacheWidth == 528,
       ),
     );
     expect(covers, hasLength(2));

@@ -117,18 +117,6 @@
   "@homeRecent": {
     "description": "Section header for recent searches"
   },
-  "searchRecentlySearched": "Історія пошуку",
-  "@searchRecentlySearched": {
-    "description": "Section header for recent searches on the desktop Search page"
-  },
-  "searchLibraryPrompt": "Пошук у вашій бібліотеці",
-  "@searchLibraryPrompt": {
-    "description": "Shown on the desktop Search page when the Library scope has no search words yet"
-  },
-  "searchBrowse": "Огляд",
-  "@searchBrowse": {
-    "description": "Section header for home feed tiles on the desktop Search page"
-  },
   "historyFilterAll": "Усі",
   "@historyFilterAll": {
     "description": "Filter chip - show all items"
@@ -8369,24 +8357,6 @@
   "optionsEmbeddedCoverSizeOriginal": "Вихідна роздільна здатність",
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
-  },
-  "desktopTableSortedAscending": "{column} Від найдавніших",
-  "@desktopTableSortedAscending": {
-    "description": "Screen reader label of a song table column header that sorts the table A to Z",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopTableSortedDescending": "{column} Від найновіших",
-  "@desktopTableSortedDescending": {
-    "description": "Screen reader label of a song table column header that sorts the table Z to A",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
   },
   "desktopMenuOpen": "Відкрити",
   "@desktopMenuOpen": {

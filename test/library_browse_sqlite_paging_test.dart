@@ -125,6 +125,8 @@ void main() {
       expect(container.read(provider).requireValue.entries, hasLength(1000));
       expect(container.read(provider).requireValue.hasMore, false);
     },
+    // Seeds and pages 1000 albums: 15 to 30 s, over the default under load.
+    timeout: const Timeout(Duration(minutes: 3)),
   );
 
   test(

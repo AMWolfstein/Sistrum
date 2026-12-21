@@ -10,7 +10,6 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/header_toolbar_actions.dart';
 import 'package:mornye/widgets/mornye_page_sheet.dart';
-import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/app_bar_layout.dart';
 
@@ -92,9 +91,6 @@ class AppSliverHeader extends StatelessWidget {
   /// Air between the status bar and a Mornye tab root's large title.
   static const double _tabRootTopGap = 6;
 
-  /// Air between the Settings tab band and its form, as measured.
-  static const double _formTopGap = 20;
-
   static final _titleLineHeightCache = <Object, double>{};
 
   /// Height of the title's line, which [titleTrailing] centers on. The title
@@ -127,24 +123,8 @@ class AppSliverHeader extends StatelessWidget {
     return height;
   }
 
-  /// The form's glyph buttons are 22 pt, 4 pt apart, not phone touch
-  /// targets.
-  static Widget _formGlyphButtons(BuildContext context, Widget child) =>
-      IconButtonTheme(
-        data: IconButtonThemeData(
-          style: IconButton.styleFrom(
-            fixedSize: const Size.square(22),
-            minimumSize: const Size.square(22),
-            padding: EdgeInsets.zero,
-            iconSize: 15,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ).merge(IconButtonTheme.of(context).style),
-        ),
-        child: child,
-      );
-
-  /// A glass toolbar button's size on a Mornye phone.
-  static const double _barButton = 44;
+  /// A glass toolbar button's size on a Mornye phone: a full 48 dp touch target.
+  static const double _barButton = 48;
 
   /// [child] on a round glass disc when [glass].
   static Widget _onBarGlass(bool glass, Widget child) =>
@@ -195,80 +175,6 @@ class AppSliverHeader extends StatelessWidget {
         _showLeading &&
         (leading != null ||
             (!_isNestedNavigatorRoot(context) && !SidebarRootPage.of(context)));
-    // A Settings form page at its pane's root is named by the tab band above
-    // it; only its actions stay, at the column's trailing end.
-    if (_showLeading &&
-        leading == null &&
-        MornyeSettingsForm.of(context) &&
-        _isNestedNavigatorRoot(context)) {
-      final actions = this.actions;
-      return SliverToBoxAdapter(
-        child: actions == null || actions.isEmpty
-            ? const SizedBox(height: _formTopGap)
-            : LayoutBuilder(
-                builder: (context, constraints) => Padding(
-                  padding: EdgeInsetsDirectional.only(
-                    top: 8,
-                    end: settingsFormColumn(constraints.maxWidth).right,
-                  ),
-                  child: _formGlyphButtons(
-                    context,
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      spacing: 4,
-                      children: actions,
-                    ),
-                  ),
-                ),
-              ),
-      );
-    }
-    // A page pushed inside the Settings form keeps the band as its toolbar:
-    // a small back button and its title start the column instead.
-    if (showLeading && leading == null && MornyeSettingsForm.of(context)) {
-      final actions = this.actions;
-      return SliverToBoxAdapter(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final column = settingsFormColumn(constraints.maxWidth);
-            return Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(
-                column.left + SettingsFormMetrics.edge,
-                12,
-                column.right,
-                14,
-              ),
-              child: _formGlyphButtons(
-                context,
-                Row(
-                  spacing: 4,
-                  children: [
-                    AppIconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).backButtonTooltip,
-                      onPressed: onBack ?? () => Navigator.maybePop(context),
-                      icon: const AppIcon.adaptive(Icons.arrow_back),
-                    ),
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    ...?actions,
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      );
-    }
-    // Mornye desktop pages take a 52pt toolbar with a small title.
-
     // Short landscape windows give the large title less headroom so content
     // starts higher. Portrait phones, even small ones, keep the full header.
     final screenSize = MediaQuery.sizeOf(context);

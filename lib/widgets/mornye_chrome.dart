@@ -11,7 +11,6 @@ import 'package:mornye/widgets/mornye_liquid_backdrop.dart';
 import 'package:mornye/widgets/mornye_motion_glass.dart';
 import 'package:mornye/widgets/mornye_squircle_border.dart';
 import 'package:mornye/widgets/nav_destination_icons.dart';
-import 'package:mornye/widgets/settings_form.dart';
 
 class MornyeSegmentedControl extends ConsumerWidget {
   const MornyeSegmentedControl({
@@ -36,14 +35,7 @@ class MornyeSegmentedControl extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // A computer's Settings takes the small segmented control as well.
-    if (MornyeSettingsForm.of(context) ||
-        MornyeSettingsTheme.desktopList(context)) {
-      return SettingsFormSegments(
-        labels: labels,
-        selectedIndex: selectedIndex,
-        onChanged: onChanged,
-      );
-    }
+
     final theme = Theme.of(context);
     final scaler = MediaQuery.textScalerOf(context);
     // At least 56 so each segment keeps a 48 dp target inside the pill inset.
@@ -69,7 +61,6 @@ class MornyeSegmentedControl extends ConsumerWidget {
               // over an opaque toolbar it only refracts a flat fill, so desktop
               // skips it.
               liquidInteraction:
-                  true &&
                   ref.watch(mornyeLiquidGlassProvider) &&
                   MornyeTheme.glassClarityOf(context) > 0.2,
               labels: labels,

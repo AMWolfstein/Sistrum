@@ -117,18 +117,6 @@
   "@homeRecent": {
     "description": "Section header for recent searches"
   },
-  "searchRecentlySearched": "최근 검색어",
-  "@searchRecentlySearched": {
-    "description": "Section header for recent searches on the desktop Search page"
-  },
-  "searchLibraryPrompt": "내 라이브러리 검색",
-  "@searchLibraryPrompt": {
-    "description": "Shown on the desktop Search page when the Library scope has no search words yet"
-  },
-  "searchBrowse": "탐색",
-  "@searchBrowse": {
-    "description": "Section header for home feed tiles on the desktop Search page"
-  },
   "historyFilterAll": "모두",
   "@historyFilterAll": {
     "description": "Filter chip - show all items"
@@ -8372,24 +8360,6 @@
   "optionsEmbeddedCoverSizeOriginal": "원본 해상도",
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
-  },
-  "desktopTableSortedAscending": "{column}, 오름차순 정렬",
-  "@desktopTableSortedAscending": {
-    "description": "Screen reader label of a song table column header that sorts the table A to Z",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopTableSortedDescending": "{column}, 내림차순 정렬",
-  "@desktopTableSortedDescending": {
-    "description": "Screen reader label of a song table column header that sorts the table Z to A",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
   },
   "desktopMenuOpen": "열기",
   "@desktopMenuOpen": {

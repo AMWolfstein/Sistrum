@@ -13,7 +13,6 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/app_switch.dart';
 import 'package:mornye/widgets/reorderable_priority_item.dart';
-import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
 /// Where the person arranges Home: which sections show and in what order.
@@ -90,7 +89,6 @@ class HomeLayoutPage extends ConsumerWidget {
     final ordered = HomeLayout(order: order).sections;
     final sections = ordered.where(available).toList();
     final side = wideListInset(context);
-    final form = MornyeSettingsForm.of(context);
     // The reorderable list asks for its rows again on pointer down and drag
     // updates. Reuse them until the page supplies a new order or layout.
     final rows = List<_SectionRow?>.filled(sections.length, null);
@@ -103,7 +101,6 @@ class HomeLayoutPage extends ConsumerWidget {
         return rows[index] ??= _SectionRow(
           key: ValueKey(section),
           section: section,
-          form: form,
           index: index,
           first: index == 0,
           last: index == sections.length - 1,
@@ -121,34 +118,7 @@ class HomeLayoutPage extends ConsumerWidget {
       body: CustomScrollView(
         slivers: [
           AppSliverHeader.page(title: l10n.homeEdit),
-          if (form)
-            // The form sets the hint and the rows on its control column.
-            SliverLayoutBuilder(
-              builder: (context, constraints) {
-                final column = settingsFormColumn(constraints.crossAxisExtent);
-                return SliverPadding(
-                  padding: EdgeInsetsDirectional.only(
-                    start: column.controls,
-                    end: column.right,
-                  ),
-                  sliver: SliverMainAxisGroup(
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(
-                            l10n.homeEditHint,
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ),
-                      ),
-                      list,
-                    ],
-                  ),
-                );
-              },
-            )
-          else ...[
+          ...[
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(32 + side, 8, 32 + side, 16),
@@ -191,13 +161,11 @@ class HomeLayoutPage extends ConsumerWidget {
 }
 
 /// A section as one row of the connected list: its switch, and a handle to
-/// drag it by. A long press anywhere on the row drags it too. In the
-/// desktop form it is a checkbox row with a small handle.
+/// drag it by. A long press anywhere on the row drags it too.
 class _SectionRow extends ConsumerWidget {
   const _SectionRow({
     super.key,
     required this.section,
-    required this.form,
     required this.index,
     required this.first,
     required this.last,
@@ -208,8 +176,6 @@ class _SectionRow extends ConsumerWidget {
 
   final HomeSection section;
 
-  /// Passed in, since the drag proxy builds outside the form's scope.
-  final bool form;
   final int index;
   final bool first;
   final bool last;
@@ -228,40 +194,6 @@ class _SectionRow extends ConsumerWidget {
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    if (form) {
-      // The handle sits on the title's line, as in the priority lists.
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Expanded(
-            child: SettingsFormCheckRow(
-              title: title,
-              note: subtitle,
-              value: shown,
-              onChanged: onShown,
-            ),
-          ),
-          const SizedBox(width: 8),
-          ReorderableDragStartListener(
-            index: index,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.grab,
-              child: SizedBox.square(
-                dimension: 22,
-                child: Center(
-                  child: AppIcon.adaptive(
-                    Icons.drag_handle,
-                    size: 14,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
     // A hidden section reads as set aside.
     final onRow = shown ? colorScheme.onSurface : colorScheme.onSurfaceVariant;
     return Padding(

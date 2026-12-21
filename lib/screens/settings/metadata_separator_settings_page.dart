@@ -10,8 +10,6 @@ import 'package:mornye/widgets/app_content_card.dart';
 import 'package:mornye/widgets/app_text_field.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/settings_form.dart';
-import 'package:mornye/widgets/settings_form_choice.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
 const _presets = ['', ', ', '; ', ' / '];
@@ -52,49 +50,8 @@ class MetadataSeparatorSettingsPage extends ConsumerWidget {
     }
   }
 
-  /// The desktop form's row: a pop-up of the presets, the current custom
-  /// separator if any, and a last item that opens the custom editor.
-  Widget _formRow(
-    BuildContext context,
-    WidgetRef ref, {
-    required String field,
-    required String label,
-    required String current,
-    required String note,
-  }) {
-    final preset = _presets.indexOf(current);
-    final options = [
-      ..._presetLabels(context),
-      if (preset < 0) '"$current"',
-      '${context.l10n.metadataSeparatorCustom}…',
-    ];
-    return SettingsFormChoiceRow(
-      title: label,
-      labels: options,
-      selectedIndex: preset < 0 ? _presets.length : preset,
-      note: note,
-      onChanged: (index) {
-        if (index < _presets.length) {
-          ref
-              .read(settingsProvider.notifier)
-              .setMetadataSeparator(field, _presets[index]);
-        } else if (index == options.length - 1) {
-          _edit(
-            context,
-            ref,
-            field: field,
-            label: label,
-            current: current,
-            custom: true,
-          );
-        }
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final form = MornyeSettingsForm.of(context);
     final separators = ref.watch(
       settingsProvider.select((s) => s.metadataSeparators),
     );
@@ -110,67 +67,35 @@ class MetadataSeparatorSettingsPage extends ConsumerWidget {
           slivers: [
             AppSliverHeader.page(title: context.l10n.metadataSeparators),
             SliverToBoxAdapter(
-              child: form
-                  // The form sets the note on the control column.
-                  ? LayoutBuilder(
-                      builder: (context, constraints) {
-                        final column = settingsFormColumn(constraints.maxWidth);
-                        return Padding(
-                          padding: EdgeInsetsDirectional.fromSTEB(
-                            column.controls,
-                            4,
-                            column.right,
-                            12,
-                          ),
-                          child: Text(
-                            context.l10n.metadataSeparatorsDescription,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        );
-                      },
-                    )
-                  : Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-                      child: Text(context.l10n.metadataSeparatorsDescription),
-                    ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+                child: Text(context.l10n.metadataSeparatorsDescription),
+              ),
             ),
             SliverToBoxAdapter(
               child: SettingsGroup(
                 children: [
                   for (final (i, field) in MetadataSeparators.fields.indexed)
-                    if (form)
-                      _formRow(
+                    SettingsItem(
+                      icon: field == 'genre'
+                          ? Icons.category_outlined
+                          : Icons.people_alt_outlined,
+                      title: labels[field]!,
+                      subtitle: separators.toJson()[field]!.isEmpty
+                          ? context.l10n.metadataSeparatorSource
+                          : _preview(
+                              labels[field]!,
+                              separators.toJson()[field]!,
+                            ),
+                      showDivider: i < MetadataSeparators.fields.length - 1,
+                      onTap: () => _edit(
                         context,
                         ref,
                         field: field,
                         label: labels[field]!,
                         current: separators.toJson()[field]!,
-                        note: _preview(
-                          labels[field]!,
-                          separators.toJson()[field]!,
-                        ),
-                      )
-                    else
-                      SettingsItem(
-                        icon: field == 'genre'
-                            ? Icons.category_outlined
-                            : Icons.people_alt_outlined,
-                        title: labels[field]!,
-                        subtitle: separators.toJson()[field]!.isEmpty
-                            ? context.l10n.metadataSeparatorSource
-                            : _preview(
-                                labels[field]!,
-                                separators.toJson()[field]!,
-                              ),
-                        showDivider: i < MetadataSeparators.fields.length - 1,
-                        onTap: () => _edit(
-                          context,
-                          ref,
-                          field: field,
-                          label: labels[field]!,
-                          current: separators.toJson()[field]!,
-                        ),
                       ),
+                    ),
                 ],
               ),
             ),

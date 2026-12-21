@@ -6,7 +6,6 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/widgets/mornye_page_sheet.dart'
     show MornyePageSheetScope, mornyePageSheetColor;
-import 'package:mornye/widgets/settings_form.dart' show MornyeSettingsForm;
 
 /// Flutter counterpart of Mornye's iPhone visual system. Reference values come
 /// from AccentColor.colorset, Components.swift, PlayerViews.swift and Motion.md
@@ -527,24 +526,8 @@ extension MornyeThemeContext on BuildContext {
   bool get isMornye => Theme.of(this).extension<MornyeTheme>() != null;
 }
 
-/// Marks a computer's Settings list. Sheets and dialogs capture the themes
-/// they open from; as the nearest one, this hands them the theme outside it.
-class _DesktopSettingsScope extends InheritedTheme {
-  const _DesktopSettingsScope({required this.outside, required super.child});
-
-  final ThemeData outside;
-
-  @override
-  Widget wrap(BuildContext context, Widget child) =>
-      Theme(data: outside, child: child);
-
-  @override
-  bool updateShouldNotify(_DesktopSettingsScope oldWidget) => false;
-}
-
 /// Settings uses iOS's inset grouped surfaces while the music library keeps
-/// its artwork-led, plain background. On a computer its groups are gray
-/// boxes in the desktop's type instead ([desktopList]).
+/// its artwork-led, plain background.
 class MornyeSettingsTheme extends StatelessWidget {
   const MornyeSettingsTheme({super.key, required this.child});
 
@@ -554,36 +537,9 @@ class MornyeSettingsTheme extends StatelessWidget {
   static final _themes = Expando<ThemeData>();
   static final _sheetThemes = Expando<ThemeData>();
 
-  /// Whether Settings draws as a computer's list here: each group a rounded
-  /// gray box of rows parted by hairlines, in the desktop's type.
-  static bool desktopList(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_DesktopSettingsScope>() != null;
-
-  /// The widest a computer's Settings page runs, centered in its pane: rows
-  /// read across a short line, not across a full-screen window.
-  static const double desktopColumnWidth = 1080;
-
-  /// A group's inset from either side of the page on a computer.
-  static const double desktopColumnEdge = 20;
-
-  /// The corner radius of a computer's Settings group.
-  static const double desktopGroupRadius = 10;
-
-  /// The fill of a computer's Settings group: a step lighter than the page
-  /// in the dark, pure black included, and a step darker in the light.
-  static Color desktopGroupColor(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    return Color.alphaBlend(
-      theme.colorScheme.onSurface.withValues(alpha: dark ? 0.08 : 0.045),
-      theme.scaffoldBackgroundColor,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    // The desktop Settings form keeps the window's plain background.
-    if (!context.isMornye || MornyeSettingsForm.of(context)) return child;
+    if (!context.isMornye) return child;
     final theme = Theme.of(context);
 
     final dark = theme.brightness == Brightness.dark;

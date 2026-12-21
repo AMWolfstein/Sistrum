@@ -16,15 +16,11 @@
   "libraryLyricsSearchIncomplete": "Some songs could not be read. Results may be incomplete.",
   "libraryLyricsRefresh": "Refresh lyrics search",
   "extensionsUnsecuredStorage": "Use unsecured extension storage",
-  "extensionsUnsecuredStorageDescription": "Run extensions without a Linux keyring. The key is saved locally, so anyone with access to your app files can read extension credentials. Off uses the system keyring.",
-  "extensionsStorageKeyringRequired": "Existing extension data needs its original key. Unlock the system keyring once, then enable unsecured storage again. Your data has been preserved.",
   "extensionsStorageStartOverTitle": "Start over without the key?",
   "extensionsStorageStartOverMessage": "Or start over now. Your extensions stay installed, but their saved settings and sign-ins are set aside and you set them up again.",
   "extensionsStorageStartOver": "Start over",
   "extensionsStorageRecoveredTitle": "Extension sign-ins were reset",
   "extensionsStorageRecoveredMessage": "This device lost the key that protects extension settings and sign-ins, so they could not be read. Your extensions are still installed. Set them up and sign in again.",
-  "extensionsStorageKeyConflict":"The local and system keyring keys differ. Storage was not changed and both keys were preserved.",
-  "extensionsStorageKeyringUnavailable": "The system keyring is unavailable or locked. Start or unlock it before switching to secure storage. Your local key has been preserved.",
   "trackBpm": "BPM",
   "trackMood": "Mood",
   "libraryFolderSongsLoadFailed": "Couldn't read the songs in this folder",
@@ -75,7 +71,7 @@
   },
   "spatialAudio": "Spatial audio",
   "@spatialAudio": {
-    "description": "Playback setting (Android, iOS, macOS) that lets the system's own spatial audio process songs"
+    "description": "Playback setting (Android) that lets the system's own spatial audio process songs"
   },
   "spatialAudioDescription": "Lets the system spatialize songs on headphones and speakers that support it. Off plays every song without it.",
   "spatialAudioNextSong": "With the old playback engine, a change applies from the next song.",
@@ -231,83 +227,17 @@
   "dapExclusive": "DAP hi-res (AAudio exclusive)",
   "dapExclusiveDescription": "Use Oboe/AAudio at the track's original rate and precision for FLAC/WAV PCM. Requires Android 8.1 or later and compatible hardware. Exclusive access is checked; unavailable formats use normal playback. DSD requires the direct USB driver. Applies from the next track.",
   "dapExclusiveUnavailable": "AAudio exclusive access is unavailable for this track and current output. Using normal playback. For a USB DAC, try the direct USB driver.",
-  "exclusiveOutputWindows": "WASAPI exclusive mode",
-  "exclusiveOutputMacos": "Exclusive access (hog mode)",
-  "exclusiveOutputLinux": "Direct ALSA output",
-  "exclusiveOutputDescriptionWindows": "Bypass the Windows mixer so the output follows each track's sample rate and bit depth. Other apps cannot play sound while Mornye holds the device. The Windows volume still works: where the mixer would set it, Mornye does. AutoMix and previews are off in this mode. For bit-perfect output, keep Mornye's and Windows' volume at 100% with the equalizer and normalization off.",
-  "exclusiveOutputDescriptionMacos": "Hold the output device for Mornye alone and switch it to each track's sample rate and bit depth, so Core Audio does not resample. Other apps cannot play sound while Mornye holds the device. AutoMix and previews are off in this mode. For bit-perfect output, keep the volume at 100% with the equalizer and normalization off.",
-  "exclusiveOutputDescriptionLinux": "Play straight to an ALSA hardware device, bypassing PipeWire or PulseAudio, so the output follows each track's sample rate and bit depth. The device must be free: the sound server releases an idle card after a few seconds, or set its profile to Off. AutoMix and previews are off in this mode.",
   "exclusiveOutputPending": "Takes the device when a track plays.",
   "exclusiveOutputActive": "Playing in exclusive mode.",
-  "exclusiveOutputUnavailableWindows": "This device refused exclusive access or played nothing in it, so songs play through the Windows mixer on it. Mornye tries again when another output device takes over. Bluetooth headphones may refuse it; for other devices, close apps using the device, allow exclusive control in its Windows sound properties, or turn off its spatial audio.",
-  "exclusiveOutputUnavailableMacos": "Another app holds the output device, so this track plays through the system mixer.",
-  "exclusiveOutputUnavailableLinux": "The ALSA device is busy, usually held by the sound server, so this track plays through it. Set the card's profile to Off in the sound settings, or choose another device.",
   "exclusiveOutputDevice": "Output device",
   "exclusiveOutputDeviceFirst": "First sound card",
-  "exclusiveOutputNoDevices": "No ALSA playback devices found",
   "windowsDolbyEngine": "Dolby Atmos through Windows",
   "@windowsDolbyEngine": {
     "description": "Title of the Windows switch that plays Dolby songs (E-AC-3, AC-4) through Windows' own media engine so Dolby Atmos is kept"
   },
-  "windowsDolbyEngineDescription": "Play Dolby songs (E-AC-3 and AC-4) through Windows' own Dolby decoders, which keep Dolby Atmos for the spatial sound format chosen in the Windows sound settings. Windows includes the E-AC-3 decoder; the AC-4 decoder comes only on PCs whose maker installed it. The equalizer, speed and pitch do not apply to those songs. Applies from the next song.",
-  "@windowsDolbyEngineDescription": {
-    "description": "Subtitle of the Dolby Atmos through Windows switch"
-  },
-  "windowsDolbyEngineExclusive": "Exclusive output is on: other songs play in exclusive mode, and Mornye lets go of the device while a Dolby song plays through Windows with Atmos.",
-  "windowsDolbyEac3Supported": "E-AC-3: supported on this PC.",
-  "@windowsDolbyEac3Supported": {
-    "description": "Status under the Dolby Atmos through Windows switch: Windows has a Dolby Digital Plus (E-AC-3) decoder"
-  },
-  "windowsDolbyEac3Missing": "E-AC-3: no decoder on this PC. Windows N editions need the Media Feature Pack.",
-  "@windowsDolbyEac3Missing": {
-    "description": "Status under the Dolby Atmos through Windows switch: Windows has no Dolby Digital Plus decoder"
-  },
-  "windowsDolbyAc4Supported": "AC-4: supported on this PC.",
-  "@windowsDolbyAc4Supported": {
-    "description": "Status under the Dolby Atmos through Windows switch: the PC maker installed Dolby's AC-4 decoder"
-  },
-  "windowsDolbyAc4Missing": "AC-4: no decoder on this PC. Only PC makers can install it, so AC-4 songs cannot play here.",
-  "@windowsDolbyAc4Missing": {
-    "description": "Status under the Dolby Atmos through Windows switch: the PC has no AC-4 decoder"
-  },
-  "windowsDolbySpatialOn": "Spatial sound: on, so Atmos plays in 3D.",
-  "@windowsDolbySpatialOn": {
-    "description": "Status under the Dolby Atmos through Windows switch: a spatial sound format (Dolby Atmos or Windows Sonic) is on"
-  },
-  "windowsDolbySpatialOff": "Spatial sound: off, so Dolby songs play without Atmos. Turn on a spatial sound format in the Windows sound settings.",
-  "@windowsDolbySpatialOff": {
-    "description": "Status under the Dolby Atmos through Windows switch: no spatial sound format is on"
-  },
-  "@windowsDolbyEngineExclusive": {
-    "description": "Added to the Dolby Atmos through Windows subtitle while exclusive output is on"
-  },
   "windowsDolbyLoudness": "Dolby loudness",
   "@windowsDolbyLoudness": {
     "description": "Title of the Windows choice of how loud the Dolby decoders play Dolby songs"
-  },
-  "windowsDolbyLoudnessMatch": "Like my music",
-  "@windowsDolbyLoudnessMatch": {
-    "description": "Dolby loudness option: Dolby songs play about as loud as most music (near -14 LUFS)"
-  },
-  "windowsDolbyLoudnessHomeTheater": "Home theater",
-  "@windowsDolbyLoudnessHomeTheater": {
-    "description": "Dolby loudness option: Dolby songs play at Dolby's quieter home theater reference level"
-  },
-  "windowsDolbyLoudnessMatchDescription": "Dolby songs play about as loud as most music. The decoders turn them up, and AC-4 most of all, since it plays far quieter otherwise.",
-  "@windowsDolbyLoudnessMatchDescription": {
-    "description": "Description of the Dolby loudness choice while Like my music is selected"
-  },
-  "windowsDolbyLoudnessHomeTheaterDescription": "Dolby songs play at Dolby's home theater level: much quieter than most music, with the full dynamic range. Turn the volume up to match.",
-  "@windowsDolbyLoudnessHomeTheaterDescription": {
-    "description": "Description of the Dolby loudness choice while Home theater is selected"
-  },
-  "windowsDolbyLoudnessNormalized": "With volume normalization on, Mornye measures each Dolby song once as Windows plays it and turns it down to the normalization target, like songs with ReplayGain tags.",
-  "@windowsDolbyLoudnessNormalized": {
-    "description": "Added to the Dolby loudness description while volume normalization is on and Like my music is selected"
-  },
-  "windowsDolbyLoudnessNormalizedHomeTheater": "Volume normalization cannot turn Dolby songs up, so at this level they stay below its target.",
-  "@windowsDolbyLoudnessNormalizedHomeTheater": {
-    "description": "Added to the Dolby loudness description while volume normalization is on and Home theater is selected"
   },
   "usbDirect": "Direct USB driver",
   "usbDirectDescription": "Use exclusive USB audio with Android USB permission. FLAC, WAV, ALAC, DSF/DFF and WavPack DSD stay bit-perfect; AAC, MP3, Opus and Vorbis are decoded by the phone and sent directly. Native DSD requires a recognized compatible DAC. Applies from the next track.",
@@ -462,18 +392,6 @@
   "homeRecent": "Recent",
   "@homeRecent": {
     "description": "Section header for recent searches"
-  },
-  "searchRecentlySearched": "Recently Searched",
-  "@searchRecentlySearched": {
-    "description": "Section header for recent searches on the desktop Search page"
-  },
-  "searchLibraryPrompt": "Search Your Library",
-  "@searchLibraryPrompt": {
-    "description": "Shown on the desktop Search page when the Library scope has no search words yet"
-  },
-  "searchBrowse": "Browse",
-  "@searchBrowse": {
-    "description": "Section header for home feed tiles on the desktop Search page"
   },
   "historyFilterAll": "All",
   "@historyFilterAll": {
@@ -1480,10 +1398,6 @@
   "artistLatestRelease": "Latest Release",
   "@artistLatestRelease": {
     "description": "Artist page on desktop: heading above the newest album"
-  },
-  "artistTopSongs": "Top Songs",
-  "@artistTopSongs": {
-    "description": "Artist page on desktop: heading above the artist's best known songs"
   },
   "artistMonthlyListeners": "{count} monthly listeners",
   "@artistMonthlyListeners": {
@@ -2500,26 +2414,6 @@
   "@updateViewRelease": {
     "description": "Update button - open the release page when this install cannot update itself (deb, Flatpak, no matching package)"
   },
-  "updateStartingInstaller": "Starting the installer...",
-  "@updateStartingInstaller": {
-    "description": "Update status on Windows - the downloaded installer is starting and the app will close"
-  },
-  "updateMacInstallHint": "The disk image is open in Finder. Quit Mornye, then drag Mornye from the disk image to Applications and replace the old copy.",
-  "@updateMacInstallHint": {
-    "description": "Update instructions on macOS after the downloaded disk image opens"
-  },
-  "updateQuitApp": "Quit Mornye",
-  "@updateQuitApp": {
-    "description": "Update button on macOS - quit the app so the new version can replace it"
-  },
-  "updateReadyToRestart": "The update is installed. Restart Mornye to use it.",
-  "@updateReadyToRestart": {
-    "description": "Update status on Linux after the AppImage was replaced"
-  },
-  "updateRestartNow": "Restart Now",
-  "@updateRestartNow": {
-    "description": "Update button on Linux - restart the app after the AppImage was replaced"
-  },
   "providerPriorityTitle": "Provider Priority",
   "@providerPriorityTitle": {
     "description": "Provider priority page title"
@@ -2870,18 +2764,6 @@
         "type": "int"
       }
     }
-  },
-  "revealInFinder": "Show in Finder",
-  "@revealInFinder": {
-    "description": "macOS menu item: shows a song's file or a folder in Finder"
-  },
-  "revealInFileExplorer": "Show in File Explorer",
-  "@revealInFileExplorer": {
-    "description": "Windows menu item: shows a song's file or a folder in File Explorer"
-  },
-  "revealInFileManager": "Show in File Manager",
-  "@revealInFileManager": {
-    "description": "Linux menu item: opens the folder of a song's file, or a folder, in the file manager"
   },
   "trackCopyFilePath": "Copy file path",
   "@trackCopyFilePath": {
@@ -3621,14 +3503,6 @@
   "appearanceHideStatusBarSubtitle": "Swipe down from the top of the screen to see it for a moment",
   "@appearanceHideStatusBarSubtitle": {
     "description": "Subtitle for the hide status bar toggle; 'it' is the status bar"
-  },
-  "appearanceDesktopSongsTable": "Songs as a full table",
-  "@appearanceDesktopSongsTable": {
-    "description": "Toggle on a computer in the Mornye style: the Library Songs page is a striped table across the window with columns such as Time, Genre and Quality"
-  },
-  "appearanceDesktopSongsTableSubtitle": "Striped rows across the window with more columns. Turn off for the earlier list",
-  "@appearanceDesktopSongsTableSubtitle": {
-    "description": "Subtitle for the full Songs table toggle; turning it off brings back the earlier, narrower song list"
   },
   "appearanceContinueListeningSubtitle": "Show the last song on Home",
   "@appearanceContinueListeningSubtitle": {
@@ -5002,10 +4876,6 @@
   "playbackOffWhileBitPerfect": "Off while bit-perfect output is on.",
   "@playbackOffWhileBitPerfect": {
     "description": "Playback setting subtitle line: why a switch is greyed out while Hi-res and bit-perfect audio is on"
-  },
-  "playbackOffWhileExclusiveOutput": "Off while exclusive output is on.",
-  "@playbackOffWhileExclusiveOutput": {
-    "description": "Playback setting subtitle line: why AutoMix is greyed out while desktop exclusive output is on"
   },
   "playbackNotUsedByMornyeStyle": "Not used by the Mornye style.",
   "@playbackNotUsedByMornyeStyle": {
@@ -12386,10 +12256,6 @@
   "@homeNothingYetMessageNoPlayer": {
     "description": "Message under homeNothingYetTitle on an empty Home while another app plays music, so plays are not recorded"
   },
-  "weeklyReleasesLoadErrorNoPull": "Could not check new releases.",
-  "@weeklyReleasesLoadErrorNoPull": {
-    "description": "Error on the New releases page on desktop, where the page cannot be pulled to refresh; a Retry button follows"
-  },
   "homeContinueListeningGone": "The songs from your last session are no longer available.",
   "@homeContinueListeningGone": {
     "description": "Snack bar after tapping Continue listening on Home when none of the saved session's songs can be found any more; the card then leaves Home"
@@ -12986,10 +12852,6 @@
   "audioInfoBitPerfect": "Bit-perfect",
   "audioInfoBitPerfectActive": "Yes, unaltered samples",
   "audioInfoBitPerfectNo": "No, mixed by the system",
-  "audioInfoBitPerfectNoIos": "No, iOS mixes all app audio",
-  "@audioInfoBitPerfectNoIos": {
-    "description": "Audio info sheet, Bit-perfect row on iPhone and iPad: iOS sends every app's sound through its mixer, so no setting can make playback bit-perfect"
-  },
   "audioInfoBitPerfectUnverified": "Not verified",
   "audioInfoBitPerfectProcessed": "No, audio processing is active",
   "audioInfoBitPerfectLossy": "No, decoded from a lossy source",
@@ -13268,36 +13130,6 @@
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
   },
-  "desktopShortcutTooltip": "{action} ({shortcut})",
-  "@desktopShortcutTooltip": {
-    "description": "Desktop tooltip that names an action and its keyboard shortcut, for example 'Next track (Ctrl+Right)'",
-    "placeholders": {
-      "action": {"type": "String"},
-      "shortcut": {"type": "String"}
-    }
-  },
-  "desktopPlayerIdle": "Not playing",
-  "@desktopPlayerIdle": {
-    "description": "Desktop player bar text when no track is loaded"
-  },
-  "desktopVolumeUp": "Increase volume",
-  "desktopVolumeDown": "Decrease volume",
-  "desktopTableAutoFitAllColumns": "Auto-fit All Columns",
-  "desktopTableResetColumnWidths": "Reset Column Widths",
-  "desktopTableSortedAscending": "{column}, sorted ascending",
-  "@desktopTableSortedAscending": {
-    "description": "Screen reader label of a song table column header that sorts the table A to Z",
-    "placeholders": {
-      "column": {"type": "String"}
-    }
-  },
-  "desktopTableSortedDescending": "{column}, sorted descending",
-  "@desktopTableSortedDescending": {
-    "description": "Screen reader label of a song table column header that sorts the table Z to A",
-    "placeholders": {
-      "column": {"type": "String"}
-    }
-  },
   "desktopMenuOpen": "Open",
   "@desktopMenuOpen": {
     "description": "Context menu item that opens an album, artist, playlist or folder"
@@ -13305,120 +13137,6 @@
   "desktopMenuShowDetails": "Show details",
   "@desktopMenuShowDetails": {
     "description": "Context menu item that opens a track's metadata page"
-  },
-  "desktopDropToImport": "Drop to add to your library",
-  "@desktopDropToImport": {
-    "description": "Overlay shown while music files or folders are dragged over the desktop window"
-  },
-  "desktopDropImported": "Adding {count} {count, plural, =1{folder} other{folders}} to your library",
-  "@desktopDropImported": {
-    "description": "Snackbar after dropping music onto the desktop window; the folders are scanned into the library",
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
-  "desktopDropNothingToImport": "Drop music files or folders to add them to your library",
-  "@desktopDropNothingToImport": {
-    "description": "Snackbar when the dropped items contain no folders or audio files"
-  },
-  "desktopAllPlaylists": "All Playlists",
-  "@desktopAllPlaylists": {
-    "description": "Desktop sidebar row that opens the list of every playlist"
-  },
-  "desktopMenuSettings": "Settings…",
-  "@desktopMenuSettings": {
-    "description": "macOS app menu item that opens Settings"
-  },
-  "desktopMenuFile": "File",
-  "desktopMenuEdit": "Edit",
-  "desktopMenuView": "View",
-  "desktopWindowMode": "Window mode",
-  "desktopWindowed": "Windowed",
-  "desktopWindowFullscreen": "Full screen",
-  "desktopWindowBorderless": "Borderless",
-  "desktopExitFullscreen": "Exit full screen",
-  "desktopMinimizeWindow": "Minimize window",
-  "desktopZoomWindow": "Maximize or restore window",
-  "desktopWindowModeUnavailable": "The window mode could not be changed. Try again after the current window transition finishes.",
-  "desktopMenuControls": "Controls",
-  "desktopMenuWindow": "Window",
-  "desktopMenuHelp": "Help",
-  "desktopMenuPlayPause": "Play/Pause",
-  "desktopMenuMiniPlayer": "Mini Player",
-  "@desktopMenuMiniPlayer": {
-    "description": "Window menu item, player bar button and Keyboard Shortcuts row that shrink the window into a small player floating above other windows"
-  },
-  "desktopMiniPlayerExpand": "Show Full Window",
-  "@desktopMiniPlayerExpand": {
-    "description": "Mini player button that returns the window to its full size"
-  },
-  "desktopMenuRefresh": "Refresh",
-  "@desktopMenuRefresh": {
-    "description": "View menu item and Keyboard Shortcuts row that reloads the page on screen (Home, Repo, statistics)"
-  },
-  "desktopMenuProjectPage": "Project page",
-  "@desktopMenuProjectPage": {
-    "description": "Help menu item that opens the app's source repository"
-  },
-  "desktopDownloadsShowAll": "Show all",
-  "@desktopDownloadsShowAll": {
-    "description": "Button in the desktop downloads popover that opens the full download queue"
-  },
-  "desktopDownloadsQueued": "Waiting",
-  "@desktopDownloadsQueued": {
-    "description": "Status of a download in the desktop downloads popover that has not started yet"
-  },
-  "desktopDownloadsCancel": "Cancel download",
-  "@desktopDownloadsCancel": {
-    "description": "Tooltip of the button that cancels one download in the desktop downloads popover"
-  },
-  "desktopScrollBack": "Scroll back",
-  "@desktopScrollBack": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists back"
-  },
-  "desktopScrollForward": "Scroll forward",
-  "@desktopScrollForward": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists forward"
-  },
-  "settingsKeyboardShortcuts": "Keyboard Shortcuts",
-  "@settingsKeyboardShortcuts": {
-    "description": "Desktop Settings page that lists the app's keyboard shortcuts"
-  },
-  "settingsKeyboardShortcutsSubtitle": "Keyboard shortcuts, global hotkeys and Stream Deck",
-  "desktopRepeat": "Cycle repeat mode",
-  "desktopLocalKeys": "In Mornye",
-  "desktopGlobalKeys": "Global hotkeys",
-  "desktopGlobalHint": "Control playback even when Mornye is minimized. Choose an unused key combination or a function key.",
-  "desktopRecordKey": "Press a new shortcut. Press Esc to cancel.",
-  "desktopUnassigned": "Unassigned",
-  "desktopKeyReserved": "Use a different shortcut. For global hotkeys, include Ctrl, Alt or Command, or use a function key.",
-  "desktopKeyConflict": "Mornye already uses this shortcut. Clear it first or choose another.",
-  "desktopKeyUnavailable": "The system could not register this shortcut. Check system settings or try another combination.",
-  "desktopPlayerApi": "Local player API",
-  "desktopPlayerApiHint": "Let tools on this computer read the current song and control playback using a token.",
-  "desktopPlayerApiError": "Could not start the API. Check the system keychain and port 47821, then try again.",
-  "desktopCopyToken": "Copy access token",
-  "desktopTokenError": "Could not copy the access token.",
-  "desktopRotateToken": "Replace access token",
-  "desktopRotateHint": "Connected tools will need the new token. Continue?",
-  "@settingsKeyboardShortcutsSubtitle": {
-    "description": "Subtitle of the Keyboard Shortcuts entry in desktop Settings"
-  },
-  "desktopShortcutsNavigation": "Navigation",
-  "@desktopShortcutsNavigation": {
-    "description": "Keyboard Shortcuts section for moving between pages"
-  },
-  "desktopShortcutDismiss": "Close dialog or page",
-  "@desktopShortcutDismiss": {
-    "description": "Keyboard Shortcuts row for Escape, which leaves a text field or closes the top dialog or page"
-  },
-  "desktopShortcutForward": "Forward",
-  "@desktopShortcutForward": {
-    "description": "Keyboard Shortcuts row and View menu item that returns to the destination left with Back"
-  },
-  "desktopShortcutToggleSidebar": "Show or hide sidebar",
-  "@desktopShortcutToggleSidebar": {
-    "description": "Keyboard Shortcuts row for the shortcut that collapses or expands the desktop sidebar"
   },
   "playlistEditOrder": "Edit order",
   "@playlistEditOrder": {
@@ -13812,10 +13530,6 @@
   "@playlistFolderPickerEmpty": {
     "description": "Shown when no Library folder has tracks to create a playlist from"
   },
-  "playlistBrowseFolder": "Browse for a folder…",
-  "@playlistBrowseFolder": {
-    "description": "Desktop row in the create playlist folder sheet that opens the system folder picker"
-  },
   "playlistBrowseFolderSubtitle": "Includes every subfolder inside it",
   "@playlistBrowseFolderSubtitle": {
     "description": "Subtitle of the browse for a folder row: the playlist gets the Library tracks of all nested folders"
@@ -14168,10 +13882,6 @@
   "audioOutputCastNetworkUnavailable": "Unable to reach cast devices. Check local network access.",
   "@audioOutputCastNetworkUnavailable": {
     "description": "Snackbar when the app's own receiver list or Stop casting fails"
-  },
-  "audioOutputAirPlay": "AirPlay and Bluetooth",
-  "@audioOutputAirPlay": {
-    "description": "iOS Audio output sheet row that opens the system picker for AirPlay, Bluetooth and this iPhone"
   },
   "audioOutputCastSearching": "Looking for {kinds} devices…",
   "@audioOutputCastSearching": {

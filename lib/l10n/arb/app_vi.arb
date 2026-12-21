@@ -117,18 +117,6 @@
   "@homeRecent": {
     "description": "Section header for recent searches"
   },
-  "searchRecentlySearched": "Đã tìm kiếm gần đây",
-  "@searchRecentlySearched": {
-    "description": "Section header for recent searches on the desktop Search page"
-  },
-  "searchLibraryPrompt": "Tìm kiếm trong Thư viện của bạn",
-  "@searchLibraryPrompt": {
-    "description": "Shown on the desktop Search page when the Library scope has no search words yet"
-  },
-  "searchBrowse": "Duyệt",
-  "@searchBrowse": {
-    "description": "Section header for home feed tiles on the desktop Search page"
-  },
   "historyFilterAll": "Tất cả",
   "@historyFilterAll": {
     "description": "Filter chip - show all items"
@@ -8369,24 +8357,6 @@
   "optionsEmbeddedCoverSizeOriginal": "Độ phân giải gốc",
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
-  },
-  "desktopTableSortedAscending": "{column}, sắp xếp tăng dần",
-  "@desktopTableSortedAscending": {
-    "description": "Screen reader label of a song table column header that sorts the table A to Z",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopTableSortedDescending": "{column}, sắp xếp tăng dần",
-  "@desktopTableSortedDescending": {
-    "description": "Screen reader label of a song table column header that sorts the table Z to A",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
   },
   "desktopMenuOpen": "Mở",
   "@desktopMenuOpen": {

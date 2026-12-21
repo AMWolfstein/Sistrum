@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/scaled_drag_proxy.dart';
-import 'package:mornye/widgets/settings_form.dart';
 
 /// Keeps touch-first tablets on the bottom navigation used by phones. A rail
 /// is reserved for genuinely desktop-width windows; the old 600dp threshold
@@ -206,10 +205,7 @@ double wideInsetForWidth(
 double wideListInset(BuildContext context, {double? contentMaxWidth}) {
   // Width only, so a height change does not rebuild the caller.
   final width = MediaQuery.widthOf(context);
-  if (contentMaxWidth == null && MornyeSettingsForm.of(context)) {
-    final inset = settingsFormColumn(width).left + SettingsFormMetrics.edge;
-    return inset > 16 ? inset - 16 : 0;
-  }
+
   return wideInsetForWidth(
     width,
     contentMaxWidth:

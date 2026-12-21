@@ -12,7 +12,6 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_content_card.dart';
 import 'package:mornye/widgets/audio_analysis_widget.dart';
 import 'package:mornye/widgets/hires_report_view.dart';
-import 'package:mornye/widgets/settings_form_choice.dart';
 
 Widget _app(Widget child) => ProviderScope(
   child: MaterialApp(
@@ -100,7 +99,6 @@ void main() {
 
     expect(find.byType(AppContentCard), findsWidgets);
     expect(find.text('Codec: '), findsOneWidget);
-    expect(find.byType(SettingsFormPopUp), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

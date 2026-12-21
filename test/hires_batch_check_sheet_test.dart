@@ -12,7 +12,6 @@ import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/hires_batch_check_sheet.dart';
 import 'package:mornye/widgets/hires_report_content.dart';
 import 'package:mornye/widgets/hires_report_view.dart';
-import 'package:mornye/widgets/settings_form.dart';
 
 UnifiedLibraryItem _song(String name, {String extension = 'flac'}) =>
     UnifiedLibraryItem(
@@ -313,12 +312,5 @@ void main() {
     await tester.pump();
 
     expect(find.byType(AppSheetOption), findsNWidgets(2));
-    expect(
-      find.ancestor(
-        of: find.text('Share report'),
-        matching: find.byType(SettingsFormPushButton),
-      ),
-      findsNothing,
-    );
   });
 }

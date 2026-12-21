@@ -526,5 +526,7 @@ void main() {
       );
       expect(_expectedDigests.keys, unorderedEquals(actual.keys));
     },
+    // Hashes every page of every filter, sort and source: about 30 s here.
+    timeout: const Timeout(Duration(minutes: 3)),
   );
 }

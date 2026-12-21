@@ -5,7 +5,6 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/mornye_slider.dart';
-import 'package:mornye/widgets/settings_form.dart';
 
 /// Settings slider with the Material 3 Expressive track and handle.
 /// Mornye draws its iOS slider ([MornyeSlider]), or the small form slider in
@@ -71,21 +70,6 @@ class AppSlider extends StatelessWidget {
   }
 
   Widget _buildSlider(BuildContext context) {
-    // A computer's Settings takes the thin slider with the small knob.
-    if (!vertical &&
-        (MornyeSettingsForm.of(context) ||
-            MornyeSettingsTheme.desktopList(context))) {
-      return SettingsFormSlider(
-        value: value,
-        min: min,
-        max: max,
-        divisions: divisions,
-        centered: centered,
-        semanticFormatterCallback: semanticFormatterCallback,
-        onChanged: onChanged,
-        onChangeEnd: onChangeEnd,
-      );
-    }
     if (context.isMornye) {
       return MornyeSlider(
         value: value,

@@ -109,6 +109,15 @@ class AndroidBuildScriptTest(unittest.TestCase):
         props = (root / "android/gradle.properties").read_text().splitlines()
         self.assertIn("target-platform=android-arm64", props)
 
+    def test_abi_narrowing_follows_split_per_abi_property_only(self):
+        root = Path(__file__).resolve().parents[1]
+        gradle = (root / "android/app/build.gradle.kts").read_text()
+        self.assertIn('findProperty("split-per-abi")', gradle)
+        self.assertIn("isEnable = splitPerAbi", gradle)
+        self.assertIn("if (!splitPerAbi) {", gradle)
+        self.assertIn("isUniversalApk = false", gradle)
+        self.assertNotIn("taskNames", gradle)
+
     def test_fvm_fallback_uses_pinned_version(self):
         self.pinned.unlink()
         self.tool(self.tools / "fvm", FLUTTER_STUB)

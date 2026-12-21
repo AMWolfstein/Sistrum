@@ -67,8 +67,8 @@ final _routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-/// iOS-style fluid scroll on mobile and macOS: momentum glide + bounce instead
-/// of the Android clamping stop. With [androidGlide] the bounce stays and the
+/// iOS-style fluid scroll: momentum glide + bounce instead of the Android
+/// clamping stop. With [androidGlide] the bounce stays and the
 /// glide between the ends is Android's. Widgets that set explicit physics
 /// (queue filter PageView, bottom sheets) are unaffected.
 class _FluidScrollBehavior extends _VerticalScrollbarBehavior {
@@ -102,8 +102,7 @@ class _VerticalScrollbarBehavior extends MaterialScrollBehavior {
       : super.buildScrollbar(context, child, details);
 }
 
-/// Mobile and macOS use the fluid bounce. Windows and Linux keep Material's
-/// desktop behavior: clamping physics with scrollbars. The Material style on
+/// The Mornye style uses the fluid bounce. The Material style on
 /// Android ([materialStyle]) bounces too, but a flick carries a list as far
 /// as it does in Android's own lists.
 @visibleForTesting

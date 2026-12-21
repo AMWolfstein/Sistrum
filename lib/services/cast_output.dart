@@ -79,9 +79,8 @@ class CastDevice {
   int get hashCode => Object.hash(id, name, model, kind);
 }
 
-/// How [CastOutput] reaches the platform: Android's Google Cast plugin and
-/// the iOS Rust sender answer on a MethodChannel; desktop calls the Rust
-/// backend over dart:ffi. Events are session snapshots, or `{"devices"}`
+/// How [CastOutput] reaches the platform: Android's Google Cast plugin
+/// answers on a MethodChannel. Events are session snapshots, or `{"devices"}`
 /// when the discovered list changes.
 abstract interface class CastTransport {
   Future<Object?> invoke(String method, [Map<String, Object?>? arguments]);

@@ -8,14 +8,12 @@ import 'package:mornye/screens/equalizer_screen.dart';
 import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_switch.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   required bool mornye,
-  required bool desktop,
 }) async {
   tester.view.physicalSize = const Size(1400, 3000);
   tester.view.devicePixelRatio = 1;
@@ -44,10 +42,10 @@ void main() {
     playbackEqualizerError.value = null;
   });
 
-  for (final (mornye, desktop) in [(true, false), (false, false)]) {
-    testWidgets('mornye $mornye on desktop $desktop edits a filter with '
+  for (final mornye in [true, false]) {
+    testWidgets('mornye $mornye edits a filter with '
         'its own sliders', (tester) async {
-      final container = await _pump(tester, mornye: mornye, desktop: desktop);
+      final container = await _pump(tester, mornye: mornye);
       container
           .read(equalizerProvider.notifier)
           .update(
@@ -59,14 +57,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('220 Hz'));
       await tester.pumpAndSettle();
-      expect(find.byType(DesktopPushButton), findsNothing);
       expect(find.text('Remove filter'), findsOneWidget);
     });
 
-    testWidgets('mornye $mornye on desktop $desktop keeps its layout', (
-      tester,
-    ) async {
-      await _pump(tester, mornye: mornye, desktop: desktop);
+    testWidgets('mornye $mornye keeps its layout', (tester) async {
+      await _pump(tester, mornye: mornye);
       expect(find.byType(SettingsGroup), findsWidgets);
       expect(find.byType(AppSwitch), findsWidgets);
       expect(tester.takeException(), isNull);

@@ -551,9 +551,6 @@ Future<String?> _completeSessionGrantFromClipboard(
 }
 
 /// Opens an extension auth/verification page using the browser preference.
-/// In-app HTTPS verification on iOS uses ASWebAuthenticationSession to capture
-/// the mornye:// callback even when the app's URL scheme is not registered
-/// with the OS (sideload containers like LiveContainer).
 Future<bool> launchExtensionAuthUrl(Uri uri, {required String browserMode}) {
   return _launchVerificationUrl(uri, browserMode);
 }

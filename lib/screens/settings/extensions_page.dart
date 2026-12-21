@@ -16,7 +16,6 @@ import 'package:mornye/screens/settings/download_fallback_extensions_page.dart';
 import 'package:mornye/screens/settings/extension_detail_page.dart';
 import 'package:mornye/screens/settings/metadata_provider_priority_page.dart';
 import 'package:mornye/screens/settings/provider_priority_page.dart';
-import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
@@ -26,7 +25,6 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/home_feed_region_setting.dart';
 import 'package:mornye/widgets/extension_storage_setting.dart';
@@ -96,15 +94,7 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
                 ),
 
               // The form shows the failure as an error note on its column.
-              if (extState.error != null && MornyeSettingsForm.of(context))
-                SliverToBoxAdapter(
-                  child: SettingsInfoCard(
-                    message: context.friendlyError(extState.error),
-                    icon: Icons.error_outline,
-                    tone: SettingsInfoTone.error,
-                  ),
-                )
-              else if (extState.error != null)
+              if (extState.error != null)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -198,23 +188,7 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
                 ),
 
               // The form's push button carries the warning as its note.
-              if (MornyeSettingsForm.of(context))
-                SliverToBoxAdapter(
-                  child: SettingsSearchTarget(
-                    label: context.l10n.extensionsInstallButton,
-                    child: SettingsFormGroup(
-                      closed: false,
-                      children: [
-                        SettingsFormButtonRow(
-                          title: context.l10n.extensionsInstallButton,
-                          note: context.l10n.extensionsInfoTip,
-                          onPressed: _installExtension,
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else ...[
+              ...[
                 SliverToBoxAdapter(
                   child: SettingsSearchTarget(
                     label: context.l10n.extensionsInstallButton,
@@ -225,17 +199,7 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
                           context,
                           constraints.maxWidth,
                         );
-                        if (MornyeSettingsTheme.desktopList(context)) {
-                          // A computer's push button, under the list.
-                          final edge = inset + context.tokens.rowPaddingH;
-                          return Padding(
-                            padding: EdgeInsets.fromLTRB(edge, 12, edge, 4),
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: installButton,
-                            ),
-                          );
-                        }
+
                         return Padding(
                           padding: EdgeInsets.fromLTRB(inset, 16, inset, 16),
                           child: context.isMornye

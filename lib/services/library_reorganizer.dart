@@ -153,7 +153,7 @@ String lyricsSidecarName(String fileName) {
 
 /// Gives every planned target a name that no other planned target and no
 /// file that stays in place already uses. Comparison ignores case because
-/// Android shared storage, Windows and macOS do.
+/// Android shared storage does.
 List<LibraryReorganizationMove> resolveLibraryReorganizationConflicts(
   List<LibraryReorganizationMove> moves, {
   Iterable<String> occupied = const [],

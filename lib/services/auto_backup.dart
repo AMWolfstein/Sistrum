@@ -99,7 +99,7 @@ abstract interface class AutoBackupFolder {
   Future<void> delete(String name);
 }
 
-/// A folder by its path, on a computer or behind an iOS folder grant.
+/// A folder by its path.
 class DirectoryBackupFolder implements AutoBackupFolder {
   DirectoryBackupFolder(this.path);
 

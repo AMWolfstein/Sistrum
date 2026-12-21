@@ -5,7 +5,6 @@ import 'package:mornye/models/ffmpeg_models.dart';
 import 'package:mornye/screens/track_metadata_screen.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 
 final _tracks = [
@@ -22,11 +21,7 @@ final _tracks = [
 ];
 
 void main() {
-  Future<int> pumpSheet(
-    WidgetTester tester, {
-    required bool desktop,
-    required bool mornye,
-  }) async {
+  Future<int> pumpSheet(WidgetTester tester, {required bool mornye}) async {
     var splits = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -51,11 +46,9 @@ void main() {
     testWidgets(
       'mornye: $mornye keeps the full-width button and numbered discs',
       (tester) async {
-        await pumpSheet(tester, desktop: false, mornye: mornye);
-        expect(find.byKey(const ValueKey('cue-split-desktop')), findsNothing);
+        await pumpSheet(tester, mornye: mornye);
         expect(find.byType(CircleAvatar), findsNWidgets(3));
         expect(find.byType(ExpressiveButton), findsOneWidget);
-        expect(find.byType(DesktopPushButton), findsNothing);
       },
     );
   }

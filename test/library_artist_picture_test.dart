@@ -190,7 +190,11 @@ void main() {
       await tester.pump();
     }
 
-    pictures.listen(libraryArtistPictureProvider(_artist), (_, _) {});
+    // Started in the real zone too: its file reads would otherwise wait for
+    // microtasks that only the test clock runs.
+    await tester.runAsync(() async {
+      pictures.listen(libraryArtistPictureProvider(_artist), (_, _) {});
+    });
     await settle();
     await tester.pumpWidget(
       UncontrolledProviderScope(

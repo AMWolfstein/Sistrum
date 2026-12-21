@@ -354,7 +354,8 @@ void main() {
         _speaker.key: [0, 'speaker', 'Example Phone'],
       }),
     });
-    tester.view.physicalSize = const Size(430, 3000);
+    // Tall enough for every row, which the test font wraps onto many lines.
+    tester.view.physicalSize = const Size(430, 6000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(

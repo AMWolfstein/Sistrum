@@ -4,9 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/batch_convert_sheet.dart';
-import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/settings_form_choice.dart';
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -42,7 +40,5 @@ void main() {
     await _pump(tester);
 
     expect(find.byType(MornyeFilterChip), findsWidgets);
-    expect(find.byType(SettingsFormPopUp), findsNothing);
-    expect(find.byType(DesktopPushButton), findsNothing);
   });
 }

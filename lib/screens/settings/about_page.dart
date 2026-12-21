@@ -4,12 +4,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:mornye/services/cover_cache_manager.dart';
 import 'package:mornye/constants/app_info.dart';
 import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
@@ -302,18 +300,13 @@ class _AppHeaderCard extends StatelessWidget {
           context,
         ).scale(1.0).clamp(1.0, 1.4);
         // A computer shows the mark and name on the page, without a card.
-        final plain = MornyeSettingsTheme.desktopList(context);
-        final logoSize = plain ? 64.0 : (shortestSide * 0.22).clamp(72.0, 88.0);
-        final contentPadding = plain
-            ? 8.0
-            : (cardWidth * 0.06).clamp(16.0, 24.0);
-        final titleGap = plain
-            ? 10.0
-            : (16 * (1 + ((textScale - 1) * 0.2))).clamp(12.0, 20.0);
+        final logoSize = (shortestSide * 0.22).clamp(72.0, 88.0);
+        final contentPadding = (cardWidth * 0.06).clamp(16.0, 24.0);
+        final titleGap = (16 * (1 + ((textScale - 1) * 0.2))).clamp(12.0, 20.0);
 
         return Container(
           decoration: BoxDecoration(
-            color: plain ? null : cardColor,
+            color: cardColor,
             borderRadius: BorderRadius.circular(20),
           ),
           padding: EdgeInsets.all(contentPadding),
@@ -437,18 +430,8 @@ class _ContributorItem extends StatelessWidget {
       );
     }
 
-    if (MornyeSettingsForm.of(context)) {
-      return SettingsFormLinkRow(
-        leading: avatar(24),
-        title: name,
-        subtitle: description,
-        onTap: open,
-      );
-    }
-
     // A computer's row: a small portrait on the column's edge.
-    final desktop = MornyeSettingsTheme.desktopList(context);
-    final edge = desktop ? context.tokens.rowPaddingH : 20.0;
+    final edge = 20.0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -457,14 +440,11 @@ class _ContributorItem extends StatelessWidget {
           splashColor: colorScheme.primary.withValues(alpha: 0.12),
           highlightColor: colorScheme.primary.withValues(alpha: 0.08),
           child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: edge,
-              vertical: desktop ? 6 : 12,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: edge, vertical: 12),
             child: Row(
               children: [
-                avatar(desktop ? 28 : 40),
-                SizedBox(width: desktop ? 10 : 16),
+                avatar(40),
+                SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,7 +462,7 @@ class _ContributorItem extends StatelessWidget {
                 ),
                 AppIcon(
                   Icons.chevron_right,
-                  size: desktop ? context.tokens.rowChevronSize : null,
+                  size: null,
                   color: colorScheme.onSurfaceVariant,
                 ),
               ],
@@ -493,7 +473,7 @@ class _ContributorItem extends StatelessWidget {
           Divider(
             height: 1,
             thickness: 1,
-            indent: desktop ? edge : 76,
+            indent: 76,
             endIndent: edge,
             color: colorScheme.outlineVariant.withValues(alpha: 0.3),
           ),
@@ -587,56 +567,6 @@ class _TranslatorsSection extends StatelessWidget {
 
     // The desktop form lists the names in two columns of plain text on its
     // control column, without a card or chips.
-    if (MornyeSettingsForm.of(context)) {
-      return SettingsFormGroup(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                const gap = 12.0;
-                final width = (constraints.maxWidth - gap) / 2;
-                return Wrap(
-                  spacing: gap,
-                  children: [
-                    for (final translator in _translators)
-                      SizedBox(
-                        width: width,
-                        child: _FormTranslatorName(translator: translator),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
-      );
-    }
-
-    if (MornyeSettingsTheme.desktopList(context)) {
-      // A computer lists the names as plain text in three columns.
-      final edge =
-          MornyeSettingsTheme.desktopColumnEdge + context.tokens.rowPaddingH;
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: edge),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            const gap = 12.0;
-            final width = (constraints.maxWidth - gap * 2) / 3;
-            return Wrap(
-              spacing: gap,
-              children: [
-                for (final translator in _translators)
-                  SizedBox(
-                    width: width,
-                    child: _FormTranslatorName(translator: translator),
-                  ),
-              ],
-            );
-          },
-        ),
-      );
-    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -713,50 +643,6 @@ class _TranslatorChip extends StatelessWidget {
   }
 }
 
-/// A translator in the desktop form: the name in 13pt with the flag after
-/// it, lit under the pointer; a click opens the translator's profile.
-class _FormTranslatorName extends StatelessWidget {
-  const _FormTranslatorName({required this.translator});
-
-  final _Translator translator;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Semantics(
-      link: true,
-      child: InkWell(
-        onTap: () => _launchUrl(
-          context,
-          'https://crowdin.com/profile/${translator.crowdinUsername}',
-        ),
-        borderRadius: BorderRadius.circular(6),
-        hoverColor: colors.onSurface.withValues(alpha: 0.05),
-        highlightColor: colors.onSurface.withValues(alpha: 0.08),
-        splashFactory: NoSplash.splashFactory,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(
-            children: [
-              Flexible(
-                child: Text(
-                  translator.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge,
-                ),
-              ),
-              const SizedBox(width: 5),
-              Text(translator.flag, style: const TextStyle(fontSize: 12)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _AboutSettingsItem extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -776,24 +662,7 @@ class _AboutSettingsItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    if (MornyeSettingsForm.of(context)) {
-      return SettingsSearchTarget(
-        label: title,
-        child: SettingsFormLinkRow(
-          leading: AppIcon(
-            context.adaptiveIcon(icon),
-            color: colorScheme.primary,
-            size: 18,
-          ),
-          title: title,
-          subtitle: subtitle,
-          onTap: onTap,
-        ),
-      );
-    }
-
-    final desktop = MornyeSettingsTheme.desktopList(context);
-    final edge = desktop ? context.tokens.rowPaddingH : 20.0;
+    final edge = 20.0;
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -802,14 +671,11 @@ class _AboutSettingsItem extends StatelessWidget {
           splashColor: colorScheme.primary.withValues(alpha: 0.12),
           highlightColor: colorScheme.primary.withValues(alpha: 0.08),
           child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: edge,
-              vertical: desktop ? context.tokens.rowPaddingV : 12,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: edge, vertical: 12),
             child: Row(
               children: [
                 // A computer's rows carry no leading glyph.
-                if (!desktop) ...[
+                ...[
                   SizedBox(
                     width: 40,
                     height: 40,
@@ -842,7 +708,7 @@ class _AboutSettingsItem extends StatelessWidget {
                 if (onTap != null)
                   AppIcon(
                     Icons.chevron_right,
-                    size: desktop ? context.tokens.rowChevronSize : null,
+                    size: null,
                     color: colorScheme.onSurfaceVariant,
                   ),
               ],
@@ -854,7 +720,7 @@ class _AboutSettingsItem extends StatelessWidget {
             height: 1,
             thickness: 1,
             // 20 + 40 + 16 = 76 (same as contributor item)
-            indent: desktop ? edge : 76,
+            indent: 76,
             endIndent: edge,
             color: colorScheme.outlineVariant.withValues(alpha: 0.3),
           ),
