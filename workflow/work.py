@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sistrum portable workflow v1.0.0 — local CLI; all skills embedded."""
+"""Sistrum portable workflow v1.2.0 — local CLI; all skills embedded."""
 import argparse,json,sys,subprocess,os
 from pathlib import Path
 from core import engine as e
@@ -24,23 +24,30 @@ def parser():
         if n=='graph': x.add_argument('--task'); x.add_argument('--manual-evidence')
         if n in ['health','audit','refactor']: x.add_argument('--path',action='append',default=[]); x.add_argument('--lang',nargs='+',default=[]); x.add_argument('--scan',action='store_true'); x.add_argument('--backlog-only',action='store_true'); x.add_argument('--assessment'); x.add_argument('--checks'); x.add_argument('--kind',default='all',choices=['all','code','dead-code','optimization','simplifier','tests','gaps'])
         if n=='memory': x.add_argument('--add')
+        if n in {'status','history'}: x.add_argument('--full',action='store_true')
+        if n=='history': x.add_argument('--task')
         if n=='validate': x.add_argument('--base'); x.add_argument('--history',action='store_true'); x.add_argument('--head',default='HEAD')
+    x=add('records'); a=x.add_subparsers(dest='action',required=True)
+    a.add_parser('stage'); a.add_parser('collect'); y=a.add_parser('migrate'); y.add_argument('--include-raw-evidence',action='store_true')
+    x=add('plan-hash'); x.add_argument('--plan',required=True)
     x=add('mission'); a=x.add_subparsers(dest='action',required=True); y=a.add_parser('new'); y.add_argument('--title',required=True)
-    y=a.add_parser('approve'); y.add_argument('id'); y.add_argument('--plan',required=True)
+    y=a.add_parser('approve'); y.add_argument('id'); y.add_argument('--plan',required=True); y.add_argument('--review'); y.add_argument('--owner-approved',action='store_true')
     for n in ['status','close']:
         y=a.add_parser(n); y.add_argument('id')
-    x=add('task'); a=x.add_subparsers(dest='action',required=True); y=a.add_parser('reserve'); y.add_argument('--plan',required=True); y.add_argument('--mission',required=True); y.add_argument('--phase',choices=['implementation','cleanup','final'],default='implementation')
+    x=add('task'); a=x.add_subparsers(dest='action',required=True); y=a.add_parser('reserve'); y.add_argument('--plan',required=True); y.add_argument('--mission',required=True); y.add_argument('--phase',choices=['implementation','cleanup','deadcode','final'],default='implementation'); y.add_argument('--owner-approved',action='store_true')
     for n in ['complete','cancel','override','revoke','recovery']:
         y=a.add_parser(n); y.add_argument('id')
         if n in ['cancel','override']: y.add_argument('--reason',required=True)
         if n=='override': y.add_argument('--owner-approved',action='store_true')
         if n=='recovery': y.add_argument('--record',required=True)
-    x=add('tor'); x.add_argument('--plan',required=True)
-    x=add('health-promote'); x.add_argument('candidate'); x.add_argument('--plan',required=True)
+    y=a.add_parser('extend-review'); y.add_argument('id'); y.add_argument('--rounds',type=int,required=True); y.add_argument('--reason',required=True); y.add_argument('--owner-approved',action='store_true')
+    x=add('tor'); x.add_argument('--plan',required=True); x.add_argument('--owner-approved',action='store_true')
+    x=add('health-promote'); x.add_argument('candidate'); x.add_argument('--plan',required=True); x.add_argument('--owner-approved',action='store_true')
     x=add('health-rebaseline'); x.add_argument('--reason',required=True)
-    for n in ['baseline','verify','review','resume','commit','push']:
+    for n in ['baseline','verify','review','resume','commit','push','deadcode-scan']:
         x=add(n); x.add_argument('id')
-        if n=='review': x.add_argument('--record')
+        if n=='review':
+            group=x.add_mutually_exclusive_group(); group.add_argument('--record'); group.add_argument('--chunk')
         if n=='verify': x.add_argument('--reuse',action='store_true')
         if n=='commit':
             d=x.add_mutually_exclusive_group(required=True); d.add_argument('--description'); d.add_argument('--description-file'); x.add_argument('--co-author')
@@ -50,6 +57,17 @@ def parser():
 
 def dispatch(root,a):
     c=a.cmd
+    if c=='plan-hash':
+        from core.evidence import digest
+        return {'plan_hash':digest(read(a.plan))}
+    if c=='records':
+        from core import records,migrate_records
+        with e.locked(root):
+            if a.action=='stage':
+                state=e.load(root); e.require(not e.active(state),'Finish active task through work commit'); e.validate(state); records.stage(root); return {'status':'PASS','scope':'generated registry records only'}
+            if a.action=='collect':
+                state=e.load(root); e.require(not e.active(state),'Finish active task before collecting evidence'); folder=e.safe(root,'.work/record-migration/collection-preview'); result=migrate_records.collect(root,state,folder,publish=False); return {'status':'PASS','archive':str(folder.relative_to(root)),'evidence_count':len(result['evidence']),'local_files':len(result['local_files']),'missing_or_mismatched':sum(x['status']!='VERIFIED' for x in result['evidence'])}
+            return migrate_records.migrate(root,a.include_raw_evidence)
     if c in {'context','telemetry'}:
         from core import router
         if c=='telemetry': return router.telemetry(root,a.task)
@@ -111,18 +129,27 @@ def dispatch(root,a):
             return validate_range(root,a.base,a.head)
         e.graph_integrity(root); s=e.load(root); result=e.validate(s)
         if a.base:
-            old=e.git(root,'show',a.base+':workflow/records/registry.json',check=False)
-            if old:
-                previous=json.loads(old); e.require(set(previous['tasks'])<=set(s['tasks']),'Task history removed'); e.require(all(s['tasks'][i]==t for i,t in previous['tasks'].items() if t['status'] in {'COMMITTED','CANCELLED'}),'Completed history rewritten')
+            from core.gitgate import registry_at,history_integrity
+            previous=registry_at(root,a.base)
+            if previous: history_integrity(previous,s)
         return result
-    if c=='status': return e.load(root)
-    if c=='history': return {i:t for i,t in e.load(root)['tasks'].items() if t['status'] in {'COMMITTED','CANCELLED'}}
+    if c in {'status','history'}:
+        state=e.load(root)
+        if c=='history' and a.task: return state['tasks'][a.task]
+        if state['version']==2 and not a.full:
+            from core.records import task_dir
+            index=json.loads(e.path(root).read_bytes()); index.pop('files',None)
+            if c=='status': return index
+            return {i:{'title':t['title'],'status':t['status'],'approval':t.get('approval'),'phase':t.get('phase'),'path':task_dir(i,t)+'/task.json'} for i,t in state['tasks'].items() if t['status'] in {'COMMITTED','CANCELLED'}}
+        return state if c=='status' else {i:t for i,t in state['tasks'].items() if t['status'] in {'COMMITTED','CANCELLED'}}
     if c=='memory' and not a.add: return e.load(root)['memory']
     if c=='findings' and a.action=='list': return e.load(root)['findings']
     with e.transaction(root) as s:
+        if (c=='tor' or c=='health-promote' or (c=='mission' and a.action=='new') or (c=='task' and a.action=='reserve')) and s['version']==2:
+            e.require(json.loads(e.path(root).read_bytes()).get('layout')==3,'Run records migrate before starting new work')
         if c=='health-promote':
             from health.engine import promote
-            return promote(root,s,a.candidate,read(a.plan))
+            return promote(root,s,a.candidate,read(a.plan),a.owner_approved)
         if c=='memory': s['memory'].append({'text':a.add,'at':e.now()}); return {'status':'PASS'}
         if c=='mission':
             if a.action=='new': return {'id':e.mission(s,a.title)}
@@ -131,37 +158,71 @@ def dispatch(root,a):
                 e.require(m['status']=='PLANNING','Mission already approved'); plan=read(a.plan); e.require(all(k in plan for k in ['spec','plan','tasks','decisions','final']) and plan['spec'] and plan['plan'] and isinstance(plan['tasks'],list) and plan['tasks'],'Mission plan requires spec, plan, tasks, decisions and final integration contract'); ids=[x['id'] for x in plan['tasks']]; e.require(len(set(ids))==len(ids),'Duplicate ticket IDs'); done=set()
                 for ticket in plan['tasks']:
                     e.validate_ticket(ticket); e.require(set(ticket.get('depends_on',[]))<=done,'Tickets must be ordered by dependencies'); done.add(ticket['id'])
-                e.validate_ticket({'id':'final',**plan['final']}); m.update(plan=plan,status='APPROVED'); return m
-            if a.action=='status': return {'mission':m,'cleanup':e.cleanup_candidates(s,a.id),'tasks':{i:t['status'] for i,t in s['tasks'].items() if t.get('mission')==a.id}}
-            e.require(not e.active(s),'Active task remains'); e.require(not e.cleanup_candidates(s,a.id),'Mission cleanup pending'); e.require(m['status'] in {'ACTIVE','APPROVED'},'Mission not active'); ts=[t for t in s['tasks'].values() if t.get('mission')==a.id]; e.require(ts and ts[-1].get('phase')=='final' and ts[-1]['status']=='COMMITTED','Final integration verification and review task required'); m['status']='CLOSED'; m['closed_at']=e.now(); return m
+                e.validate_ticket({'id':'final',**plan['final']})
+                if s['version']==2:
+                    from core.planning_v2 import mission_review
+                    e.require(a.review,'Independent plan review JSON required')
+                    m['plan_review']=mission_review(plan,read(a.review),a.owner_approved)
+                m.update(plan=plan,status='APPROVED'); return m
+            if a.action=='status':
+                from core import mission_policy as mp
+                result={'mission':m,'cleanup':e.cleanup_candidates(s,a.id),'tasks':{i:t['status'] for i,t in s['tasks'].items() if t.get('mission')==a.id}}
+                if m.get('strict_lifecycle') and m.get('plan') and m['status']!='CLOSED': result['next_required']=mp.next_step(s,a.id)
+                return result
+            if m.get('strict_lifecycle'):
+                if m['status']=='CLOSED': return m
+                from core.mission_policy import close
+                e.require(not e.active(s),'Active task remains'); close(s,a.id); m.update(status='CLOSED',closed_at=e.now()); return m
+            e.require(not e.active(s),'Active task remains'); e.require(not e.cleanup_candidates(s,a.id),'Mission cleanup pending'); e.require(m['status'] in {'ACTIVE','APPROVED'},'Mission not active'); ts=[t for t in s['tasks'].values() if t.get('mission')==a.id]; e.require(ts and max(ts,key=lambda t:int(t['id'].rsplit('T',1)[-1])).get('phase')=='final' and max(ts,key=lambda t:int(t['id'].rsplit('T',1)[-1]))['status']=='COMMITTED','Final integration verification and review task required'); m['status']='CLOSED'; m['closed_at']=e.now(); return m
         if c=='tor' or (c=='task' and a.action=='reserve'):
-            plan=read(a.plan); i=e.new_task(root,s,plan,getattr(a,'mission',None),a.phase if c=='task' else 'implementation'); return {'id':i,'next':'graph and implementation','context':__import__('core.router',fromlist=['packet']).packet(root,'implementation',s['tasks'][i],i)}
+            plan=read(a.plan); i=e.new_task(root,s,plan,getattr(a,'mission',None),a.phase if c=='task' else 'implementation',a.owner_approved); return {'id':i,'next':'graph and implementation','context':__import__('core.router',fromlist=['packet']).packet(root,'implementation',s['tasks'][i],i)}
         if c=='findings':
             f=s['findings'][a.id]
             if a.action=='resolve': e.resolve(root,s,a.task,[a.id]); return f
-            e.require(f['classification']=='NON_BLOCKING' and f['status']=='OPEN','Only open non-blocking findings may be deferred'); e.require(any(s['tasks'][i].get('mission')==a.mission for i in f['tasks']),'Finding is not from mission'); e.require(a.reason.strip(),'Deferral reason required'); e.require(not e.in_scope(f['path'],e.mission_scope(s['missions'][a.mission])),'In-scope finding requires mandatory cleanup or independent no-change resolution; cannot defer'); f.setdefault('mission_disposition',{})[a.mission]='DEFERRED'; f.setdefault('deferral_reasons',{})[a.mission]=a.reason; return f
+            e.require(not s['missions'][a.mission].get('strict_lifecycle'),'Deferral forbidden for new missions'); e.require(f['classification']=='NON_BLOCKING' and f['status']=='OPEN','Only open non-blocking findings may be deferred'); e.require(any(s['tasks'][i].get('mission')==a.mission for i in f['tasks']),'Finding is not from mission'); e.require(a.reason.strip(),'Deferral reason required'); e.require(not e.in_scope(f['path'],e.mission_scope(s['missions'][a.mission])),'In-scope finding requires mandatory cleanup or independent no-change resolution; cannot defer'); f.setdefault('mission_disposition',{})[a.mission]='DEFERRED'; f.setdefault('deferral_reasons',{})[a.mission]=a.reason; return f
         if c=='push':
             t=s['tasks'][a.id]; e.require(t['status']=='COMMITTED','Task not committed'); e.require(not e.active(s),'Finish active task before retrying push'); r=subprocess.run(['git','-C',str(root),'push'],capture_output=True,text=True); return {'status':'PASS' if r.returncode==0 else 'FAIL','output':r.stdout+r.stderr}
         t=e.task(s,a.id)
         if c=='resume': return {'task':__import__('core.router',fromlist=['task_view']).task_view(t),'current':e.current(root,t,guard=False),'context':__import__('core.router',fromlist=['packet']).packet(root,'implementation',t,a.id)}
+        if c=='deadcode-scan':
+            from core.deadcode import run
+            return run(root,s,a.id)
         if c=='baseline': return e.baseline(root,s,a.id)
         if c=='verify':
             v=e.verify(root,s,a.id,a.reuse); return {**v,'guard':t['implementation_guard'],'context':__import__('core.router',fromlist=['packet']).packet(root,'verification',t,a.id),'status':'PASS' if e.verification_ok(t,v['diff']) else 'FAIL'}
         if c=='review':
+            from core import review_policy
+            if s['version']==2: review_policy.available(t)
             if a.record:
                 from core.attestation import import_review
                 snap=e.current(root,t)
                 return e.review(root,s,a.id,import_review(root,a.id,t,snap,a.record))
-            snap=e.current(root,t); return {'id':a.id,'task':__import__('core.router',fromlist=['task_view']).task_view(t),'guard':__import__('core.guard',fromlist=['inspect']).inspect(root,t,snap),'request':__import__('core.attestation',fromlist=['request']).request(t,a.id,snap),'diff_hash':snap['hash'],'files':snap['paths'],'diff':e.git(root,'diff','HEAD','--',*snap['paths']).decode(errors='replace') if snap['paths'] else '', 'untracked':[p for p in snap['paths'] if not e.git(root,'ls-files','--',p)],'context':__import__('core.router',fromlist=['packet']).packet(root,'review',t,a.id),'instruction':'Independent reviewer: read-only session, inspect every changed file and log; copy request into review JSON and return the actual review JSON.'}
+            snap=e.current(root,t); chunks=review_policy.bind(root,t,snap) if s['version']==2 else []
+            selected=None
+            if a.chunk:
+                selected=next((x for x in chunks if x['id']==a.chunk),None); e.require(selected is not None,'Unknown chunk for this diff')
+            paths=selected['paths'] if selected else [] if chunks else snap['paths']
+            from core.mission_policy import deadcode_request
+            extra={'deadcode_request':deadcode_request(s,t),'deadcode_scan':t.get('deadcode_scan')} if t.get('phase')=='deadcode' or (t.get('phase')=='final' and t.get('strict_lifecycle') and snap['paths']) else {}
+            return {**extra,'id':a.id,'task':__import__('core.router',fromlist=['task_view']).task_view(t),'guard':__import__('core.guard',fromlist=['inspect']).inspect(root,t,snap),'request':__import__('core.attestation',fromlist=['request']).request(t,a.id,snap),'diff_hash':snap['hash'],'files':paths,'total_files':len(snap['paths']),'chunks':chunks if not selected else [],'chunk':selected,'review_limit':review_policy.limit(t) if s['version']==2 else None,'diff':e.git(root,'--literal-pathspecs','diff','HEAD','--',*paths).decode(errors='replace') if paths else '', 'untracked':[p for p in paths if not e.git(root,'--literal-pathspecs','ls-files','--',p)],'context':__import__('core.router',fromlist=['packet']).packet(root,'review',t,a.id),'instruction':'Independent reviewer: read-only session. For chunked tasks use work review ID --chunk Cxxx, inspect every old/deleted/new file and logs, submit exact chunk coverage plus integration review; never infer PASS from the packet alone. Copy exact request into review JSON.'}
         if c=='commit':
             body=a.description if a.description is not None else e.safe(root,a.description_file).read_text(encoding='utf-8')
             return e.stage_and_commit(root,s,a.id,body,a.co_author)
         if a.action=='complete': return {'approval':e.complete(root,s,a.id)}
-        if a.action=='cancel': t.update(status='CANCELLED',cancel_reason=a.reason); return t
+        if a.action=='cancel':
+            e.require(not (t.get('mission') and t.get('strict_lifecycle')),'Ordered mission task cannot be cancelled/skipped; block and resume or use owner review extension'); t.update(status='CANCELLED',cancel_reason=a.reason); return t
         if a.action=='revoke': t['override']=None; t['status']='ACTIVE'; return t
+        if a.action=='extend-review':
+            e.require(s['version']==2,'Migrate registry first'); from core.review_policy import extend
+            result=extend(t,a.rounds,a.reason,a.owner_approved); t['status']='ACTIVE'; return result
         if a.action=='recovery':
+            if s['version']==2:
+                from core.review_policy import recovery
+                return recovery(t,read(a.record))
             r=read(a.record); e.require(all(r.get(k) for k in ['assumption','probe','strategy','verification']),'Incomplete recovery record'); e.require(r['strategy'] not in [x.get('approach') for x in t['reviews']],'Repeated strategy'); t['recovery']={**r,'after_round':len(t['reviews'])}; return t['recovery']
         if a.action=='override':
+            from core.mission_policy import zero_required
+            e.require(not zero_required(s,t),'Owner override cannot bypass zero-findings/mandatory closure gate')
             from core.attestation import owner_authorize
             e.graph_integrity(root); snap=e.current(root,t)
             auth=owner_authorize(root,t,a.id,snap,'override',a.reason,a.owner_approved)

@@ -1,0 +1,19 @@
+{
+  "reviewer": "independent-planning-reviewer",
+  "session": "unique-reviewer-session",
+  "plan_hash": "COPY_FROM_plan-hash",
+  "result": "PASS",
+  "summary": "Replace with actual review summary",
+  "findings": [],
+  "coverage": {
+    "requirements": "Replace with concrete evidence",
+    "scope": "Replace with concrete evidence",
+    "dependencies": "Replace with concrete evidence",
+    "architecture": "Replace with concrete evidence",
+    "testability": "Replace with concrete evidence",
+    "risk": "Replace with concrete evidence",
+    "budget": "Replace with concrete evidence",
+    "steps": "Replace with concrete evidence",
+    "integration": "Replace with concrete evidence"
+  }
+}

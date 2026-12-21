@@ -28,5 +28,17 @@
     "binary_files": 2
   },
   "dependencies_approved": false,
-  "test_removals": []
+  "test_removals": [],
+  "change_kind": "behavior",
+  "budget_rationale": "Replace with inventory-based estimate, risk and decomposition rationale",
+  "steps": [
+    {
+      "action": "Replace with concrete action",
+      "files": [
+        "lib/"
+      ],
+      "verification": "Replace with actual command or verification",
+      "expected": "Replace with observable expected outcome"
+    }
+  ]
 }

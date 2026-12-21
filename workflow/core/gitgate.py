@@ -1,14 +1,14 @@
 """Validate delivery history without requiring workstation-only logs in CI."""
 import hashlib, json, os, re, subprocess, sys
 from pathlib import Path
-from . import engine as e
+from . import engine as e, records
+from .planning_v2 import FIELDS
 
 REG='workflow/records/registry.json'
 
 
 def registry_at(root,rev):
-    raw=e.git(root,'show',f'{rev}:{REG}',check=False)
-    return json.loads(raw) if raw else None
+    return records.at(root,rev)
 
 
 def commit_snapshot(root,parent,rev):
@@ -29,14 +29,68 @@ def commit_snapshot(root,parent,rev):
 def history_integrity(previous,current):
     e.validate(current)
     if previous is None: return
+    e.require(previous['version']<=current['version'],'Registry format downgrade forbidden')
+    if previous['version']!=current['version']:
+        e.require(previous['version']==1 and current['version']==2 and not e.active(previous) and {**previous,'version':2}==current,'Migration must preserve all v1 history exactly and have no active task')
+        return
     e.require(set(previous['tasks'])<=set(current['tasks']) and set(previous['missions'])<=set(current['missions']) and set(previous['findings'])<=set(current['findings']),'Registry history removed')
     e.require(current['next_mission']>=previous['next_mission'] and current['next_tor']>=previous['next_tor'],'Registry counters rewound')
     for i,t in previous['tasks'].items():
         if t['status'] in {'COMMITTED','CANCELLED'}: e.require(current['tasks'][i]==t,'Completed task history rewritten: '+i)
-        else: e.require(all(current['tasks'][i].get(k)==t.get(k) for k in (*e.TICKET_FIELDS,'test_removals','id','type','ticket','mission','phase','base','implementer','created','resolves')),'Reserved task contract rewritten: '+i)
+        else: e.require(all(current['tasks'][i].get(k)==t.get(k) for k in (*e.TICKET_FIELDS,*FIELDS,'test_removals','plan_approval','id','type','ticket','mission','phase','base','implementer','created','resolves','strict_lifecycle')),'Reserved task contract rewritten: '+i)
     for i,m in previous['missions'].items():
-        if m.get('plan') is not None: e.require(current['missions'][i].get('plan')==m['plan'],'Approved mission plan rewritten: '+i)
+        if m.get('plan') is not None: e.require(current['missions'][i].get('plan')==m['plan'] and current['missions'][i].get('plan_review')==m.get('plan_review'),'Approved mission plan/review rewritten: '+i)
         e.require(current['missions'][i]['next_task']>=m['next_task'],'Mission task counter rewound')
+        e.require(current['missions'][i].get('strict_lifecycle')==m.get('strict_lifecycle'),'Mission policy rewritten')
+        if m['status']=='CLOSED': e.require(current['missions'][i]==m,'Closed mission history rewritten')
+    if current['version']==2:
+        from .planning_v2 import check_mission,check_task
+        for i,m in current['missions'].items():
+            if m.get('plan') is not None and (i not in previous['missions'] or previous['missions'][i].get('plan') is None): check_mission(m)
+        for i,t in current['tasks'].items():
+            if i not in previous['tasks']: check_task(current,t)
+            elif t.get('steps'): check_task(current,t)
+
+
+def layout_change(root,old_rev,new_rev,previous,current,names,app):
+    old=records.index_at(root,old_rev); new=records.index_at(root,new_rev)
+    old_layout=(old or {}).get('layout'); new_layout=(new or {}).get('layout')
+    if old is None: return False
+    if old_layout==3: e.require(new_layout==3,'Compact registry layout downgrade forbidden')
+    changed=new_layout==3 and old_layout!=3
+    if changed:
+        e.require(not e.active(previous) and all(m['status']=='CLOSED' for m in previous['missions'].values()) and {**previous,'version':2}==current,'Compact migration must preserve closed history exactly')
+        e.require(not app and all(p.startswith('workflow/records/') for p in names),'Migration must be a separate records-only commit')
+        if old.get('version')==2: compare_archives(root,old_rev,new_rev)
+    elif old_layout==3:
+        e.require(not any(records.archive_path(p) for p in names),'Migrated evidence archive is immutable')
+        # New compact tasks cannot opt out of policy; old commits are grandfathered.
+        for i,m in current['missions'].items():
+            if i not in previous['missions']: e.require(m.get('strict_lifecycle') is True,'New mission must use strict lifecycle')
+        for i,t in current['tasks'].items():
+            if i not in previous['tasks']: e.require(t.get('strict_lifecycle') is True,'New task must use strict lifecycle')
+        from .mission_policy import check_transition
+        check_transition(previous,current)
+    elif previous['version']==2:
+        e.require(not any(p.startswith('workflow/records/evidence-archive/') for p in names),'Migrated evidence archive is immutable')
+    return changed
+
+
+def compare_archives(root,old_rev,new_rev):
+    old_prefix=old_rev+':'
+    old= e.git(root,'show',old_prefix+'workflow/records/evidence-archive/manifest.json',check=False)
+    if not old: return
+    prefix=':' if new_rev=='INDEX' else new_rev+':'
+    listing=(e.git(root,'ls-files','-z','--','workflow/records') if new_rev=='INDEX' else e.git(root,'ls-tree','-r','--name-only','-z',new_rev,'--','workflow/records'))
+    rows={}
+    for p in listing.decode().split('\0'):
+        if records.archive_path(p) and p.endswith('/evidence/manifest.json'):
+            for r in json.loads(e.git(root,'show',prefix+p))['evidence']: rows[(r['path'],r['sha256'])]=r
+    for r in json.loads(old)['evidence']:
+        new=rows.get((r['path'],r['sha256'])); e.require(new is not None,'Historical evidence archive row lost')
+        e.require({k:v for k,v in r.items() if k not in {'tracked','embedded'}}=={k:v for k,v in new.items() if k not in {'tracked','embedded'}},'Historical evidence archive metadata rewritten')
+        for k in ('tracked','embedded'):
+            if r.get(k): e.require(new.get(k) and e.git(root,'show',old_prefix+r[k])==e.git(root,'show',prefix+new[k]),'Historical evidence archive bytes lost')
 
 
 def check_commit(root,rev):
@@ -59,12 +113,17 @@ def check_commit(root,rev):
         actual[name.removeprefix('workflow/')]=hashlib.sha256(e.git(root,'show',rev+':'+name)).hexdigest()
     e.require(actual==manifest,'CGC protected files changed in commit')
     history_integrity(previous,current)
+    records.check_tree(root,rev,current)
+    compact_migration=layout_change(root,parents[0],rev,previous,current,names,snap['paths'])
+    if previous is not None and (previous['version']!=current['version'] or compact_migration):
+        e.require(not snap['paths'] and all(p.startswith('workflow/records/') for p in names),'Migration must be a separate records-only commit')
+        return 'MIGRATION'
     if previous is None:
         e.require(not snap['paths'] and not current['tasks'] and not current['missions'] and not current['findings'],'Installation must be separate from application changes and start empty'); return 'INSTALL'
     new_deliveries=[(i,t) for i,t in current['tasks'].items() if t['status']=='COMMITTED' and previous['tasks'].get(i,{}).get('status')!='COMMITTED']
     if not snap['paths'] and not new_deliveries: return 'METADATA'
     e.require(len(new_deliveries)==1,'Exactly one newly delivered task required for application commit')
-    e.require(all(not e.protected(p) or p==REG for p in names),'Delivery mixes protected metadata with application code')
+    e.require(all(not e.protected(p) or (e.record_path(p) if current['version']==2 else p==REG) for p in names),'Delivery mixes protected metadata with application code')
     i,t=new_deliveries[0]; e.require(t['delivery']==snap and e.approval(t,snap)==t.get('approval'),'Commit tree differs from approved delivery')
     if t['approval']=='PASS':
         from .attestation import check_record
@@ -79,6 +138,9 @@ def check_commit(root,rev):
     if t['approval']=='PASS':
         from .guard import check_removal_review
         check_removal_review(report,t['reviews'][-1])
+        if current['version']==2 and t.get('steps'):
+            from .review_policy import bind,check_coverage,check_history
+            check_history(t); check_coverage(bind(root,t,snap,rev),t['reviews'][-1])
     msg=e.git(root,'show','-s','--format=%B',rev).decode()
     from .commit_message import validate as validate_message
     validate_message(msg,t,i,snap)
@@ -103,21 +165,26 @@ def validate_range(root,base,head):
 def precommit(root):
     e.graph_integrity(root)
     staged=e.paths(root,True); app=[p for p in staged if not e.protected(p)]; state=e.load(root)
-    if app:
-        e.require(all(not e.protected(p) or p==REG for p in staged),'Mixed application/protected changes')
+    old_for_delivery=registry_at(root,'HEAD')
+    new_delivery=any(t['status']=='COMMITTED' and (old_for_delivery or {}).get('tasks',{}).get(i,{}).get('status')!='COMMITTED' for i,t in state['tasks'].items())
+    if app or new_delivery:
+        e.require(all(not e.protected(p) or (e.record_path(p) if state['version']==2 else p==REG) for p in staged),'Mixed application/protected changes')
         snap=e.snapshot(root,True)
         candidates=[t for t in state['tasks'].values() if t['status']=='COMMITTED' and t.get('delivery')==snap]
         from .evidence import local_approval
         e.require(len(candidates)==1 and local_approval(root,candidates[0],snap)==candidates[0].get('approval'),'Pre-commit requires current approved task evidence; use work.py commit')
         from .guard import enforce
         enforce(root,candidates[0],snap,'INDEX')
-        e.require(e.git(root,'show',':'+REG)==e.path(root).read_bytes(),'Registry must be staged exactly')
+        e.require(registry_at(root,'INDEX')==state,'Registry must be staged exactly')
     # Catch staged CGC modifications even if working tree was restored.
     if any(p=='workflow/CGC_SHA256.json' or p=='workflow/state.py' or p.startswith('workflow/codegraph/') for p in staged):
         if registry_at(root,'HEAD') is not None: raise ValueError('CGC and its manifest are immutable after installation')
     old=registry_at(root,'HEAD')
-    staged_registry=e.git(root,'show',':'+REG,check=False)
-    e.require(staged_registry,'Missing staged registry'); history_integrity(old,json.loads(staged_registry))
+    staged_registry=registry_at(root,'INDEX')
+    e.require(staged_registry is not None,'Missing staged registry'); history_integrity(old,staged_registry); records.check_tree(root,'INDEX',staged_registry)
+    compact_migration=layout_change(root,'HEAD','INDEX',old,staged_registry,staged,app)
+    if old is not None and (old['version']!=staged_registry['version'] or compact_migration):
+        e.require(not app and all(p.startswith('workflow/records/') for p in staged),'Migration must be a separate records-only commit')
     return {'status':'PASS'}
 
 

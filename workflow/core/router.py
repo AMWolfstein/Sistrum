@@ -10,8 +10,10 @@ def select(stage,task,planning_kind,role):
     """Choose a small set of complete, authoritative documents, not every reference."""
     mission=planning_kind=='mission' or (planning_kind=='auto' and bool((task or {}).get('mission')))
     if stage=='planning':
-        paths=['matt-pocock/skills/productivity/grilling/SKILL.md']
-        if mission: paths+=['matt-pocock/skills/engineering/to-spec/SKILL.md','matt-pocock/skills/engineering/to-tickets/SKILL.md','gstack/plan-eng-review/SKILL.md']
+        paths=['superpowers-local/brainstorming/SKILL.md']
+        if mission: paths+=['matt-pocock/skills/engineering/to-tickets/SKILL.md']
+        paths+=['superpowers-local/writing-plans/SKILL.md']
+        if mission: paths+=['gstack/plan-eng-review/SKILL.md']
         if role=='architecture': paths+=['cursor/harness/pstack/claude-code/skills/architect/SKILL.md']
         return paths
     if stage=='implementation': return ['ponytail/skills/ponytail/SKILL.md','karpathy/skills/karpathy-guidelines/SKILL.md','matt-pocock/skills/engineering/tdd/SKILL.md']
@@ -62,10 +64,14 @@ def telemetry(root,task_id=None):
 
 def task_view(t):
     """Avoid injecting every historical review/verification into each new host context."""
-    keys=(*e.TICKET_FIELDS,'test_removals','id','type','implementer','mission','phase','ticket','status','base','resolves','notes','graph','implementation_guard','guard_approval','recovery')
+    keys=(*e.TICKET_FIELDS,'test_removals','steps','budget_rationale','change_kind','id','type','implementer','mission','phase','ticket','status','base','resolves','notes','graph','implementation_guard','guard_approval','recovery')
     result={k:t[k] for k in keys if k in t}
+    if t.get('steps'):
+        for key in ('implementation_guard','guard_approval'):
+            if isinstance(result.get(key),dict):
+                v=result[key]; result[key]={k:v[k] for k in ('status','counts','budget','blocking','reason','at') if k in v}
     for key in ('verification','baseline'):
         value=t.get(key)
         if value: result[key]={k:value.get(k) for k in ('diff','results','record_hash','checks_hash','at')}
-    result['review_count']=len(t.get('reviews',[])); result['latest_review']={k:v for k,v in t['reviews'][-1].items() if k not in {'review_payload','signed_review'}} if t.get('reviews') else None
+    result['review_count']=len(t.get('reviews',[])); result['latest_review']={k:v for k,v in t['reviews'][-1].items() if k not in {'review_payload','signed_review','diff','chunk_reviews'}} if t.get('reviews') else None
     return result

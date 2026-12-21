@@ -17,5 +17,7 @@
   "deep_report": "",
   "deep_dispositions": {},
   "deep_report_sha256": "For sensitive PASS, SHA-256 of the exact validated report",
-  "test_removal_evidence": {}
+  "test_removal_evidence": {},
+  "chunk_reviews": [],
+  "integration_review": ""
 }

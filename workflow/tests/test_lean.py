@@ -35,8 +35,8 @@ class LeanTest(unittest.TestCase):
     def test_router_phase_and_role_isolation(self):
         tor=router.packet(self.root,'planning',planning_kind='tor',record=False)
         mission=router.packet(self.root,'planning',planning_kind='mission',record=False)
-        self.assertEqual(tor['reference_count'],1); self.assertEqual(mission['reference_count'],4)
-        self.assertEqual(mission['budget_status'],'ABOVE_TARGET')
+        self.assertEqual(tor['reference_count'],2); self.assertEqual(mission['reference_count'],4)
+        self.assertEqual(mission['budget_status'],'ABOVE_TARGET' if mission['instruction_bytes']>mission['budget_bytes'] else 'WITHIN_TARGET')
         for role in ('hunter','skeptic','referee','recon'):
             packet=router.packet(self.root,'deep-review',self.t,self.i,role=role,record=False)
             self.assertEqual(list(packet['instructions']['full_skills']),['workflow/skills/bug-hunter/skills/'+role+'/SKILL.md'])

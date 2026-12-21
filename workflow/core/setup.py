@@ -32,7 +32,7 @@ def install(root,offline=False):
     if '/.work/' not in text.splitlines(): ignore.write_text(text+'\n/.work/\n')
     e.require(not e.git(root,'ls-files','--','.work'),'Tracked .work files must be removed manually')
     # No import or discovery of previous task registries.
-    e.require(not (root/'workflow/records/registry.json').exists() or e.load(root).get('version')==1,'Incompatible registry; install into a clean workflow folder')
+    e.require(not (root/'workflow/records/registry.json').exists() or e.load(root).get('version') in (1,2),'Incompatible registry; install into a clean workflow folder')
     configured=e.git(root,'config','--get','core.hooksPath',check=False).decode().strip()
     e.require(not configured,'Custom core.hooksPath configured; integrate hook manually before setup')
     marker='# SISTRUM WORKFLOW V1'

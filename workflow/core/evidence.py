@@ -115,6 +115,9 @@ def local_approval(root,t,snap):
         if not isinstance(raw,dict) or any(reviewed.get(k)!=v for k,v in raw.items()): return None
     except (KeyError,TypeError,ValueError,OSError): return None
     if any(row['status']=='BASELINE_FAILURE' for row in v['results']) and not verify_logs(root,t.get('baseline')): return None
+    if t.get('strict_lifecycle') and (t.get('phase')=='deadcode' or (t.get('phase')=='final' and snap['paths'])):
+        from .deadcode import local_valid
+        if not local_valid(root,t): return None
     if t.get('sensitive'):
         try:
             d=t['reviews'][-1]['deep_evidence']

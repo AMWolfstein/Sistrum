@@ -74,12 +74,12 @@ def run(root,a):
     e.atomic(history/(result['at'].replace(':','-')+'.json'),result)
     if not a.backlog_only: e.atomic(old,result)
     return result
-def promote(root,s,candidate,plan):
+def promote(root,s,candidate,plan,owner_approved=False):
     p=e.safe(root,'.work/health/latest.json'); data=json.loads(p.read_text()); e.require(data.get('input_hash')==ev.digest(ev.manifest(root)),'Stale health report; rescan'); f=next((x for x in data.get('candidates',[]) if x['id']==candidate),None); e.require(f is not None,'Unknown health candidate'); e.require(not e.protected(f['path']) and e.in_scope(f['path'],plan.get('scope',[])),'Candidate outside task scope')
     key='F-'+ev.digest({'health_candidate':candidate})[:16]; existing=s['findings'].get(key)
     if existing: e.require(existing['status']=='OPEN','Health candidate already closed')
     else: s['findings'][key]={'id':key,'classification':'NON_BLOCKING','path':f['path'],'description':f['message'],'evidence':f"Health {candidate}, {f.get('code')} at line {f.get('line')}, report {ev.file_hash(p)}",'fix':'Independently verify candidate and make justified behavior-preserving improvement','tasks':[],'status':'OPEN','at':e.now(),'accepted_risk':False,'source':'CODE_HEALTH'}
-    plan={**plan,'resolves':sorted(set(plan.get('resolves',[])+[key]))}; i=e.new_task(root,s,plan); s['findings'][key]['tasks'].append(i); return {'id':i,'finding':key,'status':'ACTIVE','note':'Normal verification and independent review required; no code changed.'}
+    plan={**plan,'resolves':sorted(set(plan.get('resolves',[])+[key]))}; i=e.new_task(root,s,plan,owner_approved=owner_approved); s['findings'][key]['tasks'].append(i); return {'id':i,'finding':key,'status':'ACTIVE','note':'Normal verification and independent review required; no code changed.'}
 
 
 def rebaseline(root,reason):

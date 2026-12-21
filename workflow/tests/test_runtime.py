@@ -17,7 +17,7 @@ class RuntimeTest(unittest.TestCase):
     def tearDown(self): self.tmp.cleanup()
     def git(self,*args): return subprocess.run(['git','-C',str(self.root),*args],capture_output=True,check=True)
     def test_catalog(self):
-        self.assertEqual(len(runtime.catalog(self.root)),65)
+        self.assertEqual(len(runtime.catalog(self.root)),67)
         self.assertEqual(runtime.status(self.root)['review_analysis'],'READY')
     def test_debt_and_protection(self):
         r=runtime.debt(self.root,[]); self.assertEqual([x['path'] for x in r['findings']],['lib/auth.py'])
