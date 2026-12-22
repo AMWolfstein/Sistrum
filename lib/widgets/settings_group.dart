@@ -485,10 +485,8 @@ class SliverSettingsGroup extends StatelessWidget {
   final EdgeInsetsGeometry margin;
 
   @override
-  Widget build(BuildContext context) => SliverPadding(
-    padding: margin,
-    sliver: _cards(),
-  );
+  Widget build(BuildContext context) =>
+      SliverPadding(padding: margin, sliver: _cards());
 
   Widget _cards() => SliverList.builder(
     itemCount: itemCount,

@@ -18,10 +18,47 @@ allprojects {
 
 apply plugin: "com.android.library"
 
+// The shared FFmpeg of the app comes from this AAR. The native engine compiles against headers of the
+// same release and links against the libraries taken from it, so any other file stops the build.
+def ffmpegKit = "com.antonkarpenko:ffmpeg-kit-audio:3.0.0"
+def ffmpegKitSha256 = "c9054f0ebbe1c286e6c6c81f6f28d6c278cfd5e98e2e4c9a0080618c270e860d"
+def ffmpegLibraryDir = layout.buildDirectory.dir("ffmpeg-kit-libs")
+def ffmpegAar = configurations.create("ffmpegAar") {
+    canBeConsumed = false
+    transitive = false
+}
+
+// Linked, never packaged from here: the AAR itself puts them into the APK.
+def extractFfmpegLibraries = tasks.register("extractFfmpegLibraries", Sync) {
+    inputs.property("sha256", ffmpegKitSha256)
+    from({ zipTree(ffmpegAar.singleFile) }) {
+        include "jni/arm64-v8a/libav*.so", "jni/arm64-v8a/libswresample.so"
+        eachFile { it.path = it.path.substring("jni/".length()) }
+        includeEmptyDirs = false
+    }
+    into ffmpegLibraryDir
+    doFirst {
+        def digest = java.security.MessageDigest.getInstance("SHA-256")
+        def actual = digest.digest(ffmpegAar.singleFile.bytes).encodeHex().toString()
+        if (actual != ffmpegKitSha256) {
+            throw new GradleException("${ffmpegKit} has SHA-256 ${actual}, expected ${ffmpegKitSha256}. " +
+                "The native audio engine is built for the recorded AAR only: update the checksum and the " +
+                "FFmpeg headers together, see third_party/ffmpeg_kit_flutter_new_audio/UPSTREAM.md.")
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name.startsWith("configureCMake") || name.startsWith("buildCMake")) {
+        dependsOn extractFfmpegLibraries
+    }
+}
+
 android {
     namespace = "com.antonkarpenko.ffmpegkit"
 
     compileSdk = 37
+    ndkVersion = "30.0.16248370"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -39,6 +76,33 @@ android {
         versionCode 1
         versionName "1.0.0"
         consumerProguardFiles 'consumer-rules.pro'
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters "arm64-v8a"
+        }
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_static",
+                    "-DFFMPEG_LIB_DIR=${ffmpegLibraryDir.get().asFile.absolutePath}"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "4.1.2"
+            // Beside the other build output: the default .cxx would sit inside the sources.
+            buildStagingDirectory layout.buildDirectory.dir("cxx").get().asFile
+        }
+    }
+
+    // Affects only the test APK of this module: libraries are extracted, so that the device test can
+    // see in /proc/self/maps which files are loaded.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 
     testOptions {
@@ -50,7 +114,11 @@ android {
 
     dependencies {
         implementation("androidx.annotation:annotation:1.11.0")
-        implementation("com.antonkarpenko:ffmpeg-kit-audio:3.0.0")
+        implementation(ffmpegKit)
+        add(ffmpegAar.name, "${ffmpegKit}@aar")
         testImplementation("junit:junit:4.13.2")
+        androidTestImplementation("junit:junit:4.13.2")
+        androidTestImplementation("androidx.test:runner:1.7.0")
+        androidTestImplementation("androidx.test.ext:junit:1.3.0")
     }
 }

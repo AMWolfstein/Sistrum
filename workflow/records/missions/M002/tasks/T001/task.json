@@ -1,0 +1,92 @@
+{
+  "audit": {
+    "$workflow_record_ref": "workflow/records/missions/M002/tasks/T001/audit.json.gz",
+    "encoding": "gzip-json"
+  },
+  "summary": {
+    "approval": "PASS",
+    "base": "3219674cd0316cefaf1b2ba4de3931da741618a2",
+    "changed_file_count": 136,
+    "committed_at": "2026-12-22T23:34:37.196107+00:00",
+    "created": "2026-12-22T20:42:50.768115+00:00",
+    "delivery": {
+      "base": "3219674cd0316cefaf1b2ba4de3931da741618a2",
+      "hash": "af732a88d2ae540fc6ba99eec1eda2bb9a32316df3581a5834bc4b47042773f4"
+    },
+    "final_review": {
+      "result": "PASS",
+      "reviewer": "Anubis",
+      "session": "anubis-M002-T001-independent-review-1",
+      "summary": "No blocking defect found; all ten acceptance items were checked against code and evidence. Nine non-blocking findings, two of them confirmed bugs of low severity from the deep review (offline render used only by the device test)."
+    },
+    "id": "M002-T001",
+    "phase": "implementation",
+    "review_rounds": 1,
+    "status": "COMMITTED",
+    "ticket": "T001",
+    "title": "Native PoC: FFaudio on the shared FFmpeg, played through Oboe",
+    "verification": [
+      {
+        "name": "prepare Flutter SDK",
+        "sha256": "d166424c46a7a7d0a4952e02d6e89dada9deabd08f3c30ed337a9bf0e33204db",
+        "status": "PASS"
+      },
+      {
+        "name": "resolve locked dependencies",
+        "sha256": "e947227cbcc1a38f19ca975b519e8b28a0572f994d66a0da1298c9cd8a9d371d",
+        "status": "PASS"
+      },
+      {
+        "name": "generate localizations",
+        "sha256": "08bf2dcbdfe830a5b81c20acde96507e8b71ed5f26bde1abdbad7fad7a5fb6d5",
+        "status": "PASS"
+      },
+      {
+        "name": "dart format",
+        "sha256": "9040b31981607cc2abf95c4f9d896fd413f0461ea3ce355e8c1a25501eb65b51",
+        "status": "PASS"
+      },
+      {
+        "name": "flutter analyze",
+        "sha256": "af287a48873b08fcea218bc9b84b03f643f96d1dd912cb5c4ac31ef3e676948f",
+        "status": "PASS"
+      },
+      {
+        "name": "full Flutter tests",
+        "sha256": "381859a31d7d901c26af49302b94fc19aa02430dc7f07a1169fb9a32ca6bd1fd",
+        "status": "PASS"
+      },
+      {
+        "name": "Android debug build and unit tests",
+        "sha256": "831f74d56a1e79eee35a244598b8e126dae60b75fc4f9bd66acb0cb85a23b22c",
+        "status": "PASS"
+      },
+      {
+        "name": "engine tests on the phone",
+        "sha256": "525ee0abe6e77106766cc6cded8735ce060846ba139886bf4f5039879046c300",
+        "status": "PASS"
+      },
+      {
+        "name": "app instrumented tests on the phone",
+        "sha256": "356990bb883d4115f349d0e6e0d159bda51fa16ea07f34f11ae6d94e845e32ca",
+        "status": "PASS"
+      },
+      {
+        "name": "release APK build",
+        "sha256": "ed3e3800c3228565843451a4ac794417e275387a64a805a358cbaa8c2e24c02b",
+        "status": "PASS"
+      },
+      {
+        "name": "APK library list",
+        "sha256": "2ce8e6910c50ac145fca406025d0e12240f41cd49d847b4b40426ac3ec673a47",
+        "status": "PASS"
+      },
+      {
+        "name": "APK 16 KB ZIP alignment",
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "status": "PASS"
+      }
+    ],
+    "verification_hash": "9ee30c64f472de29046ca035e7fe2ebe6e1565c2b94a18bae638faeb02775256"
+  }
+}

@@ -162,6 +162,8 @@ flutter:
     - assets/fonts/GoogleSansFlex-LICENSE.txt
     - assets/licenses/usb.txt
     - assets/licenses/oboe.txt
+    - assets/licenses/ffaudio.txt
+    - third_party/ffmpeg_kit_flutter_new_audio/LICENSES/LGPL-2.1.txt
     - assets/licenses/wavpack.txt
     - assets/licenses/flac.txt
     - assets/licenses/ffmpeg.txt

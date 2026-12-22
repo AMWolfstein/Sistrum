@@ -18,6 +18,15 @@ are upstream content that the app does not build or register.
 The new Dart and native session handlers retain active sessions even
 after they leave the native history.
 
+## Native audio engine
+
+This copy also builds Mornye's native audio engine (FFaudio on the FFmpeg of the audio AAR, played
+through Oboe): `android/src/main/cpp/`, the Java package `ffaudio`, device tests in
+`android/src/androidTest/` and the NDK and CMake settings in `android/build.gradle`. Sources,
+checksums, patches and updates are described in `UPSTREAM.md`. The app does not use it yet.
+FFaudio carries two patches: resampling with swresample (libsoxr in the AAR crashes), and a local file
+whose audio ends well before its declared length is reported as an error.
+
 ## Patches
 
 ### Historical: desktop and iOS plugins

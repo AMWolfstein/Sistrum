@@ -132,6 +132,11 @@ void main() {
           yield LicenseEntryWithLineBreaks(const [
             'Oboe',
           ], await rootBundle.loadString('assets/licenses/oboe.txt'));
+          yield LicenseEntryWithLineBreaks(
+            const ['FFaudio'],
+            '${await rootBundle.loadString('assets/licenses/ffaudio.txt')}\n'
+            '${await rootBundle.loadString('third_party/ffmpeg_kit_flutter_new_audio/LICENSES/LGPL-2.1.txt')}',
+          );
           yield LicenseEntryWithLineBreaks(const [
             'WavPack',
           ], await rootBundle.loadString('assets/licenses/wavpack.txt'));

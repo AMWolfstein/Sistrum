@@ -1,1 +1,137 @@
-{}
+{
+  "F-01ae632530216b66": {
+    "accepted_risk": false,
+    "at": "2026-12-22T23:33:33.347881+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Two existing Flutter tests are unstable in the full run.",
+    "evidence": "Verification run 1: the band mask test at 1080 x 2340 had a pixel difference of 227 (limit 2), and native_lyrics_parser_test.dart took 16308 microseconds (limit 16000). Both passed in the rerun and in runs 2 and 3 with the same diff hash. The diff touches neither area. The timing miss is 2 percent; the cause of the pixel difference is not known.",
+    "fix": "Record both as known unstable tests. Look for the cause of the pixel difference in its own change instead of only repeating the run.",
+    "id": "F-01ae632530216b66",
+    "path": "test/material_player_backdrop_test.dart",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-16985cf6274be8d2": {
+    "accepted_risk": false,
+    "at": "2026-12-22T23:33:33.347905+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "M002-T001-H1: an offline render holds the bridge lock while it waits, so stop() and shutdown() from another thread cannot end it.",
+    "evidence": "Low: unusual preconditions with limited harm; the Hunter's Medium is lowered. Quotes match. third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_engine.cpp:358-362 runs au_render_offline inside withPlayer, which holds the api mutex (284-288) that me_stop (325) and me_shutdown (311-312) need. third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/ffaudio/lib/output_app.c:257-268 waits until the track is ready, fails or leaves, and third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/ffaudio/lib/ffaudio.h documents au_stop() from another thread as the way to end a wait on a stream that never delivers. Reproduced on a Linux host with the unmodified bridge source, the patched FFaudio, a stand-in for the Oboe header (offline mode opens no stream) and a local HTTP server that sends 4 bytes a second: me_stop() was still blocked 6 s after the call when the test ended, while au_stop() called without the bridge lock returned at once and ended the render. A silent stream is bounded by the read timeout (10 s by default, network.c:37 and 146-148) and any configured reconnects; a trickling stream resets that timeout and can block much longer. Impact: offline mode only (device mode returns AU_ERR_UNSUPPORTED), the only caller is the module device test with local files, the app does not use the engine, and no acceptance item covers offline cancellation. Not run on a phone.",
+    "fix": "Do not hold api while rendering: under api check the state and count the render as in flight, release api, render, then clear the count. me_shutdown must first refuse new renders, call au_stop(), and wait for the running render before au_shutdown(). Removing the lock alone would let au_shutdown() run during a render, which ffaudio.h forbids. Add a test with a trickling local stream. Fix before any code other than the sample-exact test uses offline mode.",
+    "id": "F-16985cf6274be8d2",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_engine.cpp",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-2a954093e0637772": {
+    "accepted_risk": false,
+    "at": "2026-12-22T23:33:33.347833+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "The header section names a file that does not exist and gives wrong counts.",
+    "evidence": "The text says 49 upstream headers plus two generated ones, libavutil/avconfig.h and libavutil/ffversion.h. The tree has 51 headers: 50 byte-identical to FFmpeg commit 74e4393595cf2b5857f0da925c4e0dd74ea306e5 and avconfig.h. There is no ffversion.h and nothing includes it.",
+    "fix": "Write 50 upstream headers and one generated header, and remove the ffversion.h sentence.",
+    "id": "F-2a954093e0637772",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/UPSTREAM.md",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-66a022275ecc91a1": {
+    "accepted_risk": false,
+    "at": "2026-12-22T23:33:33.347782+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Patch 0002 reports an error for two rare kinds of files that play completely.",
+    "evidence": "Host run of the vendored FFaudio with FFmpeg n9.1: (a) a FLAC cut by stream copy whose STREAMINFO still holds the old length (3.7 s of audio, 6 s declared) and (b) an ASF file with 6 s of audio beside 8 s of video both end with reason 2, error -9 after all audio was played. The other 39 good files gave no error: MP3 CBR and VBR, FLAC 8 to 192 kHz, WAV, AAC, ALAC, Vorbis, Opus, WavPack, AIFF, CAF, AC-3, E-AC-3, DTS, TTA, Matroska, chained Ogg, edit lists, fragmented MP4 and others, with seeks.",
+    "fix": "List both cases in UPSTREAM.md. In T003 make sure such an end lets the queue continue and is not shown as an unplayable file.",
+    "id": "F-66a022275ecc91a1",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/ffaudio/lib/track.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-6cb7cc37f41da9e0": {
+    "accepted_risk": false,
+    "at": "2026-12-22T23:33:33.347928+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "M002-T001-H2: the renderOffline JNI wrapper checks neither the array nor the channel count, and overwrites the caller's buffer after an error.",
+    "evidence": "Low: unusual preconditions with limited harm; the Hunter's Medium is lowered and one part is not upheld as a defect. Quotes match third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_engine_jni.cpp:65-70. (1) Null array, upheld: GetArrayLength is called without a check, so a null array aborts the process instead of returning AU_ERR_INVALID_ARGUMENT as ffaudio.h promises for out == NULL. In the Android 15 source, art/runtime/jni/jni_internal.cc:2251-2252 calls JniAbort for a null array. On a host JVM the same wrapper crashed the process. (2) channels == 0, upheld as undefined behavior only: the division comes before the check, but the built arm64 library uses sdiv, which gives 0, and output_app.c:199 then rejects the format, so the current build does not crash. (3) Buffer overwritten after an error: reproduced on the host (results -1 and -2 with every sample set to 0), but neither FFaudioEngine.java nor ffaudio.h promises that the buffer keeps its content after an error, and the negative result is returned correctly, so this is an improvement and not a broken contract. Reachable only by a wrong call: the only caller, the module device test, passes a valid array and valid formats, and the app does not use the engine. Not run on a phone.",
+    "fix": "At the start of the wrapper return AU_ERR_INVALID_ARGUMENT when out is null or channels is outside 1 to 8, and call SetFloatArrayRegion only when the native result is not negative. Add a device test for null, 0 channels and an invalid rate.",
+    "id": "F-6cb7cc37f41da9e0",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_engine_jni.cpp",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-cd0343ef7c1776b4": {
+    "accepted_risk": false,
+    "at": "2026-12-22T23:33:33.347859+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "bundledAlacDecoderPlaysAndSeeks can read the position of the previous song and then fail.",
+    "evidence": "Verification run 2 failed at line 284 about 19 ms after the 24-bit track started. The wait loop can leave that early only when position() > 200, and the assertion then read a value of 200 or less. In its second round the old song is still reported at its end. The file is not in this diff, the diff hash is the same in runs 1, 2 and 3, and run 3 passed.",
+    "fix": "Until T006 removes this test, wait for the new source position (below 1000 ms) before the loop. Do not lower the assertion.",
+    "id": "F-cd0343ef7c1776b4",
+    "path": "android/app/src/androidTest/kotlin/com/zarz/mornye/Media3PlayerPluginTest.kt",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-d8c9491aede1e529": {
+    "accepted_risk": false,
+    "at": "2026-12-22T23:33:33.347808+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "The list of cases in which a truncated file is not reported is incomplete.",
+    "evidence": "Host run: half files of Matroska and WebM (only a container length) and of WMA end as finished, and none of them is named in the text of patch 0002. Half WAV and AC-3 files also end as finished; the text covers them only through the general words on bit-rate lengths. Truncated FLAC, MP3 with a Xing header, M4A, AIFF, CAF, TTA and WavPack are reported. The device test covers FLAC only.",
+    "fix": "Name WAV, AC-3, Matroska, WebM and WMA in the gap list. Add a truncated MP3 and M4A to the device test in T003.",
+    "id": "F-d8c9491aede1e529",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/UPSTREAM.md",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-ea8b3aecc6966e00": {
+    "accepted_risk": false,
+    "at": "2026-12-22T23:33:33.347750+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "After 20 failed open attempts the engine stays without an output stream and reports nothing.",
+    "evidence": "run() only opens while failures < kOpenAttempts (20, one per 250 ms tick, about 5 s plus open time). failures is reset only by a new loss flag or a forced disconnect, which cannot come from a stream that does not exist. The caller sees only open=false in the output info. Found by reading; not reproduced on a device.",
+    "fix": "In T003 keep retrying at a slower pace, or send an output-lost event and offer a reopen call. Add a test with a refused open.",
+    "id": "F-ea8b3aecc6966e00",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_engine.cpp",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-ef07059eae3f89dd": {
+    "accepted_risk": false,
+    "at": "2026-12-22T23:33:33.347699+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "The render lock has no priority inheritance on Android, so the audio thread can wait for a preempted normal-priority thread.",
+    "evidence": "mutex_create() sets PTHREAD_PRIO_INHERIT only when _POSIX_THREAD_PRIO_INHERIT > 0. NDK 30 bits/posix_limits.h defines it as __BIONIC_POSIX_FEATURE_MISSING at every API level, and the built libffaudio.so does not import pthread_mutexattr_setprotocol. au_render() takes this lock in the Oboe callback; the control thread holds it for short slot changes (lock_mixer() in ffaudio.c). Device runs show 0 underruns, but none ran under CPU load. Acceptance 7 is still met: the callback has no lock of its own.",
+    "fix": "Before the app uses the engine (T002 or T003), enable the protocol at run time on API 28 or later (pthread_mutexattr_setprotocol is introduced in 28, minSdk is 24), record it as a patch, and play under CPU load while counting underruns.",
+    "id": "F-ef07059eae3f89dd",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/ffaudio/lib/threads_posix.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T001"
+    ],
+    "was_non_blocking": true
+  }
+}

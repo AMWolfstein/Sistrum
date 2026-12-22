@@ -1,0 +1,53 @@
+--- a/lib/track.c
++++ b/lib/track.c
+@@ -1652,6 +1652,20 @@
+     return true;
+ }
+ 
++// Mornye: a local file whose audio stops well before its declared length is truncated or damaged, and ends as an
++// error. Lengths guessed from the bit rate and play ranges with an end are not judged.
++static void check_decoded_length(TrackState *t, const double decoded_end_s) {
++    const AVStream *st = t->audio_st;
++    if (t->network || decoded_end_s < 0 || t->range_end_sample != INT64_MAX || st->duration == AV_NOPTS_VALUE ||
++        t->ic->duration_estimation_method == AVFMT_DURATION_FROM_BITRATE)
++        return;
++    const int64_t start = st->start_time != AV_NOPTS_VALUE ? st->start_time : 0;
++    const double declared_end_s = (double)(start + st->duration) * av_q2d(st->time_base);
++    if (decoded_end_s >= declared_end_s - 0.5) return;
++    note_failure(t, AU_ERR_FILE, AU_LOG_ERROR, "%s: the audio ends before its declared length", t->filename);
++    ffa_store(&t->had_error, 1);
++}
++
+ static void decode_loop(TrackState *t) {
+     AVFrame *frame = av_frame_alloc();
+     AVFrame *conv = av_frame_alloc();
+@@ -1660,6 +1674,8 @@
+     AVFrame *cut = av_frame_alloc();
+     int last_serial = -1;
+     int ended_serial = -1;     // serial whose audio has completely been queued
++    int decoded_serial = -1;   // Mornye: how far this serial's decoded audio reaches, for check_decoded_length()
++    double decoded_end_s = -1;
+     bool user_built = false;
+     int ret = 0;
+ 
+@@ -1688,6 +1704,7 @@
+                         break;
+                 }
+                 ended_serial = serial;
++                check_decoded_length(t, decoded_serial == serial ? decoded_end_s : -1);
+                 ffa_store_release(&t->eos_serial, serial); // after the last frames are in the ring
+                 output_audio_ready(t->ap);
+                 CHAOS("decoder drained: eos stored");
+@@ -1695,6 +1712,12 @@
+             continue;
+         }
+ 
++        if (frame->pts != AV_NOPTS_VALUE && frame->sample_rate > 0) {
++            const double end_s = (double)(frame->pts + frame->nb_samples) / frame->sample_rate;
++            if (decoded_serial != serial || end_s > decoded_end_s) decoded_end_s = end_s;
++            decoded_serial = serial;
++        }
++
+         if (ended_serial == serial) {
+             // The user graph already ended (e.g. an atrim filter): drop the rest until the next seek
+             av_frame_unref(frame);

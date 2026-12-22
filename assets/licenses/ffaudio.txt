@@ -1,0 +1,22 @@
+FFaudio 4.3
+Copyright (c) 2003 Fabrice Bellard, 2025-2026 Odalith
+https://github.com/Odalith/FFaudio
+
+FFaudio is free software; you can redistribute it and/or modify it under the
+terms of the GNU Lesser General Public License as published by the Free
+Software Foundation; either version 2.1 of the License, or (at your option)
+any later version. It is distributed WITHOUT ANY WARRANTY; without even the
+implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+Mornye uses it for audio playback, built as the separate shared library
+libffaudio.so from the source at commit
+1a392391beec36effad7c36068d96812bce7d12e with the changes listed below. That
+source, the changes and the build files are part of the Mornye source tree in
+third_party/ffmpeg_kit_flutter_new_audio, so the library can be changed,
+rebuilt and replaced. It is compiled with headers of FFmpeg n9.1 (LGPL 2.1 or
+later) and linked to the FFmpeg libraries of FFmpegKit.
+
+Changes by Mornye: resampling uses FFmpeg's swresample engine, not libsoxr;
+a file that ends well before its declared length is reported as an error.
+
+The text of the GNU Lesser General Public License version 2.1 follows.

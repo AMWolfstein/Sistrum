@@ -1,0 +1,7 @@
+{
+  global:
+    me_*;
+    Java_*;
+  local:
+    *;
+};
