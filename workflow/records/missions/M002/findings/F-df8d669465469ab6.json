@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T08:23:58.891388+00:00",
+  "classification": "BLOCKING",
+  "description": "The literal allowlist leaves extra job bodies and extra release dependencies unchecked.",
+  "evidence": "At lines 581–592 and 668–678, _read_jobs accepts any nonempty extra body at indentation four or greater and check_workflow compares only the named expected jobs. Appending a job containing only bad-field, one containing only needs: get-version, or one with duplicate runs-on keys all return success. Adding a valid failing job to build-android needs also returns success, although Android then waits for it and is skipped when it fails, so create-release cannot publish. The same parser allows extra inbound edges on the other named jobs if they are acyclic. The three needs syntaxes work, but the positive fixtures at scripts/test_check_workflow_jobs.py:46 exercise unvalidated extra jobs.",
+  "fix": "For this workflow, require the exact expected job set and dependency sets after reading scalar, inline-list, or block-list needs. Match all supported bodies or reject foreign jobs outright. Test the three needs forms using pinned jobs or the needs reader directly, and cover malformed extra jobs and an added dependency to a required release job.",
+  "id": "F-df8d669465469ab6",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

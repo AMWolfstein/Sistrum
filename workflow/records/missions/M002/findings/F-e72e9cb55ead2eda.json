@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T08:23:58.891430+00:00",
+  "classification": "BLOCKING",
+  "description": "Normalization discards real block-scalar content before checking expressions and release steps.",
+  "evidence": "At lines 395–439, blank lines and hash-prefixed lines are dropped before block interpretation, and _strip_comment strips inline suffixes in scalar bodies. A line beginning with # at the content indent of create-release.if is part of its folded value and changes the condition, yet passes. The same happens to an extra hash-prefixed line in the APK upload path scalar. A needs interpolation inside a shell comment in a run scalar is still part of the workflow value and is removed before expression validation. Inserting a blank or an indented comment after the backslash on the release_notes.py invocation also passes. A shell probe confirmed the comment ends the continued command before its remaining arguments, so the notes step can fail even though its normalized comparison passes. The positive fixture near scripts/test_check_workflow_jobs.py:411 explicitly expects folded scalar content to be ignored.",
+  "fix": "Preserve scalar payload in the comparison, including whitespace, blank lines, and hash-prefixed content, and ignore comments only where they are YAML comments outside scalar payload. Include the actual payload in expression validation. Update the canonical expected forms and distinguish a true YAML comment from folded-condition text, action input text, and script content. Add regressions for interrupted command continuations and interpolation inside a run scalar.",
+  "id": "F-e72e9cb55ead2eda",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

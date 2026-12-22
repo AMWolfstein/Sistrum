@@ -1,0 +1,217 @@
+{
+  "reviewer": "anubis",
+  "session": "anubis-m002-t002-r12-419e18be0de2485d806dc087375098ea",
+  "request": {
+    "task": "M002-T002",
+    "base": "c3c5328d57d7f1fa74c83dcf7ab5d6f28a20a002",
+    "diff_hash": "c2d4e935a880da55a4715cf57726dc233d1a5e8212a740ea1c1e8ece43b81a8f",
+    "contract": "de37121fed32dac700626e554f837bd3cf01e7f3107d6c886a1de9903b217911",
+    "verification_hash": "17ea60952e31c682108eb6528124cf818c944cc681b3cea8abfc3aec98b747a0",
+    "graph_hash": "bc0342d52e43019a7892d5dab1cedc598869828ca6e5e799fd0502e44edfaf86",
+    "round": 12
+  },
+  "diff_hash": "c2d4e935a880da55a4715cf57726dc233d1a5e8212a740ea1c1e8ece43b81a8f",
+  "result": "PASS",
+  "summary": "Round twelve passes with zero findings. The formerly duplicated YAML keys fail consistently across all mapping levels, and all ticket acceptance criteria are met.",
+  "acceptance": [
+    "release.yml job notify-telegram is deleted with its secrets, git-cliff step and send calls; every needs: entry in the workflow names an existing job.",
+    "release_notes.py loses TELEGRAM_LIMIT, telegram() and the telegram subcommand. In test_release_notes.py only test_telegram_text_is_escaped_html and test_long_telegram_text_ends_on_a_whole_line are removed; test_the_command_writes_the_file keeps its body and missing-input assertions.",
+    "app_icon_test keeps the \"unmapped and non-Material icons have no symbol\" case using another unmapped icon; mornye_icons_test loses only the Icons.telegram data row.",
+    "Telegram badges, SVGs, brand note, about-page rows, icon mapping, settings-search entries and the aboutTelegram* keys (3 ARB files) are removed.",
+    "New scripts/check_workflow_jobs.py (standard library only) checks the workflow syntax it supports and fails on any construct it does not support: job headers and bodies are well formed, needs in scalar, inline-list and block-list form and every needs.<job>. expression name an existing job that is in that job needs list, and the release job still depends on and consumes the changelog and artifact producers. Its unit tests cover a dangling need, a dangling expression, a malformed job and each needs form.",
+    "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+  ],
+  "fixed_findings": [
+    "F-15b63ccf6b9c2fd7",
+    "F-236932557f54be7e",
+    "F-4460109d4b733ee3",
+    "F-44e5cc501c81caaf",
+    "F-5412c7ab4eaebfe1",
+    "F-6f6ea85bb358c0f1",
+    "F-70c9033a92d045c1",
+    "F-844e27fdee23b3ea",
+    "F-956e7f32ce233312",
+    "F-a1d0dac144fa5690",
+    "F-b104b3ca995dab4b",
+    "F-b9360cfc410b82fd",
+    "F-c026ddc660981ec5",
+    "F-d2402adf389d2f91",
+    "F-dcc52045d4763360",
+    "F-df8d669465469ab6",
+    "F-e0479bf80102f36e",
+    "F-e72e9cb55ead2eda",
+    "F-f15a8fe0cb608069",
+    "F-f30dbd07103f59a6",
+    "F-f9a6a057543b3385",
+    "F-facf3a57bb545c5b"
+  ],
+  "verified_resolutions": [],
+  "resolution_evidence": {
+    "F-15b63ccf6b9c2fd7": "Current checker tests reject malformed steps, repeated mapping keys, broken mapping separators, nested content under scalar needs, and cyclic edges.",
+    "F-956e7f32ce233312": "The documented reserved-token grammar rejects uppercase unknown references, wildcard selectors and out-of-job references, and accepts comments referring to listed jobs. Comments containing the reserved identifier must follow the documented dependency rules.",
+    "F-844e27fdee23b3ea": "The byte pin and matching-pin wiring mutations reject disconnected producers, altered paths and replaced publisher actions. The actual APK and changelog routes terminate at the release action.",
+    "F-facf3a57bb545c5b": "The exact bytes guard rejects changed triggers, and syntax tests require the first folded scalar content at the declared baseline.",
+    "F-a1d0dac144fa5690": "The pinned conditions are byte-exact. The reader deliberately checks reserved references wherever they occur. The nested environment-key tests reject unsupported, unknown and unlisted references and accept valid listed references.",
+    "F-70c9033a92d045c1": "Matching-pin wiring tests reject disabled producer and release steps, commented-out commands and changed release actions.",
+    "F-df8d669465469ab6": "The pin rejects both extra release/build edges and foreign malformed jobs. The reviewed release has exactly the expected three jobs and edges.",
+    "F-e72e9cb55ead2eda": "The checker hashes raw bytes, so inserted blank lines, comments and payload changes fail the pin before dependency parsing.",
+    "F-44e5cc501c81caaf": "Current tests cover exact nested indentation, a commented block needs header, annotated items, reserved references in comments and quoted text, out-of-job references and unsupported index forms.",
+    "F-6f6ea85bb358c0f1": "The independent matching-pin mutations reject replaced or disabled release actions and producer steps. Wiring tests inspect each step in its own job.",
+    "F-c026ddc660981ec5": "Exact step indentation, mapping separators, unique keys and no scalar children are enforced. The tests reject a spaced index and accept a block need with trailing ASCII spaces. Plain comments after apostrophes follow the documented reserved-reference rule.",
+    "F-b104b3ca995dab4b": "Both inherited workflow defaults mutations fail the independent wiring comparison even with the matching pin.",
+    "F-4460109d4b733ee3": "Tests reject quoted needs and malformed step scalar values and accept structural comments before nested entries.",
+    "F-f15a8fe0cb608069": "Tests exercise nested environment keys named needs and if with real references, and reject unknown or unlisted targets. There is no expression-position heuristic.",
+    "F-dcc52045d4763360": "Tests reject reserved tokens in raw block data and disallowed positions, and accept needs-build as a separate valid job identifier.",
+    "F-236932557f54be7e": "Tests accept release:test as a tag string and reject unquoted step values ending in a colon.",
+    "F-f9a6a057543b3385": "Valid comment references followed by ordinary punctuation pass, and additional spaced index, dot and wildcard selectors fail.",
+    "F-e0479bf80102f36e": "Dedented ASCII comments leave the block before structural indentation is checked. The docstring now excludes tabs throughout input, and tests reject them at the character boundary.",
+    "F-d2402adf389d2f91": "The ASCII input boundary rejects non-ASCII spaces before decoding all three needs forms, and rejects control whitespace before structural or scalar handling.",
+    "F-b9360cfc410b82fd": "The documented character boundary and delimiters agree. Non-ASCII whitespace is explicitly unsupported, and ASCII spaces delimit references successfully.",
+    "F-f30dbd07103f59a6": "The block-scalar tests cover all six styles with LF and CRLF. A leading blank line above the baseline fails, and valid leading and later blank lines pass.",
+    "F-5412c7ab4eaebfe1": "Replayed the boolean and null key variants across all mapping positions. All 768 case, position and line-ending probes rejected the keys, while ordinary case-sensitive keys and boolean/null scalar values still passed."
+  },
+  "progress_evidence": {
+    "F-5412c7ab4eaebfe1": "Replayed the boolean and null key variants across all mapping positions. All 768 case, position and line-ending probes rejected the keys, while ordinary case-sensitive keys and boolean/null scalar values still passed."
+  },
+  "check_progress": {},
+  "acceptance_progress": {},
+  "approach": "Verified 14 chunk exports, the exact release file and recorded verification. Independently reran 13 focused unit tests and tested every letter-case variation of the three reserved keys in six mapping positions with both supported line endings.",
+  "findings": [],
+  "integration_review": "All 14 chunks bind to the exact round-twelve request. The tracked removal diff is unchanged from the prior round. The release guard pin matches the unmodified intended workflow, and the active release job depends on and consumes the APK and changelog outputs. The release feature, settings and localization removals have no scoped Telegram or aboutSocial residue. Only the two approved feature-specific release-notes tests are removed, with body and missing-input coverage retained. Guard, verify and review export each exited zero, the detached log ends in ALLDONE, and all six recorded required check logs are intact. The detached job records 47 Python tests, 14 checker tests, a clean scoped search, localization generation, analysis and the workflow checker. Independent review ran 13 read-only unit tests and 768 targeted key probes. I did not rerun Flutter tests, build the app or publish a release.",
+  "chunk_reviews": [
+    {
+      "id": "C001",
+      "hash": "ecf850cbb091f3b295537e63184aee70adfdb4d1a9c477555d472d2c2714957d",
+      "paths": [
+        "README.md"
+      ],
+      "result": "PASS",
+      "evidence": "README removes the two links and all four associated badge references."
+    },
+    {
+      "id": "C002",
+      "hash": "01780d7464d1df9c7916070f4f2180ce1ab9ddc3c213c762e4b0a5940c4c02fd",
+      "paths": [
+        ".github/workflows/release.yml"
+      ],
+      "result": "PASS",
+      "evidence": "The actual workflow deletes only the notification job and retains version, APK upload and download, checksum verification, changelog generation, notes formatting and publishing."
+    },
+    {
+      "id": "C003",
+      "hash": "4f5b3c594839f025854f5cd453869fde11c8d3597f90dee233445f23815daf38",
+      "paths": [
+        "assets/brand/README.md"
+      ],
+      "result": "PASS",
+      "evidence": "The brand README removes the badge note with the other documentation intact."
+    },
+    {
+      "id": "C004",
+      "hash": "39580f9c4228e6b333565f5d022079fac1af33e95242d247ef2eda2cc90c3178",
+      "paths": [
+        "assets/readme/badges/badge-telegram-channel-dark.svg",
+        "assets/readme/badges/badge-telegram-channel-light.svg",
+        "assets/readme/badges/badge-telegram-community-dark.svg",
+        "assets/readme/badges/badge-telegram-community-light.svg"
+      ],
+      "result": "PASS",
+      "evidence": "All four channel and community SVGs are removed."
+    },
+    {
+      "id": "C005",
+      "hash": "11a35bb1d34ba5a9ac194362c0218da25cfe081cbb0eb7c886bc44dc88944c37",
+      "paths": [
+        "lib/l10n/arb/app_ar.arb"
+      ],
+      "result": "PASS",
+      "evidence": "The Arabic ARB removes the four feature keys and unused aboutSocial key plus their metadata only."
+    },
+    {
+      "id": "C006",
+      "hash": "3a263f7cbc6d3f59209f38bb25d06d04b0d96c72fda9a4a73df4be1b12dc3a52",
+      "paths": [
+        "lib/l10n/arb/app_en.arb"
+      ],
+      "result": "PASS",
+      "evidence": "The English ARB removes the four feature keys and unused aboutSocial key plus their metadata only."
+    },
+    {
+      "id": "C007",
+      "hash": "3784143b1da855d444ff26ea7ed859ca7fa64eaf55a8367dccd6408557fffe60",
+      "paths": [
+        "lib/l10n/arb/app_fr.arb"
+      ],
+      "result": "PASS",
+      "evidence": "The French ARB removes the four feature keys and unused aboutSocial key plus their metadata only."
+    },
+    {
+      "id": "C008",
+      "hash": "5477575bc33359477fba76b872547471a7cb95179e3318401da0861e5af77110",
+      "paths": [
+        "lib/screens/settings/about_page.dart"
+      ],
+      "result": "PASS",
+      "evidence": "The About page drops the Social section and retains the surrounding support and app details."
+    },
+    {
+      "id": "C009",
+      "hash": "7b6fb19d4b5f5dad7dc1f441e265e898e2bc64b36b50a341f7fd3751d7e62b99",
+      "paths": [
+        "lib/theme/mornye_icons.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Only the removed icon mapping is deleted."
+    },
+    {
+      "id": "C010",
+      "hash": "6a80bcf4dd32abf827130d4e49bd4cacaed3796468daa38803e2adf31868f7f0",
+      "paths": [
+        "lib/utils/settings_search_catalog.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Only the two removed feature entries are dropped from settings search."
+    },
+    {
+      "id": "C011",
+      "hash": "343ff14fd3d3200648d87e9e84c8a120d276229097af7b385c875459881d7ad0",
+      "paths": [
+        "scripts/check_workflow_jobs.py",
+        "scripts/release_notes.py"
+      ],
+      "result": "PASS",
+      "evidence": "The shared mapping parser rejects reserved YAML keys at every level, including the first entry on a step line. The exact release workflow passes and the release notes body command is unchanged."
+    },
+    {
+      "id": "C012",
+      "hash": "e58bd441c7ab064603d9911cca56cb18f744e001227f6c0d65321af42b5f2688",
+      "paths": [
+        "scripts/test_check_workflow_jobs.py"
+      ],
+      "result": "PASS",
+      "evidence": "The checker test covers the reserved-word cases and retains scalar, dependency and release wiring coverage. Thirteen focused unit tests and independent case variants passed."
+    },
+    {
+      "id": "C013",
+      "hash": "c92bd173128fa8f1133e06c913496ea3728e1d978686817bf2cc823a22f6f487",
+      "paths": [
+        "scripts/test_release_notes.py"
+      ],
+      "result": "PASS",
+      "evidence": "The two approved cases and the obsolete Telegram invocation in the mixed test are removed. Both body invocations and their assertions remain."
+    },
+    {
+      "id": "C014",
+      "hash": "e356d522d31d0146a60b780c1b766e128c209794edd90a60c32b97126f414c08",
+      "paths": [
+        "test/app_icon_test.dart",
+        "test/mornye_icons_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "The mapped-icon test removes one data row and the unmapped test retains both unmapped and non-Material icon assertions."
+    }
+  ],
+  "test_removal_evidence": {
+    "scripts/test_release_notes.py": "The two approved cases target removed Telegram escaping, line truncation, tag balance, and fallback behavior. The mixed CLI case only loses the deleted Telegram command invocation. Both body invocations, including missing commit input, and all remaining assertions are unchanged."
+  }
+}

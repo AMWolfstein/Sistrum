@@ -1,0 +1,21 @@
+[
+  ".github/workflows/release.yml",
+  "README.md",
+  "assets/brand/README.md",
+  "assets/readme/badges/badge-telegram-channel-dark.svg",
+  "assets/readme/badges/badge-telegram-channel-light.svg",
+  "assets/readme/badges/badge-telegram-community-dark.svg",
+  "assets/readme/badges/badge-telegram-community-light.svg",
+  "lib/l10n/arb/app_ar.arb",
+  "lib/l10n/arb/app_en.arb",
+  "lib/l10n/arb/app_fr.arb",
+  "lib/screens/settings/about_page.dart",
+  "lib/theme/mornye_icons.dart",
+  "lib/utils/settings_search_catalog.dart",
+  "scripts/check_workflow_jobs.py",
+  "scripts/release_notes.py",
+  "scripts/test_check_workflow_jobs.py",
+  "scripts/test_release_notes.py",
+  "test/app_icon_test.dart",
+  "test/mornye_icons_test.dart"
+]

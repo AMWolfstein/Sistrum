@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T08:55:43.266031+00:00",
+  "classification": "BLOCKING",
+  "description": "The explicit release wiring test can pass after a deliberate pin update even when the release cannot be published.",
+  "evidence": "At lines 68–116, the wiring test asserts dependency tuples and workflow-wide snippets. I simulated only the documented pin update in memory and reran that exact test against four independent changes. It passed when the publishing action was replaced, when the publishing step was disabled, when release-note generation was disabled, and when version generation was disabled. The current pin rejects those edits without an update, but the acceptance also asks the separate test to confirm that the release job still depends on and consumes its producers.",
+  "fix": "Keep the raw pin regressions. Strengthen the dedicated wiring test to tie the critical inputs and outputs to their active version, changelog, notes, APK, checksum and publishing steps. Use bounded assertions over the expected steps for this file and prove the test fails when those steps are replaced or disabled, even with a matching pin.",
+  "id": "F-6f6ea85bb358c0f1",
+  "path": "scripts/test_check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "after_round": 2,
+    "alternatives": [
+      "Keep extending the hand-written parser and expression scanner case by case (rejected: two rounds show the accepted-variant set stays open).",
+      "Use a real YAML and expression library (rejected: the approved acceptance requires the standard library only).",
+      "Compare trigger, conditions, expressions and release-chain steps literally with expected forms, keeping only a small job and needs reader (chosen)."
+    ],
+    "assumption": "A hand-written parser that interprets YAML structure and GitHub expressions can be hardened case by case. Two rounds show each interpreted construct leaves another accepted variant.",
+    "at": "2026-12-22T07:47:25.750148+00:00",
+    "category": "architecture",
+    "probe": "Both NEEDS_FIXES reports reproduce in-memory variants of release.yml that the checker accepts: trigger shape, block-scalar indentation, unbalanced or incomplete conditions, and disabled or redirected steps on the release chain.",
+    "strategy": "Replace interpretation with literal comparison. After removing comments and blank lines, the trigger block, every if condition, every ${{ }} expression and every step on the release chain must equal an explicit expected form held in the checker. Anything else fails. Keep only the small job-header and needs reader (three forms, existence, listed dependency, cycles) and require block-scalar content at the declared indentation.",
+    "verification": "Unit tests add every variant from both reports as a failing fixture, keep the dangling need, dangling expression, malformed job and needs-form cases, and the real release.yml passes; all required checks and the four step commands are rerun on the final diff."
+  }
+]

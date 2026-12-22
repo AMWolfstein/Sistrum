@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T12:25:14.938825+00:00",
+  "classification": "BLOCKING",
+  "description": "An out-of-scalar comment is checked for tab indentation before the documented comment rule applies.",
+  "evidence": "Call read_needs with 'jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          echo ok\n    \t# outside payload\n'. It raises tab indentation is not supported on the last line. The comment starts after four spaces and a tab, outside the run block whose content starts at ten spaces. The docstring says full-line comments outside block scalars are skipped before any indentation check. The same comment at the same indentation is ignored once a following direct job field such as '    name: Done' has already closed the block.",
+  "fix": "In _classify, identify a dedented full-line comment before calling _indent, and leave it for structural comment handling. Keep indentation checks for actual scalar payload and keep all comment lines visible to the separate reserved-token scan.",
+  "id": "F-e0479bf80102f36e",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

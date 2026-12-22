@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T07:09:30.160288+00:00",
+  "classification": "BLOCKING",
+  "description": "Release checks match unrelated text and miss disconnected producers and publishing inputs",
+  "evidence": "At lines 280–335, release checks look for loose job-wide strings. In-memory variants passed when the get-version outputs were moved under env or pointed at an unrelated step, git-cliff wrote a different path, the uploader no longer included an APK, a download action name appeared only in the display name, the real publishing action was replaced, or body_path and files pointed to unrelated locations. The positive fixture at test_check_workflow_jobs.py:14 already omits git-cliff OUTPUT, the download destination, the publish body_path and files, and the producing version step definitions.",
+  "fix": "Check the actual output declarations and producing step, action uses and step-local inputs, and ordered bindings from git-cliff output to release_notes.py input to publish body_path, and APK upload path and artifact name to download destination and published files. Check the actual publish action and its version and prerelease inputs. Make the positive fixture carry those links and test each broken link, including misleading same-job strings.",
+  "id": "F-844e27fdee23b3ea",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

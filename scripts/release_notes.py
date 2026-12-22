@@ -2,7 +2,6 @@
 """Write a release's notes: CHANGELOG.md for people, the commit list folded."""
 
 import argparse
-import html
 import re
 import sys
 from pathlib import Path
@@ -14,13 +13,6 @@ SECTION = re.compile(r"^## \[?([^\]\s]+)\]?")
 TRAILING_RULE = re.compile(r"(\n[ \t]*-{3,}[ \t]*)+\s*$")
 # What git-cliff adds around its list; the workflow writes its own footer.
 COMMIT_NOISE = re.compile(r"^## [0-9][0-9.A-Za-z-]*$|^\*\*Full Changelog\*\*")
-CREDIT = re.compile(r" by (\[@[^\]]*\]\([^)]*\)|@[A-Za-z0-9_-]+)")
-LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
-BOLD = re.compile(r"\*\*([^*]*)\*\*")
-ITALIC = re.compile(r"(?<![*\w])\*([^*\s][^*]*)\*(?![*\w])")
-CODE = re.compile(r"`([^`]+)`")
-TELEGRAM_LIMIT = 2500
-NO_NOTES = "See release notes on GitHub for details."
 
 
 def written_notes(changelog: str, version: str) -> Optional[Tuple[str, str]]:
@@ -60,32 +52,9 @@ def body(notes: Optional[str], commits: str) -> str:
     return "\n".join(parts)
 
 
-def telegram(notes: Optional[str], commits: str) -> str:
-    """Telegram HTML, cut at a line so no tag is left open."""
-    lines = []
-    for line in (notes or commits).splitlines():
-        line = LINK.sub(r"\1", CREDIT.sub("", line.strip()))
-        if not line:
-            continue
-        line = BOLD.sub(r"<b>\1</b>", html.escape(line, quote=False))
-        line = CODE.sub(r"<code>\1</code>", ITALIC.sub(r"<i>\1</i>", line))
-        heading = re.match(r"^#{2,3} (.*)$", line)
-        if heading:
-            lines += ["", f"<b>{heading.group(1)}</b>"]
-        else:
-            lines.append(re.sub(r"^[-*] ", "• ", line))
-    kept = []
-    for line in lines:
-        if len("\n".join(kept + [line])) > TELEGRAM_LIMIT:
-            kept.append("...")
-            break
-        kept.append(line)
-    return "\n".join(kept).strip() or NO_NOTES
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("format", choices=("body", "telegram"))
+    parser.add_argument("format", choices=("body",))
     parser.add_argument("--version", required=True)
     parser.add_argument("--commits", type=Path, required=True,
                         help="git-cliff's list for this release")
@@ -104,8 +73,9 @@ def main() -> int:
         print(f"::warning::{args.changelog.name} has no notes for "
               f"{args.version}; the release lists commits only")
     notes = found[1] if found else None
-    write = body if args.format == "body" else telegram
-    args.output.write_text(write(notes, commit_list(commits)) + "\n", encoding="utf-8")
+    args.output.write_text(
+        body(notes, commit_list(commits)) + "\n", encoding="utf-8"
+    )
     return 0
 
 

@@ -1,0 +1,197 @@
+{
+  "acceptance": {
+    "$workflow_record_ref": "workflow/records/missions/M002/objects/36a77c93e31fd5039ccec604fa1a0c6e1fc509fd30a71a02cc08d6ca9f80e15d.json"
+  },
+  "acceptance_progress": {},
+  "approach": "Reviewed all 13 chunk exports and the recovery contract, traced the actual producer and consumer paths, verified current logs, and checked mutated workflow strings in memory. Independently reran the six Python test methods covering earlier findings and the dependency graph, and confirmed the shell continuation behavior with a read-only shell probe.",
+  "at": "2026-12-22T08:23:58.891439+00:00",
+  "check_progress": {},
+  "chunk_reviews": [
+    {
+      "evidence": "README removes the two links and all four associated badge references.",
+      "hash": "4954b61834371c16faf2df48e98087cd7bfe0c7bedd23625e15c10f092e94e4a",
+      "id": "C001",
+      "paths": [
+        "README.md"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The actual workflow deletes only the notification job and retains version, APK upload and download, checksum verification, changelog generation, notes formatting and publishing.",
+      "hash": "11941d11b6f13c4eb42c4baed102f2f8e2a70069987b5c87201a6d8e1827b9a4",
+      "id": "C002",
+      "paths": [
+        ".github/workflows/release.yml"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The brand README removes the badge note with the other documentation intact.",
+      "hash": "1557b17a237aed65c4e69bab30466a73c2ac95d67cb72ff8ae7acf30a3726668",
+      "id": "C003",
+      "paths": [
+        "assets/brand/README.md"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "All four channel and community SVGs are removed.",
+      "hash": "83209e6d95c86157f7a60d0c199d0ba86ffdd82346e85f1d25c504ac8b4f80c1",
+      "id": "C004",
+      "paths": [
+        "assets/readme/badges/badge-telegram-channel-dark.svg",
+        "assets/readme/badges/badge-telegram-channel-light.svg",
+        "assets/readme/badges/badge-telegram-community-dark.svg",
+        "assets/readme/badges/badge-telegram-community-light.svg"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The Arabic ARB removes the four feature keys and unused aboutSocial key plus their metadata only.",
+      "hash": "46e90e79186af1a742cbfb91e8907bc42045a2a5450c7de2f460e4ac77cfb662",
+      "id": "C005",
+      "paths": [
+        "lib/l10n/arb/app_ar.arb"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The English ARB removes the four feature keys and unused aboutSocial key plus their metadata only.",
+      "hash": "a405b97e998e435a08672a3ec33fdf6254e40a15873476253bb7380701e456c0",
+      "id": "C006",
+      "paths": [
+        "lib/l10n/arb/app_en.arb"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The French ARB removes the four feature keys and unused aboutSocial key plus their metadata only.",
+      "hash": "39834acc007e808fb8334ec3587792f3233fa7d715e0a01aecd264e6fb899142",
+      "id": "C007",
+      "paths": [
+        "lib/l10n/arb/app_fr.arb"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The About page drops the Social section and retains the surrounding support and app details.",
+      "hash": "bb313b3a6321368f15fb50f776ec3d2217acde6354c655d6d193659d979f6421",
+      "id": "C008",
+      "paths": [
+        "lib/screens/settings/about_page.dart"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Only the removed icon mapping is deleted.",
+      "hash": "e203d768a3b790e93104eb27435ff46152d9152d2306ec887a21a16a3a03f3a9",
+      "id": "C009",
+      "paths": [
+        "lib/theme/mornye_icons.dart"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Only the two removed feature entries are dropped from settings search.",
+      "hash": "20a925d8aa3f93827fcf464548508e767a031082010864a7cca8b679eacbe7f0",
+      "id": "C010",
+      "paths": [
+        "lib/utils/settings_search_catalog.dart"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The checker silently admits unvalidated jobs and added dependency edges, and removes meaningful block-scalar content. Both defects were reproduced on in-memory variants.",
+      "hash": "ff62f3aed7be93e1ef6394f5da8d73dfc7bd0baf766648b8eb97c34f8eca35cd",
+      "id": "C011",
+      "paths": [
+        "scripts/check_workflow_jobs.py"
+      ],
+      "result": "NEEDS_FIXES"
+    },
+    {
+      "evidence": "Release notes retain body behavior and the permitted test removals. The checker suite lacks negative cases for the unvalidated job and dependency paths and incorrectly expects a line within a folded scalar to be ignored.",
+      "hash": "9b3692a00bbcece1130c340f598e9b46ea7a6c2002d75070a95714f9b611ab84",
+      "id": "C012",
+      "paths": [
+        "scripts/release_notes.py",
+        "scripts/test_check_workflow_jobs.py",
+        "scripts/test_release_notes.py"
+      ],
+      "result": "NEEDS_FIXES"
+    },
+    {
+      "evidence": "The mapped-icon test removes one data row and the unmapped test retains both unmapped and non-Material icon assertions.",
+      "hash": "e4f38bc3b2109e10d46df0d3784644e1c424f30bc6050879ce3dd7ee87ddcdc0",
+      "id": "C013",
+      "paths": [
+        "test/app_icon_test.dart",
+        "test/mornye_icons_test.dart"
+      ],
+      "result": "PASS"
+    }
+  ],
+  "diff": {
+    "base": "c3c5328d57d7f1fa74c83dcf7ab5d6f28a20a002",
+    "hash": "0eff85171fc70ff84525b4f8950dd9d21bce317245d9e28dcd5c959ae9071c15",
+    "paths": {
+      "$workflow_record_ref": "workflow/records/missions/M002/objects/0fa14e8cb4db2ff4696999805d197f8050e60d07abfb7dbce30d995befc17c15.json"
+    }
+  },
+  "diff_hash": "0eff85171fc70ff84525b4f8950dd9d21bce317245d9e28dcd5c959ae9071c15",
+  "findings": [
+    {
+      "classification": "BLOCKING",
+      "description": "The literal allowlist leaves extra job bodies and extra release dependencies unchecked.",
+      "evidence": "At lines 581–592 and 668–678, _read_jobs accepts any nonempty extra body at indentation four or greater and check_workflow compares only the named expected jobs. Appending a job containing only bad-field, one containing only needs: get-version, or one with duplicate runs-on keys all return success. Adding a valid failing job to build-android needs also returns success, although Android then waits for it and is skipped when it fails, so create-release cannot publish. The same parser allows extra inbound edges on the other named jobs if they are acyclic. The three needs syntaxes work, but the positive fixtures at scripts/test_check_workflow_jobs.py:46 exercise unvalidated extra jobs.",
+      "fix": "For this workflow, require the exact expected job set and dependency sets after reading scalar, inline-list, or block-list needs. Match all supported bodies or reject foreign jobs outright. Test the three needs forms using pinned jobs or the needs reader directly, and cover malformed extra jobs and an added dependency to a required release job.",
+      "path": "scripts/check_workflow_jobs.py"
+    },
+    {
+      "classification": "BLOCKING",
+      "description": "Normalization discards real block-scalar content before checking expressions and release steps.",
+      "evidence": "At lines 395–439, blank lines and hash-prefixed lines are dropped before block interpretation, and _strip_comment strips inline suffixes in scalar bodies. A line beginning with # at the content indent of create-release.if is part of its folded value and changes the condition, yet passes. The same happens to an extra hash-prefixed line in the APK upload path scalar. A needs interpolation inside a shell comment in a run scalar is still part of the workflow value and is removed before expression validation. Inserting a blank or an indented comment after the backslash on the release_notes.py invocation also passes. A shell probe confirmed the comment ends the continued command before its remaining arguments, so the notes step can fail even though its normalized comparison passes. The positive fixture near scripts/test_check_workflow_jobs.py:411 explicitly expects folded scalar content to be ignored.",
+      "fix": "Preserve scalar payload in the comparison, including whitespace, blank lines, and hash-prefixed content, and ignore comments only where they are YAML comments outside scalar payload. Include the actual payload in expression validation. Update the canonical expected forms and distinguish a true YAML comment from folded-condition text, action input text, and script content. Add regressions for interrupted command continuations and interpolation inside a run scalar.",
+      "path": "scripts/check_workflow_jobs.py"
+    }
+  ],
+  "findings_ids": [
+    "F-df8d669465469ab6",
+    "F-e72e9cb55ead2eda"
+  ],
+  "fixed_findings": [],
+  "integration_review": "All 13 exact chunks were read. The scoped removal leaves no feature or aboutSocial references, and the approved test removals preserve release body-mode and icon coverage. The current workflow still connects the version outputs, git-cliff changelog, APK and checksum artifact, notes generator and publisher. All six verification logs passed integrity checks and the four supplemental step commands match this diff. The recorded positives miss the two independent checker defects above. The reviewer ran focused read-only Python checks and no build or GitHub release.",
+  "progress_evidence": {
+    "F-844e27fdee23b3ea": "I checked the full named-job comparison and independently ran the round-one release-wiring cases. Moved or unrelated version outputs, incorrect git-cliff output, missing APK, action names in display text, replaced actions, and disconnected notes or publish paths all fail. The previously loose text matches are gone. The separate scalar-normalization and dependency gaps remain open.",
+    "F-a1d0dac144fa5690": "I reran the prior condition variants, including dangling equality, unbalanced function call, whitespace-separated index and the nested property named needs. The checker rejects each as a change to the expected condition rather than interpreting tokens or classifying the nested property as a needs reference. The recovery deliberately does not allow a new valid condition until the literal expectation changes.",
+    "F-facf3a57bb545c5b": "I changed the real workflow trigger to on: 42 and separately indented the opening folded condition to eight spaces while leaving its continuation at six. Both now fail, at the expected top-level comparison and at the scalar baseline check respectively. The separate issue is stripping lines that are part of scalar content."
+  },
+  "request": {
+    "base": "c3c5328d57d7f1fa74c83dcf7ab5d6f28a20a002",
+    "contract": "de37121fed32dac700626e554f837bd3cf01e7f3107d6c886a1de9903b217911",
+    "diff_hash": "0eff85171fc70ff84525b4f8950dd9d21bce317245d9e28dcd5c959ae9071c15",
+    "graph_hash": "bc0342d52e43019a7892d5dab1cedc598869828ca6e5e799fd0502e44edfaf86",
+    "round": 3,
+    "task": "M002-T002",
+    "verification_hash": "512221547ae7c56e838d72790015d40b3b6a591f1412875d05229663e16dd26f"
+  },
+  "resolution_evidence": {},
+  "result": "NEEDS_FIXES",
+  "review_artifact": {
+    "path": ".work/evidence/M002-T002/reviews/36688d5061f24c758ba3c26b53989d1e.json",
+    "sha256": "dc82459a55dbc4f84ff37511e035903d0e02e78047889f531b39875d694185ad"
+  },
+  "review_payload": {
+    "$workflow_record_ref": "workflow/records/missions/M002/objects/dc82459a55dbc4f84ff37511e035903d0e02e78047889f531b39875d694185ad.review",
+    "encoding": "base64"
+  },
+  "reviewer": "anubis",
+  "root_cause": "The literal comparison is incomplete at two boundaries. Unknown job bodies and parsed dependency lists are outside the expected forms. Before comparison, normalization also drops lines and suffixes inside YAML scalar payloads as though they were YAML comments or formatting. It therefore compares different executable workflows as equal.",
+  "session": "anubis-m002-t002-r3-7d3a20b9b26746f88d80e7907676f585",
+  "summary": "The actual release and removal pass inspection. The checker still accepts jobs and edges outside its literal contract and can discard lines that change release execution.",
+  "test_removal_evidence": {
+    "scripts/test_release_notes.py": "The two approved cases target removed Telegram escaping, line truncation, tag balance, and fallback behavior. The mixed CLI case only loses the deleted Telegram command invocation. Both body invocations, including missing commit input, and all remaining assertions are unchanged."
+  },
+  "verification_hash": "512221547ae7c56e838d72790015d40b3b6a591f1412875d05229663e16dd26f",
+  "verified_resolutions": []
+}

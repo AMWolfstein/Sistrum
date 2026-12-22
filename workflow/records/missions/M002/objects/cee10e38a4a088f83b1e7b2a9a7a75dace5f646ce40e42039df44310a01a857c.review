@@ -1,0 +1,186 @@
+{
+  "reviewer": "anubis",
+  "session": "anubis-m002-t002-r9-7e08e3aae9a848a9a3f1095c19d1ab88",
+  "request": {
+    "task": "M002-T002",
+    "base": "c3c5328d57d7f1fa74c83dcf7ab5d6f28a20a002",
+    "diff_hash": "eb83528da7e4c424a79abed7dab17f5a65e23c426f829aef1415227b2528d23d",
+    "contract": "de37121fed32dac700626e554f837bd3cf01e7f3107d6c886a1de9903b217911",
+    "verification_hash": "25ab23b6d5516c6eaa2745b06a90a21fa6d07a151b24ac4e510eb2f4d0e6e768",
+    "graph_hash": "bc0342d52e43019a7892d5dab1cedc598869828ca6e5e799fd0502e44edfaf86",
+    "round": 9
+  },
+  "diff_hash": "eb83528da7e4c424a79abed7dab17f5a65e23c426f829aef1415227b2528d23d",
+  "result": "NEEDS_FIXES",
+  "summary": "Both round-eight reproductions are fixed. The pinned release workflow and feature removal are intact. The diagnostic reader still treats whitespace inconsistently, silently accepting unsupported dependency identifiers and structural lines and rejecting documented reference delimiters.",
+  "acceptance": [
+    "release.yml job notify-telegram is deleted with its secrets, git-cliff step and send calls; every needs: entry in the workflow names an existing job.",
+    "release_notes.py loses TELEGRAM_LIMIT, telegram() and the telegram subcommand. In test_release_notes.py only test_telegram_text_is_escaped_html and test_long_telegram_text_ends_on_a_whole_line are removed; test_the_command_writes_the_file keeps its body and missing-input assertions.",
+    "app_icon_test keeps the \"unmapped and non-Material icons have no symbol\" case using another unmapped icon; mornye_icons_test loses only the Icons.telegram data row.",
+    "Telegram badges, SVGs, brand note, about-page rows, icon mapping, settings-search entries and the aboutTelegram* keys (3 ARB files) are removed."
+  ],
+  "fixed_findings": [],
+  "verified_resolutions": [],
+  "resolution_evidence": {},
+  "progress_evidence": {
+    "F-f9a6a057543b3385": "Replayed the exact parenthesized and hyphenated comments. Both now resolve the listed dependency. Spaced bracket, dot and wildcard selectors still fail.",
+    "F-e0479bf80102f36e": "Replayed a comment starting with four spaces and a tab after a run block. The checker accepts it outside the payload, and still rejects a tab on a comment at the payload indentation."
+  },
+  "check_progress": {},
+  "acceptance_progress": {},
+  "root_cause": "The reader uses Unicode-wide string trimming for YAML syntax, skips blank-looking block payload before validating its indentation, and uses a narrower delimiter set than its reference whitespace scanner.",
+  "approach": "Reviewed all 14 chunk exports, verified the bound check logs, reran 11 read-only unit tests, and probed dependency forms, malformed syntax, indentation, comments, scalar styles, reference boundaries, cycle detection and LF/CRLF handling.",
+  "findings": [
+    {
+      "classification": "BLOCKING",
+      "path": "scripts/check_workflow_jobs.py",
+      "description": "The diagnostic reader silently removes unsupported structural whitespace and can turn an unknown dependency identifier into an existing one.",
+      "evidence": "Using the prefix 'jobs:\\n  a:\\n    runs-on: ubuntu-latest\\n  b:\\n    runs-on: ubuntu-latest\\n', append each of '    needs: \\u00a0a\\n', '    needs: [a\\u00a0]\\n', and '    needs:\\n      - a\\u2003\\n'. read_needs returns {'a': (), 'b': ('a',)} in all cases, with LF and CRLF. The non-ASCII spaces are part of the value, so none of those forms contains the bare identifier a. The same parser skips a top-level line '\\u00a0# pseudo-comment\\n' or '\\u2003\\n', although neither uses the supported structural whitespace. Its block collector also discards '          \\t\\n' as a blank line after '      - run: |\\n          echo ok\\n', bypassing the spaces-only payload indentation check. The exact release pin prevents these changes from passing check_workflow with the current pin.",
+      "fix": "Use explicit ASCII space and tab handling for separators and comment recognition. Do not strip non-ASCII whitespace from identifier values before validating them. Check block indentation before discarding blank payload lines containing tabs. Add tests for all three dependency forms, the structural lines and blank block payload."
+    },
+    {
+      "classification": "BLOCKING",
+      "path": "scripts/check_workflow_jobs.py",
+      "description": "The reserved reference scanner rejects non-ASCII whitespace where the documented grammar allows a whitespace delimiter.",
+      "evidence": "Using 'jobs:\\n  a:\\n    runs-on: ubuntu-latest\\n  b:\\n    runs-on: ubuntu-latest\\n    needs: a\\n', append '    # Use needs.a.result\\u2003(release check)\\n'. read_needs reports an unsupported needs reference. U+00A0 reproduces the failure. ASCII space and tab pass. The scanner rejects the first whitespace character using DELIMITERS before its isspace() loop can examine the following character. The comment has a listed dependency and no extra selector.",
+      "fix": "Use the same whitespace predicate to recognize the reference boundary and to scan past it, while preserving the rejection of additional bracket, dot and wildcard selectors. Test accepted prose and rejected selectors after the newly covered whitespace."
+    }
+  ],
+  "integration_review": "All 14 chunk exports match the request. The tracked diff is identical to round eight. No in-scope Telegram or aboutSocial matches remain. The release file has the expected SHA-256 and all three expected jobs and dependencies. The independent wiring tests pass for the current file and detect altered publishing, artifact, changelog and inherited defaults with a matching pin. All six required verification logs were validated against this diff. The supplemental steps log records 45 Python tests, 12 dedicated checker tests, a clean grep, localization generation, Flutter analysis and the checker. It lists no diff hash. I ran 11 read-only Python tests and 96 table-driven probes plus focused reproductions. I did not run Flutter tests, a build or a live release.",
+  "chunk_reviews": [
+    {
+      "id": "C001",
+      "hash": "259270d06326128ac132511700b6b1a50eab71df220517ca5ffa6b83b27b16ee",
+      "paths": [
+        "README.md"
+      ],
+      "result": "PASS",
+      "evidence": "README removes the two links and all four associated badge references."
+    },
+    {
+      "id": "C002",
+      "hash": "0b267ccd866a48a0f09c6bce952e397cfcd2426be579088aed5a74203870f2e0",
+      "paths": [
+        ".github/workflows/release.yml"
+      ],
+      "result": "PASS",
+      "evidence": "The actual workflow deletes only the notification job and retains version, APK upload and download, checksum verification, changelog generation, notes formatting and publishing."
+    },
+    {
+      "id": "C003",
+      "hash": "4a65ff998055fe9978b0a12a6264a90b98ff9b4fa5b7cd0d57988ab64883a59b",
+      "paths": [
+        "assets/brand/README.md"
+      ],
+      "result": "PASS",
+      "evidence": "The brand README removes the badge note with the other documentation intact."
+    },
+    {
+      "id": "C004",
+      "hash": "c58d7bbc4bf08100557a7782a54976054ebd50ed14b55b5fd1e45181ad374606",
+      "paths": [
+        "assets/readme/badges/badge-telegram-channel-dark.svg",
+        "assets/readme/badges/badge-telegram-channel-light.svg",
+        "assets/readme/badges/badge-telegram-community-dark.svg",
+        "assets/readme/badges/badge-telegram-community-light.svg"
+      ],
+      "result": "PASS",
+      "evidence": "All four channel and community SVGs are removed."
+    },
+    {
+      "id": "C005",
+      "hash": "7543e0649f828d0b640ac952d992c5e90d9262808165c4cba011901a817e851a",
+      "paths": [
+        "lib/l10n/arb/app_ar.arb"
+      ],
+      "result": "PASS",
+      "evidence": "The Arabic ARB removes the four feature keys and unused aboutSocial key plus their metadata only."
+    },
+    {
+      "id": "C006",
+      "hash": "1768818b81257e824602593deb837c22ac8b2df0f57aa32a7414570bd1e02124",
+      "paths": [
+        "lib/l10n/arb/app_en.arb"
+      ],
+      "result": "PASS",
+      "evidence": "The English ARB removes the four feature keys and unused aboutSocial key plus their metadata only."
+    },
+    {
+      "id": "C007",
+      "hash": "5974e718827b41296cfaa1f5310e47c5a0f236cc44912e3996361ce3ef4cf0fb",
+      "paths": [
+        "lib/l10n/arb/app_fr.arb"
+      ],
+      "result": "PASS",
+      "evidence": "The French ARB removes the four feature keys and unused aboutSocial key plus their metadata only."
+    },
+    {
+      "id": "C008",
+      "hash": "02586248b2d156b0d73e30780e66008934a3bbaab426ae0630a4b9dcfa08fe8a",
+      "paths": [
+        "lib/screens/settings/about_page.dart"
+      ],
+      "result": "PASS",
+      "evidence": "The About page drops the Social section and retains the surrounding support and app details."
+    },
+    {
+      "id": "C009",
+      "hash": "d7f2c37942005c8df389bdb6b7f2da7f663fb5bdb94f0bd131bd7fcb8061c380",
+      "paths": [
+        "lib/theme/mornye_icons.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Only the removed icon mapping is deleted."
+    },
+    {
+      "id": "C010",
+      "hash": "176661e2d14563585ffa740a7cd5279e5fcfd0ed0fd511968908b50b2d165730",
+      "paths": [
+        "lib/utils/settings_search_catalog.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Only the two removed feature entries are dropped from settings search."
+    },
+    {
+      "id": "C011",
+      "hash": "99a20bf1d083722a17d208d0f28fe90d8e89c819a86cbb79b7514568a58f7273",
+      "paths": [
+        "scripts/check_workflow_jobs.py",
+        "scripts/release_notes.py"
+      ],
+      "result": "NEEDS_FIXES",
+      "evidence": "Replayed both round-eight cases successfully. New whitespace reproductions expose two remaining mismatches with the documented subset. The pinned workflow passes and the body CLI is unchanged."
+    },
+    {
+      "id": "C012",
+      "hash": "ac054c2da740cbd4d6bf6cc1d5ed7960a96d5fd758692f334b74711a843ff5ac",
+      "paths": [
+        "scripts/test_check_workflow_jobs.py"
+      ],
+      "result": "PASS",
+      "evidence": "Inspected the comment and punctuation regressions and the independent release wiring mutations. Eleven read-only checker test methods passed. The whitespace variants in the findings reproduce outside the current cases."
+    },
+    {
+      "id": "C013",
+      "hash": "5e6435b271cdd10ea96de6269962cb583e37179d9abd3fa5600fe54e07436e32",
+      "paths": [
+        "scripts/test_release_notes.py"
+      ],
+      "result": "PASS",
+      "evidence": "The two approved cases and the obsolete Telegram invocation in the mixed test are removed. Both body invocations and their assertions remain."
+    },
+    {
+      "id": "C014",
+      "hash": "246e36eb6bf535b092c1fe339b9147cab38e3688f2adc9bfb1443ebf0f2adb62",
+      "paths": [
+        "test/app_icon_test.dart",
+        "test/mornye_icons_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "The mapped-icon test removes one data row and the unmapped test retains both unmapped and non-Material icon assertions."
+    }
+  ],
+  "test_removal_evidence": {
+    "scripts/test_release_notes.py": "The two approved cases target removed Telegram escaping, line truncation, tag balance, and fallback behavior. The mixed CLI case only loses the deleted Telegram command invocation. Both body invocations, including missing commit input, and all remaining assertions are unchanged."
+  }
+}

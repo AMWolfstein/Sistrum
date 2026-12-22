@@ -1,0 +1,166 @@
+{
+  "record": {
+    "acceptance": {
+      "$workflow_record_ref": "workflow/records/missions/M002/objects/a94ef7d7ded585fa673db7b777c17dfa75d51714dbc05b2bde95d8733c1b8c8a.json"
+    },
+    "approval": "PASS",
+    "base": "c3c5328d57d7f1fa74c83dcf7ab5d6f28a20a002",
+    "baseline": null,
+    "blocking_resolutions": [
+      "F-15b63ccf6b9c2fd7",
+      "F-956e7f32ce233312",
+      "F-844e27fdee23b3ea",
+      "F-facf3a57bb545c5b",
+      "F-a1d0dac144fa5690",
+      "F-70c9033a92d045c1",
+      "F-df8d669465469ab6",
+      "F-e72e9cb55ead2eda",
+      "F-44e5cc501c81caaf",
+      "F-6f6ea85bb358c0f1",
+      "F-c026ddc660981ec5",
+      "F-b104b3ca995dab4b",
+      "F-4460109d4b733ee3",
+      "F-f15a8fe0cb608069",
+      "F-dcc52045d4763360",
+      "F-236932557f54be7e",
+      "F-f9a6a057543b3385",
+      "F-e0479bf80102f36e",
+      "F-d2402adf389d2f91",
+      "F-b9360cfc410b82fd",
+      "F-f30dbd07103f59a6",
+      "F-5412c7ab4eaebfe1"
+    ],
+    "budget_rationale": "Release workflow, one script and its test, documentation, badges, three Dart files, ARB entries and two tests. Steps list 19 paths from the current inventory; the file budget adds margin.",
+    "change_budget": {
+      "binary_files": 0,
+      "files": 34,
+      "lines": 2100,
+      "new_files": 2
+    },
+    "change_kind": "removal",
+    "checks": [
+      {
+        "argv": [
+          "flutter",
+          "analyze"
+        ],
+        "name": "flutter analyze",
+        "required": true,
+        "timeout": 1800
+      },
+      {
+        "argv": [
+          "dart",
+          "scripts/gen_l10n.dart"
+        ],
+        "name": "l10n generation succeeds",
+        "required": true,
+        "timeout": 600
+      },
+      {
+        "argv": [
+          "python3",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "scripts",
+          "-p",
+          "test_*.py"
+        ],
+        "name": "python script tests",
+        "required": true,
+        "timeout": 600
+      },
+      {
+        "argv": [
+          "flutter",
+          "test"
+        ],
+        "name": "flutter test",
+        "required": true,
+        "timeout": 5400
+      },
+      {
+        "argv": [
+          "bash",
+          "-c",
+          "git grep --untracked -nIE -e '[Tt]elegram|TELEGRAM|t\\.me/' -- '.' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+        ],
+        "name": "no Telegram left",
+        "required": true,
+        "timeout": 300
+      },
+      {
+        "argv": [
+          "python3",
+          "scripts/check_workflow_jobs.py",
+          ".github/workflows/release.yml"
+        ],
+        "name": "release jobs reference existing jobs",
+        "required": true,
+        "timeout": 300
+      }
+    ],
+    "commit_message": "chore(release): remove every Telegram trace from release scripts, UI and docs (M002-T002)\n\nDelete the release notification job, the matching release notes mode, the README badges, the About page social section, the icon mapping, search entries and translation keys.\nAdd a standard library checker, with tests, that pins the release workflow and verifies that job dependencies name existing jobs.\n\nWorkflow-Diff: c2d4e935a880da55a4715cf57726dc233d1a5e8212a740ea1c1e8ece43b81a8f\nCo-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>",
+    "committed_at": "2026-12-22T15:13:50.976403+00:00",
+    "created": "2026-12-22T03:18:09.312807+00:00",
+    "dependencies_approved": false,
+    "id": "M002-T002",
+    "implementer": "ptah-m002",
+    "mission": "M002",
+    "override": null,
+    "phase": "implementation",
+    "recovery": null,
+    "review_policy": "progress-v1",
+    "scope": [
+      ".github/",
+      "scripts/",
+      "README.md",
+      "CONTRIBUTING.md",
+      "cliff.toml",
+      "assets/",
+      "lib/",
+      "test/"
+    ],
+    "sensitive": false,
+    "status": "COMMITTED",
+    "steps": {
+      "$workflow_record_ref": "workflow/records/missions/M002/tickets/T002.md",
+      "encoding": "steps"
+    },
+    "strict_lifecycle": true,
+    "strict_resolutions": [],
+    "test_removals": [
+      {
+        "mode": "cases",
+        "path": "scripts/test_release_notes.py",
+        "reason": "Removes exactly test_telegram_text_is_escaped_html and test_long_telegram_text_ends_on_a_whole_line"
+      }
+    ],
+    "ticket": "telegram-removal",
+    "title": "chore(release): remove every Telegram trace from release scripts, UI and docs",
+    "type": "MISSION"
+  },
+  "sections": {
+    "delivery": "workflow/records/missions/M002/tasks/T002/delivery.json",
+    "graph": "workflow/records/missions/M002/tasks/T002/graph.json",
+    "implementation_guard": "workflow/records/missions/M002/tasks/T002/guard.json",
+    "recovery_history": "workflow/records/missions/M002/tasks/T002/recovery.json",
+    "reviews": [
+      "workflow/records/missions/M002/tasks/T002/reviews/round-001.json",
+      "workflow/records/missions/M002/tasks/T002/reviews/round-002.json",
+      "workflow/records/missions/M002/tasks/T002/reviews/round-003.json",
+      "workflow/records/missions/M002/tasks/T002/reviews/round-004.json",
+      "workflow/records/missions/M002/tasks/T002/reviews/round-005.json",
+      "workflow/records/missions/M002/tasks/T002/reviews/round-006.json",
+      "workflow/records/missions/M002/tasks/T002/reviews/round-007.json",
+      "workflow/records/missions/M002/tasks/T002/reviews/round-008.json",
+      "workflow/records/missions/M002/tasks/T002/reviews/round-009.json",
+      "workflow/records/missions/M002/tasks/T002/reviews/round-010.json",
+      "workflow/records/missions/M002/tasks/T002/reviews/round-011.json",
+      "workflow/records/missions/M002/tasks/T002/reviews/round-012.json"
+    ],
+    "verification": "workflow/records/missions/M002/tasks/T002/verification.json"
+  }
+}

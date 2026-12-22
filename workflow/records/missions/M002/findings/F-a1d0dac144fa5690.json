@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T07:47:06.996321+00:00",
+  "classification": "BLOCKING",
+  "description": "Expression checks still pass malformed conditions and do not distinguish needs context from a property named needs.",
+  "evidence": "At lines 620–635 and 670–760, the scanner accepts the real release workflow with the create-release condition changed to end with needs.build-android.result ==, or with an unbalanced cancelled(( call. It also accepts needs.build-android.result [0] == 'success' even though the checker rejects adjacent bracket selectors and the allowlist excludes indexing. Conversely, a valid condition comparing github.event.inputs.needs to 'success' is reported as a malformed needs context. Existing fixtures cover immediate punctuation and simple literals only.",
+  "fix": "Recognize the narrow condition shapes the guard supports and reject tokens or unmatched delimiters outside those shapes. Parse selectors after tokenization so whitespace cannot evade the unsupported-selector check. Match needs only as the context root, including case variants, and add the accepted and rejected cases as fixtures.",
+  "id": "F-a1d0dac144fa5690",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

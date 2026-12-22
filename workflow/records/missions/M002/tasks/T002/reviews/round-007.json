@@ -1,0 +1,212 @@
+{
+  "acceptance": {
+    "$workflow_record_ref": "workflow/records/missions/M002/objects/36a77c93e31fd5039ccec604fa1a0c6e1fc509fd30a71a02cc08d6ca9f80e15d.json"
+  },
+  "acceptance_progress": {},
+  "approach": "Verified all 14 bound chunks and the current verification logs. Ran nine checker tests without file writes, replayed prior reproductions and tested the documented boundary cases directly in memory.",
+  "at": "2026-12-22T11:57:28.760819+00:00",
+  "check_progress": {},
+  "chunk_reviews": [
+    {
+      "evidence": "README removes the two links and all four associated badge references.",
+      "hash": "1365e7a011fcbb1a1a15265e2b12deb8182da8c271ff1c0c88e279830c1edc55",
+      "id": "C001",
+      "paths": [
+        "README.md"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The actual workflow deletes only the notification job and retains version, APK upload and download, checksum verification, changelog generation, notes formatting and publishing.",
+      "hash": "4c87601a46435f7ddf1706982ce4a4371cf3566c2cf4ef9bab1a0029adaa3a0c",
+      "id": "C002",
+      "paths": [
+        ".github/workflows/release.yml"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The brand README removes the badge note with the other documentation intact.",
+      "hash": "53bb4ab593acc7ea57079b2024c4f3fb9126a3b9c3b873ee3ccf2c6ac7e919cb",
+      "id": "C003",
+      "paths": [
+        "assets/brand/README.md"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "All four channel and community SVGs are removed.",
+      "hash": "92427169384c993c930cc2e48093126c693800aec313d4e41b94af999457c161",
+      "id": "C004",
+      "paths": [
+        "assets/readme/badges/badge-telegram-channel-dark.svg",
+        "assets/readme/badges/badge-telegram-channel-light.svg",
+        "assets/readme/badges/badge-telegram-community-dark.svg",
+        "assets/readme/badges/badge-telegram-community-light.svg"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The Arabic ARB removes the four feature keys and unused aboutSocial key plus their metadata only.",
+      "hash": "7da5f15156ac65a14c2df139cc4b6bcb065b1beca2d3fa32ef1e0794fea0e887",
+      "id": "C005",
+      "paths": [
+        "lib/l10n/arb/app_ar.arb"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The English ARB removes the four feature keys and unused aboutSocial key plus their metadata only.",
+      "hash": "03f97c8b5690716b316fac5f363b9db6a3668085082817373ea5aa089cb5d8d0",
+      "id": "C006",
+      "paths": [
+        "lib/l10n/arb/app_en.arb"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The French ARB removes the four feature keys and unused aboutSocial key plus their metadata only.",
+      "hash": "2e229f95ebb9db4f17dd6ceca595192f452b4bdc9693a4e8dc4b4556bb452026",
+      "id": "C007",
+      "paths": [
+        "lib/l10n/arb/app_fr.arb"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The About page drops the Social section and retains the surrounding support and app details.",
+      "hash": "fae559f8d35d03fe552a6a9d7121c93eea99de62d098852ba51deb0fc2b2acb7",
+      "id": "C008",
+      "paths": [
+        "lib/screens/settings/about_page.dart"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Only the removed icon mapping is deleted.",
+      "hash": "a55463a26fe1e19f95a769cab3c49df734f4ab33420770d35786b2ef58017046",
+      "id": "C009",
+      "paths": [
+        "lib/theme/mornye_icons.dart"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Only the two removed feature entries are dropped from settings search.",
+      "hash": "da0724fb5131773928ab86b8e03972d7c6ad7a2ee43725ae74c06ecf681db659",
+      "id": "C010",
+      "paths": [
+        "lib/utils/settings_search_catalog.dart"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Directly replayed round-six grammar and context cases and independently reproduced the remaining scalar and reserved-token cases. The checker accepts the pinned release file and the body CLI is unchanged.",
+      "hash": "052acf5ac4c4aaa147ce568602c79bb6dd102f13d45b724a85a9fa8557dc3bea",
+      "id": "C011",
+      "paths": [
+        "scripts/check_workflow_jobs.py",
+        "scripts/release_notes.py"
+      ],
+      "result": "NEEDS_FIXES"
+    },
+    {
+      "evidence": "Nine read-only checker tests passed, including the positive pinned workflow, mandatory dependency diagnostics and release wiring mutation tests. The remaining cases were reproduced independently.",
+      "hash": "c50405f2da317d0e26456a95179909b666509ab81ee38b6b40486d986e35f2d7",
+      "id": "C012",
+      "paths": [
+        "scripts/test_check_workflow_jobs.py"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The two approved cases and the obsolete Telegram invocation in the mixed test are removed. Both body invocations and their assertions remain.",
+      "hash": "d00512274c8885394bf30a2be0fc40ee7ef21c0a3d72bcd1bb80fa59e99869f7",
+      "id": "C013",
+      "paths": [
+        "scripts/test_release_notes.py"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The mapped-icon test removes one data row and the unmapped test retains both unmapped and non-Material icon assertions.",
+      "hash": "2fdb863021b2a3f01b8400697c5cf6b9f14cc6b8c1b67991cd13f993f7b36581",
+      "id": "C014",
+      "paths": [
+        "test/app_icon_test.dart",
+        "test/mornye_icons_test.dart"
+      ],
+      "result": "PASS"
+    }
+  ],
+  "diff": {
+    "base": "c3c5328d57d7f1fa74c83dcf7ab5d6f28a20a002",
+    "hash": "75c28bd20b24b7fceadd1b7da43a98cf29945920177ac8c224a39b4370447109",
+    "paths": {
+      "$workflow_record_ref": "workflow/records/missions/M002/objects/0fa14e8cb4db2ff4696999805d197f8050e60d07abfb7dbce30d995befc17c15.json"
+    }
+  },
+  "diff_hash": "75c28bd20b24b7fceadd1b7da43a98cf29945920177ac8c224a39b4370447109",
+  "findings": [
+    {
+      "classification": "BLOCKING",
+      "description": "The reserved needs token has inconsistent boundaries and can be skipped in block data.",
+      "evidence": "I added a run block to a job with no dependencies using '    steps:\n      - run: |\n          needs: literal\n'. read_needs accepts it despite the docstring explicitly reserving the token in block scalar content. _check_reference exempts the first token followed by a colon even though this line is payload, not a mapping key. In a two-job fixture with job b depending on a, a zero-indented '# needs.a.result' after b is accepted as if it were a comment inside b. The same comment before jobs is rejected. The scan treats everything after b's header through end of file as job text. Finally, naming the producer needs-build and using a bare 'needs: needs-build' in the consumer is rejected as an unsupported reference. needs-build is one job identifier, yet NEEDS_TOKEN allows a hyphen immediately after the token while excluding a hyphen immediately before it.",
+      "fix": "Restrict the key exemption to parsed mapping entries, excluding block payload lines. Classify zero-indented comments as outside jobs. Apply the same identifier boundary on both sides of the reserved token and add direct regressions.",
+      "path": "scripts/check_workflow_jobs.py"
+    },
+    {
+      "classification": "BLOCKING",
+      "description": "The scalar grammar rejects valid colon-bearing tag strings and accepts a malformed plain step value.",
+      "evidence": "I prepended 'on:\n  push:\n    tags:\n      - release:test\n' to a valid two-job fixture. read_needs rejects it as a mapping item even though release:test is a plain scalar in a supported tags sequence with no colon-space pair or leading indicator. _parse_seq tests KEY_PREFIX before checking whether a colon is followed by a YAML separator. Conversely, adding '    steps:\n      - run: echo:\n' to a valid job returns a graph. The final colon is a YAML mapping delimiter, so echo: cannot be the plain scalar value of run. _scalar only checks for a colon followed by horizontal whitespace and misses the end-of-line case.",
+      "fix": "In scalar lists, distinguish colon followed by whitespace or end of line from a colon inside a plain value. Reject a terminal mapping colon in a plain scalar. Add one direct regression for each.",
+      "path": "scripts/check_workflow_jobs.py"
+    }
+  ],
+  "findings_ids": [
+    "F-dcc52045d4763360",
+    "F-236932557f54be7e"
+  ],
+  "fixed_findings": [],
+  "integration_review": "All 14 chunks and the six bound verification checks were reviewed. The release file matches SHA-256 574c5dcb5855b7bb034c77ecdbc275ae665b1d2aa02eec5e20b3ddd1c53846aa. The tracked removal is unchanged from round six and the scoped search found no Telegram or aboutSocial residue. Release inputs and release-wiring tests remain intact. Four supplemental steps returned zero for this diff. I ran nine focused read-only Python tests and no build, Flutter suite or live release.",
+  "progress_evidence": {
+    "F-4460109d4b733ee3": "I replayed the quoted bracket-shaped needs scalar, the run values containing colon-space and a leading closing bracket, and the same-level comment before a nested value. Invalid forms now fail and the structural comment case passes. The new scalar finding covers a different colon boundary.",
+    "F-6f6ea85bb358c0f1": "The previous job-global substring issue is fixed. I independently ran the matching-pin mutation test, which now rejects replaced publishing and producer actions and disabled publishing, notes, version, artifact and checksum steps. Each of the 27 steps is checked against the expected block in its own job. Inherited workflow defaults are a separate gap.",
+    "F-70c9033a92d045c1": "At the current pin, disabling stages, turning redirects into comments and changing paths alter the compared bytes. The actual file has the expected active steps with their input and output paths. The new finding about the independent wiring test after a deliberate pin update is separate.",
+    "F-844e27fdee23b3ea": "The original checker accepted changed inputs and replacement actions against the intended workflow. The current fixed-pin tests reject changed bytes before reading inputs. I separately traced the pinned file from git-cliff and APK production to the publishing action. The dedicated post-update wiring test has a separate coverage gap.",
+    "F-a1d0dac144fa5690": "The pinned release guard accepts exactly the reviewed conditions, so incomplete, unbalanced, indexed or substituted conditions cannot pass with the existing pin. The separate diagnostic reader still has reference classification problems, recorded below.",
+    "F-b104b3ca995dab4b": "I replayed both workflow-level run defaults with matching pins in memory. The guard accepts the deliberate pin update, but the independent wiring comparison now rejects both because workflow content outside step blocks differs. The exact layout includes the header before jobs.",
+    "F-df8d669465469ab6": "I ran the current fixed-pin regression for the three malformed foreign jobs and both added dependency edges. All five variants now fail before the reader, and the exact pinned file has only the three required jobs and expected edges.",
+    "F-e72e9cb55ead2eda": "I ran the fixed-pin scalar regressions for extra folded and artifact input lines, shell interpolation, blank lines, and comment or blank interruptions of the notes command. All fail on the raw-byte comparison instead of being normalized away.",
+    "F-f15a8fe0cb608069": "The reader now uses the documented reserved-word rule in every job line. I independently verified that a real unknown reference in an environment entry named needs is rejected, and the old assumption that keys named if identify expressions is gone. The round-seven reserved-token findings concern mapping-key exemptions, job boundaries and identifier boundaries.",
+    "F-facf3a57bb545c5b": "The trigger change to on: 42 and the opening folded condition indentation change alter raw bytes. The guard compares bytes without normalization before interpreting any lines. The pin matches the unchanged reviewed workflow."
+  },
+  "request": {
+    "base": "c3c5328d57d7f1fa74c83dcf7ab5d6f28a20a002",
+    "contract": "de37121fed32dac700626e554f837bd3cf01e7f3107d6c886a1de9903b217911",
+    "diff_hash": "75c28bd20b24b7fceadd1b7da43a98cf29945920177ac8c224a39b4370447109",
+    "graph_hash": "bc0342d52e43019a7892d5dab1cedc598869828ca6e5e799fd0502e44edfaf86",
+    "round": 7,
+    "task": "M002-T002",
+    "verification_hash": "5910b3e62a9242c35b789f67986854abb0198099f76b5984f1adb7e92f0d2315"
+  },
+  "resolution_evidence": {},
+  "result": "NEEDS_FIXES",
+  "review_artifact": {
+    "path": ".work/evidence/M002-T002/reviews/2d9b73ee921843f6abc2d8159a636bd8.json",
+    "sha256": "1d3e2b4acd73350a0c37106ce7684ad9bb299acf0acbd6a544d31049000e15d3"
+  },
+  "review_payload": {
+    "$workflow_record_ref": "workflow/records/missions/M002/objects/1d3e2b4acd73350a0c37106ce7684ad9bb299acf0acbd6a544d31049000e15d3.review",
+    "encoding": "base64"
+  },
+  "reviewer": "anubis",
+  "root_cause": "The reserved-word scanner grants its mapping-key exception by line shape instead of checking whether the parsed line was a key. It assigns comments by file position and uses asymmetric identifier boundaries. The scalar parser treats any colon in a scalar-sequence item as a mapping marker but misses a colon immediately before end of line in a plain scalar.",
+  "session": "anubis-m002-t002-r7-b9818d0527fc4e86a6bb800253a19d67",
+  "summary": "The pinned release file and release wiring remain intact. The reader closes the round-six reproductions but still misclassifies a few inputs covered by the documented scalar and reserved-token rules.",
+  "test_removal_evidence": {
+    "scripts/test_release_notes.py": "The two approved cases target removed Telegram escaping, line truncation, tag balance, and fallback behavior. The mixed CLI case only loses the deleted Telegram command invocation. Both body invocations, including missing commit input, and all remaining assertions are unchanged."
+  },
+  "verification_hash": "5910b3e62a9242c35b789f67986854abb0198099f76b5984f1adb7e92f0d2315",
+  "verified_resolutions": []
+}

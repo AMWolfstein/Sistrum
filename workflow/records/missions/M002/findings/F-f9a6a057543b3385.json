@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T12:25:14.938786+00:00",
+  "classification": "BLOCKING",
+  "description": "A correctly declared dependency is rejected when valid whitespace is followed by ordinary punctuation in a comment.",
+  "evidence": "Call read_needs with 'jobs:\n  a:\n    runs-on: ubuntu-latest\n  b:\n    runs-on: ubuntu-latest\n    needs: a\n    # Use needs.a.result (release check)\n'. It raises unsupported needs reference. The same happens if '(release check)' is replaced with '- release check'. The reference names an existing listed job and ends at whitespace, which the docstring explicitly allows. The next non-whitespace character is neither an additional selector nor part of the already delimited reference. _check_reference nevertheless reapplies its delimiter test there.",
+  "fix": "After whitespace has delimited a valid reference, inspect the next character only to reject the documented spaced selectors [, * and dot. Add a comment fixture with ordinary punctuation while retaining the spaced selector failures.",
+  "id": "F-f9a6a057543b3385",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

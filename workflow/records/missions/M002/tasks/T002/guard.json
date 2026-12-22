@@ -1,0 +1,46 @@
+{
+  "blocking": [],
+  "budget": {
+    "binary_files": 0,
+    "files": 34,
+    "lines": 2100,
+    "new_files": 2
+  },
+  "counts": {
+    "added": 1551,
+    "binary_files": 0,
+    "deleted": 294,
+    "files": 19,
+    "lines": 1845,
+    "new_files": 2
+  },
+  "diff": "c2d4e935a880da55a4715cf57726dc233d1a5e8212a740ea1c1e8ece43b81a8f",
+  "status": "PASS",
+  "warnings": [
+    {
+      "code": "COMPLEXITY_DELTA",
+      "detail": "+120 branch/operator markers (heuristic)",
+      "path": "scripts/check_workflow_jobs.py"
+    },
+    {
+      "code": "PLANNED_TEST_REMOVAL",
+      "detail": "Recognizable test declarations decreased; approved feature removal: Removes exactly test_telegram_text_is_escaped_html and test_long_telegram_text_ends_on_a_whole_line",
+      "path": "scripts/test_release_notes.py"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/app_icon_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/mornye_icons_test.dart"
+    },
+    {
+      "code": "CLONE_DELTA",
+      "detail": "+8 repeated six-line windows (heuristic)",
+      "path": "changed application files"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+[
+  "release.yml job notify-telegram is deleted with its secrets, git-cliff step and send calls; every needs: entry in the workflow names an existing job.",
+  "release_notes.py loses TELEGRAM_LIMIT, telegram() and the telegram subcommand. In test_release_notes.py only test_telegram_text_is_escaped_html and test_long_telegram_text_ends_on_a_whole_line are removed; test_the_command_writes_the_file keeps its body and missing-input assertions.",
+  "app_icon_test keeps the \"unmapped and non-Material icons have no symbol\" case using another unmapped icon; mornye_icons_test loses only the Icons.telegram data row.",
+  "Telegram badges, SVGs, brand note, about-page rows, icon mapping, settings-search entries and the aboutTelegram* keys (3 ARB files) are removed."
+]

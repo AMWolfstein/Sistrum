@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T07:47:06.996282+00:00",
+  "classification": "BLOCKING",
+  "description": "The narrow grammar still accepts malformed workflow structure.",
+  "evidence": "At lines 364–399 and 575–597, the checker accepts the real workflow after replacing the entire trigger map with on: 42, and after changing the first line of the folded create-release if block to eight spaces while leaving its next line at six. The trigger is never shape-checked. The block parser strips or joins lines as if the content indent were always the parent indent plus two, making the invalid block parse as the original expression. The earlier duplicate-key, unexpected-indent outside scalars, malformed needs and cycle checks are now present.",
+  "fix": "Validate the supported trigger shape and reject unsupported trigger variants, and require the declared two-space content baseline on the first nonblank block-scalar line before accepting additional indent within content. Preserve supported literal or folded semantics, or reject block forms whose semantics are outside the subset. Add regressions based on these two modifications.",
+  "id": "F-facf3a57bb545c5b",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

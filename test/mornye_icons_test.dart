@@ -16,7 +16,6 @@ void main() {
       Icons.drive_file_move_outlined: CupertinoIcons.folder,
       Icons.computer: CupertinoIcons.desktopcomputer,
       Icons.campaign_outlined: CupertinoIcons.speaker_2,
-      Icons.telegram: CupertinoIcons.paperplane,
       // Podcasts, stations and books each keep a glyph of their own.
       Icons.podcasts: CupertinoIcons.antenna_radiowaves_left_right,
       Icons.radio_outlined: CupertinoIcons.dot_radiowaves_left_right,

@@ -1,0 +1,182 @@
+{
+  "reviewer": "anubis",
+  "session": "anubis-m002-t002-r4-b8b71ff1585543619292edf7ee8ce759",
+  "request": {
+    "task": "M002-T002",
+    "base": "c3c5328d57d7f1fa74c83dcf7ab5d6f28a20a002",
+    "diff_hash": "d472bd3fd4319fe6b25e6dacf74bc0f1a7a5c2bea78240876fd4f6c088a17ad3",
+    "contract": "de37121fed32dac700626e554f837bd3cf01e7f3107d6c886a1de9903b217911",
+    "verification_hash": "d284a54127eea6f93eba84492de9435cf12ccea81b8d6116be7b991c7f9f64b8",
+    "graph_hash": "bc0342d52e43019a7892d5dab1cedc598869828ca6e5e799fd0502e44edfaf86",
+    "round": 4
+  },
+  "diff_hash": "d472bd3fd4319fe6b25e6dacf74bc0f1a7a5c2bea78240876fd4f6c088a17ad3",
+  "result": "NEEDS_FIXES",
+  "summary": "The pin matches the intended release, and the actual wiring is intact. The needs diagnostic reader and the independent release wiring test leave two acceptance gaps.",
+  "acceptance": [
+    "release.yml job notify-telegram is deleted with its secrets, git-cliff step and send calls; every needs: entry in the workflow names an existing job.",
+    "release_notes.py loses TELEGRAM_LIMIT, telegram() and the telegram subcommand. In test_release_notes.py only test_telegram_text_is_escaped_html and test_long_telegram_text_ends_on_a_whole_line are removed; test_the_command_writes_the_file keeps its body and missing-input assertions.",
+    "app_icon_test keeps the \"unmapped and non-Material icons have no symbol\" case using another unmapped icon; mornye_icons_test loses only the Icons.telegram data row.",
+    "Telegram badges, SVGs, brand note, about-page rows, icon mapping, settings-search entries and the aboutTelegram* keys (3 ARB files) are removed."
+  ],
+  "fixed_findings": [],
+  "verified_resolutions": [],
+  "resolution_evidence": {},
+  "progress_evidence": {
+    "F-844e27fdee23b3ea": "The original checker accepted changed inputs and replacement actions against the intended workflow. The current fixed-pin tests reject changed bytes before reading inputs. I separately traced the pinned file from git-cliff and APK production to the publishing action. The dedicated post-update wiring test has a separate coverage gap.",
+    "F-facf3a57bb545c5b": "The trigger change to on: 42 and the opening folded condition indentation change alter raw bytes. The guard compares bytes without normalization before interpreting any lines. The pin matches the unchanged reviewed workflow.",
+    "F-a1d0dac144fa5690": "The pinned release guard accepts exactly the reviewed conditions, so incomplete, unbalanced, indexed or substituted conditions cannot pass with the existing pin. The separate diagnostic reader still has reference classification problems, recorded below.",
+    "F-70c9033a92d045c1": "At the current pin, disabling stages, turning redirects into comments and changing paths alter the compared bytes. The actual file has the expected active steps with their input and output paths. The new finding about the independent wiring test after a deliberate pin update is separate.",
+    "F-df8d669465469ab6": "I ran the current fixed-pin regression for the three malformed foreign jobs and both added dependency edges. All five variants now fail before the reader, and the exact pinned file has only the three required jobs and expected edges.",
+    "F-e72e9cb55ead2eda": "I ran the fixed-pin scalar regressions for extra folded and artifact input lines, shell interpolation, blank lines, and comment or blank interruptions of the notes command. All fail on the raw-byte comparison instead of being normalized away."
+  },
+  "check_progress": {},
+  "acceptance_progress": {},
+  "root_cause": "The pin makes the release entry point exact, but the separate needs reader still infers expression context from raw text and skips unrecognized nested lines. The dedicated release wiring test uses global text inclusion for key sections, leaving critical step identity, execution and producer-consumer placement outside its assertions.",
+  "approach": "Checked all chunk exports, compared the exact release pin to the reviewed file, verified bound logs, reran eight read-only checker test methods and independently probed the diagnostics and post-pin-update wiring test in memory.",
+  "findings": [
+    {
+      "classification": "BLOCKING",
+      "path": "scripts/check_workflow_jobs.py",
+      "description": "The independently tested needs reader gives incorrect diagnostics for supported job and dependency forms.",
+      "evidence": "At lines 64\u2013115, the reader silently skips leading nested content before any job field, and it decides whether needs is a block before stripping an inline comment. A fixture with an incorrectly indented orphan field followed by runs-on passes, while a normal needs: # comment followed by a correctly indented list fails. At lines 179\u2013208 and 234\u2013240, the reader scans raw job text for expression references. A genuine YAML job comment containing an example needs expression and a quoted condition string both raise unknown-job errors. A reference in top-level env is ignored, and an indexed reference to a missing job inside a run expression passes. These were reproduced by calling read_needs directly. The false positive on a normal job comment also remains after the documented pin-update procedure. The current pin independently rejects any unapproved byte change.",
+      "fix": "Keep the exact pin. Give the small direct reader an explicit supported fixture scope and validate it consistently. Recognize annotated scalar and block needs, require valid job-body indentation within the supported layout, distinguish real expressions from YAML comments and quoted literals, and reject references or selector forms it cannot validate. Add direct reader tests for these cases without expanding into a general YAML interpreter."
+    },
+    {
+      "classification": "BLOCKING",
+      "path": "scripts/test_check_workflow_jobs.py",
+      "description": "The explicit release wiring test can pass after a deliberate pin update even when the release cannot be published.",
+      "evidence": "At lines 68\u2013116, the wiring test asserts dependency tuples and workflow-wide snippets. I simulated only the documented pin update in memory and reran that exact test against four independent changes. It passed when the publishing action was replaced, when the publishing step was disabled, when release-note generation was disabled, and when version generation was disabled. The current pin rejects those edits without an update, but the acceptance also asks the separate test to confirm that the release job still depends on and consumes its producers.",
+      "fix": "Keep the raw pin regressions. Strengthen the dedicated wiring test to tie the critical inputs and outputs to their active version, changelog, notes, APK, checksum and publishing steps. Use bounded assertions over the expected steps for this file and prove the test fails when those steps are replaced or disabled, even with a matching pin."
+    }
+  ],
+  "integration_review": "All 13 bound chunks were reviewed. The intended workflow SHA-256 is 574c5dcb5855b7bb034c77ecdbc275ae665b1d2aa02eec5e20b3ddd1c53846aa. Its actual dependency graph, Android artifact and checksum route, and changelog through the release body are intact. The current removal leaves no scoped residue or dangling aboutSocial references, and the test removals match the plan. All six verification logs passed integrity and hash checks and the four supplemental step commands match this diff. No Flutter build, application test suite or GitHub release was run by the reviewer.",
+  "chunk_reviews": [
+    {
+      "id": "C001",
+      "hash": "2c3e7af516c7c2731ec258ece6752f53f62c9b28459ef404d63cc539dcc9b6d9",
+      "paths": [
+        "README.md"
+      ],
+      "result": "PASS",
+      "evidence": "README removes the two links and all four associated badge references."
+    },
+    {
+      "id": "C002",
+      "hash": "f5f08a4c55e9d8ff2c1452956c195a66b86ad70cc33757808fe707841777bbbb",
+      "paths": [
+        ".github/workflows/release.yml"
+      ],
+      "result": "PASS",
+      "evidence": "The actual workflow deletes only the notification job and retains version, APK upload and download, checksum verification, changelog generation, notes formatting and publishing."
+    },
+    {
+      "id": "C003",
+      "hash": "24cb4fa90f8c7a5da8147ef1c36b2a69edddd18cc760b515ed258831fadc1877",
+      "paths": [
+        "assets/brand/README.md"
+      ],
+      "result": "PASS",
+      "evidence": "The brand README removes the badge note with the other documentation intact."
+    },
+    {
+      "id": "C004",
+      "hash": "0c4ce83ebe44026e3981cf0ead480b28ea458635eae34d1b2d9f97d736aa84ba",
+      "paths": [
+        "assets/readme/badges/badge-telegram-channel-dark.svg",
+        "assets/readme/badges/badge-telegram-channel-light.svg",
+        "assets/readme/badges/badge-telegram-community-dark.svg",
+        "assets/readme/badges/badge-telegram-community-light.svg"
+      ],
+      "result": "PASS",
+      "evidence": "All four channel and community SVGs are removed."
+    },
+    {
+      "id": "C005",
+      "hash": "b7f64c09178b481856accee61de44fc6dd8b9977d14bdda2906ca8ac8cad8fe9",
+      "paths": [
+        "lib/l10n/arb/app_ar.arb"
+      ],
+      "result": "PASS",
+      "evidence": "The Arabic ARB removes the four feature keys and unused aboutSocial key plus their metadata only."
+    },
+    {
+      "id": "C006",
+      "hash": "55f7e59a4dd553fa7999914fd2a98cd46d798c770981079f536481a4125a2bfc",
+      "paths": [
+        "lib/l10n/arb/app_en.arb"
+      ],
+      "result": "PASS",
+      "evidence": "The English ARB removes the four feature keys and unused aboutSocial key plus their metadata only."
+    },
+    {
+      "id": "C007",
+      "hash": "f9a5e554ff287be0496b800a478f5e363fd1ee721aa9561ab89a898ad0f86582",
+      "paths": [
+        "lib/l10n/arb/app_fr.arb"
+      ],
+      "result": "PASS",
+      "evidence": "The French ARB removes the four feature keys and unused aboutSocial key plus their metadata only."
+    },
+    {
+      "id": "C008",
+      "hash": "86b2bf1cfc3f59b5468deb5e66eb939c65ca9c537133b697a5382168d2f59848",
+      "paths": [
+        "lib/screens/settings/about_page.dart"
+      ],
+      "result": "PASS",
+      "evidence": "The About page drops the Social section and retains the surrounding support and app details."
+    },
+    {
+      "id": "C009",
+      "hash": "0c00b3b1811be12385a44ef388ae1ff0a2f5a98955b7d05114d45bd43efe7383",
+      "paths": [
+        "lib/theme/mornye_icons.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Only the removed icon mapping is deleted."
+    },
+    {
+      "id": "C010",
+      "hash": "54eb2ecffe67a46a8bf27d000a4902ef56ccf598c42858646e16af00ef92b460",
+      "paths": [
+        "lib/utils/settings_search_catalog.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Only the two removed feature entries are dropped from settings search."
+    },
+    {
+      "id": "C011",
+      "hash": "7810088433ec23dbdb4b700aecea25d4971685cd9f71fb48ffe3e289e7972a63",
+      "paths": [
+        "scripts/check_workflow_jobs.py",
+        "scripts/release_notes.py"
+      ],
+      "result": "NEEDS_FIXES",
+      "evidence": "The release notes script still preserves body-mode behavior. The exact-byte pin rejects changed workflow text, but the separate needs reader still misreports supported comments and accepts malformed or unsupported reference shapes."
+    },
+    {
+      "id": "C012",
+      "hash": "eb713014a2df318b5a55abc9c615e93c530d4694b3d0b99bec507da836a8b0b9",
+      "paths": [
+        "scripts/test_check_workflow_jobs.py",
+        "scripts/test_release_notes.py"
+      ],
+      "result": "NEEDS_FIXES",
+      "evidence": "The approved test removals retain body-mode coverage. The workflow regression suite catches changes before a pin update, but its dedicated wiring test misses an inactive or replaced publisher and other disabled stages after the pin is updated."
+    },
+    {
+      "id": "C013",
+      "hash": "910c6fa0ae1f569d9686ba808c93497dc0cd23645e6994835c1238b4874ea92b",
+      "paths": [
+        "test/app_icon_test.dart",
+        "test/mornye_icons_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "The mapped-icon test removes one data row and the unmapped test retains both unmapped and non-Material icon assertions."
+    }
+  ],
+  "test_removal_evidence": {
+    "scripts/test_release_notes.py": "The two approved cases target removed Telegram escaping, line truncation, tag balance, and fallback behavior. The mixed CLI case only loses the deleted Telegram command invocation. Both body invocations, including missing commit input, and all remaining assertions are unchanged."
+  }
+}

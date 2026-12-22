@@ -1,0 +1,5 @@
+{
+  "at": "2026-12-22T06:31:50.515927+00:00",
+  "output": "{\"map\": \"/home/amwolfstein/Documents/GitHub/Sistrum-alpha3/.work/codegraph/map.json\", \"symbols\": 31082, \"relationships\": 151020, \"stats\": {\"extracted_sources\": 2334, \"partial_sources\": 0, \"unindexed_sources\": 3, \"rejected_cross_language_calls\": 103, \"index_seconds\": 120.7, \"reused_graph\": false}, \"graph\": {\"stale\": false, \"stale_reason\": null}}\n",
+  "status": "PASS"
+}

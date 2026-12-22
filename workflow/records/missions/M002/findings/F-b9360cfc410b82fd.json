@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T13:40:22.028204+00:00",
+  "classification": "BLOCKING",
+  "description": "The reserved reference scanner rejects non-ASCII whitespace where the documented grammar allows a whitespace delimiter.",
+  "evidence": "Using 'jobs:\\n  a:\\n    runs-on: ubuntu-latest\\n  b:\\n    runs-on: ubuntu-latest\\n    needs: a\\n', append '    # Use needs.a.result\\u2003(release check)\\n'. read_needs reports an unsupported needs reference. U+00A0 reproduces the failure. ASCII space and tab pass. The scanner rejects the first whitespace character using DELIMITERS before its isspace() loop can examine the following character. The comment has a listed dependency and no extra selector.",
+  "fix": "Use the same whitespace predicate to recognize the reference boundary and to scan past it, while preserving the rejection of additional bracket, dot and wildcard selectors. Test accepted prose and rejected selectors after the newly covered whitespace.",
+  "id": "F-b9360cfc410b82fd",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T11:57:28.760811+00:00",
+  "classification": "BLOCKING",
+  "description": "The scalar grammar rejects valid colon-bearing tag strings and accepts a malformed plain step value.",
+  "evidence": "I prepended 'on:\n  push:\n    tags:\n      - release:test\n' to a valid two-job fixture. read_needs rejects it as a mapping item even though release:test is a plain scalar in a supported tags sequence with no colon-space pair or leading indicator. _parse_seq tests KEY_PREFIX before checking whether a colon is followed by a YAML separator. Conversely, adding '    steps:\n      - run: echo:\n' to a valid job returns a graph. The final colon is a YAML mapping delimiter, so echo: cannot be the plain scalar value of run. _scalar only checks for a colon followed by horizontal whitespace and misses the end-of-line case.",
+  "fix": "In scalar lists, distinguish colon followed by whitespace or end of line from a colon inside a plain value. Reject a terminal mapping colon in a plain scalar. Add one direct regression for each.",
+  "id": "F-236932557f54be7e",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

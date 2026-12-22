@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T07:09:30.160221+00:00",
+  "classification": "BLOCKING",
+  "description": "The checker accepts malformed job structures and cyclic dependencies",
+  "evidence": "At lines 74–251 and 338–351, the checker reads mapping-like lines and validates each edge locally. In-memory variants of release.yml still passed after inserting an unclosed flow sequence as a step, duplicating runs-on, writing needs:get-version without the mapping separator, appending an indented list beneath scalar needs, or adding get-version -> create-release to form a cycle. The checks at test_check_workflow_jobs.py:129 and :152 only cover obvious malformed headers and selected unsupported needs forms.",
+  "fix": "Recognize a bounded structural subset and reject everything outside it. Validate mapping separation, duplicate fields, scalar continuations and nested step structure, including unsupported flow, alias and indentation forms. Validate the entire dependency graph for cycles. Add negative fixtures for the accepted variants and keep all three valid needs forms.",
+  "id": "F-15b63ccf6b9c2fd7",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

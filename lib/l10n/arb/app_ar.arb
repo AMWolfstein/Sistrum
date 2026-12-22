@@ -594,26 +594,6 @@
   "@aboutFeatureRequestSubtitle": {
     "description": "Subtitle for feature request"
   },
-  "aboutTelegramChannel": "قناة تيليجرام",
-  "@aboutTelegramChannel": {
-    "description": "Link to Telegram channel"
-  },
-  "aboutTelegramChannelSubtitle": "الإعلانات والتحديثات",
-  "@aboutTelegramChannelSubtitle": {
-    "description": "Subtitle for Telegram channel"
-  },
-  "aboutTelegramChat": "مجتمع تليجرام",
-  "@aboutTelegramChat": {
-    "description": "Link to Telegram chat group"
-  },
-  "aboutTelegramChatSubtitle": "الدردشة مع المستخدمين الآخرين",
-  "@aboutTelegramChatSubtitle": {
-    "description": "Subtitle for Telegram chat"
-  },
-  "aboutSocial": "التواصل الإجتماعي",
-  "@aboutSocial": {
-    "description": "Section for social links"
-  },
   "aboutApp": "التطبيق",
   "@aboutApp": {
     "description": "Section for app info"

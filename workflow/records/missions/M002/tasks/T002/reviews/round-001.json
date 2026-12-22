@@ -1,0 +1,201 @@
+{
+  "acceptance": {
+    "$workflow_record_ref": "workflow/records/missions/M002/objects/36a77c93e31fd5039ccec604fa1a0c6e1fc509fd30a71a02cc08d6ca9f80e15d.json"
+  },
+  "acceptance_progress": {},
+  "approach": "Traced the release workflow against its base and exercised the checker in memory with malformed jobs, invalid dependencies, and disconnected release inputs. Correct the checker and extend its fixtures to catch those same classes.",
+  "at": "2026-12-22T07:09:30.160296+00:00",
+  "check_progress": {},
+  "chunk_reviews": [
+    {
+      "evidence": "Removed only the two README Telegram links and their four badge references.",
+      "hash": "fce029817b81161939555b0a1fdf12d27fc161a2ffec93f059230f0773206147",
+      "id": "C001",
+      "paths": [
+        "README.md"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Only notify-telegram was removed. Traced version and artifact needs plus changelog generation, release body, checksum and publishing paths through the actual remaining jobs.",
+      "hash": "cbd3836afb67c7aa1c5d89cdd72d74707e707dabff6c25443a1f979d54c00e0b",
+      "id": "C002",
+      "paths": [
+        ".github/workflows/release.yml"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Brand note retains app and Reddit references and removes Telegram.",
+      "hash": "5d73d31e965592ef8ac89c8594352e7b19231632f8dc653ef7defbc81ee98564",
+      "id": "C003",
+      "paths": [
+        "assets/brand/README.md"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Read the four base SVGs and verified all four Telegram-specific light and dark badge paths are deleted.",
+      "hash": "6ad9ef1a203c36b907f7afe0e9d2e8ef83b475dad50c71c43eb1e6d3f0b8be13",
+      "id": "C004",
+      "paths": [
+        "assets/readme/badges/badge-telegram-channel-dark.svg",
+        "assets/readme/badges/badge-telegram-channel-light.svg",
+        "assets/readme/badges/badge-telegram-community-dark.svg",
+        "assets/readme/badges/badge-telegram-community-light.svg"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Arabic catalog deletes only the four Telegram messages and aboutSocial plus their metadata.",
+      "hash": "af9bc5c8119ab9919c7e96dbe3ba3332dc89c47e70cc5955ecae1c0d522ed09f",
+      "id": "C005",
+      "paths": [
+        "lib/l10n/arb/app_ar.arb"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "English catalog deletes only the four Telegram messages and aboutSocial plus their metadata.",
+      "hash": "5728cc20f2df0a9606809a270f901f775c7c688942f226c19bc5a1bbe392d4b2",
+      "id": "C006",
+      "paths": [
+        "lib/l10n/arb/app_en.arb"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "French catalog deletes only the four Telegram messages and aboutSocial plus their metadata.",
+      "hash": "5a518f5ff9fcf42c2789161b8c5e04db935bd8fcfa173172612e78f27d63279c",
+      "id": "C007",
+      "paths": [
+        "lib/l10n/arb/app_fr.arb"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The removed section contained only the two Telegram rows. Neighboring About groups and shared link handling remain.",
+      "hash": "b702b0b5e11ff41e128c12274d31601e76a2df4ea3ed1023a16c5971b46350d5",
+      "id": "C008",
+      "paths": [
+        "lib/screens/settings/about_page.dart"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Only the Telegram adaptive icon mapping is removed.",
+      "hash": "d3e75c72c118760a5b75121ad39c50dc49d004050f0e22a7111fb79bdb680672",
+      "id": "C009",
+      "paths": [
+        "lib/theme/mornye_icons.dart"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Removed exactly the two search entries that opened the Telegram rows. No remaining aboutSocial or Telegram search references.",
+      "hash": "de271090be0ac7dcdda66ea07b607542b8e1286c98627d69bb79127ecada5973",
+      "id": "C010",
+      "paths": [
+        "lib/utils/settings_search_catalog.dart"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Release body mode remains compatible. Reviewed both new files directly and found three classes of incorrect checker verdicts, reproduced with in-memory workflow variants.",
+      "hash": "5e72e999299dab3ff6985123570e6ebf4d629772a8a7d2726f71b813142e3532",
+      "id": "C011",
+      "paths": [
+        "scripts/check_workflow_jobs.py",
+        "scripts/release_notes.py",
+        "scripts/test_check_workflow_jobs.py"
+      ],
+      "result": "NEEDS_FIXES"
+    },
+    {
+      "evidence": "Removed exactly two Telegram-only cases and their invocation within the mixed CLI case. The body-mode loop still asserts output for a real and missing commits file.",
+      "hash": "d2ffb54cfc2c452ddc0aca822d36e4aeb366064b59e44a57aae8f7867bbbbbf8",
+      "id": "C012",
+      "paths": [
+        "scripts/test_release_notes.py"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The unmapped and non-Material test keeps all three assertions with Icons.pets replacing Icons.telegram. The mapping matrix loses only the removed Telegram row.",
+      "hash": "f67b1a41d70a59045b1e996758536708ffcb608da725f8309652af9a4f28864b",
+      "id": "C013",
+      "paths": [
+        "test/app_icon_test.dart",
+        "test/mornye_icons_test.dart"
+      ],
+      "result": "PASS"
+    }
+  ],
+  "diff": {
+    "base": "c3c5328d57d7f1fa74c83dcf7ab5d6f28a20a002",
+    "hash": "a0ef4bc8599628c87117cc8a1b20f690b8153d8b94c8532069ac77dfbe093184",
+    "paths": {
+      "$workflow_record_ref": "workflow/records/missions/M002/objects/0fa14e8cb4db2ff4696999805d197f8050e60d07abfb7dbce30d995befc17c15.json"
+    }
+  },
+  "diff_hash": "a0ef4bc8599628c87117cc8a1b20f690b8153d8b94c8532069ac77dfbe093184",
+  "findings": [
+    {
+      "classification": "BLOCKING",
+      "description": "The checker accepts malformed job structures and cyclic dependencies",
+      "evidence": "At lines 74–251 and 338–351, the checker reads mapping-like lines and validates each edge locally. In-memory variants of release.yml still passed after inserting an unclosed flow sequence as a step, duplicating runs-on, writing needs:get-version without the mapping separator, appending an indented list beneath scalar needs, or adding get-version -> create-release to form a cycle. The checks at test_check_workflow_jobs.py:129 and :152 only cover obvious malformed headers and selected unsupported needs forms.",
+      "fix": "Recognize a bounded structural subset and reject everything outside it. Validate mapping separation, duplicate fields, scalar continuations and nested step structure, including unsupported flow, alias and indentation forms. Validate the entire dependency graph for cycles. Add negative fixtures for the accepted variants and keep all three valid needs forms.",
+      "path": "scripts/check_workflow_jobs.py"
+    },
+    {
+      "classification": "BLOCKING",
+      "description": "Needs scanning can miss dangling expressions and reject ordinary comments",
+      "evidence": "At lines 23–28 and 254–277, raw-line regexes match only lowercase dotted job IDs, skip wildcard syntax and scan comments and literals as though they were expressions. In-memory variants accepted NEEDS.missing.result, needs.*.result and an out-of-job workflow env expression referencing needs.ghost, but rejected a plain inline comment containing needs.ghost.result. The current tests exercise lowercase job references and do not test expression boundaries.",
+      "fix": "Inspect actual expression-bearing values, including folded values and bare if conditions, and validate each needs reference against the owning job and its direct dependencies. Reject unsupported selectors and out-of-context references explicitly, with case handling that cannot silently skip a reference. Keep comments and literal text outside expression scanning. Add positive and negative fixtures for these cases.",
+      "path": "scripts/check_workflow_jobs.py"
+    },
+    {
+      "classification": "BLOCKING",
+      "description": "Release checks match unrelated text and miss disconnected producers and publishing inputs",
+      "evidence": "At lines 280–335, release checks look for loose job-wide strings. In-memory variants passed when the get-version outputs were moved under env or pointed at an unrelated step, git-cliff wrote a different path, the uploader no longer included an APK, a download action name appeared only in the display name, the real publishing action was replaced, or body_path and files pointed to unrelated locations. The positive fixture at test_check_workflow_jobs.py:14 already omits git-cliff OUTPUT, the download destination, the publish body_path and files, and the producing version step definitions.",
+      "fix": "Check the actual output declarations and producing step, action uses and step-local inputs, and ordered bindings from git-cliff output to release_notes.py input to publish body_path, and APK upload path and artifact name to download destination and published files. Check the actual publish action and its version and prerelease inputs. Make the positive fixture carry those links and test each broken link, including misleading same-job strings.",
+      "path": "scripts/check_workflow_jobs.py"
+    }
+  ],
+  "findings_ids": [
+    "F-15b63ccf6b9c2fd7",
+    "F-956e7f32ce233312",
+    "F-844e27fdee23b3ea"
+  ],
+  "fixed_findings": [],
+  "integration_review": "Reviewed all 13 CLI chunks. The actual release graph has get-version as the root, build-android depending on it, and create-release depending on both. The actual pipeline connects android-apk to ./release, verifies checksums, generates the changelog into /tmp/changelog.txt, writes /tmp/release_body.txt and publishes that body plus ./release/*. The release workflow was inspected locally and was not run on GitHub. A case-insensitive scoped scan including legacy hosts, community handles, translated names and aboutSocial found no remaining matches. The catalogs change only the removed keys and metadata. All six required checks have passing hash-verified logs, including 41 Python tests and 8,059 Flutter tests with four skips. The supplemental steps log is bound to this diff. The new checker acceptance is not met despite the existing suite passing.",
+  "progress_evidence": {},
+  "request": {
+    "base": "c3c5328d57d7f1fa74c83dcf7ab5d6f28a20a002",
+    "contract": "de37121fed32dac700626e554f837bd3cf01e7f3107d6c886a1de9903b217911",
+    "diff_hash": "a0ef4bc8599628c87117cc8a1b20f690b8153d8b94c8532069ac77dfbe093184",
+    "graph_hash": "bc0342d52e43019a7892d5dab1cedc598869828ca6e5e799fd0502e44edfaf86",
+    "round": 1,
+    "task": "M002-T002",
+    "verification_hash": "47f4f3b65e77456c80d36a63b88cd122721988ed0dc256733e09eb2c45091ce1"
+  },
+  "resolution_evidence": {},
+  "result": "NEEDS_FIXES",
+  "review_artifact": {
+    "path": ".work/evidence/M002-T002/reviews/bbbcc9d6198e4918acadb2c141bc65fb.json",
+    "sha256": "3397846051dccc8596d23db32b073bc428e287f4ce6fd44d901ee4c084610feb"
+  },
+  "review_payload": {
+    "$workflow_record_ref": "workflow/records/missions/M002/objects/3397846051dccc8596d23db32b073bc428e287f4ce6fd44d901ee4c084610feb.review",
+    "encoding": "base64"
+  },
+  "reviewer": "anubis",
+  "root_cause": "The checker infers job syntax, expression references and release wiring from indentation and job-wide string matches, leaving unvalidated structure and producer-consumer links.",
+  "session": "anubis-m002-t002-a0f50921d68241918992a4b1ff31d4ef",
+  "summary": "Telegram removal and the actual release wiring check out. Three blocking findings remain in the new workflow checker.",
+  "test_removal_evidence": {
+    "scripts/test_release_notes.py": "The two approved cases target removed Telegram escaping, line truncation, tag balance, and fallback behavior. The mixed CLI case only loses the deleted Telegram command invocation. Both body invocations, including missing commit input, and all remaining assertions are unchanged."
+  },
+  "verification_hash": "47f4f3b65e77456c80d36a63b88cd122721988ed0dc256733e09eb2c45091ce1",
+  "verified_resolutions": []
+}

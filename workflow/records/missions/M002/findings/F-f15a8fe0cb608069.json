@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T11:20:49.434070+00:00",
+  "classification": "BLOCKING",
+  "description": "A nested env key can hide a real needs reference or turn literal text into a false one.",
+  "evidence": "In the same two-job fixture, adding '    env:\n      needs: ${{ needs.ghost.result }}' inside b succeeds. That is an environment key named needs with a real interpolated reference to a nonexistent job. Adding '    env:\n      if: needs.ghost.result' instead fails with an unknown-job diagnostic although the value is plain environment text. _iter_keyed_scalars flattens maps, and read_needs skips every scalar called needs and treats every scalar called if as a bare condition.",
+  "fix": "Validate interpolations in nested scalar values regardless of their local key name. Interpret bare if values only in documented condition positions. Add positive and negative tests with these environment keys.",
+  "id": "F-f15a8fe0cb608069",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

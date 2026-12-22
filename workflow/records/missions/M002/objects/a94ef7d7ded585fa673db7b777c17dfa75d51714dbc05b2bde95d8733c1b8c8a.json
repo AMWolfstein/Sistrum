@@ -1,0 +1,8 @@
+[
+  "release.yml job notify-telegram is deleted with its secrets, git-cliff step and send calls; every needs: entry in the workflow names an existing job.",
+  "release_notes.py loses TELEGRAM_LIMIT, telegram() and the telegram subcommand. In test_release_notes.py only test_telegram_text_is_escaped_html and test_long_telegram_text_ends_on_a_whole_line are removed; test_the_command_writes_the_file keeps its body and missing-input assertions.",
+  "app_icon_test keeps the \"unmapped and non-Material icons have no symbol\" case using another unmapped icon; mornye_icons_test loses only the Icons.telegram data row.",
+  "Telegram badges, SVGs, brand note, about-page rows, icon mapping, settings-search entries and the aboutTelegram* keys (3 ARB files) are removed.",
+  "New scripts/check_workflow_jobs.py (standard library only) checks the workflow syntax it supports and fails on any construct it does not support: job headers and bodies are well formed, needs in scalar, inline-list and block-list form and every needs.<job>. expression name an existing job that is in that job needs list, and the release job still depends on and consumes the changelog and artifact producers. Its unit tests cover a dangling need, a dangling expression, a malformed job and each needs form.",
+  "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+]

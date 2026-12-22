@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T14:08:59.821822+00:00",
+  "classification": "BLOCKING",
+  "description": "The diagnostic reader accepts a block scalar with a leading blank line indented farther than its content.",
+  "evidence": "Call read_needs with 'jobs:\\n  a:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - run: |\\n' + ' ' * 12 + '\\n' + ' ' * 10 + 'echo ok\\n'. It returns {'a': ()}, while the local YAML 1.2 parser rejects it with 'block scalar with wrong indented line after spaces only'. The collector at line 127 skips the twelve-space line, so it only checks the ten-space line against the required baseline. This reproduces for all six supported literal and folded scalar indicators with LF and CRLF. Reducing the leading blank line to ten spaces passes both readers. The exact pin still rejects any such edit to the current release file.",
+  "fix": "Before skipping a space-only line prior to initial scalar content, reject it when its indentation exceeds the fixed payload baseline. Preserve support for leading blank lines at or below the baseline and for deeper indentation after the first content line. Add a regression with invalid and valid controls.",
+  "id": "F-f30dbd07103f59a6",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

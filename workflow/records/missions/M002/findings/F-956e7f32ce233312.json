@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T07:09:30.160262+00:00",
+  "classification": "BLOCKING",
+  "description": "Needs scanning can miss dangling expressions and reject ordinary comments",
+  "evidence": "At lines 23–28 and 254–277, raw-line regexes match only lowercase dotted job IDs, skip wildcard syntax and scan comments and literals as though they were expressions. In-memory variants accepted NEEDS.missing.result, needs.*.result and an out-of-job workflow env expression referencing needs.ghost, but rejected a plain inline comment containing needs.ghost.result. The current tests exercise lowercase job references and do not test expression boundaries.",
+  "fix": "Inspect actual expression-bearing values, including folded values and bare if conditions, and validate each needs reference against the owning job and its direct dependencies. Reject unsupported selectors and out-of-context references explicitly, with case handling that cannot silently skip a reference. Keep comments and literal text outside expression scanning. Add positive and negative fixtures for these cases.",
+  "id": "F-956e7f32ce233312",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

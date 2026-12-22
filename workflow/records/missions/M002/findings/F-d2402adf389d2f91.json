@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T13:40:22.028164+00:00",
+  "classification": "BLOCKING",
+  "description": "The diagnostic reader silently removes unsupported structural whitespace and can turn an unknown dependency identifier into an existing one.",
+  "evidence": "Using the prefix 'jobs:\\n  a:\\n    runs-on: ubuntu-latest\\n  b:\\n    runs-on: ubuntu-latest\\n', append each of '    needs: \\u00a0a\\n', '    needs: [a\\u00a0]\\n', and '    needs:\\n      - a\\u2003\\n'. read_needs returns {'a': (), 'b': ('a',)} in all cases, with LF and CRLF. The non-ASCII spaces are part of the value, so none of those forms contains the bare identifier a. The same parser skips a top-level line '\\u00a0# pseudo-comment\\n' or '\\u2003\\n', although neither uses the supported structural whitespace. Its block collector also discards '          \\t\\n' as a blank line after '      - run: |\\n          echo ok\\n', bypassing the spaces-only payload indentation check. The exact release pin prevents these changes from passing check_workflow with the current pin.",
+  "fix": "Use explicit ASCII space and tab handling for separators and comment recognition. Do not strip non-ASCII whitespace from identifier values before validating them. Check block indentation before discarding blank payload lines containing tabs. Add tests for all three dependency forms, the structural lines and blank block payload.",
+  "id": "F-d2402adf389d2f91",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

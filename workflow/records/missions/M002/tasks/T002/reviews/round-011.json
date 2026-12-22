@@ -1,0 +1,195 @@
+{
+  "acceptance": {
+    "$workflow_record_ref": "workflow/records/missions/M002/objects/36a77c93e31fd5039ccec604fa1a0c6e1fc509fd30a71a02cc08d6ca9f80e15d.json"
+  },
+  "acceptance_progress": {},
+  "approach": "Verified all 14 exported chunks and the six bound checks. Independently ran 13 read-only unit tests and 60 block-scalar indentation probes. Compared mapping key cases directly with the local Dart yaml 3.1.4 loader.",
+  "at": "2026-12-22T14:47:50.146353+00:00",
+  "check_progress": {},
+  "chunk_reviews": [
+    {
+      "evidence": "README removes the two links and all four associated badge references.",
+      "hash": "d14dabef8f05002d965a923587c855ac23a6aa10e966cf6b1d5d81ec43a94a56",
+      "id": "C001",
+      "paths": [
+        "README.md"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The actual workflow deletes only the notification job and retains version, APK upload and download, checksum verification, changelog generation, notes formatting and publishing.",
+      "hash": "9ebc396090fb012d72d1bb75e3f0169b2dd475bb2731b122d629db7f4973c3ce",
+      "id": "C002",
+      "paths": [
+        ".github/workflows/release.yml"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The brand README removes the badge note with the other documentation intact.",
+      "hash": "9fe9789545006073d21d430aa8c6ecfea5b1e318db717f6e372d2ceacf371191",
+      "id": "C003",
+      "paths": [
+        "assets/brand/README.md"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "All four channel and community SVGs are removed.",
+      "hash": "24b4b9a7bf0809bc14a854fa7a670146e4b722cf40add15648a70d14539d9e5b",
+      "id": "C004",
+      "paths": [
+        "assets/readme/badges/badge-telegram-channel-dark.svg",
+        "assets/readme/badges/badge-telegram-channel-light.svg",
+        "assets/readme/badges/badge-telegram-community-dark.svg",
+        "assets/readme/badges/badge-telegram-community-light.svg"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The Arabic ARB removes the four feature keys and unused aboutSocial key plus their metadata only.",
+      "hash": "edd662ca0db145e4885142b412c2967b02e51784b2ea1b8c4ae60d21d8f79038",
+      "id": "C005",
+      "paths": [
+        "lib/l10n/arb/app_ar.arb"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The English ARB removes the four feature keys and unused aboutSocial key plus their metadata only.",
+      "hash": "301d647841e9f04d7274f4a07c266439388c6b5c8381c2e7d930931071c208e2",
+      "id": "C006",
+      "paths": [
+        "lib/l10n/arb/app_en.arb"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The French ARB removes the four feature keys and unused aboutSocial key plus their metadata only.",
+      "hash": "231ba1e3203290bdf3e38ee67b13b1fd28c65b1cb37d1284c87e7270d3d9b815",
+      "id": "C007",
+      "paths": [
+        "lib/l10n/arb/app_fr.arb"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The About page drops the Social section and retains the surrounding support and app details.",
+      "hash": "c4c4f51ee8d4c8395673be6cde3892e153bf0542be1acddadfd7c10d185fcd38",
+      "id": "C008",
+      "paths": [
+        "lib/screens/settings/about_page.dart"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Only the removed icon mapping is deleted.",
+      "hash": "23b7fb7317fa19675ed011fe432e8411bff421c8af5841d9873a1e9d487bdaa5",
+      "id": "C009",
+      "paths": [
+        "lib/theme/mornye_icons.dart"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "Only the two removed feature entries are dropped from settings search.",
+      "hash": "cea835693c6a8ea62d68cde358a6220756d47a146c7f820aac137aafa9725c1a",
+      "id": "C010",
+      "paths": [
+        "lib/utils/settings_search_catalog.dart"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The scalar indentation fix passes all targeted cases. The current release workflow passes the pin, and the body CLI is unchanged. Independently reproduced the different-spelling duplicate mapping keys.",
+      "hash": "811ba912bedee2045169c48435f738e5717a79d3f120352ae813f5e22932d46e",
+      "id": "C011",
+      "paths": [
+        "scripts/check_workflow_jobs.py",
+        "scripts/release_notes.py"
+      ],
+      "result": "NEEDS_FIXES"
+    },
+    {
+      "evidence": "Reviewed the added over-indented blank and reserved job-ID regression cases. Thirteen read-only checker methods passed. The different-spelling duplicate mapping cases outside jobs are uncovered.",
+      "hash": "6a592d29872d6fbaa66920997fc0ede018857750f6d59c2bbd61b2605c57322c",
+      "id": "C012",
+      "paths": [
+        "scripts/test_check_workflow_jobs.py"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The two approved cases and the obsolete Telegram invocation in the mixed test are removed. Both body invocations and their assertions remain.",
+      "hash": "ec74203c681e3c8a08d00030dc50b5d7c24e1f17f974189bd8d304de204d8387",
+      "id": "C013",
+      "paths": [
+        "scripts/test_release_notes.py"
+      ],
+      "result": "PASS"
+    },
+    {
+      "evidence": "The mapped-icon test removes one data row and the unmapped test retains both unmapped and non-Material icon assertions.",
+      "hash": "1e8aae66e762c4c844278fdf7a7b37c8e9de4a201813c2c599ee939a693c320b",
+      "id": "C014",
+      "paths": [
+        "test/app_icon_test.dart",
+        "test/mornye_icons_test.dart"
+      ],
+      "result": "PASS"
+    }
+  ],
+  "diff": {
+    "base": "c3c5328d57d7f1fa74c83dcf7ab5d6f28a20a002",
+    "hash": "1ac1fad0c704d64330a7e0f826f93632df9f13fc4cd455df7a54ea5321dcc200",
+    "paths": {
+      "$workflow_record_ref": "workflow/records/missions/M002/objects/0fa14e8cb4db2ff4696999805d197f8050e60d07abfb7dbce30d995befc17c15.json"
+    }
+  },
+  "diff_hash": "1ac1fad0c704d64330a7e0f826f93632df9f13fc4cd455df7a54ea5321dcc200",
+  "findings": [
+    {
+      "classification": "BLOCKING",
+      "description": "Mappings outside the job-id level can contain duplicate keys after YAML resolves plain boolean or null key spellings.",
+      "evidence": "Call read_needs with 'jobs:\\n  a:\\n    runs-on: ubuntu-latest\\n    env:\\n      true: a\\n      True: b\\n'. It returns {'a': ()}. Dart yaml 3.1.4 loadYaml rejects the identical input with 'Duplicate mapping key.' Replacing the pair with false/FALSE, null/Null or null/NULL reproduces the discrepancy. Both readers accept alpha/Alpha as distinct string keys. The same comparison rule is used for all maps in _Parser._parse_entry, so this is not limited to env. The current release pin prevents an unpinned mutation from passing the full guard.",
+      "fix": "Validate reserved YAML mapping-key spellings in _parse_entry at every level, including the first entry of a step, or compare key identity after resolving only the supported implicit tokens. Add duplicate tests for boolean and null spellings outside jobs and retain a case-sensitive string-key control.",
+      "path": "scripts/check_workflow_jobs.py"
+    }
+  ],
+  "findings_ids": [
+    "F-5412c7ab4eaebfe1"
+  ],
+  "fixed_findings": [],
+  "integration_review": "Verified the complete round-eleven request and all current chunk exports. The tracked diff is unchanged from round ten. No scoped Telegram or aboutSocial references remain. The exact pinned release file passes, keeps the three expected jobs and edges, and passes the independent release wiring tests with mutation controls. All six required checks were validated against the exact diff. The separate steps log records 47 Python tests, 14 dedicated checker tests, a clean grep, localization generation, Flutter analysis and checker success. I did not rerun Flutter tests, build the app or publish a release. The reported randomized comparison was not rerun. The targeted mapping comparison used the same local Dart yaml 3.1.4 loader.",
+  "progress_evidence": {
+    "F-f30dbd07103f59a6": "Replayed the original 12-space leading blank line before 10-space run content. All six supported scalar styles now reject it with LF and CRLF. Valid blanks at or below the baseline still pass."
+  },
+  "request": {
+    "base": "c3c5328d57d7f1fa74c83dcf7ab5d6f28a20a002",
+    "contract": "de37121fed32dac700626e554f837bd3cf01e7f3107d6c886a1de9903b217911",
+    "diff_hash": "1ac1fad0c704d64330a7e0f826f93632df9f13fc4cd455df7a54ea5321dcc200",
+    "graph_hash": "bc0342d52e43019a7892d5dab1cedc598869828ca6e5e799fd0502e44edfaf86",
+    "round": 11,
+    "task": "M002-T002",
+    "verification_hash": "3d477cee56421e864408d0fcce3ce826719a0eb0ab75bf55b301bff847825963"
+  },
+  "resolution_evidence": {},
+  "result": "NEEDS_FIXES",
+  "review_artifact": {
+    "path": ".work/evidence/M002-T002/reviews/e95d10de182345b5ac184421009ece27.json",
+    "sha256": "591aac9108a9113ae8d8dcdc4cf23e17dcacab949c7ecce82a32d9caaf206a03"
+  },
+  "review_payload": {
+    "$workflow_record_ref": "workflow/records/missions/M002/objects/591aac9108a9113ae8d8dcdc4cf23e17dcacab949c7ecce82a32d9caaf206a03.review",
+    "encoding": "base64"
+  },
+  "reviewer": "anubis",
+  "root_cause": "Mapping entries are checked for duplicates by their raw spelling. The new implicit YAML word check is applied only to job IDs, so other maps can contain separate spellings of the same YAML boolean or null key.",
+  "session": "anubis-m002-t002-r11-6be1a27c35e149a9badbbd6c2b25bc45",
+  "summary": "The round-ten block indentation finding is resolved, and the release pin and Telegram removal remain intact. The diagnostic reader still accepts YAML-equivalent duplicate mapping keys outside the job-id level.",
+  "test_removal_evidence": {
+    "scripts/test_release_notes.py": "The two approved cases target removed Telegram escaping, line truncation, tag balance, and fallback behavior. The mixed CLI case only loses the deleted Telegram command invocation. Both body invocations, including missing commit input, and all remaining assertions are unchanged."
+  },
+  "verification_hash": "3d477cee56421e864408d0fcce3ce826719a0eb0ab75bf55b301bff847825963",
+  "verified_resolutions": []
+}

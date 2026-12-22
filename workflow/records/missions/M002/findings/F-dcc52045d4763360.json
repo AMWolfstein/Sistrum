@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T11:57:28.760771+00:00",
+  "classification": "BLOCKING",
+  "description": "The reserved needs token has inconsistent boundaries and can be skipped in block data.",
+  "evidence": "I added a run block to a job with no dependencies using '    steps:\n      - run: |\n          needs: literal\n'. read_needs accepts it despite the docstring explicitly reserving the token in block scalar content. _check_reference exempts the first token followed by a colon even though this line is payload, not a mapping key. In a two-job fixture with job b depending on a, a zero-indented '# needs.a.result' after b is accepted as if it were a comment inside b. The same comment before jobs is rejected. The scan treats everything after b's header through end of file as job text. Finally, naming the producer needs-build and using a bare 'needs: needs-build' in the consumer is rejected as an unsupported reference. needs-build is one job identifier, yet NEEDS_TOKEN allows a hyphen immediately after the token while excluding a hyphen immediately before it.",
+  "fix": "Restrict the key exemption to parsed mapping entries, excluding block payload lines. Classify zero-indented comments as outside jobs. Apply the same identifier boundary on both sides of the reserved token and add direct regressions.",
+  "id": "F-dcc52045d4763360",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

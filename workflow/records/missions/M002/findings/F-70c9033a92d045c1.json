@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T07:47:06.996344+00:00",
+  "classification": "BLOCKING",
+  "description": "Release wiring passes when a required step cannot deliver its output.",
+  "evidence": "At lines 660–667 and 790–1032, adding if: false separately to the version, upload, git-cliff, download, notes or publisher step passes the guard. Turning the version/prerelease output redirects into shell comments passes because the lines still mention GITHUB_OUTPUT. The guard also passes with an explicit APK exclusion in the upload paths, a run-id override on the download, a different notes working-directory where scripts/release_notes.py is absent, or matched download/publish paths moved away from the existing checksum step directory. These mutations preserve the textual links but can skip, change or break the actual producer-to-publisher chain. The earlier wrong-action, disconnected-input and ordering cases are now checked.",
+  "fix": "For this one workflow, enforce the supported conditions, locations, and source-selection inputs for the critical chain. Reject conditions that bypass required jobs or steps, nonmatching artifact sources and exclusion globs. Bind the verification directory to the download and publish paths. Recognize only the supported output-writing commands with actual redirection and the notes invocation in its expected directory. Add negative fixtures for each confirmed case.",
+  "id": "F-70c9033a92d045c1",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

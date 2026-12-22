@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T14:47:50.146334+00:00",
+  "classification": "BLOCKING",
+  "description": "Mappings outside the job-id level can contain duplicate keys after YAML resolves plain boolean or null key spellings.",
+  "evidence": "Call read_needs with 'jobs:\\n  a:\\n    runs-on: ubuntu-latest\\n    env:\\n      true: a\\n      True: b\\n'. It returns {'a': ()}. Dart yaml 3.1.4 loadYaml rejects the identical input with 'Duplicate mapping key.' Replacing the pair with false/FALSE, null/Null or null/NULL reproduces the discrepancy. Both readers accept alpha/Alpha as distinct string keys. The same comparison rule is used for all maps in _Parser._parse_entry, so this is not limited to env. The current release pin prevents an unpinned mutation from passing the full guard.",
+  "fix": "Validate reserved YAML mapping-key spellings in _parse_entry at every level, including the first entry of a step, or compare key identity after resolving only the supported implicit tokens. Add duplicate tests for boolean and null spellings outside jobs and retain a case-sensitive string-key control.",
+  "id": "F-5412c7ab4eaebfe1",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

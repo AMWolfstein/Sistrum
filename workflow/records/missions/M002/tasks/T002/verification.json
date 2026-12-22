@@ -1,0 +1,98 @@
+{
+  "at": "2026-12-22T15:10:30.991233+00:00",
+  "checks_hash": "96a19cd541e2914c113f02e359d91497d3837ef59f3f728e47d96f2edb896ff2",
+  "diff": {
+    "$workflow_record_ref": "workflow/records/missions/M002/objects/dce8772fb6f9bce8c8112a1007165c3df07151b6a5a35bc0a270900e7f5701a9.json"
+  },
+  "environment_hash": "26c8287aad1ebcb8b527a05a040be283948fe25950f2c6135fa28dfc54027730",
+  "input_hash": "8249d83873b1ec2cfc7d5b82f61e724fc58b490d7182c3b4ebfa3a83e4645dca",
+  "record_hash": "17ea60952e31c682108eb6528124cf818c944cc681b3cea8abfc3aec98b747a0",
+  "results": [
+    {
+      "argv": [
+        "flutter",
+        "analyze"
+      ],
+      "log": ".work/evidence/M002-T002/verify/00.log",
+      "name": "flutter analyze",
+      "required": true,
+      "returncode": 0,
+      "seconds": 83.944,
+      "sha256": "90f02319da7c9c61893d08aef37c1e3d80b41661ac8f4fa11de32629f4588efa",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "dart",
+        "scripts/gen_l10n.dart"
+      ],
+      "log": ".work/evidence/M002-T002/verify/01.log",
+      "name": "l10n generation succeeds",
+      "required": true,
+      "returncode": 0,
+      "seconds": 2.517,
+      "sha256": "9c927ea310426ef4f180e2ad04c7ed62f35b84831624d0be3e4701d7fac03d72",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_*.py"
+      ],
+      "log": ".work/evidence/M002-T002/verify/02.log",
+      "name": "python script tests",
+      "required": true,
+      "returncode": 0,
+      "seconds": 2.553,
+      "sha256": "82271ef196ca850de1919968bb49506342732c23a3d14bbd9a2b9df49463f1ae",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "flutter",
+        "test"
+      ],
+      "log": ".work/evidence/M002-T002/verify/03.log",
+      "name": "flutter test",
+      "required": true,
+      "returncode": 0,
+      "seconds": 1265.543,
+      "sha256": "975a9104e68ae604ef185de8c19e4c5996eddb7caeeb4e635dad958ec3e10a60",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "bash",
+        "-c",
+        "git grep --untracked -nIE -e '[Tt]elegram|TELEGRAM|t\\.me/' -- '.' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+      ],
+      "log": ".work/evidence/M002-T002/verify/04.log",
+      "name": "no Telegram left",
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.039,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "status": "PASS"
+    },
+    {
+      "argv": [
+        "python3",
+        "scripts/check_workflow_jobs.py",
+        ".github/workflows/release.yml"
+      ],
+      "log": ".work/evidence/M002-T002/verify/05.log",
+      "name": "release jobs reference existing jobs",
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.069,
+      "sha256": "bc7dcaf3f84e9239d968c9a9d1ebaf82ff985dfe261c4071a3f0e846adae8d8c",
+      "status": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T08:55:43.265990+00:00",
+  "classification": "BLOCKING",
+  "description": "The independently tested needs reader gives incorrect diagnostics for supported job and dependency forms.",
+  "evidence": "At lines 64–115, the reader silently skips leading nested content before any job field, and it decides whether needs is a block before stripping an inline comment. A fixture with an incorrectly indented orphan field followed by runs-on passes, while a normal needs: # comment followed by a correctly indented list fails. At lines 179–208 and 234–240, the reader scans raw job text for expression references. A genuine YAML job comment containing an example needs expression and a quoted condition string both raise unknown-job errors. A reference in top-level env is ignored, and an indexed reference to a missing job inside a run expression passes. These were reproduced by calling read_needs directly. The false positive on a normal job comment also remains after the documented pin-update procedure. The current pin independently rejects any unapproved byte change.",
+  "fix": "Keep the exact pin. Give the small direct reader an explicit supported fixture scope and validate it consistently. Recognize annotated scalar and block needs, require valid job-body indentation within the supported layout, distinguish real expressions from YAML comments and quoted literals, and reject references or selector forms it cannot validate. Add direct reader tests for these cases without expanding into a general YAML interpreter.",
+  "id": "F-44e5cc501c81caaf",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}

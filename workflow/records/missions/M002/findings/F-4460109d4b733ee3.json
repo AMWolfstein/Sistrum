@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T11:20:49.434029+00:00",
+  "classification": "BLOCKING",
+  "description": "The strict line grammar still misclassifies needs scalars, malformed step mappings and structural comments.",
+  "evidence": "I called read_needs on a jobs mapping with a and b, each with runs-on: ubuntu-latest, appending one case at a time inside b. It returns b: ('a',) for needs: \"[a]\", although the quoted scalar value [a] is not a job identifier. _scalar recognizes the syntax but _parse_entry discards its type and _read_needs treats bracket-shaped text as a flow list. It also accepts a step line '- run: echo x: y' and a step line '- run: ]'. A colon followed by a space cannot be embedded in a plain YAML scalar, and a leading closing flow delimiter cannot begin one. These are malformed run entries within the documented step mapping scope. Finally, '    env:\n    # comment\n      VALUE: hi' fails with 'field env has no nested content' even though the comment is at the direct job field indentation and the actual child starts at the required indentation. _parse_entry checks the indentation of the comment before skipping it.",
+  "fix": "Keep the original scalar style until validating needs so quoted scalar values cannot become collections. Reject malformed plain scalars within the supported grammar and allow structural comments before the first child. Add direct fixtures for these forms.",
+  "id": "F-4460109d4b733ee3",
+  "path": "scripts/check_workflow_jobs.py",
+  "resolved_by": "M002-T002",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T002"
+  ],
+  "was_non_blocking": false
+}
