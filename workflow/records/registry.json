@@ -8,9 +8,25 @@
       "status": "CLOSED",
       "tasks_completed": 6,
       "title": "Android arm64-only Mornye"
+    },
+    "M002": {
+      "integrity": "84d1e7dfad1511fdfb79ef22a2b722d20eaa08bc353f9ea241f539dcd768297a",
+      "status": "APPROVED",
+      "tasks": {
+        "T001": "PENDING",
+        "T002": "PENDING",
+        "T003": "PENDING",
+        "T004": "PENDING",
+        "T005": "PENDING",
+        "T006": "PENDING",
+        "T007-cleanup": "PENDING",
+        "T008-deadcode": "PENDING",
+        "T009-final": "PENDING"
+      },
+      "title": "Audio Engine Migration"
     }
   },
-  "next_mission": 2,
+  "next_mission": 3,
   "next_tor": 1,
   "tors": {},
   "version": 2
