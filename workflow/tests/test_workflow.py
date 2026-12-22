@@ -9,7 +9,7 @@ from health.engine import score
 class WorkflowTest(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name).resolve()
-        shutil.copytree(WF,self.root/'workflow',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+        shutil.copytree(WF,self.root/'workflow',ignore=shutil.ignore_patterns('__pycache__','*.pyc','records'))
         self.git('init','-q'); self.git('config','user.email','test@example.invalid'); self.git('config','user.name','Test')
         (self.root/'app.py').write_text('value = 1\n'); self.git('add','app.py'); self.git('commit','-qm','Initial application')
         self.call('setup','--offline'); self.git('add','workflow','AGENTS.md','.github/workflows/workflow-integrity.yml'); self.git('commit','-qm','Install workflow')

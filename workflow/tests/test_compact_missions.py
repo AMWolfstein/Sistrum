@@ -31,8 +31,8 @@ class CompactLifecycle(RecordsV2Lifecycle):
         self.assertEqual(self.call('status')['tors'][i]['status'],'COMMITTED'); self.assertEqual(self.call('findings','list')[fid]['status'],'RESOLVED'); self.assertEqual(self.call('validate','--history','--base',self.base)['counts']['DELIVERY'],1)
     def test_mission_order_cleanup_deadcode_final(self):
         self.setup_compact(); mid=self.call('mission','new','--title','Fixture')['id']; ticket={k:v for k,v in self.plan.items() if k!='implementer'}
-        final={**ticket,'title':'Final integration'}; plan={'planner':'planner','spec':'Spec','plan':'Sequence','decisions':['Keep behavior'],'tasks':[{**ticket,'id':'first','depends_on':[]},{**ticket,'id':'second','depends_on':[]}],'final':final}
-        pr={'reviewer':'independent','session':'separate','result':'PASS','summary':'Review done','findings':[],'plan_hash':digest(plan),'coverage':{k:'checked' for k in ('requirements','scope','dependencies','architecture','testability','risk','budget','steps','integration')}}
+        final={**ticket,'title':'Final integration'}; plan={'lean_planning':True,'planner':'planner','spec':'Spec','plan':'Sequence','decisions':['Keep behavior'],'tasks':[{**ticket,'id':'first','depends_on':[]},{**ticket,'id':'second','depends_on':[]}],'final':final}
+        pr={'reviewer':'independent','session':'separate','result':'PASS','summary':'Review done','findings':[],'plan_hash':digest(plan),'coverage':{k:'checked' for k in ('requirements','scope','dependencies','architecture','testability','risk','budget','steps','integration','granularity','simplicity','verification_cost','policy')}}
         self.call('mission','approve',mid,'--plan',self.write('mission.json',plan),'--review',self.write('plan-review.json',pr),'--owner-approved'); self.call('records','stage'); self.git('commit','-qm','Approve plan')
         self.assertEqual(len(self.call('status')['missions'][mid]['tasks']),5)
         self.call('mission','new','--title','Not allowed',ok=False); self.call('tor','--plan',self.write('task.json',self.plan),'--owner-approved',ok=False); self.call('task','reserve','--mission',mid,'--plan',self.write('task.json',{**self.plan,'ticket':'second'}),ok=False)
@@ -51,5 +51,5 @@ class CompactLifecycle(RecordsV2Lifecycle):
         last=self.reserve(mid,'final',{**final,'implementer':'writer'}); self.call('verify',last); self.verdict(last,final); self.commit(last)
         idx=self.call('status'); self.assertEqual(idx['missions'][mid]['status'],'CLOSED'); self.assertEqual(idx['missions'][mid]['tasks_completed'],5); self.assertNotIn('tasks',idx['missions'][mid]); self.assertFalse(self.git('status','--porcelain'))
         self.assertEqual(self.call('validate','--history','--base',self.base)['counts']['DELIVERY'],5)
-        self.assertTrue((self.root/'workflow/records/missions/M001/tasks/T003-cleanup/task.json').exists()); self.assertTrue((self.root/'workflow/records/missions/M001/tasks/T004-deadcode/deadcode-scan.json').exists()); self.assertFalse((self.root/'workflow/records/backlog').exists())
+        self.assertTrue((self.root/'workflow/records/missions/M001/tasks/T003-cleanup/task.json').exists()); self.assertTrue((self.root/'workflow/records/missions/M001/tasks/T004-deadcode/audit.json.gz').exists()); self.assertFalse((self.root/'workflow/records/backlog').exists())
         self.assertEqual(self.call('mission','new','--title','Next')['id'],'M002')

@@ -10,19 +10,24 @@ def select(stage,task,planning_kind,role):
     """Choose a small set of complete, authoritative documents, not every reference."""
     mission=planning_kind=='mission' or (planning_kind=='auto' and bool((task or {}).get('mission')))
     if stage=='planning':
+        phases={'brainstorming':'superpowers-local/brainstorming/SKILL.md','decomposition':'matt-pocock/skills/engineering/to-tickets/SKILL.md','writing':'superpowers-local/writing-plans/SKILL.md','plan-review':'gstack/plan-eng-review/SKILL.md','architecture':'cursor/harness/pstack/claude-code/skills/architect/SKILL.md'}
+        if role in phases: return [phases[role]]
         paths=['superpowers-local/brainstorming/SKILL.md']
         if mission: paths+=['matt-pocock/skills/engineering/to-tickets/SKILL.md']
         paths+=['superpowers-local/writing-plans/SKILL.md']
         if mission: paths+=['gstack/plan-eng-review/SKILL.md']
         if role=='architecture': paths+=['cursor/harness/pstack/claude-code/skills/architect/SKILL.md']
         return paths
-    if stage=='implementation': return ['ponytail/skills/ponytail/SKILL.md','karpathy/skills/karpathy-guidelines/SKILL.md','matt-pocock/skills/engineering/tdd/SKILL.md']
+    if stage=='implementation':
+        paths=['ponytail/skills/ponytail/SKILL.md','karpathy/skills/karpathy-guidelines/SKILL.md']
+        if (task or {}).get('adaptive_policy')!='adaptive-v1' or role=='tdd' or (task or {}).get('change_kind') in {'feature','behavior'}: paths.append('matt-pocock/skills/engineering/tdd/SKILL.md')
+        return paths
     if stage=='verification': return ['ecc/skills/verification-loop/SKILL.md']
     if stage=='review': return ['gstack/review/SKILL.md','code-review/SKILL.md'] if (task or {}).get('phase')=='final' else ['code-review/SKILL.md']
     if stage=='deep-review':
         return ['bug-hunter/skills/'+role+'/SKILL.md'] if role in {'hunter','skeptic','referee','recon'} else ['bug-hunter/SKILL.md']
     if stage=='recovery':
-        routes={'functional':'matt-pocock/skills/engineering/diagnosing-bugs/SKILL.md','architecture':'superpowers-local/systematic-debugging/SKILL.md','agent':'recovery-local/agent-introspection/SKILL.md','resume':'recovery-local/context-resume/SKILL.md','strategy':'deepseek/skills/ds-unstick/SKILL.md'}
+        routes={'functional':'matt-pocock/skills/engineering/diagnosing-bugs/SKILL.md','architecture':'superpowers-local/systematic-debugging/SKILL.md','agent':'recovery-local/agent-introspection/SKILL.md','resume':'recovery-local/context-resume/SKILL.md','strategy':'deepseek/skills/ds-unstick/SKILL.md','contract':'deepseek/skills/ds-unstick/SKILL.md'}
         return [routes.get(role,routes['strategy'])]
     if stage=='health': return ['gstack/health/SKILL.md','ponytail/skills/ponytail-audit/SKILL.md']
     return ['gstack/complexity-killer/SKILL.md']
@@ -78,5 +83,8 @@ def task_view(t):
         from .review_policy import status
         result['review_progress']=status(t); result['recovery_history']=t.get('recovery_history',[])
         result['prior_findings']=list({fid:{'id':fid,'last_reported_round':n,'finding':f} for n,r in enumerate(t.get('reviews',[]),1) for fid,f in zip(r.get('findings_ids',[]),r.get('findings',[]))}.values())
+    if t.get('adaptive_policy')=='adaptive-v1':
+        from .adaptive import risk,verification_state,all_reviews
+        result['prior_findings']=list({fid:{'id':fid,'last_reported_round':n,'finding':f} for n,r in enumerate(all_reviews(t),1) for fid,f in zip(r.get('findings_ids',[]),r.get('findings',[]))}.values()); result['review_level']=risk(t); result['verification_progress']=verification_state(t); result['prior_epoch_review_count']=len(all_reviews(t))-len(t.get('reviews',[])); result['amendments']=[{k:a[k] for k in ('action','reason','at','before_hash','after_hash')} for a in t.get('amendments',[])]
     result['review_count']=len(t.get('reviews',[])); result['latest_review']={k:v for k,v in t['reviews'][-1].items() if k not in {'review_payload','signed_review','diff','chunk_reviews'}} if t.get('reviews') else None
     return result

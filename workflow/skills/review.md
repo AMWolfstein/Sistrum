@@ -20,3 +20,6 @@ Read the complete selected skills in the routed stage packet. Open additional re
 - [ecc: security-review](ecc/skills/security-review/SKILL.md)
 - [agency: engineering-code-reviewer.md](agency/engineering/engineering-code-reviewer.md)
 - [agency: testing-evidence-collector.md](agency/testing/testing-evidence-collector.md)
+
+
+Adaptive review: select LIGHT for safe mechanical changes, NORMAL otherwise, DEEP when sensitive. Read every changed file, relevant callers and evidence regardless of level. Do not label subjective preferences as findings; cite concrete violated requirements or demonstrable defects. For PASS record nonempty budget_evidence for every budget warning.

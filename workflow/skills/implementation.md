@@ -12,3 +12,6 @@ Read the complete selected skills in the routed stage packet. Open additional re
 - [ponytail: ponytail](ponytail/skills/ponytail/SKILL.md)
 - [karpathy: karpathy-guidelines](karpathy/skills/karpathy-guidelines/SKILL.md)
 - [matt-pocock: tdd](matt-pocock/skills/engineering/tdd/SKILL.md)
+
+
+Adaptive policy: prefer existing tools and simplest effective implementation; do not build unnecessary verification infrastructure. Detailed steps are guidance, approved checks/scope are binding. Report a needed contract change via task amend with owner authorization. Numeric budgets warn; justify overages for the reviewer.

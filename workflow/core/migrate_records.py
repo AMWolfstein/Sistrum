@@ -27,7 +27,8 @@ def collect(root,state,archive,include_raw=False,publish=True):
     archive.mkdir(parents=True,exist_ok=True)
     reconstructed={}
     for t in state['tasks'].values():
-        for r in t.get('reviews',[]):
+        from .adaptive import all_reviews
+        for r in all_reviews(t):
             p=(r.get('review_artifact') or {}).get('path'); payload=r.get('review_payload')
             if p and payload:
                 b=base64.b64decode(payload,validate=True)
@@ -49,7 +50,7 @@ def collect(root,state,archive,include_raw=False,publish=True):
             if include_raw and p not in reconstructed:
                 tracked=folder+'/evidence/'+h+'/'+Path(p).name
                 q=e.safe(root,tracked); q.parent.mkdir(parents=True,exist_ok=True); q.write_bytes(data)
-        entries.append({'path':p,'sha256':h,'status':'VERIFIED' if verified else 'HASH_MISMATCH' if data is not None else 'MISSING','source':original,'archive':target,'tracked':tracked,'embedded':folder+'/objects/'+h+'.review' if verified and p in reconstructed and records.sha(reconstructed[p])==h else None})
+        entries.append({'path':p,'sha256':h,'status':'VERIFIED' if verified else 'HASH_MISMATCH' if data is not None else 'MISSING','source':original,'archive':target,'tracked':tracked,'embedded':folder+'/objects/'+h+'.review' if verified and p in reconstructed and records.sha(reconstructed[p])==h and (publish or e.safe(root,folder+'/objects/'+h+'.review').is_file()) else None})
     # Preserve auxiliary ignored workflow reports locally, including reports not referenced by registry.
     # No symlink traversal; cache and virtualenv directories are not workflow evidence.
     copied=[]; excluded=[]
@@ -69,7 +70,7 @@ def collect(root,state,archive,include_raw=False,publish=True):
     work=e.safe(root,'.work')
     # Include all other workflow-local files (even custom plan/report locations). Do not
     # duplicate caches, transient lock/mirror/venv, graph indices or the migration archive.
-    skip={'record-migration','code-tools-python','codegraph','cgc-parsers','mirror','workflow-lock.sqlite','workflow-lock.sqlite-wal','workflow-lock.sqlite-shm','__pycache__','.venv','venv','node_modules','cache','tmp'}
+    skip={'record-migration','code-tools-python','codegraph','cgc-parsers','mirror','workflow-lock.sqlite','workflow-lock.sqlite-wal','workflow-lock.sqlite-shm','__pycache__','.venv','venv','node_modules','cache','tmp','records-journal','maintenance-suspension.json'}
     if work.is_dir():
         for p in sorted(work.iterdir()):
             if p.name in skip or p.is_symlink():

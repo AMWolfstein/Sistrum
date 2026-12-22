@@ -36,13 +36,24 @@ def history_integrity(previous,current):
     e.require(set(previous['tasks'])<=set(current['tasks']) and set(previous['missions'])<=set(current['missions']) and set(previous['findings'])<=set(current['findings']),'Registry history removed')
     e.require(current['next_mission']>=previous['next_mission'] and current['next_tor']>=previous['next_tor'],'Registry counters rewound')
     for i,t in previous['tasks'].items():
+        e.require(current['tasks'][i].get('lean_records')==t.get('lean_records'),'Task record policy rewritten')
         if t['status'] in {'COMMITTED','CANCELLED'}: e.require(current['tasks'][i]==t,'Completed task history rewritten: '+i)
-        else: e.require(all(current['tasks'][i].get(k)==t.get(k) for k in (*e.TICKET_FIELDS,*FIELDS,'test_removals','plan_approval','id','type','ticket','mission','phase','base','implementer','created','resolves','strict_lifecycle','review_policy')),'Reserved task contract rewritten: '+i)
+        else:
+            from .adaptive import check_task_transition
+            check_task_transition(t,current['tasks'][i])
     for i,m in previous['missions'].items():
-        if m.get('plan') is not None: e.require(current['missions'][i].get('plan')==m['plan'] and current['missions'][i].get('plan_review')==m.get('plan_review'),'Approved mission plan/review rewritten: '+i)
+        if m.get('plan') is not None:
+            from .adaptive import check_mission_transition
+            check_mission_transition(m,current['missions'][i])
+            if m.get('plan')!=current['missions'][i].get('plan'):
+                from .mission_policy import committed
+                delivered=committed(previous,i); n=len(delivered)
+                e.require(all(t['phase']=='implementation' for t in delivered) and m['plan']['tasks'][:n]==current['missions'][i]['plan']['tasks'][:n],'Committed ticket prefix is immutable')
         e.require(current['missions'][i]['next_task']>=m['next_task'],'Mission task counter rewound')
         e.require(current['missions'][i].get('strict_lifecycle')==m.get('strict_lifecycle'),'Mission policy rewritten')
-        if m['status']=='CLOSED': e.require(current['missions'][i]==m,'Closed mission history rewritten')
+        if m['status'] in {'CLOSED','CANCELLED'}: e.require(current['missions'][i]==m,'Closed/cancelled mission history rewritten')
+        e.require(current['missions'][i].get('adaptive_policy')==m.get('adaptive_policy'),'Mission adaptive policy rewritten')
+        e.require(current['missions'][i].get('lean_policy')==m.get('lean_policy'),'Mission lean policy rewritten')
     if current['version']==2:
         from .planning_v2 import check_mission,check_task
         for i,m in current['missions'].items():
@@ -66,12 +77,19 @@ def layout_change(root,old_rev,new_rev,previous,current,names,app):
         e.require(not any(records.archive_path(p) for p in names),'Migrated evidence archive is immutable')
         # New compact tasks cannot opt out of policy; old commits are grandfathered.
         for i,m in current['missions'].items():
-            if i not in previous['missions']: e.require(m.get('strict_lifecycle') is True,'New mission must use strict lifecycle')
+            if i not in previous['missions']:
+                e.require(m.get('strict_lifecycle') is True,'New mission must use strict lifecycle')
+                version=e.git(root,'show',(':' if new_rev=='INDEX' else new_rev+':')+'workflow/VERSION',check=False).decode().strip()
+                if version in {'1.4.0','1.4.1'}: e.require(m.get('adaptive_policy')=='adaptive-v1','New mission must use adaptive policy')
+                if version=='1.4.1': e.require(m.get('lean_policy')=='lean-v1','New mission must use lean planning')
+            if m.get('adaptive_policy')=='adaptive-v1' and m.get('plan'): e.require(m.get('plan_review',{}).get('adaptive_review') is True,'Adaptive plan requires granularity/simplicity review')
         for i,t in current['tasks'].items():
             if i not in previous['tasks']:
                 e.require(t.get('strict_lifecycle') is True,'New task must use strict lifecycle')
                 version=e.git(root,'show',(':' if new_rev=='INDEX' else new_rev+':')+'workflow/VERSION',check=False).decode().strip()
-                if version=='1.3.0': e.require(t.get('review_policy')=='progress-v1','New task must use progress-based recovery')
+                if version in {'1.3.0','1.4.0','1.4.1'}: e.require(t.get('review_policy')=='progress-v1','New task must use progress-based recovery')
+                if version in {'1.4.0','1.4.1'}: e.require(t.get('adaptive_policy')=='adaptive-v1','New task must use adaptive policy')
+                if version=='1.4.1': e.require(t.get('lean_records') is True,'New task must use compact audit records')
         from .mission_policy import check_transition
         check_transition(previous,current)
     elif previous['version']==2:
@@ -127,7 +145,10 @@ def check_commit(root,rev):
     if not snap['paths'] and not new_deliveries: return 'METADATA'
     e.require(len(new_deliveries)==1,'Exactly one newly delivered task required for application commit')
     e.require(all(not e.protected(p) or (e.record_path(p) if current['version']==2 else p==REG) for p in names),'Delivery mixes protected metadata with application code')
-    i,t=new_deliveries[0]; e.require(t['delivery']==snap and e.approval(t,snap)==t.get('approval'),'Commit tree differs from approved delivery')
+    i,t=new_deliveries[0]
+    from .adaptive import check_rebases
+    check_rebases(root,t)
+    e.require(t['delivery']==snap and e.approval(t,snap)==t.get('approval'),'Commit tree differs from approved delivery')
     if t['approval']=='PASS':
         from .attestation import check_record
         check_record(t,i,snap,t['reviews'][-1])
@@ -168,6 +189,9 @@ def validate_range(root,base,head):
 def precommit(root):
     e.graph_integrity(root)
     staged=e.paths(root,True); app=[p for p in staged if not e.protected(p)]; state=e.load(root)
+    from .maintenance import status as suspension_status
+    if suspension_status(root).get('status') in {'PREPARING','SUSPENDED','RESTORED'}:
+        e.require(not app and all(e.protected(p) and not p.startswith('workflow/records/') for p in staged),'Suspended task permits workflow-only maintenance commits')
     old_for_delivery=registry_at(root,'HEAD')
     new_delivery=any(t['status']=='COMMITTED' and (old_for_delivery or {}).get('tasks',{}).get(i,{}).get('status')!='COMMITTED' for i,t in state['tasks'].items())
     if app or new_delivery:
@@ -177,7 +201,8 @@ def precommit(root):
         from .evidence import local_approval
         e.require(len(candidates)==1 and local_approval(root,candidates[0],snap)==candidates[0].get('approval'),'Pre-commit requires current approved task evidence; use work.py commit')
         from .guard import enforce
-        enforce(root,candidates[0],snap,'INDEX')
+        from .adaptive import check_rebases
+        check_rebases(root,candidates[0]); enforce(root,candidates[0],snap,'INDEX')
         e.require(registry_at(root,'INDEX')==state,'Registry must be staged exactly')
     # Catch staged CGC modifications even if working tree was restored.
     if any(p=='workflow/CGC_SHA256.json' or p=='workflow/state.py' or p.startswith('workflow/codegraph/') for p in staged):

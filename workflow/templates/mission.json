@@ -15,16 +15,7 @@
         "Observable required behavior"
       ],
       "checks": [
-        {
-          "name": "targeted test",
-          "argv": [
-            "flutter",
-            "test",
-            "test/example_test.dart"
-          ],
-          "required": true,
-          "timeout": 900
-        }
+        "targeted"
       ],
       "sensitive": false,
       "dependencies_approved": false,
@@ -59,16 +50,7 @@
       "All approved mission behaviors work together"
     ],
     "checks": [
-      {
-        "name": "targeted test",
-        "argv": [
-          "flutter",
-          "test",
-          "test/example_test.dart"
-        ],
-        "required": true,
-        "timeout": 900
-      }
+      "integration"
     ],
     "sensitive": false,
     "dependencies_approved": false,
@@ -92,5 +74,32 @@
       }
     ]
   },
-  "planner": "unique-planner-session"
+  "planner": "unique-planner-session",
+  "lean_planning": true,
+  "verification_profiles": {
+    "targeted": [
+      {
+        "name": "targeted test",
+        "argv": [
+          "flutter",
+          "test",
+          "test/example_test.dart"
+        ],
+        "required": true,
+        "timeout": 900
+      }
+    ],
+    "integration": [
+      {
+        "name": "targeted test",
+        "argv": [
+          "flutter",
+          "test",
+          "test/example_test.dart"
+        ],
+        "required": true,
+        "timeout": 900
+      }
+    ]
+  }
 }

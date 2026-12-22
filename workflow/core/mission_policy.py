@@ -3,7 +3,7 @@ from . import engine as e
 
 TERMINAL=('cleanup','deadcode','final')
 
-def open_missions(s): return [i for i,m in s['missions'].items() if m['status']!='CLOSED']
+def open_missions(s): return [i for i,m in s['missions'].items() if m['status'] not in {'CLOSED','CANCELLED'}]
 def strict(s,t): return bool(t.get('strict_lifecycle') or (t.get('mission') and s['missions'][t['mission']].get('strict_lifecycle')))
 def zero_required(s,t): return strict(s,t) and (not t.get('mission') or t['phase'] in TERMINAL)
 def committed(s,mid): return sorted((t for t in s['tasks'].values() if t.get('mission')==mid and t['status']=='COMMITTED'),key=lambda t:int(t['id'].rsplit('T',1)[-1]))
@@ -32,7 +32,9 @@ def reserve(s,mid,phase,plan):
     if phase in ('cleanup','deadcode'):
         # Terminal work has its own owner-approved exact scope/budget, including discovered callers.
         # Require the full integration checks from the approved plan as well as any additional checks.
-        mandatory=m['plan']['final']['checks']; e.require(all(c in plan['checks'] for c in mandatory if c.get('required',True)),'Mandatory closure tasks must include approved final required checks')
+        mandatory=m['plan']['final']['checks']
+        if m.get('adaptive_policy')!='adaptive-v1': e.require(all(c in plan['checks'] for c in mandatory if c.get('required',True)),'Mandatory closure tasks must include approved final required checks')
+        else: e.require(any(c.get('required',True) for c in plan['checks']),'Closure work requires targeted mandatory checks; final retains full integration checks')
         e.require(not plan.get('ticket'),'Closure phases do not use implementation ticket IDs')
 
 def deadcode_request(s,t):
@@ -94,6 +96,10 @@ def validate(s):
         if active:
             t=active[0]; e.require(t['id']==f'{mid}-T{len(seq)+1:03}','Active task ID out of order'); e.require(len(seq)<len(order) and (t['phase'],t.get('ticket') if t['phase']=='implementation' else None)==order[len(seq)],'Active task out of order')
         if m['status']=='CLOSED': close(s,mid)
+        elif m['status']=='CANCELLED':
+            from .adaptive import authorized
+            c=m.get('cancellation',{}); authorized(c.get('reason'),c.get('owner_approved')); e.require(m.get('cancelled_at') and not active,'Cancelled mission has active task')
+            e.require(set(c.get('open_findings',[]))=={f['id'] for f in open_findings(s,mid)},'Cancellation must preserve unresolved findings')
         else:
             e.require(all(s['tasks'][i].get('mission')==mid for i in e.active(s)),'Other active task interleaved with current mission')
     for t in s['tasks'].values():
@@ -117,6 +123,7 @@ def check_transition(previous,current):
         old=previous['missions'].get(mid,{})
         if old.get('status')!='CLOSED' and m['status']=='CLOSED':
             e.require(any(t.get('mission')==mid and t['phase']=='final' for t in new_deliveries.values()),'Mission closure must be in its final delivery commit')
+    from .adaptive import all_reviews
     for i,t in current['tasks'].items():
         if not t.get('strict_lifecycle'): continue
         if t['status']=='CANCELLED' and t.get('mission'): raise ValueError('Ordered mission task cannot be cancelled')
@@ -132,7 +139,7 @@ def check_transition(previous,current):
     for fid,f in current['findings'].items():
         if not any(current['tasks'][i].get('strict_lifecycle') for i in f['tasks']): continue
         for i in f['tasks']:
-            e.require((f.get('source')=='CODE_HEALTH' and fid in current['tasks'][i].get('resolves',[])) or any(fid in r.get('findings_ids',[]) for r in current['tasks'][i].get('reviews',[])),'Finding not linked to original review or health promotion')
+            e.require((f.get('source')=='CODE_HEALTH' and fid in current['tasks'][i].get('resolves',[])) or any(fid in r.get('findings_ids',[]) for r in all_reviews(current['tasks'][i])),'Finding not linked to original review or health promotion')
         e.require(not f.get('mission_disposition'),'Strict finding deferral forbidden')
         if f['status']=='RESOLVED' and previous['findings'].get(fid,{}).get('status')!='RESOLVED':
             t=new_deliveries.get(f.get('resolved_by')); e.require(t and t.get('approval')=='PASS','Finding resolution requires an independent delivery')
@@ -140,5 +147,5 @@ def check_transition(previous,current):
     # Every reported finding from a strict task must be preserved and linked.
     for i,t in current['tasks'].items():
         if not t.get('strict_lifecycle'): continue
-        for r in t.get('reviews',[]):
+        for r in all_reviews(t):
             for fid in r.get('findings_ids',[]): e.require(fid in current['findings'] and i in current['findings'][fid]['tasks'],'Review finding dropped')

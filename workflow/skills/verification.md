@@ -8,3 +8,6 @@ Read the complete selected skills in the routed stage packet. Open additional re
 
 ## Native Android verification
 Use project-pinned `flutter test test/<target>_test.dart` for relevant widget/unit tests, `flutter analyze <application-path>` for scoped Dart analysis, and `cargo test --manifest-path <application-Cargo.toml>` for Rust where applicable. Use `flutter build apk --debug --no-pub` or the project Gradle wrapper for approved build checks. Device integration tests (`flutter test integration_test/<target>_test.dart -d <serial>`) require an explicitly approved device and may install an app. When explicitly approved, use native `adb devices` and project-appropriate package-filtered `adb logcat` diagnostics directly; no dedicated QA runtime. Performance profiling with Flutter DevTools is manual and requires an approved profiling session. Never substitute browser testing for native tests. No full test suite or device run is automatic.
+
+
+Adaptive verification: scope required checks to affected behavior; final integration runs full approved checks. Each CLI attempt writes unique evidence. Two stalled verification attempts require recovery; do not repeatedly run unchanged failed checks. Use verified reuse only when all existing fingerprint conditions match.

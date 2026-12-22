@@ -2,7 +2,7 @@
 from . import engine as e
 from .evidence import digest
 
-FIELDS=('steps','budget_rationale','change_kind')
+FIELDS=('steps','budget_rationale','change_kind','verification_tools')
 KINDS={'feature','removal','rename','move','refactor','behavior','build','docs','integration','mixed'}
 
 
@@ -19,21 +19,28 @@ def detailed(ticket):
     for step in steps:
         e.require(isinstance(step,dict) and set(step)=={'action','files','verification','expected'},'Step requires action, files, verification and expected result')
         e.require(all(isinstance(step[k],str) and step[k].strip() for k in ('action','verification','expected')),'Step text required')
-        e.require(isinstance(step['files'],list) and step['files'] and all(isinstance(p,str) and not e.protected(p) and not any(x in p for x in '*?[]\\') and not e.P(p).is_absolute() and '..' not in e.P(p).parts and e.in_scope(p,ticket['scope']) for p in step['files']),'Step files must be in approved scope')
+        e.require(isinstance(step['files'],list) and all(isinstance(p,str) and not e.protected(p) and not any(x in p for x in '*?[]\\') and not e.P(p).is_absolute() and '..' not in e.P(p).parts and e.in_scope(p,ticket['scope']) for p in step['files']),'Step files must be in approved scope')
 
 
-def mission_review(plan,record,owner_approved):
+def mission_review(plan,record,owner_approved,adaptive=False):
     e.require(owner_approved is True,'Explicit owner approval required')
     e.require(all(isinstance(plan.get(k),str) and plan[k].strip() for k in ('spec','plan')) and isinstance(plan.get('decisions'),list),'Written spec, plan and decisions list required')
     for t in [*plan['tasks'],plan['final']]: detailed(t)
+    if plan.get('lean_planning') is True:
+        from .lean_planning import validate
+        validate(plan)
     e.require(isinstance(plan.get('planner'),str) and plan['planner'].strip(),'Identify the planner')
     e.require(isinstance(record,dict) and record.get('plan_hash')==digest(plan),'Independent plan review must bind exact plan hash')
     e.require(all(isinstance(record.get(k),str) and record[k].strip() for k in ('reviewer','session','summary')),'Independent reviewer/session/summary required')
     e.require(record['reviewer'].casefold().strip()!=plan['planner'].casefold().strip() and record['session'].casefold().strip()!=plan['planner'].casefold().strip(),'Independent planning review required')
     e.require(record.get('result')=='PASS' and record.get('findings')==[],'Resolve all plan-review findings before approval')
     required={'requirements','scope','dependencies','architecture','testability','risk','budget','steps','integration'}
-    checks=record.get('coverage'); e.require(isinstance(checks,dict) and set(checks)==required and all(isinstance(x,str) and x.strip() for x in checks.values()),'Planning review must document each coverage area')
-    return {**record,'owner_approved':True,'at':e.now()}
+    checks=record.get('coverage'); extra={'granularity','simplicity'}
+    if plan.get('lean_planning') is True:
+        extra|={'verification_cost','policy'}
+        e.require(extra<=set(checks or {}),'Lean review requires simplicity, granularity, verification cost and policy evidence')
+    e.require(isinstance(checks,dict) and required<=set(checks)<=required|extra and (not adaptive or extra<=set(checks)) and all(isinstance(x,str) and x.strip() for x in checks.values()),'Planning review must document each coverage area, including granularity and simplicity for adaptive plans')
+    return {**record,'owner_approved':True,'at':e.now(),**({'adaptive_review':True} if adaptive else {})}
 
 
 def tor_approval(plan,owner_approved):
@@ -42,14 +49,18 @@ def tor_approval(plan,owner_approved):
 
 
 def check_mission(m):
+    if m.get('lean_policy')=='lean-v1': e.require(m['plan'].get('lean_planning') is True,'New mission requires lean planning policy')
     record=m.get('plan_review') or {}
     # Validate the recorded attestation without changing its original timestamp.
     e.require(record.get('owner_approved') is True and record.get('at'),'Missing owner-approved plan review')
-    mission_review(m['plan'],record,True)
+    mission_review(m['plan'],record,True,adaptive=bool(record.get('adaptive_review')))
 
 
 def check_task(state,t):
     detailed(t)
+    if t.get('lean_records'):
+        from .lean_planning import validate_task
+        validate_task(t,implementation=bool(t.get('mission') and t.get('phase')=='implementation'))
     if t.get('mission') and t.get('phase') in {'implementation','final'}:
         check_mission(state['missions'][t['mission']])
     else:

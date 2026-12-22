@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sistrum portable workflow v1.3.0 — local CLI; all skills embedded."""
+"""Sistrum portable workflow v1.4.1 — local CLI; all skills embedded."""
 import argparse,json,sys,subprocess,os
 from pathlib import Path
 from core import engine as e
@@ -8,7 +8,7 @@ def read(p): return json.loads(Path(p).read_text(encoding='utf-8'))
 def parser():
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1]); sub=p.add_subparsers(dest='cmd',required=True)
     def add(name): return sub.add_parser(name)
-    x=add('context'); x.add_argument('--stage',choices=['planning','implementation','verification','review','deep-review','recovery','health','maintenance'],default='implementation'); x.add_argument('--task'); x.add_argument('--max-bytes',type=int,default=12000); x.add_argument('--reference'); x.add_argument('--planning-kind',choices=['auto','tor','mission'],default='auto'); x.add_argument('--role',choices=['recon','hunter','skeptic','referee','architecture','functional','agent','strategy','resume'])
+    x=add('context'); x.add_argument('--stage',choices=['planning','implementation','verification','review','deep-review','recovery','health','maintenance'],default='implementation'); x.add_argument('--task'); x.add_argument('--max-bytes',type=int,default=12000); x.add_argument('--reference'); x.add_argument('--planning-kind',choices=['auto','tor','mission'],default='auto'); x.add_argument('--role',choices=['recon','hunter','skeptic','referee','architecture','functional','agent','strategy','resume','brainstorming','decomposition','writing','plan-review','tdd','contract'])
     x=add('telemetry'); x.add_argument('--task')
     x=add('guard'); x.add_argument('id')
     x=add('guard-approve'); x.add_argument('id'); x.add_argument('--reason',required=True); x.add_argument('--owner-approved',action='store_true')
@@ -28,19 +28,33 @@ def parser():
         if n=='history': x.add_argument('--task')
         if n=='validate': x.add_argument('--base'); x.add_argument('--history',action='store_true'); x.add_argument('--head',default='HEAD')
     x=add('records'); a=x.add_subparsers(dest='action',required=True)
-    a.add_parser('stage'); a.add_parser('collect'); y=a.add_parser('migrate'); y.add_argument('--include-raw-evidence',action='store_true')
+    a.add_parser('stage'); a.add_parser('collect'); a.add_parser('recover'); y=a.add_parser('migrate'); y.add_argument('--include-raw-evidence',action='store_true')
     x=add('plan-hash'); x.add_argument('--plan',required=True)
+    x=add('plan-check'); x.add_argument('--plan',required=True)
+    x=add('planning-progress'); x.add_argument('id'); x.add_argument('action',choices=['status','round','recovery','restart']); x.add_argument('--plan'); x.add_argument('--record'); x.add_argument('--reason'); x.add_argument('--owner-approved',action='store_true')
     x=add('mission'); a=x.add_subparsers(dest='action',required=True); y=a.add_parser('new'); y.add_argument('--title',required=True)
     y=a.add_parser('approve'); y.add_argument('id'); y.add_argument('--plan',required=True); y.add_argument('--review'); y.add_argument('--owner-approved',action='store_true')
     for n in ['status','close']:
         y=a.add_parser(n); y.add_argument('id')
+    for n in ['amend','merge','cancel','cancel-ticket']:
+        y=a.add_parser(n); y.add_argument('id'); y.add_argument('--reason',required=True); y.add_argument('--owner-approved',action='store_true')
+        if n!='cancel': y.add_argument('--plan',required=True); y.add_argument('--review',required=True)
+        if n=='merge': y.add_argument('--tickets',nargs='+',required=True)
+        if n=='cancel-ticket': y.add_argument('--ticket',required=True)
     x=add('task'); a=x.add_subparsers(dest='action',required=True); y=a.add_parser('reserve'); y.add_argument('--plan',required=True); y.add_argument('--mission',required=True); y.add_argument('--phase',choices=['implementation','cleanup','deadcode','final'],default='implementation'); y.add_argument('--owner-approved',action='store_true')
     for n in ['complete','cancel','override','revoke','recovery']:
         y=a.add_parser(n); y.add_argument('id')
         if n in ['cancel','override']: y.add_argument('--reason',required=True)
-        if n=='override': y.add_argument('--owner-approved',action='store_true')
-        if n=='recovery': y.add_argument('--record',required=True)
+        if n in {'override','cancel'}: y.add_argument('--owner-approved',action='store_true')
+        if n=='recovery': y.add_argument('--record',required=True); y.add_argument('--stage',choices=['review','verification'],default='review')
+    for n in ['amend','reassign','restart-verification']:
+        y=a.add_parser(n); y.add_argument('id'); y.add_argument('--reason',required=True); y.add_argument('--owner-approved',action='store_true')
+        if n=='amend': y.add_argument('--plan',required=True)
+        if n=='reassign': y.add_argument('--implementer',required=True)
     y=a.add_parser('extend-review'); y.add_argument('id'); y.add_argument('--rounds',type=int,required=True); y.add_argument('--reason',required=True); y.add_argument('--owner-approved',action='store_true')
+    x=add('maintenance'); a=x.add_subparsers(dest='action',required=True); a.add_parser('status')
+    for n in ['suspend','resume']:
+        y=a.add_parser(n); y.add_argument('--reason',required=True); y.add_argument('--owner-approved',action='store_true')
     x=add('tor'); x.add_argument('--plan',required=True); x.add_argument('--owner-approved',action='store_true')
     x=add('health-promote'); x.add_argument('candidate'); x.add_argument('--plan',required=True); x.add_argument('--owner-approved',action='store_true')
     x=add('health-rebaseline'); x.add_argument('--reason',required=True)
@@ -49,6 +63,7 @@ def parser():
         if n=='review':
             group=x.add_mutually_exclusive_group(); group.add_argument('--record'); group.add_argument('--chunk')
         if n=='verify': x.add_argument('--reuse',action='store_true')
+        if n=='deadcode-scan': x.add_argument('--full',action='store_true')
         if n=='commit':
             d=x.add_mutually_exclusive_group(required=True); d.add_argument('--description'); d.add_argument('--description-file'); x.add_argument('--co-author')
     x=add('findings'); a=x.add_subparsers(dest='action',required=True); a.add_parser('list'); y=a.add_parser('defer'); y.add_argument('id'); y.add_argument('--mission',required=True); y.add_argument('--reason',required=True); y=a.add_parser('resolve'); y.add_argument('id'); y.add_argument('--task',required=True)
@@ -57,12 +72,28 @@ def parser():
 
 def dispatch(root,a):
     c=a.cmd
-    if c=='plan-hash':
+    if c=='maintenance':
+        from core import maintenance
+        if a.action=='status': return maintenance.status(root)
+        return getattr(maintenance,a.action)(root,a.reason,a.owner_approved)
+    if c not in {'workflow-maintenance','doctor','validate','hook','status','history','runtime','plan-hash'} and not (c=='records' and a.action=='recover'):
+        from core.maintenance import ensure_not_suspended
+        ensure_not_suspended(root)
+    if c in {'plan-hash','plan-check'}:
         from core.evidence import digest
-        return {'plan_hash':digest(read(a.plan))}
+        from core import lean_planning as lp
+        plan=lp.normalize(read(a.plan))
+        if c=='plan-check': return lp.report(plan)
+        return {'plan_hash':digest(plan)}
+    if c=='planning-progress':
+        from core import lean_planning as lp
+        with e.locked(root):
+            m=e.load(root)['missions'][a.id]; e.require(m['status']=='PLANNING','Planning recovery is for unapproved missions')
+            return lp.progress(root,a.id,a.action,lp.normalize(read(a.plan)) if a.plan else None,read(a.record) if a.record else None,a.reason,a.owner_approved)
     if c=='records':
         from core import records,migrate_records
         with e.locked(root):
+            if a.action=='recover': return records.recover(root)
             if a.action=='stage':
                 state=e.load(root); e.require(not e.active(state),'Finish active task through work commit'); e.validate(state); records.stage(root); return {'status':'PASS','scope':'generated registry records only'}
             if a.action=='collect':
@@ -71,8 +102,10 @@ def dispatch(root,a):
     if c in {'context','telemetry'}:
         from core import router
         if c=='telemetry': return router.telemetry(root,a.task)
-        state=e.load(root); ids=e.active(state); i=a.task or (ids[0] if len(ids)==1 else None); t=e.task(state,i) if i else None
-        return router.packet(root,a.stage,t,i,a.max_bytes,reference=a.reference,planning_kind=a.planning_kind,role=a.role)
+        from core import records
+        i=a.task or records.active_id(root); t=records.task_at_disk(root,i) if i else None
+        role=a.role or ('brainstorming' if a.stage=='planning' else None)
+        return router.packet(root,a.stage,t,i,a.max_bytes,reference=a.reference,planning_kind=a.planning_kind,role=role)
     if c in {'guard','guard-approve'}:
         from core import guard
         with e.transaction(root) as s:
@@ -134,8 +167,12 @@ def dispatch(root,a):
             if previous: history_integrity(previous,s)
         return result
     if c in {'status','history'}:
+        from core import records
+        if c=='history' and a.task: return records.task_at_disk(root,a.task)
+        if c=='status' and not a.full:
+            index=records.disk_index(root)
+            if index.get('layout')==3: return index
         state=e.load(root)
-        if c=='history' and a.task: return state['tasks'][a.task]
         if state['version']==2 and not a.full:
             from core.records import task_dir
             index=json.loads(e.path(root).read_bytes()); index.pop('files',None)
@@ -152,22 +189,31 @@ def dispatch(root,a):
             return promote(root,s,a.candidate,read(a.plan),a.owner_approved)
         if c=='memory': s['memory'].append({'text':a.add,'at':e.now()}); return {'status':'PASS'}
         if c=='mission':
-            if a.action=='new': return {'id':e.mission(s,a.title)}
+            if a.action=='new': return {'id':e.mission(s,a.title,adaptive=True,lean=(root/'workflow/VERSION').read_text().strip()=='1.4.1')}
             m=s['missions'][a.id]
+            if a.action in {'amend','merge','cancel','cancel-ticket'}:
+                from core import adaptive
+                if a.action=='cancel': return adaptive.cancel_mission(root,s,a.id,a.reason,a.owner_approved)
+                from core.lean_planning import normalize
+                return adaptive.amend_mission(root,s,a.id,normalize(read(a.plan)),read(a.review),a.reason,a.owner_approved,getattr(a,'tickets',None),getattr(a,'ticket',None))
             if a.action=='approve':
-                e.require(m['status']=='PLANNING','Mission already approved'); plan=read(a.plan); e.require(all(k in plan for k in ['spec','plan','tasks','decisions','final']) and plan['spec'] and plan['plan'] and isinstance(plan['tasks'],list) and plan['tasks'],'Mission plan requires spec, plan, tasks, decisions and final integration contract'); ids=[x['id'] for x in plan['tasks']]; e.require(len(set(ids))==len(ids),'Duplicate ticket IDs'); done=set()
+                from core import lean_planning as lp
+                e.require(m['status']=='PLANNING','Mission already approved'); plan=lp.normalize(read(a.plan));
+                if m.get('lean_policy')=='lean-v1':
+                    e.require(plan.get('lean_planning') is True,'Use lean planning template'); lp.approval_allowed(root,a.id,plan,read(a.review) if a.review else {})
+                e.require(all(k in plan for k in ['spec','plan','tasks','decisions','final']) and plan['spec'] and plan['plan'] and isinstance(plan['tasks'],list) and plan['tasks'],'Mission plan requires spec, plan, tasks, decisions and final integration contract'); ids=[x['id'] for x in plan['tasks']]; e.require(len(set(ids))==len(ids),'Duplicate ticket IDs'); done=set()
                 for ticket in plan['tasks']:
                     e.validate_ticket(ticket); e.require(set(ticket.get('depends_on',[]))<=done,'Tickets must be ordered by dependencies'); done.add(ticket['id'])
                 e.validate_ticket({'id':'final',**plan['final']})
                 if s['version']==2:
                     from core.planning_v2 import mission_review
                     e.require(a.review,'Independent plan review JSON required')
-                    m['plan_review']=mission_review(plan,read(a.review),a.owner_approved)
+                    m['plan_review']=mission_review(plan,read(a.review),a.owner_approved,adaptive=m.get('adaptive_policy')=='adaptive-v1')
                 m.update(plan=plan,status='APPROVED'); return m
             if a.action=='status':
                 from core import mission_policy as mp
                 result={'mission':m,'cleanup':e.cleanup_candidates(s,a.id),'tasks':{i:t['status'] for i,t in s['tasks'].items() if t.get('mission')==a.id}}
-                if m.get('strict_lifecycle') and m.get('plan') and m['status']!='CLOSED': result['next_required']=mp.next_step(s,a.id)
+                if m.get('strict_lifecycle') and m.get('plan') and m['status'] not in {'CLOSED','CANCELLED'}: result['next_required']=mp.next_step(s,a.id)
                 return result
             if m.get('strict_lifecycle'):
                 if m['status']=='CLOSED': return m
@@ -183,13 +229,18 @@ def dispatch(root,a):
         if c=='push':
             t=s['tasks'][a.id]; e.require(t['status']=='COMMITTED','Task not committed'); e.require(not e.active(s),'Finish active task before retrying push'); r=subprocess.run(['git','-C',str(root),'push'],capture_output=True,text=True); return {'status':'PASS' if r.returncode==0 else 'FAIL','output':r.stdout+r.stderr}
         t=e.task(s,a.id)
+        if c=='task' and a.action in {'amend','reassign','restart-verification'}:
+            from core import adaptive
+            if a.action=='amend': return adaptive.amend_task(root,s,a.id,read(a.plan),a.reason,a.owner_approved)
+            if a.action=='reassign': return adaptive.reassign(root,s,a.id,a.implementer,a.reason,a.owner_approved)
+            return adaptive.verification_restart(t,a.reason,a.owner_approved)
         if c=='resume':
             from core import router
             progress=t.get('review_policy')=='progress-v1'
             return {'task':router.task_view(t),'current':e.current(root,t,guard=False),'context':router.packet(root,'recovery' if progress else 'implementation',t,a.id,role='resume' if progress else None)}
         if c=='deadcode-scan':
             from core.deadcode import run
-            return run(root,s,a.id)
+            return run(root,s,a.id,a.full)
         if c=='baseline': return e.baseline(root,s,a.id)
         if c=='verify':
             v=e.verify(root,s,a.id,a.reuse); return {**v,'guard':t['implementation_guard'],'context':__import__('core.router',fromlist=['packet']).packet(root,'verification',t,a.id),'status':'PASS' if e.verification_ok(t,v['diff']) else 'FAIL'}
@@ -213,12 +264,21 @@ def dispatch(root,a):
             return e.stage_and_commit(root,s,a.id,body,a.co_author)
         if a.action=='complete': return {'approval':e.complete(root,s,a.id)}
         if a.action=='cancel':
-            e.require(not (t.get('mission') and t.get('strict_lifecycle')),'Ordered mission task cannot be cancelled/skipped; block and resume or use owner review extension'); t.update(status='CANCELLED',cancel_reason=a.reason); return t
+            e.require(not (t.get('mission') and t.get('strict_lifecycle')),'Ordered mission task cannot be cancelled/skipped; block and resume or use owner review extension');
+            if t.get('adaptive_policy')=='adaptive-v1':
+                from core.adaptive import authorized
+                authorized(a.reason,a.owner_approved); e.require(not e.snapshot(root)['paths'],'Preserve or explicitly resolve application edits before cancelling a task')
+                t['cancelled_at']=e.now(); t['cancel_owner_approved']=True
+            t.update(status='CANCELLED',cancel_reason=a.reason); return t
         if a.action=='revoke': t['override']=None; t['status']='ACTIVE'; return t
         if a.action=='extend-review':
             e.require(s['version']==2,'Migrate registry first'); from core.review_policy import extend
             result=extend(t,a.rounds,a.reason,a.owner_approved); t['status']='ACTIVE'; return result
         if a.action=='recovery':
+            if a.stage=='verification':
+                from core import adaptive
+                e.require(adaptive.enabled(t),'Verification recovery requires adaptive task policy')
+                return adaptive.verification_recovery(t,read(a.record))
             if s['version']==2:
                 from core.review_policy import recovery
                 return recovery(t,read(a.record))

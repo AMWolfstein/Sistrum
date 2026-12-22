@@ -7,6 +7,7 @@ from .evidence import digest
 def contract(t):
     data={'ticket_contract':e.ticket_contract(t),**{k:t.get(k) for k in ('id','type','implementer','mission','phase','ticket','resolves','created')}}
     if t.get("review_policy"): data["review_policy"]=t["review_policy"]
+    if t.get("adaptive_policy"): data["adaptive_policy"]=t["adaptive_policy"]
     return digest(data)
 
 

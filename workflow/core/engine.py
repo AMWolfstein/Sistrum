@@ -104,12 +104,14 @@ def active(s): return [i for i,t in s['tasks'].items() if t['status'] in {'ACTIV
 def task(s,i):
     require(i in s['tasks'],'Unknown task'); t=s['tasks'][i]; require(t.get('id')==i,'Task identity mismatch'); require(t['status'] in {'ACTIVE','READY','BLOCKED'},'Task is not active'); return t
 
-def mission(s,title):
+def mission(s,title,adaptive=False,lean=False):
     if s['version']==2:
         from .mission_policy import open_missions
         require(not open_missions(s) and not active(s),'Finish current mission/task before creating a mission')
     i=f"M{s['next_mission']:03}"; s['next_mission']+=1; s['missions'][i]={'title':title,'status':'PLANNING','next_task':1,'plan':None};
     if s['version']==2: s['missions'][i]['strict_lifecycle']=True
+    if adaptive and s['version']==2: s['missions'][i]['adaptive_policy']='adaptive-v1'
+    if lean and s['version']==2: s['missions'][i]['lean_policy']='lean-v1'
     return i
 
 TICKET_FIELDS=('title','scope','acceptance','checks','sensitive','dependencies_approved','change_budget')
@@ -173,7 +175,7 @@ def new_task(root,s,plan,mid=None,phase='implementation',owner_approved=False):
         i=f"{mid}-T{m['next_task']:03}"; m['next_task']+=1; m['status']='ACTIVE'
         require(phase!='final' or not cleanup_candidates(s,mid),'Mission cleanup pending before final task')
     else: require(phase=='implementation','Cleanup/final require a mission'); i=f"TOR{s['next_tor']:03}"; s['next_tor']+=1
-    allowed={'title','scope','acceptance','implementer','checks','ticket','sensitive','resolves','notes','dependencies_approved','change_budget','test_removals','steps','budget_rationale','change_kind'}
+    allowed={'title','scope','acceptance','implementer','checks','ticket','sensitive','resolves','notes','dependencies_approved','change_budget','test_removals','steps','budget_rationale','change_kind','verification_tools'}
     require(not (set(plan)-allowed),'Unknown task plan fields: '+str(set(plan)-allowed))
     plan_approval=None
     if s['version']==2:
@@ -187,7 +189,14 @@ def new_task(root,s,plan,mid=None,phase='implementation',owner_approved=False):
     removal_policy(plan)
     s['tasks'][i]={**plan,'id':i,'type':'MISSION' if mid else 'TOR','mission':mid,'phase':phase,'status':'ACTIVE','base':git(root,'rev-parse','HEAD').decode().strip(),'created':now(),'reviews':[],'verification':None,'override':None,'recovery':None,'graph':None,'baseline':None}
     if s['version']==2 and (not mid or s['missions'][mid].get('strict_lifecycle')): s['tasks'][i]['strict_lifecycle']=True
-    if s['version']==2: s['tasks'][i]['review_policy']='progress-v1'
+    if s['version']==2:
+        s['tasks'][i]['review_policy']='progress-v1'
+        version=(root/'workflow/VERSION').read_text().strip()
+        if version in {'1.4.0','1.4.1'}: s['tasks'][i]['adaptive_policy']='adaptive-v1'
+        if version=='1.4.1':
+            from .lean_planning import validate_task
+            validate_task(plan,implementation=phase=='implementation' and mid is not None)
+            s['tasks'][i]['lean_records']=True
     if plan_approval: s['tasks'][i]['plan_approval']=plan_approval
     return i
 
@@ -197,7 +206,8 @@ def baseline(root,s,i):
 def execute_checks(root,t,i,label):
     from . import evidence as ev
     snap=current(root,t); inputs=ev.digest(ev.manifest(root)); env=ev.environment(root,t['checks'])
-    results=[]; directory=safe(root,'.work/evidence/'+i+'/'+label); directory.mkdir(parents=True,exist_ok=True)
+    import uuid
+    results=[]; directory=safe(root,'.work/evidence/'+i+'/'+label+'/'+uuid.uuid4().hex); directory.mkdir(parents=True,exist_ok=False)
     for idx,c in enumerate(t['checks']):
         # Plan commands are explicitly approved by user; shell=False, no implicit download.
         cwd=safe(root,c.get('cwd','.')); require(not protected(c.get('cwd','.')),'Protected check cwd'); start=time.monotonic()
@@ -224,9 +234,12 @@ def verify(root,s,i,reuse=False):
     v=t.get('verification') or {}
     if reuse and verification_ok(t,snap) and ev.verify_logs(root,v) and v.get('input_hash')==ev.digest(ev.manifest(root)) and v.get('environment_hash')==ev.environment(root,t['checks']) and all(x['status']=='PASS' for x in v['results']):
         return {**v,'cache':'REUSED_IDENTICAL_INPUTS'}
+    from . import adaptive
+    if adaptive.enabled(t): adaptive.verification_available(t)
     t['verification']=execute_checks(root,t,i,'verify')
+    if adaptive.enabled(t): t.setdefault('verification_history',[]).append(t['verification'])
     from .review_policy import blocked,progress_policy
-    t['status']='BLOCKED' if progress_policy(t) and blocked(t) else 'ACTIVE'; return t['verification']
+    t['status']='BLOCKED' if (progress_policy(t) and blocked(t)) or (adaptive.enabled(t) and adaptive.verification_state(t)['blocked']) else 'ACTIVE'; return t['verification']
 
 def verification_ok(t,snap):
     from .evidence import verification_record_valid
@@ -333,21 +346,26 @@ def validate(s):
         require(re.fullmatch(r'(?:M\d{3,}-T\d{3,}|TOR\d{3,})',i),'Invalid task ID: '+i)
         require(t.get('id')==i and t.get('type')==('MISSION' if t.get('mission') else 'TOR') and t.get('phase') in ({'implementation','cleanup','deadcode','final'} if t.get('mission') else {'implementation'}),'Invalid task identity/type/phase')
         require(t['status'] in {'ACTIVE','READY','BLOCKED','COMMITTED','CANCELLED'},'Invalid status')
+        from .adaptive import original,check_amendments,check_verification_history,enabled
+        check_amendments(t)
+        if enabled(t): check_verification_history(t)
         if t.get('mission'):
             require(t['mission'] in s['missions'],'Unknown mission')
             if t.get('phase')=='implementation':
                 plan=s['missions'][t['mission']].get('plan') or {}
                 approved=next((x for x in plan.get('tasks',[]) if x['id']==t.get('ticket')),None)
-                require(approved and ticket_contract(approved)==ticket_contract(t),'Task differs from approved mission contract: '+i)
-            elif t.get('phase')=='final': require(ticket_contract(s['missions'][t['mission']]['plan']['final'])==ticket_contract(t),'Final task differs from approved integration contract')
+                require(approved and ticket_contract(approved)==ticket_contract(original(t)),'Task differs from approved mission contract: '+i)
+            elif t.get('phase')=='final': require(ticket_contract(s['missions'][t['mission']]['plan']['final'])==ticket_contract(original(t)),'Final task differs from approved integration contract')
         from .guard import removal_policy
         removal_policy(t)
         if t['status']=='COMMITTED':
             require(t.get('approval') in {'PASS','OVERRIDE_PASS'} and t.get('delivery') and approval(t,t['delivery'])==t['approval'],'Missing or inconsistent delivery approval')
     if s['version']==2:
         from .planning_v2 import check_task,check_mission
+        from .adaptive import check_mission_amendments
         for m in s['missions'].values():
             if m.get('plan_review'): check_mission(m)
+            check_mission_amendments(m)
         for t in s['tasks'].values():
             if t.get('steps'): check_task(s,t)
     for f in s['findings'].values(): require(not protected(f['path']),'Protected finding')
@@ -387,7 +405,10 @@ def msg_is_task(message_file,root):
 def hook(root,message_file):
     staged=paths(root,True); app=[p for p in staged if not protected(p)]
     if not app and not msg_is_task(message_file,root):
-        graph_integrity(root); require(not active(load(root)), 'Do not commit unrelated metadata during an active application task'); return {'status':'PASS','note':'Metadata-only commit; no application review claimed'}
+        graph_integrity(root)
+        from .maintenance import status as suspension_status
+        suspended=suspension_status(root).get('status')=='SUSPENDED'
+        require(not active(load(root)) or (suspended and all(protected(p) and not p.startswith('workflow/records/') for p in staged)), 'Do not commit unrelated metadata during an active application task'); return {'status':'PASS','note':'Metadata-only commit; no application review claimed'}
     require(all(not protected(p) or record_path(p) for p in staged),'Do not mix workflow maintenance with application changes')
     from .commit_message import task_id, validate as validate_message
     msg=P(message_file).read_text(encoding='utf-8'); i=task_id(msg); s=load(root); require(i in s['tasks'],'Commit requires a registered task ID'); t=s['tasks'][i]

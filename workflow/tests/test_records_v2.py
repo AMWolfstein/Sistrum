@@ -46,7 +46,7 @@ class RecordsV2Unit(unittest.TestCase):
 class RecordsV2Lifecycle(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup); self.root=Path(self.tmp.name).resolve()
-        shutil.copytree(WF,self.root/'workflow',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+        shutil.copytree(WF,self.root/'workflow',ignore=shutil.ignore_patterns('__pycache__','*.pyc','records'))
         self.git('init','-q'); self.git('config','user.name','Test'); self.git('config','user.email','fixture@example.invalid')
         (self.root/'app.py').write_text('value = 1\n'); self.git('add','app.py'); self.git('commit','-qm','Initial fixture')
         self.call('setup','--offline'); self.git('add','workflow','AGENTS.md','.github/workflows/workflow-integrity.yml'); self.git('commit','-qm','Install workflow')
@@ -68,9 +68,9 @@ class RecordsV2Lifecycle(unittest.TestCase):
         plan={'title':'Update fixture value','scope':['app.py'],'acceptance':['Value is 2'],'implementer':'writer','checks':[{'name':'value','argv':[sys.executable,'-c','from app import value; assert value == 2']}],'change_kind':'behavior','change_budget':{'files':1,'lines':4,'new_files':0,'binary_files':0},'budget_rationale':'One existing one-line fixture; no decomposition','steps':[{'action':'Update fixture value','files':['app.py'],'verification':'Run behavior check','expected':'Value equals 2'}]}
         fn=self.write('task.json',plan); self.call('tor','--plan',fn,ok=False)
         # Independent planning review is enforced for missions; leave a planning-only mission unused here.
-        mid=self.call('mission','new','--title','Plan fixture')['id']; ticket={k:v for k,v in plan.items() if k!='implementer'}; mission={'planner':'planner','spec':'spec','plan':'sequence','decisions':[],'tasks':[{**ticket,'id':'slice','depends_on':[]}],'final':ticket}; mf=self.write('mission.json',mission)
+        mid=self.call('mission','new','--title','Plan fixture')['id']; ticket={k:v for k,v in plan.items() if k!='implementer'}; mission={'lean_planning':True,'planner':'planner','spec':'spec','plan':'sequence','decisions':[],'tasks':[{**ticket,'id':'slice','depends_on':[]}],'final':ticket}; mf=self.write('mission.json',mission)
         self.call('mission','approve',mid,'--plan',mf,'--owner-approved',ok=False)
-        pr={'reviewer':'independent','session':'distinct','result':'PASS','summary':'Reviewed fixture','findings':[],'plan_hash':digest(mission),'coverage':{k:'checked' for k in ('requirements','scope','dependencies','architecture','testability','risk','budget','steps','integration')}}
+        pr={'reviewer':'independent','session':'distinct','result':'PASS','summary':'Reviewed fixture','findings':[],'plan_hash':digest(mission),'coverage':{k:'checked' for k in ('requirements','scope','dependencies','architecture','testability','risk','budget','steps','integration','granularity','simplicity','verification_cost','policy')}}
         self.call('mission','approve',mid,'--plan',mf,'--review',self.write('plan-review.json',pr),'--owner-approved'); self.call('records','stage'); self.git('commit','-qm','Approve fixture plan')
         self.call('tor','--plan',fn,'--owner-approved',ok=False)
         i=self.call('task','reserve','--mission',mid,'--plan',self.write('reserved.json',{**plan,'ticket':'slice'}))['id']; self.assertEqual(i,'M001-T001')

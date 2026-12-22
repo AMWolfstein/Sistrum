@@ -1,7 +1,7 @@
 """Mission-local V2 storage, layout 3. Registry is a compact execution tracker.
 Logical records remain identical for the existing contract/attestation validators.
 """
-import base64, collections, json
+import base64, collections, gzip, json, zlib
 from pathlib import Path
 from .records_legacy import REG,PREFIX,REF,SECTIONS,raw,sha,identifier,task_dir as legacy_task_dir
 
@@ -25,8 +25,9 @@ def scheduled(m):
 
 def tracker(mid,m,ts):
     row={'title':m['title'],'status':m['status']}
-    if m['status']=='CLOSED':
-        row.update(tasks_completed=sum(t['status']=='COMMITTED' for _,t in ts),closed_at=m.get('closed_at'))
+    if m['status'] in {'CLOSED','CANCELLED'}:
+        row.update(tasks_completed=sum(t['status']=='COMMITTED' for _,t in ts))
+        row['closed_at' if m['status']=='CLOSED' else 'cancelled_at']=m.get('closed_at' if m['status']=='CLOSED' else 'cancelled_at')
         return row
     states={k:'PENDING' for k in scheduled(m)}
     for i,t in ts: states[label(i,t)]=t['status']
@@ -53,7 +54,36 @@ def parse_steps(data):
 def decision_doc(items):
     return '# Decisions\n\n'+''.join('- '+json.dumps(x,ensure_ascii=False,sort_keys=True)+'\n' for x in items)
 
-def render(state):
+def compact_json(v):
+    return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
+
+def rows_json(v):
+    return b'{\n'+b',\n'.join(b'  '+compact_json(k)+b': '+compact_json(x) for k,x in sorted(v.items()))+b'\n}\n'
+
+def mission_bytes(body):
+    # Keep each contract on its own line, not one line for every file name or argument.
+    def plan_bytes(plan):
+        return b'{\n'+b',\n'.join(b'    '+compact_json(k)+b': '+(b'[\n'+b',\n'.join(b'      '+compact_json(t) for t in v)+b'\n    ]' if k=='tasks' else compact_json(v)) for k,v in sorted(plan.items()))+b'\n  }'
+    return b'{\n'+b',\n'.join(b'  '+compact_json(k)+b': '+(plan_bytes(v) if k=='plan' and isinstance(v,dict) else compact_json(v)) for k,v in sorted(body.items()))+b'\n}\n'
+
+def pack(value,path,read_existing):
+    data=compact_json(value)
+    # Preserve unchanged compressed bytes across zlib versions/platforms; logical data
+    # remains canonical and manifest hashes still bind the exact persisted bytes.
+    if read_existing is not None:
+        try:
+            old=read_existing(path)
+            if gzip.decompress(old)==data: return old
+        except (OSError,EOFError,KeyError,ValueError,TypeError,zlib.error): pass
+    return gzip.compress(data,compresslevel=9,mtime=0)
+
+def task_summary(t):
+    from .adaptive import all_reviews
+    reviews=all_reviews(t); latest=t.get('reviews',[])[-1] if t.get('reviews') else {}
+    v=t.get('verification') or {}; delivery=t.get('delivery') or {}
+    return {**{k:t[k] for k in ('id','title','status','phase','ticket','approval','base','created','committed_at') if k in t},'review_rounds':len(reviews),'final_review':{k:latest[k] for k in ('reviewer','session','result','summary') if k in latest},'verification':[{k:x[k] for k in ('name','status','sha256') if k in x} for x in v.get('results',[])], 'verification_hash':v.get('record_hash'),'delivery':{k:delivery[k] for k in ('hash','base') if k in delivery},'changed_file_count':len(delivery.get('paths',[]))}
+
+def render(state,read_existing=None):
     if state.get('version')!=2: raise ValueError('Expected logical version 2')
     files={}; owners={}; groups=collections.defaultdict(list)
     def put(p,v): files[p]=raw(v)
@@ -78,9 +108,20 @@ def render(state):
                 else: text(p,'# Historical ticket\n\nDetailed implementation steps were not recorded. See mission.json for the original contract.\n')
                 tickets.append(t)
             plan['tasks']=tickets
+            # A shared command catalog is a storage projection, not a second contract.
+            if m.get('lean_policy')=='lean-v1':
+                plan['final']=dict(plan['final'])
+                all_tickets=[*tickets,plan['final']]
+                catalog_by_bytes={compact_json(c):c for t in all_tickets for c in t['checks']}
+                ids={b:f'C{n:03}' for n,b in enumerate(sorted(catalog_by_bytes),1)}
+                catalog={ids[b]:c for b,c in catalog_by_bytes.items()}
+                q=folder+'/verification.json'; files[q]=rows_json(catalog)
+                for t in all_tickets: t['checks']={REF:q,'encoding':'checks','ids':[ids[compact_json(c)] for c in t['checks']]}
             # Final/cleanup contracts are in mission.json, never duplicated in tickets/.
         if 'plan_review' in body: put(folder+'/plan-review.json',body.pop('plan_review')); body['plan_review']={REF:folder+'/plan-review.json'}
-        put(folder+'/mission.json',body)
+        if 'plan_amendments' in body: put(folder+'/plan-amendments.json',body.pop('plan_amendments')); body['plan_amendments']={REF:folder+'/plan-amendments.json'}
+        if m.get('lean_policy')=='lean-v1': files[folder+'/mission.json']=mission_bytes(body)
+        else: put(folder+'/mission.json',body)
         put(folder+'/tickets/non-blockers.json',{})
     for i,t in groups[None]:
         folder=owner(t,i); register(folder); index['tors'][i]={'status':t['status']}
@@ -88,6 +129,10 @@ def render(state):
     for mid,items in groups.items():
         for i,t in items:
             folder=owner(t,i); register(folder); dest=task_dir(i,t); counts=collections.Counter()
+            if t.get('lean_records'):
+                p=dest+'/task.json'; q=dest+'/audit.json.gz'; files[q]=pack(t,q,read_existing)
+                put(p,{'summary':task_summary(t),'audit':{REF:q,'encoding':'gzip-json'}}); owners[folder]['tasks'][i]=p
+                continue
             def count(x):
                 if isinstance(x,(dict,list)):
                     b=raw(x)
@@ -125,7 +170,7 @@ def render(state):
                         else: put(p,encode(r))
                         ps.append(p)
                     sections[k]=ps
-                elif k in SECTIONS+('findings_resolution','deadcode_report','integration_report','deadcode_scan') and v is not None:
+                elif k in SECTIONS+('findings_resolution','deadcode_report','integration_report','deadcode_scan','amendments','verification_history','verification_recoveries','verification_restarts') and v is not None:
                     p=dest+'/'+('guard' if k=='implementation_guard' else 'recovery' if k=='recovery_history' and t.get('review_policy')=='progress-v1' else k.replace('_','-'))+'.json'; put(p,encode(v)); sections[k]=p
                 elif k=='steps' and not mid:
                     p=dest+'/plan.md'; text(p,step_doc(v)); body[k]={REF:p,'encoding':'steps'}
@@ -137,13 +182,18 @@ def render(state):
             # Encode ordinary data without re-encoding the intentional steps reference.
             body={k:(v if isinstance(v,dict) and v.get('encoding')=='steps' and REF in v else encode(v)) for k,v in body.items()}
             p=dest+'/task.json'; put(p,{'record':body,'sections':sections}); owners[folder]['tasks'][i]=p
+    lean_findings=collections.defaultdict(dict)
     for fid,f in state['findings'].items():
         identifier(fid,r'F-[0-9a-f]{16}')
         task_ids=sorted(f['tasks']); i=task_ids[0]; folder=owner(state['tasks'][i],i)
         if state['tasks'][i].get('mission') and (f['classification']=='NON_BLOCKING' or f.get('was_non_blocking')):
             p=folder+'/tickets/non-blockers.json'; data=json.loads(files[p]); data[fid]=f; put(p,data)
+        elif state['tasks'][i].get('lean_records'):
+            lean_findings[folder][fid]=f
         else:
             p=folder+'/findings/'+fid+'.json'; put(p,f); owners[folder]['findings'].append(p)
+    for folder,items in lean_findings.items():
+        p=folder+'/findings.json'; files[p]=rows_json(items); owners[folder]['findings'].append(p)
     for folder,meta in sorted(owners.items()):
         p=folder+'/integrity.json'; meta['files']={k:sha(v) for k,v in sorted(files.items()) if k.startswith(folder+'/')}; put(p,meta)
         key=folder.rsplit('/',1)[-1]; row=index['missions'].get(key,index['tors'].get(key)); row['integrity']=sha(files[p])
@@ -175,6 +225,9 @@ def decode(index,read):
                 p=x[REF]; b=get(p)
                 if x.get('encoding')=='base64' and set(x)=={REF,'encoding'}: return base64.b64encode(b).decode()
                 if x.get('encoding')=='steps' and set(x)=={REF,'encoding'}: return parse_steps(b)
+                if x.get('encoding')=='gzip-json' and set(x)=={REF,'encoding'}: return json.loads(gzip.decompress(b))
+                if x.get('encoding')=='checks' and set(x)=={REF,'encoding','ids'}:
+                    catalog=json.loads(b); return [catalog[i] for i in x['ids']]
                 if set(x)!={REF} or p in stack: raise ValueError('Invalid/cyclic record reference')
                 stack.add(p)
                 try: return expand(json.loads(b))
@@ -192,14 +245,19 @@ def decode(index,read):
             s['findings'].update(json.loads(get(folder+'/tickets/non-blockers.json')))
         for i,p in meta['tasks'].items():
             if i in s['tasks']: raise ValueError('Duplicate task record')
-            row=json.loads(get(p)); t=expand(row['record'])
+            row=json.loads(get(p))
+            if 'audit' in row:
+                t=expand(row['audit']); s['tasks'][i]=t; continue
+            t=expand(row['record'])
             for k,p in row['sections'].items():
                 if k in t: raise ValueError('Duplicate task section')
                 t[k]=[expand(json.loads(get(x))) for x in p] if isinstance(p,list) else expand(json.loads(get(p)))
             s['tasks'][i]=t
         for p in meta['findings']:
-            f=json.loads(get(p)); s['findings'][f['id']]=f
-    expected=render(s)
+            f=json.loads(get(p))
+            if p==folder+'/findings.json': s['findings'].update(f)
+            else: s['findings'][f['id']]=f
+    expected=render(s,read_existing=get)
     if json.loads(expected[REG])!=index: raise ValueError('Registry index differs from canonical records')
     for p,b in expected.items():
         if p!=REG and read(p)!=b: raise ValueError('Record hash mismatch or noncanonical record: '+p)

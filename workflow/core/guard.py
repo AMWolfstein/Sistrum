@@ -30,6 +30,10 @@ def _removal_entries(plan,entries):
 
 
 def check_removal_review(report,review):
+    exceeded={x['path'] for x in report.get('warnings',[]) if x['code']=='DIFF_BUDGET'}
+    if exceeded:
+        evidence=review.get('budget_evidence',{})
+        e.require(isinstance(evidence,dict) and exceeded<=set(evidence) and all(isinstance(evidence[k],str) and evidence[k].strip() for k in exceeded),'Independent reviewer must justify each estimated budget overrun')
     planned={x['path'] for x in report.get('warnings',[]) if x['code']=='PLANNED_TEST_REMOVAL'}
     if planned:
         evidence=review.get('test_removal_evidence',{})
@@ -68,7 +72,12 @@ def inspect(root,t,snap,rev=None):
     for p in snap['paths']:
         e.require(not e.protected(p),'Protected path in guard')
         old=blob(root,snap['base'],p); new=blob(root,rev,p)
-        if old is None and new is not None: counts['new_files']+=1
+        if old is None and new is not None:
+            counts['new_files']+=1
+            if t.get('lean_records'):
+                from .lean_planning import new_tool
+                if new_tool(p,t) and p not in {x['path'] for x in t.get('verification_tools',[])}:
+                    flag('NEW_VERIFICATION_TOOL',p,'Reuse existing project verification tools; new permanent tool requires explicit owner approval')
         if max(len(old or b''),len(new or b''))>2_000_000:
             flag('LARGE_FILE',p,'Changed file exceeds 2 MB inspection limit; explicit review required')
             counts['binary_files']+=1; continue
@@ -91,7 +100,9 @@ def inspect(root,t,snap,rev=None):
             if delta>=8: warnings.append({'code':'COMPLEXITY_DELTA','path':p,'detail':f'{delta:+} branch/operator markers (heuristic)'})
     counts['lines']=counts['added']+counts['deleted']; limits=budget(t)
     for key in sorted(KEYS):
-        if counts[key]>limits[key]: flag('DIFF_BUDGET',key,f'{counts[key]} > {limits[key]}')
+        if counts[key]>limits[key]:
+            if t.get('adaptive_policy')=='adaptive-v1': warnings.append({'code':'DIFF_BUDGET','path':key,'detail':f'{counts[key]} > {limits[key]}; estimate exceeded, independent justification required'})
+            else: flag('DIFF_BUDGET',key,f'{counts[key]} > {limits[key]}')
     clones=sum(max(0,n-1) for n in new_windows.values())-sum(max(0,n-1) for n in old_windows.values())
     if clones>0: warnings.append({'code':'CLONE_DELTA','path':'changed application files','detail':f'{clones:+} repeated six-line windows (heuristic)'})
     return {'diff':snap['hash'],'counts':counts,'budget':limits,'blocking':flags,'warnings':warnings,'status':'NEEDS_APPROVAL' if flags else 'PASS'}

@@ -7,3 +7,6 @@ For explicit upgrades from v1 or the earlier split v2 layout, preserve old regis
 Read the complete selected skills in the routed stage packet. Open additional relevant companions only as needed; do not load all links. Local policy takes precedence.
 
 - [gstack: complexity-killer](gstack/complexity-killer/SKILL.md)
+
+
+Adaptive maintenance: use owner-approved maintenance suspend before changing workflow files for a reserved task; commit only workflow files, then maintenance resume. Keep the recovery ref and all ignored evidence. Never resume across application or records changes. Use records recover if a transaction journal indicates an interrupted write.

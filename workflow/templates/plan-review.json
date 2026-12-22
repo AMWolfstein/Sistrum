@@ -14,6 +14,10 @@
     "risk": "Replace with concrete evidence",
     "budget": "Replace with concrete evidence",
     "steps": "Replace with concrete evidence",
-    "integration": "Replace with concrete evidence"
+    "integration": "Replace with concrete evidence",
+    "granularity": "Explain why adjacent implementation tickets cannot safely merge, or merge them",
+    "simplicity": "Existing tools first; justify any new script, dependency or abstraction",
+    "verification_cost": "Explain repeated or full checks; choose affected checks and preserve full final integration",
+    "policy": "Confirm no implementation non-blocker ban, no duplicate closure tasks, and explicit owner authorization for each new verification tool"
   }
 }
