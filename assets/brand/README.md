@@ -1,8 +1,8 @@
 # Mornye branding
 
 Use the artwork supplied in `mornye-brand-kit.zip` for all new Mornye
-branding, including the app, Reddit community, and Telegram community and
-updates channel. The original vector and raster logo variants are in `logo/`.
+branding, including the app and Reddit community. The original vector and raster
+logo variants are in `logo/`.
 
 - Deep Teal: `#1E4E4F`.
 - Mist: `#BBEBEC`.

@@ -17,7 +17,6 @@ import 'package:mornye/screens/settings/app_settings_page.dart';
 import 'package:mornye/screens/settings/appearance_settings_page.dart';
 import 'package:mornye/screens/settings/backup_restore_page.dart';
 import 'package:mornye/screens/settings/cache_management_page.dart';
-import 'package:mornye/screens/settings/donate_page.dart';
 import 'package:mornye/screens/settings/download_settings_page.dart';
 import 'package:mornye/screens/settings/extensions_page.dart';
 import 'package:mornye/screens/settings/files_settings_page.dart';
@@ -28,7 +27,6 @@ import 'package:mornye/screens/settings/podcasts_settings_page.dart';
 import 'package:mornye/screens/settings/metadata_settings_page.dart';
 import 'package:mornye/screens/settings/playback_settings_page.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
-import 'package:mornye/services/app_remote_config_service.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -44,7 +42,6 @@ import 'package:mornye/widgets/profile_avatar.dart';
 
 /// Names a Settings page, so the open one stays open when the list changes.
 enum _Page {
-  donate,
   appearance,
   playback,
   lyrics,
@@ -110,21 +107,17 @@ class _Group {
 /// Opens Settings as a page sheet, as Mornye phones and tablets show it.
 Future<void> showSettingsSheet(
   BuildContext context, {
-  AppRemoteConfigService? remoteConfigService,
   ValueChanged<Animation<double>>? onSlide,
 }) => showMornyePageSheet<void>(
   context: context,
   onSlide: onSlide,
-  builder: (_) => Scaffold(
-    body: SettingsTab(asPage: true, remoteConfigService: remoteConfigService),
-  ),
+  builder: (_) => Scaffold(body: SettingsTab(asPage: true)),
 );
 
 class SettingsTab extends ConsumerStatefulWidget {
-  const SettingsTab({super.key, this.asPage = false, this.remoteConfigService});
+  const SettingsTab({super.key, this.asPage = false});
 
   final bool asPage;
-  final AppRemoteConfigService? remoteConfigService;
 
   @override
   ConsumerState<SettingsTab> createState() => _SettingsTabState();
@@ -138,8 +131,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   bool? _cachedShowsRadioTab;
   List<_Group>? _cachedGroups;
   String _query = '';
-  late final AppRemoteConfigService _remoteConfigService =
-      widget.remoteConfigService ?? AppRemoteConfigService();
 
   @override
   void dispose() {
@@ -166,15 +157,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       androidAudio: Platform.isAndroid,
       builtInPlayer: builtInPlayer,
       showsRadioTab: settings.showsRadioTab,
-    );
-    final donate = _Destination(
-      id: _Page.donate,
-      icon: Icons.favorite_outline,
-      iconColor: Colors.pink,
-      title: l10n.settingsDonate,
-      subtitle: l10n.settingsDonateSubtitle,
-      keywords: const ['support', 'ko-fi', 'sponsor'],
-      pageBuilder: () => DonatePage(remoteConfigService: _remoteConfigService),
     );
     final appearance = _Destination(
       id: _Page.appearance,
@@ -356,8 +338,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
         _Group(destinations: [appearance, playback]),
       ],
       _Group(destinations: [app, cache, backup]),
-      // Support sits with the pages about the app, after the settings.
-      _Group(destinations: [logs, donate, about]),
+      _Group(destinations: [logs, about]),
     ];
     _cachedLocalizations = l10n;
     _cachedBuiltInPlayer = builtInPlayer;

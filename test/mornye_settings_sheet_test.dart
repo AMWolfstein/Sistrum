@@ -2,15 +2,12 @@ import 'package:flutter/services.dart'
     show MethodCall, StandardMethodCodec, SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/settings/settings_tab.dart';
-import 'package:mornye/services/app_remote_config_service.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/mornye_page_sheet.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -37,9 +34,6 @@ Future<void> _openSheet(
     overrides: [initialSettingsProvider.overrideWithValue(const AppSettings())],
   );
   addTearDown(container.dispose);
-  final remoteConfig = AppRemoteConfigService(
-    client: MockClient((_) async => http.Response('{}', 200)),
-  );
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -52,10 +46,7 @@ Future<void> _openSheet(
           body: Builder(
             builder: (context) => Center(
               child: TextButton(
-                onPressed: () => showSettingsSheet(
-                  context,
-                  remoteConfigService: remoteConfig,
-                ),
+                onPressed: () => showSettingsSheet(context),
                 child: const Text('Open'),
               ),
             ),

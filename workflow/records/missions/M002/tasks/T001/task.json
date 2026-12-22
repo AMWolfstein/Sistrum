@@ -1,0 +1,67 @@
+{
+  "audit": {
+    "$workflow_record_ref": "workflow/records/missions/M002/tasks/T001/audit.json.gz",
+    "encoding": "gzip-json"
+  },
+  "summary": {
+    "approval": "PASS",
+    "base": "a92830535cb8a520d3f135a265500f513b8aa1d9",
+    "changed_file_count": 28,
+    "committed_at": "2026-12-22T18:10:14.775336+00:00",
+    "created": "2026-12-22T17:48:55.252055+00:00",
+    "delivery": {
+      "base": "a92830535cb8a520d3f135a265500f513b8aa1d9",
+      "hash": "826ddc3207aac323f19850870effdb2e9dbd1d11fa5a50a8df64d873644077ad"
+    },
+    "final_review": {
+      "result": "PASS",
+      "reviewer": "Anubis",
+      "session": "anubis-m002-t001-implementation-review-round-2",
+      "summary": "The announcement refresh test restores both live request-header assertions. All seven required checks passed on this diff. No open review findings."
+    },
+    "id": "M002-T001",
+    "phase": "implementation",
+    "review_rounds": 2,
+    "status": "COMMITTED",
+    "ticket": "T01",
+    "title": "Remove Telegram and funding features",
+    "verification": [
+      {
+        "name": "apply pinned SDK patch",
+        "sha256": "d166424c46a7a7d0a4952e02d6e89dada9deabd08f3c30ed337a9bf0e33204db",
+        "status": "PASS"
+      },
+      {
+        "name": "pub get offline",
+        "sha256": "7d0fcec90d50d27e356282b5e27f9491b4c48f6603411a6be81b043a797853eb",
+        "status": "PASS"
+      },
+      {
+        "name": "generate localizations",
+        "sha256": "08bf2dcbdfe830a5b81c20acde96507e8b71ed5f26bde1abdbad7fad7a5fb6d5",
+        "status": "PASS"
+      },
+      {
+        "name": "dart format",
+        "sha256": "6e34192616c6d1cce26d45076f3c27fda22c91c9f0f38c631edaed2c4c389201",
+        "status": "PASS"
+      },
+      {
+        "name": "flutter analyze",
+        "sha256": "67a587541a52dd7585633a02a0db6067fc138e7dc0267985ef6e1523685ea733",
+        "status": "PASS"
+      },
+      {
+        "name": "targeted flutter tests",
+        "sha256": "e4d3ac61fc8b150661e98a17967a23c99fd07e026e7d71b3c3a4db0ab7d5ee5d",
+        "status": "PASS"
+      },
+      {
+        "name": "release script tests",
+        "sha256": "f6250477b91cccd7b9cca5374fd8556abe99931faae51de039c1234d807a5a4f",
+        "status": "PASS"
+      }
+    ],
+    "verification_hash": "1ebaef5b87815fc50672c12c5dc727a99a3e603341d148ae6eef124baeaecefc"
+  }
+}

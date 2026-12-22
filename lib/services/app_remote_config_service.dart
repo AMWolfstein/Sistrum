@@ -9,13 +9,11 @@ final _log = AppLogger('AppRemoteConfig');
 
 class AppRemoteConfig {
   final RemoteAnnouncement? announcement;
-  final DonateConfig donate;
 
-  const AppRemoteConfig({this.announcement, required this.donate});
+  const AppRemoteConfig({this.announcement});
 
   factory AppRemoteConfig.fromJson(Map<String, dynamic> json) {
     final announcementJson = json['announcement'];
-    final donateJson = json['donate'];
 
     return AppRemoteConfig(
       announcement: announcementJson is Map
@@ -23,9 +21,6 @@ class AppRemoteConfig {
               Map<String, dynamic>.from(announcementJson),
             )
           : null,
-      donate: donateJson is Map
-          ? DonateConfig.fromJson(Map<String, dynamic>.from(donateJson))
-          : DonateConfig.fallback(),
     );
   }
 }
@@ -129,229 +124,6 @@ class RemoteAnnouncement {
 
     return true;
   }
-}
-
-class DonateConfig {
-  final bool enabled;
-  final String title;
-  final List<DonateMethod> methods;
-  final List<String> supporters;
-  final List<String> notices;
-  final MonthlyDonationGoal? monthlyGoal;
-
-  const DonateConfig({
-    required this.enabled,
-    required this.title,
-    required this.methods,
-    required this.supporters,
-    required this.notices,
-    this.monthlyGoal,
-  });
-
-  factory DonateConfig.fromJson(Map<String, dynamic> json) {
-    final monthlyGoalJson = json['monthly_goal'];
-    final methods = (json['methods'] as List<dynamic>? ?? const [])
-        .whereType<Map<Object?, Object?>>()
-        .map((value) => DonateMethod.fromJson(Map<String, dynamic>.from(value)))
-        .where((method) => method.isValid)
-        .toList(growable: false);
-
-    return DonateConfig(
-      enabled: json['enabled'] as bool? ?? true,
-      title: _readString(json['title']).isEmpty
-          ? 'Support ${AppInfo.appName}'
-          : _mobileDonationText(_readString(json['title'])),
-      methods: methods.isEmpty ? DonateConfig.fallback().methods : methods,
-      supporters: _readStringList(
-        json['supporters'] ?? json['recent_supporters'],
-      ),
-      notices: _readStringList(json['notices']).isEmpty
-          ? DonateConfig.fallback().notices
-          : _readStringList(json['notices']),
-      monthlyGoal: monthlyGoalJson is Map
-          ? MonthlyDonationGoal.fromJson(
-              Map<String, dynamic>.from(monthlyGoalJson),
-            )
-          : null,
-    );
-  }
-
-  factory DonateConfig.fallback() {
-    return const DonateConfig(
-      enabled: true,
-      title: 'Support ${AppInfo.appName}',
-      methods: [
-        DonateMethod(
-          id: 'kofi',
-          title: 'Ko-fi',
-          subtitle: 'ko-fi.com/zarzet',
-          url: AppInfo.kofiUrl,
-          icon: 'kofi',
-          color: 0xFFFF5E5B,
-        ),
-        DonateMethod(
-          id: 'github-sponsors',
-          title: 'GitHub Sponsors',
-          subtitle: 'github.com/sponsors/zarzet',
-          url: AppInfo.githubSponsorsUrl,
-          icon: 'github',
-          color: 0xFF2D333B,
-        ),
-        DonateMethod(
-          id: 'usdt-trc20',
-          title: 'USDT (TRC20)',
-          subtitle: 'TL7iAqjq9M8BwVMi9AtHvuAGHtdwEvsDta',
-          walletAddress: 'TL7iAqjq9M8BwVMi9AtHvuAGHtdwEvsDta',
-          icon: 'crypto',
-          color: 0xFF26A17B,
-        ),
-      ],
-      supporters: [],
-      notices: [
-        'Not selling early access, premium features, or paywalls',
-        'Funds go to dev tools and testing devices',
-        'Your support helps keep this project active',
-        'Supporter list can be updated from the app API',
-      ],
-    );
-  }
-}
-
-class MonthlyDonationGoal {
-  final bool enabled;
-  final bool active;
-  final String period;
-  final String title;
-  final String description;
-  final double progressPercent;
-  final double progressRatio;
-  final bool goalReached;
-  final bool showAmounts;
-  final bool showPercentage;
-  final bool showSupporterCount;
-  final bool showSourceBreakdown;
-  final String currency;
-  final double? targetAmount;
-  final double? raisedAmount;
-  final int supporterCount;
-  final Map<String, MonthlyDonationSource> sources;
-
-  const MonthlyDonationGoal({
-    required this.enabled,
-    required this.active,
-    required this.period,
-    required this.title,
-    required this.description,
-    required this.progressPercent,
-    required this.progressRatio,
-    required this.goalReached,
-    required this.showAmounts,
-    required this.showPercentage,
-    required this.showSupporterCount,
-    required this.showSourceBreakdown,
-    required this.currency,
-    required this.targetAmount,
-    required this.raisedAmount,
-    required this.supporterCount,
-    required this.sources,
-  });
-
-  factory MonthlyDonationGoal.fromJson(Map<String, dynamic> json) {
-    final display = json['display'] is Map
-        ? Map<String, dynamic>.from(json['display'] as Map)
-        : const <String, dynamic>{};
-    final sourcesJson = json['sources'];
-    return MonthlyDonationGoal(
-      enabled: _readBool(json['enabled']),
-      active: _readBool(json['active']),
-      period: _readString(json['period']),
-      title: _mobileDonationText(
-        _readNullableString(json['title']) ??
-            'Monthly ${AppInfo.appName} development goal',
-      ),
-      description: _mobileDonationText(_readString(json['description'])),
-      progressPercent: (_readFiniteNumber(json['progress_percent']) ?? 0).clamp(
-        0,
-        double.maxFinite,
-      ),
-      progressRatio: (_readFiniteNumber(json['progress_ratio']) ?? 0).clamp(
-        0,
-        1,
-      ),
-      goalReached: _readBool(json['goal_reached']),
-      showAmounts: _readBool(display['amounts'] ?? json['amounts_visible']),
-      showPercentage: _readBool(display['percentage']),
-      showSupporterCount: _readBool(display['supporter_count']),
-      showSourceBreakdown: _readBool(display['source_breakdown']),
-      currency: _readNullableString(json['currency']) ?? 'USD',
-      targetAmount: _readFiniteNumber(json['target_amount']),
-      raisedAmount: _readFiniteNumber(json['raised_amount']),
-      supporterCount: (_readFiniteNumber(json['supporter_count']) ?? 0)
-          .clamp(0, double.maxFinite)
-          .toInt(),
-      sources: {
-        if (sourcesJson is Map)
-          for (final entry in sourcesJson.entries)
-            if (entry.key is String && entry.value is Map)
-              entry.key as String: MonthlyDonationSource.fromJson(
-                Map<String, dynamic>.from(entry.value as Map),
-              ),
-      },
-    );
-  }
-
-  bool get isVisible => enabled && active;
-}
-
-class MonthlyDonationSource {
-  final double? amount;
-
-  const MonthlyDonationSource({required this.amount});
-
-  factory MonthlyDonationSource.fromJson(Map<String, dynamic> json) =>
-      MonthlyDonationSource(amount: _readFiniteNumber(json['amount']));
-}
-
-class DonateMethod {
-  final String id;
-  final String title;
-  final String subtitle;
-  final String? url;
-  final String? walletAddress;
-  final String icon;
-  final int color;
-
-  const DonateMethod({
-    required this.id,
-    required this.title,
-    required this.subtitle,
-    this.url,
-    this.walletAddress,
-    this.icon = 'heart',
-    this.color = 0xFF6750A4,
-  });
-
-  factory DonateMethod.fromJson(Map<String, dynamic> json) {
-    return DonateMethod(
-      id: _readString(json['id']),
-      title: _readString(json['title'] ?? json['label']),
-      subtitle: _readString(json['subtitle']),
-      url: _readNullableString(json['url']),
-      walletAddress: _readNullableString(
-        json['wallet_address'] ?? json['walletAddress'],
-      ),
-      icon: _readString(json['icon']).isEmpty
-          ? 'heart'
-          : _readString(json['icon']),
-      color: _readColor(json['color']) ?? 0xFF6750A4,
-    );
-  }
-
-  bool get isWallet => walletAddress != null && walletAddress!.isNotEmpty;
-
-  bool get isLink => url != null && url!.isNotEmpty;
-
-  bool get isValid => id.isNotEmpty && title.isNotEmpty && (isLink || isWallet);
 }
 
 class AppRemoteConfigService {
@@ -492,20 +264,6 @@ String _readString(Object? value) {
   return value is String ? value.trim() : '';
 }
 
-String _mobileDonationText(String text) => text.replaceAll(
-  RegExp(r'\bSpotiFLAC(?:[ -]+Mobile)?\b', caseSensitive: false),
-  AppInfo.appName,
-);
-
-double? _readFiniteNumber(Object? value) {
-  final number = value is num
-      ? value.toDouble()
-      : value is String
-      ? double.tryParse(value)
-      : null;
-  return number != null && number.isFinite ? number : null;
-}
-
 String? _readNullableString(Object? value) {
   final text = _readString(value);
   return text.isEmpty ? null : text;
@@ -523,33 +281,6 @@ bool _readBool(Object? value) {
 DateTime? _readDate(Object? value) {
   final text = _readString(value);
   return text.isEmpty ? null : DateTime.tryParse(text);
-}
-
-List<String> _readStringList(Object? value) {
-  if (value is! List) return const [];
-  return value
-      .whereType<String>()
-      .map((text) => text.trim())
-      .where((text) => text.isNotEmpty)
-      .toList(growable: false);
-}
-
-int? _readColor(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is! String) {
-    return null;
-  }
-
-  final normalized = value.trim().replaceFirst('#', '').replaceFirst('0x', '');
-  if (normalized.length == 6) {
-    return int.tryParse('FF$normalized', radix: 16);
-  }
-  if (normalized.length == 8) {
-    return int.tryParse(normalized, radix: 16);
-  }
-  return null;
 }
 
 int _compareVersions(String left, String right) {

@@ -1,7 +1,7 @@
 {
   "adaptive_policy": "adaptive-v1",
   "lean_policy": "lean-v1",
-  "next_task": 1,
+  "next_task": 2,
   "plan": {
     "final": {"acceptance":["All approved M002 behavior works together on a clean tree.","Format, analyze, Flutter tests, Rust checks, script tests, Android unit tests and the arm64-v8a release APK checks pass.","The APK lists only arm64-v8a; its packaged locale config lists en, ar, fr; it requests RECORD_AUDIO, INTERNET, VIBRATE, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, ACCESS_LOCAL_NETWORK, CHANGE_WIFI_MULTICAST_STATE, WRITE_EXTERNAL_STORAGE, READ_EXTERNAL_STORAGE, MANAGE_EXTERNAL_STORAGE, READ_MEDIA_AUDIO, FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, FOREGROUND_SERVICE_CONNECTED_DEVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK, POST_NOTIFICATIONS, REQUEST_INSTALL_PACKAGES, WAKE_LOCK, MODIFY_AUDIO_SETTINGS; it does not request FOREGROUND_SERVICE_MICROPHONE, BLUETOOTH or BLUETOOTH_CONNECT. The baseline release APK also carries READ_MEDIA_IMAGES, READ_MEDIA_VIDEO and the app-private DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION, merged in by libraries; T10 audits them and any change is named and explained.","The report states that nothing was tested on a physical device and that release signing, playback, Cast discovery, notifications and update install are unverified."],"budget_rationale":"Verification only; small corrections at most.","change_budget":{"binary_files":0,"files":10,"lines":300,"new_files":0},"change_kind":"integration","checks":{"$workflow_record_ref":"workflow/records/missions/M002/verification.json","encoding":"checks","ids":["C005","C008","C004","C003","C007","C015","C006","C017","C016","C019","C018","C001","C002"]},"dependencies_approved":false,"scope":["lib","test","android","rust_backend/crates","scripts","assets","pubspec.yaml","README.md","CONTRIBUTING.md"],"sensitive":false,"steps":[{"action":"Run the full existing verification once and inspect the APK listing.","expected":"All pass; limits are reported.","files":[],"verification":"listed checks, then aapt2 dump resources and dump xmltree for the packaged locale config"}],"test_removals":[],"title":"Final integration verification"},
     "lean_planning": true,
@@ -21,7 +21,7 @@
     ]
   },
   "plan_review": {"$workflow_record_ref":"workflow/records/missions/M002/plan-review.json"},
-  "status": "APPROVED",
+  "status": "ACTIVE",
   "strict_lifecycle": true,
   "title": "Final Android ARM64 Cleanup"
 }

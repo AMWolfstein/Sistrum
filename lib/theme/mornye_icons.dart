@@ -44,7 +44,6 @@ IconData _cupertinoFor(IconData icon) {
     Icons.lyrics ||
     Icons.lyrics_outlined ||
     Icons.subtitles_outlined ||
-    Icons.forum_outlined => CupertinoIcons.quote_bubble,
     Icons.download ||
     Icons.download_outlined ||
     Icons.file_download_outlined ||
@@ -291,7 +290,6 @@ IconData _cupertinoFor(IconData icon) {
     Icons.add => CupertinoIcons.add,
     Icons.code => CupertinoIcons.chevron_left_slash_chevron_right,
     Icons.lightbulb_outline => CupertinoIcons.lightbulb,
-    Icons.telegram => CupertinoIcons.paperplane,
     Icons.album || Icons.album_outlined => CupertinoIcons.square_stack,
     Icons.category_outlined => CupertinoIcons.guitars,
     Icons.playlist_play => CupertinoIcons.music_note_list,

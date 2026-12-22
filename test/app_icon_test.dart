@@ -52,7 +52,7 @@ void main() {
 
   test('unmapped and non-Material icons have no symbol', () {
     expect(materialSymbolFor(null), isNull);
-    expect(materialSymbolFor(Icons.telegram), isNull);
+    expect(materialSymbolFor(Icons.ac_unit), isNull);
     expect(materialSymbolFor(CupertinoIcons.heart), isNull);
   });
 

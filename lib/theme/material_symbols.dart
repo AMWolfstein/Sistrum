@@ -290,7 +290,6 @@ final Map<IconData, IconData> _outlinedSymbols = {
   Icons.folder_outlined: Symbols.folder_rounded,
   Icons.folder_special_outlined: Symbols.folder_special_rounded,
   Icons.font_download_outlined: Symbols.font_download_rounded,
-  Icons.forum_outlined: Symbols.forum_rounded,
   Icons.graphic_eq_outlined: Symbols.graphic_eq_rounded,
   Icons.grid_view_outlined: Symbols.grid_view_rounded,
   Icons.group_remove_outlined: Symbols.group_remove_rounded,

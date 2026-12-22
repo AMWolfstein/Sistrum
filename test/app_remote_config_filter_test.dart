@@ -3,7 +3,7 @@ import 'package:mornye/services/app_remote_config_service.dart';
 
 void main() {
   group('AppRemoteConfig', () {
-    test('parses announcement and donate payloads from API JSON', () {
+    test('parses the announcement and ignores retired payload fields', () {
       final config = AppRemoteConfig.fromJson({
         'announcement': {
           'id': 'hello-2026',
@@ -11,8 +11,8 @@ void main() {
           'title': 'Server message',
           'message': 'A clear message for users',
           'cta_enabled': true,
-          'cta_label': 'Donate',
-          'cta_url': 'https://example.test/donate',
+          'cta_label': 'Read More',
+          'cta_url': 'https://example.test/news',
           'starts_at': '2026-05-01T00:00:00Z',
           'ends_at': '2026-06-01T00:00:00Z',
           'min_version': '4.5.0',
@@ -21,27 +21,7 @@ void main() {
         'donate': {
           'enabled': true,
           'title': 'Support Mornye',
-          'message': 'Help cover infrastructure.',
-          'methods': [
-            {
-              'id': 'kofi',
-              'title': 'Ko-fi',
-              'subtitle': 'ko-fi.com/example',
-              'url': 'https://ko-fi.com/example',
-              'icon': 'kofi',
-              'color': '#FF5E5B',
-            },
-            {
-              'id': 'wallet',
-              'title': 'USDT',
-              'subtitle': 'TRC20',
-              'wallet_address': 'T123',
-              'icon': 'wallet',
-              'color': '0xFF26A17B',
-            },
-          ],
-          'supporters': ['Alice', 'Bob'],
-          'notices': ['No paywalls'],
+          'monthly_goal': {'enabled': true, 'active': true},
         },
       });
 
@@ -54,12 +34,6 @@ void main() {
         ),
         isTrue,
       );
-      expect(config.donate.title, 'Support Mornye');
-      expect(config.donate.methods, hasLength(2));
-      expect(config.donate.methods.first.color, 0xFFFF5E5B);
-      expect(config.donate.methods.last.isWallet, isTrue);
-      expect(config.donate.supporters, ['Alice', 'Bob']);
-      expect(config.donate.notices, ['No paywalls']);
     });
 
     test('requires enabled announcement CTA with label and url', () {
