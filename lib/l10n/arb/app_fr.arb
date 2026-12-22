@@ -557,10 +557,6 @@
   "@aboutLogoArtist": {
     "description": "Role description for logo artist"
   },
-  "aboutTranslators": "Traducteurs",
-  "@aboutTranslators": {
-    "description": "Section for translators"
-  },
   "aboutSpecialThanks": "Remerciements particuliers",
   "@aboutSpecialThanks": {
     "description": "Section for special thanks"

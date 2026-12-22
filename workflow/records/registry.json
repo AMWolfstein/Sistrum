@@ -10,10 +10,10 @@
       "title": "Android arm64-only Mornye"
     },
     "M002": {
-      "integrity": "a779b67bc85baf2acef05f6607ffda99fe0cef758eea9ec48b1160273ee16401",
-      "status": "APPROVED",
+      "integrity": "d7d55193eb5951b571c3b5e3a9efc854a436ab1f92ca01d38f78e95f3d1978e2",
+      "status": "ACTIVE",
       "tasks": {
-        "T001": "PENDING",
+        "T001": "COMMITTED",
         "T002": "PENDING",
         "T003": "PENDING",
         "T004": "PENDING",

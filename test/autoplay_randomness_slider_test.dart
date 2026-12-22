@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   for (final mornye in [false, true]) {
-    for (final locale in ['en', 'id', 'ar']) {
+    for (final locale in ['en', 'fr', 'ar']) {
       testWidgets(
         'Autoplay slider follows style and text scale ($mornye, $locale)',
         (tester) async {
@@ -51,8 +51,7 @@ void main() {
                   data: MediaQuery.of(
                     context,
                   ).copyWith(textScaler: TextScaler.linear(2)),
-                  // Arabic is not a shipped language, so its direction is
-                  // set here instead of coming from the locale.
+                  // Pin right-to-left layout for the Arabic run.
                   child: locale == 'ar'
                       ? Directionality(
                           textDirection: TextDirection.rtl,

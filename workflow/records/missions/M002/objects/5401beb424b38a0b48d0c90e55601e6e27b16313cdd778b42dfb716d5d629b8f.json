@@ -1,0 +1,7 @@
+{
+  "F-3d8c4da288bb17e7": "The requested Gradle debug assembly exited successfully for the exact round-two diff. The APK SHA-256 matches the build log, which records Arabic and French locale configurations.",
+  "F-c3db5c63734916dc": "The actual Appearance row and sheet show and select English for de, distinguish System Default and retained choices, and persist en on explicit selection.",
+  "F-db1a5428e57d9b35": "The French test now asserts a distinct date together with 21:00 on the same concert row and retains the layout and visibility checks.",
+  "F-dcdbbc96b511c4d4": "The test explicitly loads fr, asserts the English fallback title and queries a title-only token independently of the limiter keyword.",
+  "F-f0e20bdf4c57701d": "The warning no longer derives its expected value from the widget localization getter. The literal text and active locale are independently asserted. A separate remaining finding covers the loss of distinct localized input."
+}

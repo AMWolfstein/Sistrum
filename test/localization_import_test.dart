@@ -16,7 +16,7 @@ void main() {
     }
     expect(
       supportedLanguageChoices.map((choice) => choice.$1),
-      containsAll(['vi', 'zh_CN']),
+      equals(['system', 'en', 'ar', 'fr']),
     );
   });
 
@@ -66,8 +66,8 @@ void main() {
   });
 
   for (final (locale, title) in [
-    (const Locale('vi'), 'Cài đặt'),
-    (const Locale('zh', 'CN'), '设置'),
+    (const Locale('ar'), 'الإعدادات'),
+    (const Locale('fr'), 'Paramètres'),
   ]) {
     testWidgets('new locale $locale loads through the app delegates', (
       tester,

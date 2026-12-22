@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T02:43:00.606951+00:00",
+  "classification": "BLOCKING",
+  "description": "Crash and ANR tests lose coverage of localized titles and report actions.",
+  "evidence": "The Indonesian base cases required distinct text for appAnrTitle, appCrashTitle, appCrashCopy and appCrashDetails. The French run at lines 209–235 and 306–341 now accepts the same English text as en for all four keys. A crash banner that uses English directly for those titles, copy and details would pass every adapted case. The French dismissal check exercises a different key, so it does not catch this regression. This is the same localization-coverage gap fixed in playback feedback and the other updated widgets.",
+  "fix": "Keep the literal catalog expectations and exercise the real crash banner with a focused test delegate supplying distinct ANR title, crash title, copy and details labels. Assert the appropriate titles and drive the copy and details actions by their injected labels. Preserve clipboard privacy, no repeat notification, both themes and dismissal checks.",
+  "id": "F-11dafb79e81b816a",
+  "path": "test/app_crash_report_test.dart",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

@@ -88,7 +88,7 @@ void main() {
             ),
           ),
           theme: theme,
-          locale: const Locale('id'),
+          locale: const Locale('fr'),
         ),
       );
       await tester.pumpAndSettle();
@@ -101,6 +101,7 @@ void main() {
         theme.textTheme.bodyMedium!.fontFamily,
       );
       expect(host.colorScheme, scheme);
+      expect(hostCancel, 'Annuler');
       expect(adaptedCancel, hostCancel);
       expect(tester.takeException(), isNull);
     }

@@ -1481,11 +1481,6 @@ class SettingsSearchCatalog {
            keywords: const ['developers', 'credits'],
          ),
          SettingsSearchEntry(
-           icon: Icons.translate,
-           title: l10n.aboutTranslators,
-           keywords: const ['translation credits'],
-         ),
-         SettingsSearchEntry(
            icon: Icons.code,
            title: l10n.aboutMobileSource,
            keywords: const ['github', 'source code'],

@@ -835,11 +835,23 @@ class _LanguageSelector extends StatelessWidget {
     required this.onChanged,
   });
 
-  String _getLanguageName(String code) {
+  /// The choice shown and marked for [currentLocale]. Removed saved
+  /// languages resolve to English like the rest of the app; System Default
+  /// remains its own choice.
+  String _selectedChoice() {
+    if (currentLocale == 'system' || currentLocale.isEmpty) return 'system';
+    return resolveSupportedLocale(
+      localeFromSetting(currentLocale),
+      filteredSupportedLocales,
+    ).languageCode;
+  }
+
+  String _getLanguageName() {
+    final selected = _selectedChoice();
     for (final lang in appLanguageChoices) {
-      if (lang.$1 == code) return lang.$2;
+      if (lang.$1 == selected) return lang.$2;
     }
-    return code;
+    return selected;
   }
 
   @override
@@ -850,7 +862,7 @@ class _LanguageSelector extends StatelessWidget {
     return SettingsItem(
       icon: Icons.language,
       title: context.l10n.appearanceLanguage,
-      subtitle: _getLanguageName(currentLocale),
+      subtitle: _getLanguageName(),
       onTap: () => _showLanguagePicker(context),
       showDivider: false,
     );
@@ -858,6 +870,7 @@ class _LanguageSelector extends StatelessWidget {
 
   void _showLanguagePicker(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final selected = _selectedChoice();
     showAppScrollableBottomSheet<void>(
       context: context,
       title: context.l10n.appearanceLanguage,
@@ -868,7 +881,7 @@ class _LanguageSelector extends StatelessWidget {
         itemCount: supportedLanguageChoices.length,
         itemBuilder: (context, index) {
           final lang = supportedLanguageChoices[index];
-          final isSelected = currentLocale == lang.$1;
+          final isSelected = selected == lang.$1;
           return ConnectedGroupRow(
             index: index,
             count: supportedLanguageChoices.length,

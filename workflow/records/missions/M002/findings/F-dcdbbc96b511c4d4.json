@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T01:20:20.078370+00:00",
+  "classification": "BLOCKING",
+  "description": "The replacement search query can pass without indexing the visible setting title.",
+  "evidence": "The former query relied on the localized title. The new loud volume query consists of two separate tokens, both present in SettingsSearchCatalog keywords. The other query, limiter, already covers keyword search.",
+  "fix": "Retain the limiter query and use a token unique to the expected title, such as confirm in Confirm loud volume. Keep the title assertion and explicit English fallback.",
+  "id": "F-dcdbbc96b511c4d4",
+  "path": "test/loud_volume_confirm_test.dart",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

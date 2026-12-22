@@ -312,9 +312,6 @@ class MornyeApp extends ConsumerWidget {
             );
           },
           localizationsDelegates: appLocalizationsDelegates,
-          // ARB files below the translation threshold remain bundled so
-          // translators can test them, but production users should only be
-          // offered locales selected by the completion checker.
           supportedLocales: filteredSupportedLocales,
         );
       },

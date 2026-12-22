@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mornye/l10n/app_localizations_en.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/settings_provider.dart';
@@ -346,18 +347,36 @@ void main() {
   testWidgets('Settings search finds the switch', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        locale: const Locale('id'),
+        locale: const Locale('fr'),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(),
       ),
     );
     final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold)));
+    expect(l10n.localeName, 'fr');
     final entry = SettingsSearchCatalog(
       l10n,
     ).playback.singleWhere((entry) => entry.title == l10n.confirmLoudVolume);
-    expect(entry.title, 'Konfirmasi volume keras');
+    expect(entry.title, 'Confirm loud volume');
     expect(entry.matches(SettingsSearchQuery('limiter')), isTrue);
-    expect(entry.matches(SettingsSearchQuery('volume keras')), isTrue);
+    expect(entry.matches(SettingsSearchQuery('confirm')), isTrue);
   });
+
+  test('Settings search uses the supplied localization', () {
+    final l10n = _FixtureLocalizations();
+    final entry = SettingsSearchCatalog(
+      l10n,
+    ).playback.singleWhere((entry) => entry.title == l10n.confirmLoudVolume);
+    expect(entry.title, 'Fixture loud volume');
+    expect(entry.matches(SettingsSearchQuery('fixture')), isTrue);
+  });
+}
+
+class _FixtureLocalizations extends AppLocalizationsEn {
+  @override
+  String get confirmLoudVolume => 'Fixture loud volume';
+
+  @override
+  String get confirmLoudVolumeDescription => 'Fixture description';
 }

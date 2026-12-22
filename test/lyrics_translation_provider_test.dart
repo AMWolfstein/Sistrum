@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/lyrics_translation_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
@@ -16,6 +18,7 @@ import 'package:mornye/services/lyrics_romanization.dart';
 import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/services/lyrics_translation_alignment.dart';
 import 'package:mornye/services/lyrics_translation_song_languages.dart';
+import 'package:mornye/services/romanization/text_romanizer.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -819,21 +822,126 @@ void main() {
 
     test('the app language keeps its script unromanized', () async {
       final container = await containerFor(
-        settings: _settings.copyWith(locale: 'ja'),
+        settings: _settings.copyWith(
+          locale: 'ar',
+          lyricsTranslationLanguage: '',
+        ),
       );
       final controller = container.read(lyricsTranslationProvider.notifier);
-      await controller.translate(song(['きみの', '君の名前']));
+      expect(lyricsReaderScriptsFor(container.read(settingsProvider)), {
+        LyricsScript.arabic,
+      });
+      final lyrics = song(['مرحبا بكم']);
+      expect(controller.targetFor(lyrics).code, 'ar');
+      expect((await controller.translate(lyrics)).error, isNull);
       expect(asksRomanization(), isFalse);
+      final shown = controller.shown(lyrics);
+      expect(shown.lines.single.translation, 'es:مرحبا بكم');
+      expect(shown.lines.single.romanization, isNull);
+
+      // An AI translation that asks for romanization for another script
+      // still drops the Arabic line's romanization for an Arabic reader.
+      requests.clear();
+      final mixed = song(['مرحبا بكم', 'สวัสดี']);
+      expect((await controller.translate(mixed)).error, isNull);
+      expect(asksRomanization(), isTrue);
+      final mixedShown = controller.shown(mixed);
+      expect(mixedShown.lines.map((line) => line.romanization), [
+        null,
+        'r:สวัสดี',
+      ]);
+      expect(mixedShown.lines.map((line) => line.translation), [
+        'es:مرحبا بكم',
+        'es:สวัสดี',
+      ]);
+    });
+
+    test('a reader-script change recomputes mixed-script romanization', () {
       final lyrics = song(['사랑해', 'きみの']);
-      expect(controller.shown(lyrics).lines.map((line) => line.romanization), [
+      final japanese = lyricsWithOfflineRomanization(
+        lyrics,
+        readerScripts: scriptsReadIn('ja'),
+      );
+      expect(japanese.lines.map((line) => line.romanization), [
         'saranghae',
         null,
       ]);
-      container.read(settingsProvider.notifier).setLocale('ko');
-      expect(controller.shown(lyrics).lines.map((line) => line.romanization), [
-        null,
-        'kimino',
+      final korean = lyricsWithOfflineRomanization(
+        lyrics,
+        readerScripts: scriptsReadIn('ko'),
+      );
+      expect(korean.lines.map((line) => line.romanization), [null, 'kimino']);
+    });
+
+    test('a reader switch recomputes cached mixed-script output', () async {
+      final lyrics = song(['مرحبا بكم', 'สวัสดี']);
+      final cache = LyricsTranslationCache(directory: () async => directory);
+      final key = lyricsTranslationCacheKey(
+        sourceHash: LyricsTranslationSource.of(lyrics).hash,
+        language: 'es',
+        config: lyricsAiConfigFor(_settings),
+      );
+      await cache.write(
+        key,
+        const LyricsTranslationResult(
+          ['es:مرحبا بكم', 'es:สวัสดี'],
+          romanizations: ['r:مرحبا بكم', 'r:สวัสดี'],
+        ),
+      );
+      final container = await containerFor(
+        settings: _settings.copyWith(locale: 'ar'),
+        cache: cache,
+      );
+      final controller = container.read(lyricsTranslationProvider.notifier);
+      expect(controller.shown(lyrics).lines.first.translation, isNull);
+      await _until(
+        () => container.read(lyricsTranslationProvider).results.isNotEmpty,
+      );
+      final arabic = controller.shown(lyrics);
+      expect(arabic.lines.map((line) => line.romanization), [null, 'r:สวัสดี']);
+      expect(arabic.lines.map((line) => line.translation), [
+        'es:مرحبا بكم',
+        'es:สวัสดี',
       ]);
+      expect(requests, isEmpty);
+
+      container.read(settingsProvider.notifier).setLocale('en');
+      final english = controller.shown(lyrics);
+      expect(english.lines.map((line) => line.romanization), [
+        'r:مرحبا بكم',
+        'r:สวัสดี',
+      ]);
+      expect(english.lines.map((line) => line.translation), [
+        'es:مرحبا بكم',
+        'es:สวัสดี',
+      ]);
+      expect(requests, isEmpty);
+    });
+
+    test('System Default keeps a device reader while an app language wins', () {
+      for (final device in const [Locale('ja'), Locale('ko')]) {
+        expect(
+          resolveSupportedLocale(device, filteredSupportedLocales),
+          const Locale('en'),
+          reason: '$device UI fallback',
+        );
+        expect(
+          lyricsReaderScriptsFor(
+            const AppSettings(locale: 'system'),
+            deviceLocale: device,
+          ),
+          scriptsReadIn(device.languageCode),
+          reason: '$device device reader',
+        );
+        expect(
+          lyricsReaderScriptsFor(
+            const AppSettings(locale: 'ar'),
+            deviceLocale: device,
+          ),
+          {LyricsScript.arabic},
+          reason: '$device app override',
+        );
+      }
     });
 
     test('romanization off asks the AI for none', () async {

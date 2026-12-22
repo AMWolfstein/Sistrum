@@ -1,12 +1,14 @@
 import 'dart:convert';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/l10n/app_localizations.dart';
+import 'package:mornye/l10n/app_localizations_fr.dart';
 import 'package:mornye/l10n/l10n.dart' show appLocalizationsDelegates;
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
@@ -87,6 +89,41 @@ class _PermissionExtensions extends _Extensions {
     );
   }
 }
+
+class _PermissionFixtureLocalizations extends AppLocalizationsFr {
+  @override
+  String get extensionPermissionAllDomains => 'Fixture all domains';
+
+  @override
+  String get extensionPermissionHttp => 'Fixture HTTP';
+
+  @override
+  String extensionPermissionNetwork(String domain) => 'Fixture network $domain';
+
+  @override
+  String extensionPermissionStorage(String scope) => 'Fixture storage $scope';
+}
+
+class _PermissionFixtureDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _PermissionFixtureDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(_PermissionFixtureLocalizations());
+
+  @override
+  bool shouldReload(covariant LocalizationsDelegate<AppLocalizations> old) =>
+      false;
+}
+
+final _permissionFixtureDelegates = <LocalizationsDelegate<dynamic>>[
+  const _PermissionFixtureDelegate(),
+  ...appLocalizationsDelegates.where((d) => d != AppLocalizations.delegate),
+];
 
 void main() {
   const channel = MethodChannel('com.zarz.mornye/backend');
@@ -292,7 +329,7 @@ void main() {
           extensionProvider.overrideWith(_PermissionExtensions.new),
         ],
         child: const MaterialApp(
-          locale: Locale('id'),
+          locale: Locale('fr'),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: ExtensionDetailPage(extensionId: 'example.account'),
@@ -300,11 +337,46 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Akses jaringan ke semua domain'), findsOneWidget);
-    expect(find.text('Koneksi HTTP tanpa enkripsi diizinkan'), findsOneWidget);
-    expect(find.text('Akses jaringan ke example.com'), findsOneWidget);
-    expect(find.text('Akses penyimpanan: cache'), findsOneWidget);
-    expect(find.textContaining('Network access'), findsNothing);
+    expect(find.text('Autorisations'), findsOneWidget);
+    expect(find.text('Network access to all domains'), findsOneWidget);
+    expect(find.text('Unencrypted HTTP connections allowed'), findsOneWidget);
+    expect(find.text('Network access to example.com'), findsOneWidget);
+    expect(find.text('Storage access: cache'), findsOneWidget);
+    expect(find.textContaining('Akses jaringan'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('extension permissions use the supplied localization', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          channel,
+          (call) async => call.method == 'getExtensionSettings' ? '{}' : null,
+        );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(FixedSettingsNotifier.new),
+          extensionProvider.overrideWith(_PermissionExtensions.new),
+        ],
+        child: MaterialApp(
+          locale: const Locale('fr'),
+          localizationsDelegates: _permissionFixtureDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const ExtensionDetailPage(extensionId: 'example.account'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Fixture all domains'), findsOneWidget);
+    expect(find.text('Fixture HTTP'), findsOneWidget);
+    expect(find.text('Fixture network example.com'), findsOneWidget);
+    expect(find.text('Fixture storage cache'), findsOneWidget);
+    expect(find.text('Network access to all domains'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

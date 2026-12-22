@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T01:20:20.078443+00:00",
+  "classification": "BLOCKING",
+  "description": "The French USB cases do not explicitly verify the English fallback for missing strings.",
+  "evidence": "The new fr runs compare several rendered labels to French localization getters for keys absent from app_fr.arb, including usbFormatUnsupported, usbDecoderUnavailable and usbChannelsUnsupported. The widget helper and expected value can agree on a wrong fallback. Distinctness alone also does not establish English for the missing labels.",
+  "fix": "For the cases whose French keys are absent, compare the rendered strings to independent English fixtures or explicitly to the English locale output. Keep distinctness, interpolation and the assertions for genuinely translated French values.",
+  "id": "F-4a685d96e0c51b07",
+  "path": "test/usb_output_status_label_test.dart",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

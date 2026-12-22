@@ -69,11 +69,11 @@ void main() {
           format: 'flac',
         ),
       ),
-      const Locale('id'),
+      const Locale('fr'),
     );
 
     expect(
-      find.text(DateFormat.yMMMd('id').add_Hm().format(_date)),
+      find.text(DateFormat.yMMMd('fr').add_Hm().format(_date)),
       findsOneWidget,
     );
     expect(find.textContaining('Aug'), findsNothing);

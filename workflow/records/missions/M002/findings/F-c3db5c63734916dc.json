@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T01:20:20.078312+00:00",
+  "classification": "BLOCKING",
+  "description": "A removed saved language still appears in Settings as a raw code with no selected language.",
+  "evidence": "For a saved value like de, lib/app.dart resolves English, but _LanguageSelector._getLanguageName returns de and the sheet compares the raw value against its four entries. All four comparisons fail. The new tests exercise locale resolution and list membership separately, so they miss the inconsistent Settings row and selection.",
+  "fix": "Use the effective English fallback in the row and selected option for removed saved values. Preserve System Default as a distinct choice and preserve en/ar/fr selections. Exercise a removed value through the actual row and sheet.",
+  "id": "F-c3db5c63734916dc",
+  "path": "lib/screens/settings/appearance_settings_page_widgets.dart",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

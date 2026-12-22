@@ -64,9 +64,6 @@ commit_preprocessors = [
 
 # Regex for parsing and grouping commits
 commit_parsers = [
-  # Skip noise: translation commits from Crowdin
-  { message = "^New translations", skip = true },
-  { message = "^Update source file", skip = true },
   # Skip merge commits
   { message = "^Merge", skip = true },
   # Skip version bump commits

@@ -1,0 +1,12 @@
+[
+  "Only app_en.arb, app_ar.arb and app_fr.arb remain under lib/l10n/arb; the generator, filteredSupportedLocales, filteredLocaleCodes, the language picker (plus System Default) and locale_config.xml contain exactly en, ar, fr. The 70 percent coverage rule and its comments are gone.",
+  "New test/supported_locales_test.dart asserts the exact locale set, that each removed language resolves to English from the system locale and from a saved setting, and that a manual en/ar/fr choice is respected.",
+  "compact_l10n_test: for every current case the implementer records whether it tests selection, fallback or regional matching. Selection and fallback use en/ar/fr; regional-match behaviour is preserved with a synthetic supported list passed to resolveSupportedLocale. Case count does not drop.",
+  "A test that switches to ar or fr asserts a translated value only for keys that exist in that ARB file; otherwise it asserts the English fallback explicitly. No assertion is weakened or removed. Locale uses unrelated to app UI (romanization, radio, translation targets) stay unchanged unless they fail.",
+  "Crowdin is gone: crowdin.yml, both badges, README, CONTRIBUTING.md, cliff.toml text, the about-page translators section, its settings-search entry and the aboutTranslators key (3 ARB files). Remaining settings-search entries still resolve. README states 3 languages.",
+  "values-in Android widget resources are removed. app_ar.arb and app_fr.arb gain no translations in this ticket.",
+  "android/app/build.gradle.kts localeFilters is exactly en, ar, fr (today it lacks ar and keeps removed locales). The packaged APK locale configurations are verified by check_apk_contents.py from android-leftovers on, at final.",
+  "test/lyrics_translation_provider_test.dart \"the app language keeps its script unromanized\" drives the target from the app locale: it is rewritten with app locale ar and an Arabic-script line, asserting the line stays unromanized and the target is ar. Locale values that are independent inputs of romanization or radio tests stay.",
+  "The review report records, per adapted test case, whether it used selection, fallback or regional matching and what it uses now.",
+  "Zero-leftover rule (owner order): the independent review returns PASS with ZERO findings of any kind (code, comments, docs, names, tests); every finding is fixed inside this ticket before commit and nothing is carried to another ticket. Everything committed is written in English, except app translation content and test data."
+]

@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T02:00:23.639816+00:00",
+  "classification": "BLOCKING",
+  "description": "Most missing French USB status strings still have no explicit English fallback assertion.",
+  "evidence": "The distinct-state loop asserts only 14 unique labels. French lacks usbOutputReady, usbOutputPreparing, usbOutputCancelled, usbPermissionDeclined, usbDacFormatRejectedGeneric, usbDacUnsupported, usbDacOpenFailed, usbPrepareTimeout, usbDecodeFailed and usbAndroidVersion. Wrong but distinct output for any of these still passes. The new literal expectations exercise other branches and do not close this part of the original fallback finding.",
+  "fix": "Compare each missing-key status to the corresponding independent English output in the same case, covering all listed keys. Preserve the distinctness check and assertions for the genuinely translated values.",
+  "id": "F-7bd743baa80b4da6",
+  "path": "test/usb_output_status_label_test.dart",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

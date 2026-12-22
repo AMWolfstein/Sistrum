@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T02:43:00.606989+00:00",
+  "classification": "BLOCKING",
+  "description": "USB format and playback tests lose coverage of the caller-supplied localization.",
+  "evidence": "The literal en/fr checks now cover the actual English fallback correctly. In the base, the Indonesian run supplied distinct usbFormatUnsupported, usbDecoderUnavailable, usbChannelsUnsupported, usbDacFormatRejected, usbOutputLossySource and usbOutputResampled values. All six are absent from the current French catalog, so matching English text in both test runs can no longer detect a hard-coded English template in usbOutputStatusLabel or _activeRate. French general fallback and state distinctness check other branches.",
+  "fix": "Keep the literal fallback matrix and add a test-only localization fixture for the formerly distinct format, decoder, channel, rejection, lossy and resampling messages. Exercise the existing statuses with distinct returned strings and retain the argument, mono-format and active playback assertions.",
+  "id": "F-f43a07dc7e47e056",
+  "path": "test/usb_output_status_label_test.dart",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

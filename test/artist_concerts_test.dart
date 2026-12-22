@@ -228,20 +228,25 @@ void main() {
               ),
             ),
           ),
-          language: 'id',
+          language: 'fr',
         ),
       );
       await tester.pumpAndSettle();
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
       await tester.pumpAndSettle();
-      expect(find.text('Semua Konser Mendatang'), findsOneWidget);
+      expect(find.text('Tous les concerts à venir'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Example City, Region'), 200);
-      await tester.scrollUntilVisible(find.textContaining('21.00'), 150);
+      await tester.scrollUntilVisible(
+        find.textContaining('mar. 6 oct. · 21:00'),
+        150,
+      );
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
       await tester.pumpAndSettle();
       expect(find.text('Example City, Region'), findsOneWidget);
+      expect(find.textContaining('mar. 6 oct. · 21:00'), findsOneWidget);
+      expect(find.textContaining('Tue, Oct 6'), findsNothing);
       expect(
-        tester.getBottomLeft(find.textContaining('21.00')).dy,
+        tester.getBottomLeft(find.textContaining('mar. 6 oct. · 21:00')).dy,
         lessThanOrEqualTo(600),
       );
       expect(tester.takeException(), isNull);

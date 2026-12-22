@@ -1,0 +1,176 @@
+{
+  "blocking": [],
+  "budget": {
+    "binary_files": 0,
+    "files": 76,
+    "lines": 160489,
+    "new_files": 1
+  },
+  "counts": {
+    "added": 1757,
+    "binary_files": 0,
+    "deleted": 155009,
+    "files": 74,
+    "lines": 156766,
+    "new_files": 1
+  },
+  "diff": "2a6e34828f8d61fc9bf632619db67e7bd209a564cdba1a9e10a7c351b22e32c6",
+  "status": "PASS",
+  "warnings": [
+    {
+      "code": "COMPLEXITY_DELTA",
+      "detail": "+8 branch/operator markers (heuristic)",
+      "path": "lib/services/romanization/text_romanizer.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/app_crash_report_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/app_remote_config_service_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/artist_concerts_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/artist_discography_sort_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/autoplay_randomness_slider_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/batch_track_actions_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/cast_output_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/clickable_metadata_messages_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/compact_l10n_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/donate_page_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/download_folder_recovery_dialog_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/extension_auto_update_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/extension_settings_ui_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/folder_template_settings_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/headphone_resume_settings_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/import_queue_feedback_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/library_playlist_drag_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/library_row_date_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/localization_import_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/loud_volume_confirm_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/lyrics_romanization_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/lyrics_translation_provider_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/main_shell_keyboard_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/material_expressive_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/playback_feedback_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/playback_tempo_sheet_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/re_enrich_result_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/track_metadata_file_info_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/tutorial_copy_test.dart"
+    },
+    {
+      "code": "TEST_EDIT",
+      "detail": "Reviewer must verify assertions were not weakened",
+      "path": "test/usb_output_status_label_test.dart"
+    }
+  ]
+}

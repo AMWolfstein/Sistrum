@@ -1207,10 +1207,6 @@
   "@aboutAppManager": {
     "description": "Role description for the contributor who manages the app's community and moderates it"
   },
-  "aboutTranslators": "Translators",
-  "@aboutTranslators": {
-    "description": "Section for translators"
-  },
   "aboutSpecialThanks": "Special Thanks",
   "@aboutSpecialThanks": {
     "description": "Section for special thanks"

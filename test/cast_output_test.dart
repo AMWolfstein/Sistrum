@@ -1,12 +1,49 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/app_localizations.dart';
+import 'package:mornye/l10n/app_localizations_en.dart';
+import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/widgets/cast_device_picker.dart';
+
+class _FixtureLocalizations extends AppLocalizationsEn {
+  @override
+  String get audioOutputCastOther => 'Fixture cast other';
+
+  @override
+  String audioOutputCastKindList(String first, String last) => '$first+$last';
+
+  @override
+  String audioOutputCastDescription(String kinds) =>
+      'Fixture description: $kinds';
+
+  @override
+  String audioOutputCastSearching(String kinds) => 'Fixture searching: $kinds';
+}
+
+class _FixtureDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _FixtureDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(_FixtureLocalizations());
+
+  @override
+  bool shouldReload(covariant LocalizationsDelegate<AppLocalizations> old) =>
+      false;
+}
+
+final _fixtureDelegates = <LocalizationsDelegate<dynamic>>[
+  const _FixtureDelegate(),
+  ...appLocalizationsDelegates.where((d) => d != AppLocalizations.delegate),
+];
 
 /// Records every call; closed by the test that made it.
 class _FakeTransport implements CastTransport {
@@ -222,13 +259,13 @@ void main() {
 
   group('castKindNames', () {
     final en = lookupAppLocalizations(const Locale('en'));
-    final id = lookupAppLocalizations(const Locale('id'));
+    final fr = lookupAppLocalizations(const Locale('fr'));
 
     test('names the listed kinds in plain words', () {
       expect(castKindNames(en), 'Google Cast, DLNA and FCast');
       expect(castKindNames(en, {CastKind.cast}), 'Google Cast');
       expect(castKindNames(en, CastKind.others), 'DLNA and FCast');
-      expect(castKindNames(id, CastKind.others), 'DLNA dan FCast');
+      expect(castKindNames(fr, CastKind.others), 'DLNA and FCast');
     });
 
     test('a kind left out of the named list still has its name', () {
@@ -242,9 +279,56 @@ void main() {
         'Google Cast, DLNA and FCast devices on the same Wi-Fi network',
       );
       expect(
-        id.audioOutputCastSearching(castKindNames(id, CastKind.others)),
-        'Mencari perangkat DLNA dan FCast…',
+        fr.audioOutputCastSearching(castKindNames(fr, CastKind.others)),
+        'Looking for DLNA and FCast devices…',
       );
+    });
+
+    test('kind joining uses the supplied localization', () {
+      final fixture = _FixtureLocalizations();
+      expect(castKindNames(fixture, CastKind.others), 'DLNA+FCast');
+    });
+
+    testWidgets('cast picker uses the supplied localization', (tester) async {
+      final transport = _FakeTransport();
+      final output = CastOutput(transport: transport, nativePicker: false);
+      addTearDown(() async {
+        output.dispose();
+        await transport.close();
+      });
+      tester.view.physicalSize = const Size(420, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('fr'),
+          localizationsDelegates: _fixtureDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: TextButton(
+                  onPressed: () => showCastDevicePicker(
+                    context,
+                    output: output,
+                    kinds: CastKind.others,
+                  ),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Fixture cast other'), findsOneWidget);
+      expect(find.text('Fixture description: DLNA+FCast'), findsOneWidget);
+      expect(find.text('Fixture searching: DLNA+FCast'), findsOneWidget);
+      expect(find.text('Other TVs and speakers'), findsNothing);
+      expect(find.text('Looking for DLNA and FCast devices…'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   });
 }

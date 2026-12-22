@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T02:00:23.639796+00:00",
+  "classification": "BLOCKING",
+  "description": "The new reader-switch test no longer checks recomputation through the provider.",
+  "evidence": "The original case kept one controller and lyrics object, called shown(), changed settings via setLocale(), then called shown() again. The new Japanese/Korean test calls lyricsWithOfflineRomanization directly with two sets. It cannot catch a stale _shown cache in the controller or a settings-to-reader wiring regression. The separate Arabic case never changes locale after caching its mixed-script result.",
+  "fix": "Keep the service fixture and restore an assertion through one controller on the same lyrics instance. Use a supported Arabic-to-English switch and mock a cached mixed-script translation with a non-changing explicit translation target so the reader-policy change itself must invalidate the displayed result.",
+  "id": "F-f77cec8f2b7978e2",
+  "path": "test/lyrics_translation_provider_test.dart",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

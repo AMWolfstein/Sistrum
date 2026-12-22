@@ -1,0 +1,592 @@
+{
+  "reviewer": "Anubis",
+  "session": "anubis-m002-t001-round3-1ae8dada-a011-4c08-9ddd-8537fef09531",
+  "request": {
+    "task": "M002-T001",
+    "base": "172d3bf00b62e8e1b7bd463f6b6e90b654257aae",
+    "diff_hash": "7d4e96979f6f0a7dae45e962f0b80b153bd8c83711d7da01ba14f523be3547a4",
+    "contract": "f6308961660cc155fff3bda26e9beee4ad900aa4bea7b47dcc7bf2c4b7c1ec8a",
+    "verification_hash": "21bfe42eec883efad854ab89b6a216230343809788fe2496d8f147aeac8c84b1",
+    "graph_hash": "2f8f3bdd7faf0af104bbea73e0aecaaf9b06415af55605fee2e70328f3741447",
+    "round": 3
+  },
+  "diff_hash": "7d4e96979f6f0a7dae45e962f0b80b153bd8c83711d7da01ba14f523be3547a4",
+  "result": "NEEDS_FIXES",
+  "summary": "Two blocking test-coverage gaps remain after all 51 chunks were reviewed. The reported prior fixes are verified. Crash reporting and several USB labels can still bypass the supplied locale and pass the adapted tests.",
+  "root_cause": "The remaining adaptations replace distinct Indonesian text with the same English text in both exercised locales, eliminating the distinction that previously detected hard-coded output.",
+  "approach": "Compared the old and new cases with the ARB catalogs and traced the label calls to the actual banner and USB formatter. Preserve exact English fallback assertions and supply distinct copy through focused test-only fixtures at both consumers.",
+  "acceptance": [],
+  "fixed_findings": [
+    "F-1118cc65d34084f5",
+    "F-3d8c4da288bb17e7",
+    "F-47139cf72771a94f",
+    "F-4a685d96e0c51b07",
+    "F-7bd743baa80b4da6",
+    "F-ba63354716dff903",
+    "F-c3db5c63734916dc",
+    "F-cd6a68942a389a22",
+    "F-db1a5428e57d9b35",
+    "F-dcdbbc96b511c4d4",
+    "F-f0e20bdf4c57701d",
+    "F-f77cec8f2b7978e2"
+  ],
+  "verified_resolutions": [],
+  "findings": [
+    {
+      "classification": "BLOCKING",
+      "path": "test/app_crash_report_test.dart",
+      "description": "Crash and ANR tests lose coverage of localized titles and report actions.",
+      "evidence": "The Indonesian base cases required distinct text for appAnrTitle, appCrashTitle, appCrashCopy and appCrashDetails. The French run at lines 209–235 and 306–341 now accepts the same English text as en for all four keys. A crash banner that uses English directly for those titles, copy and details would pass every adapted case. The French dismissal check exercises a different key, so it does not catch this regression. This is the same localization-coverage gap fixed in playback feedback and the other updated widgets.",
+      "fix": "Keep the literal catalog expectations and exercise the real crash banner with a focused test delegate supplying distinct ANR title, crash title, copy and details labels. Assert the appropriate titles and drive the copy and details actions by their injected labels. Preserve clipboard privacy, no repeat notification, both themes and dismissal checks."
+    },
+    {
+      "classification": "BLOCKING",
+      "path": "test/usb_output_status_label_test.dart",
+      "description": "USB format and playback tests lose coverage of the caller-supplied localization.",
+      "evidence": "The literal en/fr checks now cover the actual English fallback correctly. In the base, the Indonesian run supplied distinct usbFormatUnsupported, usbDecoderUnavailable, usbChannelsUnsupported, usbDacFormatRejected, usbOutputLossySource and usbOutputResampled values. All six are absent from the current French catalog, so matching English text in both test runs can no longer detect a hard-coded English template in usbOutputStatusLabel or _activeRate. French general fallback and state distinctness check other branches.",
+      "fix": "Keep the literal fallback matrix and add a test-only localization fixture for the formerly distinct format, decoder, channel, rejection, lossy and resampling messages. Exercise the existing statuses with distinct returned strings and retain the argument, mono-format and active playback assertions."
+    }
+  ],
+  "resolution_evidence": {
+    "F-3d8c4da288bb17e7": "The approved debug assembly exited successfully for this round, with ar/fr packaged. Independently matched the APK SHA-256 f29c5766eb5fe1507e39dbc7873bf131ee2d72f299adb2f8209f0fa4fd7acd8a.",
+    "F-c3db5c63734916dc": "The actual Appearance row and sheet show and select English for de, distinguish System Default and retained choices, and persist en on explicit selection.",
+    "F-db1a5428e57d9b35": "The French test now asserts a distinct date together with 21:00 on the same concert row and retains the layout and visibility checks.",
+    "F-dcdbbc96b511c4d4": "The test explicitly loads fr, asserts the English fallback title and queries a title-only token independently of the limiter keyword.",
+    "F-f0e20bdf4c57701d": "The warning no longer derives its expected value from the widget localization getter. The literal text and active locale are independently asserted. A separate remaining finding covers the loss of distinct localized input.",
+    "F-1118cc65d34084f5": "The app-locale case uses ar as the implicit target with romanization enabled and checks Arabic lines are protected before and after mocked AI output. The fixed-target cache case keeps the same controller and lyrics instance through the reader switch.",
+    "F-4a685d96e0c51b07": "Independent literal English expectations now cover statuses backed by missing French catalog entries, including interpolated formats and playback labels. A separate finding concerns lost proof that the formatter uses the caller localization.",
+    "F-cd6a68942a389a22": "Arabic classification uses both Unicode Arabic script and letter category. Tests cover supplementary letters, Arabic-only lines and Cyrillic mixed with neutral Arabic comma and digits. The Thai fixture is now described accurately.",
+    "F-ba63354716dff903": "The reader helper restores the raw device locale for System Default. Japanese and Korean inputs verify reader protection despite English UI fallback, and an explicit Arabic selection overrides either device locale. The translation target path retains its existing behavior.",
+    "F-f77cec8f2b7978e2": "The cached mixed-script regression switches the reader from ar to en with the same controller, lyrics instance and Spanish target. It verifies the Arabic romanization changes while the translations, Thai output and request count remain stable.",
+    "F-7bd743baa80b4da6": "The French-fallback matrix now compares each cited status with independent English literals, and preserves distinctness and the translated French general fallback. Caller localization coverage is tracked separately.",
+    "F-47139cf72771a94f": "Playback feedback, donation clipboard, cast helpers and picker, and headphone controls now have distinct injected strings at their actual consumers. The literal comparisons and prior behavior checks are retained in those files."
+  },
+  "test_removal_evidence": {},
+  "chunk_reviews": [
+    {
+      "id": "C001",
+      "hash": "d4d450b8e54027321bc03c9a77be54490f5338363f8ebaa6532eee2fff7f28f1",
+      "paths": [
+        "CONTRIBUTING.md"
+      ],
+      "result": "PASS",
+      "evidence": "Removed the Crowdin link and described the three retained ARBs in the contribution guide."
+    },
+    {
+      "id": "C002",
+      "hash": "97572290a43f1a3258668ba051312182e8bdc54faa1def5a60600f1419b6c995",
+      "paths": [
+        "README.md",
+        "cliff.toml",
+        "crowdin.yml"
+      ],
+      "result": "PASS",
+      "evidence": "README states three languages and removes the badge links and acknowledgement link. Removed the automation config and its changelog parser exclusions."
+    },
+    {
+      "id": "C003",
+      "hash": "10f8c1ea3aab393b8f46e407a99c73c4abf0062ec309393f0e10179f1840f68b",
+      "paths": [
+        "android/app/build.gradle.kts",
+        "android/app/src/main/res/values-in/download_widget_strings.xml",
+        "android/app/src/main/res/values-in/player_widget_strings.xml",
+        "android/app/src/main/res/xml/locale_config.xml"
+      ],
+      "result": "PASS",
+      "evidence": "Gradle and Android locale XML both specify en/ar/fr. Removed Indonesian widget values have default resource counterparts. The approved debug assembly log identifies this diff, reports exit 0 and lists packaged ar/fr locales. The APK SHA-256 independently matches the artifact."
+    },
+    {
+      "id": "C004",
+      "hash": "6facbd12b4ba834ddde01eb9172cf85b814c5a2777c1f97432fcac136e34f062",
+      "paths": [
+        "assets/readme/badges/badge-crowdin-dark.svg",
+        "assets/readme/badges/badge-crowdin-light.svg"
+      ],
+      "result": "PASS",
+      "evidence": "Both deleted badges were Crowdin-only SVG images. No tracked application or documentation references remain."
+    },
+    {
+      "id": "C005",
+      "hash": "1d1605481a3ba1d5de41f818b8ae71d1a6a2c3c37c6764a6b614dbf9a4418abb",
+      "paths": [
+        "lib/app.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Removed the obsolete threshold comment. Traced saved-locale and device-locale selection through MaterialApp.router and the common resolver."
+    },
+    {
+      "id": "C006",
+      "hash": "8bf88b8db4e55014925aba1694444dc9745f5d46c9c50a0b81918cdaf15e60ff",
+      "paths": [
+        "lib/constants/language_choices.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Settings and setup share the exact en/ar/fr plus System Default registry. The picker resolves a removed saved locale to the English choice."
+    },
+    {
+      "id": "C007",
+      "hash": "ebf2382f797255a061bf955e10c199c04cfe2d05ad13f38d7048b1f78a860862",
+      "paths": [
+        "lib/l10n/arb/app_ar.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Compared the full old and new Arabic catalogs. The translator key and metadata are the only removed entries; no values were added or changed."
+    },
+    {
+      "id": "C008",
+      "hash": "0878f583e4f9c59560790e8300c934b6bf61eb91dc1947c1ef078d77b0da5d55",
+      "paths": [
+        "lib/l10n/arb/app_de.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C009",
+      "hash": "eb7d1ac782f15c30ac891c09d0bdce4d8b4e8e45b06cb017ec5e3b6f1fc107f8",
+      "paths": [
+        "lib/l10n/arb/app_en.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Compared the full old and new English catalogs. Only the translator key and metadata were removed."
+    },
+    {
+      "id": "C010",
+      "hash": "5235fe6af7aaad2f431039c04dc93c3c37dadb489a69193532283bfa3cc296dd",
+      "paths": [
+        "lib/l10n/arb/app_es.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C011",
+      "hash": "afd50e3f164526672000a261a2dc5263fafa7f2ef92f3332c84ebc1a8afb3397",
+      "paths": [
+        "lib/l10n/arb/app_es_ES.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C012",
+      "hash": "c7cfe322c1ed3cdee00e6b4b6f5437ba41a61522768dea06a15cee98a3d4fe93",
+      "paths": [
+        "lib/l10n/arb/app_fr.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Compared the full old and new French catalogs. The translator key and metadata are the only removed entries; no values were added or changed."
+    },
+    {
+      "id": "C013",
+      "hash": "354346f1d9696059c5c7aeb44d0a95a57d604bbe799bb071a5b39490903c7d76",
+      "paths": [
+        "lib/l10n/arb/app_hi.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C014",
+      "hash": "8389a41cd3888e60816e0f9075caa893bb7fb29cb5770826e44ecff2f44cbc54",
+      "paths": [
+        "lib/l10n/arb/app_id.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C015",
+      "hash": "6ab66cf88ed2ce9f074638acb074a32d2c226ec8401703ddce70ab125fa3f05d",
+      "paths": [
+        "lib/l10n/arb/app_it.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C016",
+      "hash": "6c2c500ea429ec3604da9f8be82786d24afd84324460a4b0ffad53e96e0cb410",
+      "paths": [
+        "lib/l10n/arb/app_ja.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C017",
+      "hash": "485f640486277907f4e576a11a1b71daeb21a06f5472cbafcb03235e2c29ef17",
+      "paths": [
+        "lib/l10n/arb/app_ko.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C018",
+      "hash": "511f5aeb1d06dccda5019ae27080932da938a44d5c317104285dd28517f87d1a",
+      "paths": [
+        "lib/l10n/arb/app_nl.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C019",
+      "hash": "2b4e299cbe3e558e90b591a2ff240cff94165f39c20a3311f3553f743f5cfc39",
+      "paths": [
+        "lib/l10n/arb/app_pt.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C020",
+      "hash": "32ba86cb519cdb77f395a5527a1d835c8dcd5e520d34faec2fdec3edfe0f3800",
+      "paths": [
+        "lib/l10n/arb/app_pt_PT.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C021",
+      "hash": "64b232f2af02c9f7832b9b7d790d865ad6753a6cf2307dfb6a0b20926f704a2e",
+      "paths": [
+        "lib/l10n/arb/app_ru.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C022",
+      "hash": "953c317ae1676b617d2301dc6d0cccbf68ee88a6739d8ce9bc8d4f51690cef6c",
+      "paths": [
+        "lib/l10n/arb/app_tr.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C023",
+      "hash": "8b751959a66753021cf1811fa2c5497cc7c3abf3f678958e4cf64267e4851b01",
+      "paths": [
+        "lib/l10n/arb/app_uk.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C024",
+      "hash": "27afefc6623783e773563031687a8c6b0062f6cc8c2d545e03c4bb2b941f896d",
+      "paths": [
+        "lib/l10n/arb/app_vi.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C025",
+      "hash": "6e287b64c1e9c071ce005757273634d921776e3a38ece12eb108c03f1f3200be",
+      "paths": [
+        "lib/l10n/arb/app_zh.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C026",
+      "hash": "8a0a156a0ee08a46593214002de8d74d627044bd2c2968a61b015429ff36f14a",
+      "paths": [
+        "lib/l10n/arb/app_zh_CN.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C027",
+      "hash": "09a8001fd76140a127e5a2ee6ce91b5e4106fb9d4d89643bce3b7cae7e2613b8",
+      "paths": [
+        "lib/l10n/arb/app_zh_TW.arb"
+      ],
+      "result": "PASS",
+      "evidence": "Verified complete approved locale catalog deletion against its base blob, including all messages and metadata. The file is absent and neither generated nor selectable as an app locale."
+    },
+    {
+      "id": "C028",
+      "hash": "570ba57eae958267d27b49d29bc8b0481d5b71265e5887595816c9d48de7dcf5",
+      "paths": [
+        "lib/l10n/supported_locales.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Verified exact en/ar/fr list and code set, threshold removal, exact and language match precedence, and the English fallback used by the app and out-of-tree localizations."
+    },
+    {
+      "id": "C029",
+      "hash": "c7f653743d7853f3346e97fd72975b216a78696658c1620bbe18db520c0aed95",
+      "paths": [
+        "lib/providers/lyrics_translation_provider.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Verified original raw device fallback for reader scripts with an injectable test input. The app selection overrides device reader scripts and the translation target path stays independent."
+    },
+    {
+      "id": "C030",
+      "hash": "f1921fa7352e9e2a401ada06d16b2493ffcaca7dc3e69168074f28c402db7238",
+      "paths": [
+        "lib/screens/settings/about_page.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Removed only the About translators section and its private data and widgets. Traced remaining About section and search labels in the page."
+    },
+    {
+      "id": "C031",
+      "hash": "0c30b4f1a5a9944a02fc2eef9b4012dcc47d18bcf999825403e1d1b6f91db751",
+      "paths": [
+        "lib/screens/settings/appearance_settings_page.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Import makes the existing shared locale resolver available to the language selector part."
+    },
+    {
+      "id": "C032",
+      "hash": "94217e06ff062a3f47144aab23b05ac9b0732f5261176cc0e263d4b4f28719f1",
+      "paths": [
+        "lib/screens/settings/appearance_settings_page_widgets.dart"
+      ],
+      "result": "PASS",
+      "evidence": "The row and sheet resolve unsupported saved settings to English and preserve System Default as a separate choice. The real widget tests exercise selection indicators and storage."
+    },
+    {
+      "id": "C033",
+      "hash": "e962e94fb949074ab0089a63888873e2dfa8ecaa9c3a4f733bb54f6db1b357b7",
+      "paths": [
+        "lib/services/lyrics_translation_languages.dart",
+        "lib/services/romanization/text_romanizer.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Arabic letters are recognized by Unicode script and letter category. Other Arabic-script characters stay outside the new reader match. Offline romanization follows the existing non-Latin eligibility contract, and the translation-language comment names the three app locales."
+    },
+    {
+      "id": "C034",
+      "hash": "d2367e4a12399dd3b13809596574b2b4f81e6b9a45bafb149fbd878ce59408a0",
+      "paths": [
+        "lib/utils/settings_search_catalog.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Deleted the translator search entry. Remaining About entries still use their existing page labels and routes."
+    },
+    {
+      "id": "C035",
+      "hash": "01a17a0cab0657025532ce6a61326220671e84f1214c8d7f46e5481c029bc3da",
+      "paths": [
+        "lib/widgets/settings_group.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Compared the full formatting hunk. SliverPadding still receives the same margin and _cards() result. The formatter's required normalization is within lib/ scope and changes no behavior."
+    },
+    {
+      "id": "C036",
+      "hash": "2504db5b086368c4d7660d1a187fa5092954f0dae2b25fa8a91d3bbeff30565d",
+      "paths": [
+        "scripts/gen_l10n.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Generator still reads filteredLocaleCodes and inherits English where needed. The generation log confirms four outputs for three locales and the generated classes and locale list agree."
+    },
+    {
+      "id": "C037",
+      "hash": "9b9942c312bc388068e1c6d0eb949c2eedc95ab9ea3df12b7438dd3010c27ce1",
+      "paths": [
+        "test/app_crash_report_test.dart",
+        "test/app_remote_config_service_test.dart"
+      ],
+      "result": "NEEDS_FIXES",
+      "evidence": "Diagnostics ANR and Home card switched from id to fr, preserving actions and privacy but losing distinct copy coverage for four labels, as reported. Remote configuration goal dates use a distinct French month in place of the Indonesian month, retaining values and layout."
+    },
+    {
+      "id": "C038",
+      "hash": "a91241829315355745deb4cade82509ddef9cba4105ed3150cca943030f4a8b7",
+      "paths": [
+        "test/artist_concerts_test.dart",
+        "test/artist_discography_sort_test.dart",
+        "test/autoplay_randomness_slider_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Concert rows retain a distinct French date and time and layout checks. Discography covers French partial failure, English fallback and injected variants. The autoplay slider changes id to fr and retains themes, text scale and the RTL case."
+    },
+    {
+      "id": "C039",
+      "hash": "71b0f9c15ed29c1b4931162d01b8a3df43b82f025798acd488a4eae969759037",
+      "paths": [
+        "test/batch_track_actions_test.dart",
+        "test/cast_output_test.dart",
+        "test/clickable_metadata_messages_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Batch conversion messages retain fallback and counts and demonstrate caller localization with distinct fixture output. Cast checks literal joining and search text plus a distinct fixture on the real picker. The album navigation case expects the French unavailable message."
+    },
+    {
+      "id": "C040",
+      "hash": "cfca568374b3ac3e25e36d588677d7e642690f895fe7d9f376933bf50e616758",
+      "paths": [
+        "test/compact_l10n_test.dart",
+        "test/donate_page_test.dart",
+        "test/download_folder_recovery_dialog_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Compact locale cases cover generated selection parity, translated titles, explicit English fallback and synthetic exact and language-only country matching. Donation clipboard preserves fallback and asserts distinct snackbar copy through the real page. Download recovery uses existing French keys and retains the same retry and reselect behavior in both themes."
+    },
+    {
+      "id": "C041",
+      "hash": "2cd787308d25f95e97613d5ab388d001afaa7a6c0c66d190232ce7111fc912f2",
+      "paths": [
+        "test/extension_auto_update_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Extension update notices switch the singular and plural Indonesian inputs to exact English fallback under French, retaining both count paths."
+    },
+    {
+      "id": "C042",
+      "hash": "8882664bd01408b390d72a9251da901f73e1e1bb7547e5e1b3aeef9defe758b0",
+      "paths": [
+        "test/extension_settings_ui_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Extension permission rows retain network, domain, insecure HTTP and storage cases, plus a distinct test delegate and literal French-catalog expectations."
+    },
+    {
+      "id": "C043",
+      "hash": "96a2ecd4615867f35d3730a7fe89af4e632d07b89d2d5001a65a36d6fa07cbde",
+      "paths": [
+        "test/folder_template_settings_test.dart",
+        "test/headphone_resume_settings_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Folder reorganization and example cases keep cancellation, outcome and path checks while switching to French and exercising distinct fixture strings. The headphone control uses French fallback and tests injected choices scoped to the actual segmented control in both themes."
+    },
+    {
+      "id": "C044",
+      "hash": "29ac03eec723b971f0559a8c1a5470562c438cf7c00f837dc4c87e1b8589fa56",
+      "paths": [
+        "test/import_queue_feedback_test.dart",
+        "test/library_playlist_drag_test.dart",
+        "test/library_row_date_test.dart",
+        "test/localization_import_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Import reading explicitly asserts French fallback. Playlist drag count and Library row date use distinct retained French output. Localization imports select the exact locale list and separately load Arabic and French through the delegates."
+    },
+    {
+      "id": "C045",
+      "hash": "2897193fcce2da47509188625350c904146d3a8c3676b59bc12f8529bd52f03a",
+      "paths": [
+        "test/loud_volume_confirm_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "French search fallback uses a literal title, a title-only query and the existing limiter keyword. The fixture uses a distinct title and query to show caller localization."
+    },
+    {
+      "id": "C046",
+      "hash": "7f125968e210d6298fafc8901e0950f9fec29e86ff8161d583f0a9cac4248d12",
+      "paths": [
+        "test/lyrics_romanization_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Arabic recognition checks Arabic-only lines, supplementary letters, mixed unsupported scripts and Cyrillic with neutral Arabic digits and punctuation. Reader cases retain offline and AI output filtering checks."
+    },
+    {
+      "id": "C047",
+      "hash": "9cbf231c1d03df5fab9e288c1bec712044e44593cfdfac783987390af52515c4",
+      "paths": [
+        "test/lyrics_translation_provider_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Arabic target and protection exercise the actual request and response path with romanization enabled. Cached mixed-script recomputation keeps one controller, one lyric object and a fixed target while changing the reader. Unsupported device languages retain their script in System Default."
+    },
+    {
+      "id": "C048",
+      "hash": "7ecbd49a88f1fa174f3d417507cbbbda9ef9218335583bef90655698c80b3164",
+      "paths": [
+        "test/main_shell_keyboard_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Shell side effects still assert the exact sequence of en then non-English locale, now fr."
+    },
+    {
+      "id": "C049",
+      "hash": "808eb4cac30036c349002b9b8d4d87072c2390ca110d6b45e66b924e24498f4f",
+      "paths": [
+        "test/material_expressive_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "The Material bridge substitutes fr for id and retains the host localization, font, theme and AMOLED assertions."
+    },
+    {
+      "id": "C050",
+      "hash": "c11945c68360667790e1d4ab084bc8e0aa2b3b8df3d334e45eb215c385275056",
+      "paths": [
+        "test/playback_feedback_test.dart",
+        "test/playback_tempo_sheet_test.dart"
+      ],
+      "result": "PASS",
+      "evidence": "Mute warning cases retain literal fallback, active locale, replay timing and theme checks, with a distinct fixture through the widget. Tempo retains locale-specific decimal formatting and checks caller localization for summary text."
+    },
+    {
+      "id": "C051",
+      "hash": "a845fb0865adcd04957f41affa0eccc8a58cf2c32e832a07ed0865fdc6fa028c",
+      "paths": [
+        "test/re_enrich_result_test.dart",
+        "test/supported_locales_test.dart",
+        "test/track_metadata_file_info_test.dart",
+        "test/tutorial_copy_test.dart",
+        "test/usb_output_status_label_test.dart"
+      ],
+      "result": "NEEDS_FIXES",
+      "evidence": "Re-enrich verifies French status routing, counts and localized text. Locale tests exercise exact selection and all removed-code fallbacks plus the real picker. File-info dates use French formatting. Tutorial cases preserve feature descriptions through retained French strings. USB now has independent English fallback and French generic-label checks. Six formerly distinct USB templates still lack caller-localization coverage."
+    }
+  ],
+  "integration_review": "Reviewed all 51 exported CLI chunks for the exact request, plus application callers and the new locale test. Compared each of the 18 full catalog deletions line by line against its base blob and confirmed the retained catalogs lose only the translator entry and metadata. The locale registry, generator, launch path, settings and setup pickers, Gradle filter and locale XML agree on en/ar/fr. The selected locale and the lyric reader policy remain independent. Crowdin and its translator UI and search entry are gone in the approved scope. The formatter change is behavior-neutral. Compared adapted tests against the base and found no whole-case deletions. The scope guard records 74 files, 156413 changed lines, one new file and no blockers. The bound graph and all eight required checks passed with intact evidence logs. Flutter recorded 8055 passing and four skipped, and Python recorded 35 passing. Verified the exact approved Android debug command and matched the current APK hash and ar/fr packaging evidence. The full APK audit remains scheduled later. This review ran no builds or application tests and used the supplemental statistics analyzer in stdout-only mode.",
+  "progress_evidence": {
+    "F-cd6a68942a389a22": "Arabic classification uses both Unicode Arabic script and letter category. Tests cover supplementary letters, Arabic-only lines and Cyrillic mixed with neutral Arabic comma and digits. The Thai fixture is now described accurately.",
+    "F-ba63354716dff903": "The reader helper restores the raw device locale for System Default. Japanese and Korean inputs verify reader protection despite English UI fallback, and an explicit Arabic selection overrides either device locale. The translation target path retains its existing behavior.",
+    "F-f77cec8f2b7978e2": "The cached mixed-script regression switches the reader from ar to en with the same controller, lyrics instance and Spanish target. It verifies the Arabic romanization changes while the translations, Thai output and request count remain stable.",
+    "F-7bd743baa80b4da6": "The French-fallback matrix now compares each cited status with independent English literals, and preserves distinctness and the translated French general fallback. Caller localization coverage is tracked separately.",
+    "F-47139cf72771a94f": "Playback feedback, donation clipboard, cast helpers and picker, and headphone controls now have distinct injected strings at their actual consumers. The literal comparisons and prior behavior checks are retained in those files."
+  },
+  "check_progress": {
+    "flutter analyze": {
+      "status": "PASS",
+      "evidence": ".work/evidence/M002-T001/verify/00.log"
+    },
+    "l10n generation succeeds": {
+      "status": "PASS",
+      "evidence": ".work/evidence/M002-T001/verify/01.log"
+    },
+    "flutter test": {
+      "status": "PASS",
+      "evidence": ".work/evidence/M002-T001/verify/02.log"
+    },
+    "python script tests": {
+      "status": "PASS",
+      "evidence": ".work/evidence/M002-T001/verify/03.log"
+    },
+    "dart format": {
+      "status": "PASS",
+      "evidence": ".work/evidence/M002-T001/verify/04.log"
+    },
+    "no Crowdin left": {
+      "status": "PASS",
+      "evidence": ".work/evidence/M002-T001/verify/05.log"
+    },
+    "exact ARB and locale set": {
+      "status": "PASS",
+      "evidence": ".work/evidence/M002-T001/verify/06.log"
+    },
+    "exact Android resource locale filter": {
+      "status": "PASS",
+      "evidence": ".work/evidence/M002-T001/verify/07.log"
+    }
+  },
+  "acceptance_progress": {}
+}

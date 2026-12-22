@@ -6,7 +6,7 @@ import 'package:mornye/screens/queue_tab.dart';
 void main() {
   for (final (locale, month) in [
     (const Locale('en'), 'May'),
-    (const Locale('id'), 'Mei'),
+    (const Locale('fr'), 'mai'),
   ]) {
     testWidgets('a Library row date follows the app language ($locale)', (
       tester,

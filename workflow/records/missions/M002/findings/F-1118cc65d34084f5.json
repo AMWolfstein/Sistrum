@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T01:20:20.078396+00:00",
+  "classification": "BLOCKING",
+  "description": "The Arabic lyrics test can pass while translation still requests romanization of Arabic text, and it drops prior behavior checks.",
+  "evidence": "The changed case no longer calls translate or checks the prompt. Arabic is absent from scriptsReadIn and _scriptOf in lib/services/romanization/text_romanizer.dart. With Arabic selected, shown() on untranslated Arabic returns null because offline romanization cannot produce it. The same line is eligible for AI romanization through linesNeedingAiRomanization when translation and romanization are on. The old case also checked romanization of a different script and recomputation after a locale change.",
+  "fix": "Keep the Arabic target assertion, exercise the mock translation route with romanization enabled, and ensure the Arabic reader script is protected from AI romanization and output. Preserve the mixed-script and locale-change coverage through an independent system-locale or reader-script fixture.",
+  "id": "F-1118cc65d34084f5",
+  "path": "test/lyrics_translation_provider_test.dart",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

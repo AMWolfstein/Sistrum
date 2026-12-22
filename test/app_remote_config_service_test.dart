@@ -125,14 +125,14 @@ void main() {
             theme: MornyeTheme.build(brightness),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            locale: const Locale('id'),
+            locale: const Locale('fr'),
             home: DonatePage(remoteConfigService: service),
           ),
         ),
       );
       await tester.pumpAndSettle();
       expect(find.text('Monthly development goal'), findsOneWidget);
-      expect(find.text('Oktober 2026'), findsOneWidget);
+      expect(find.text('octobre 2026'), findsOneWidget);
       expect(find.text('9%'), findsOneWidget);
       expect(find.text('14 supporters'), findsNothing);
       expect(

@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mornye/l10n/app_localizations_fr.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/app_crash_report.dart';
 import 'package:mornye/providers/app_crash_provider.dart';
@@ -24,6 +26,40 @@ Map<String, dynamic> _report() => {
   'runtime_error': 'StateError: request failed access_token=secret-value',
   'runtime_stack': '#0 Example.decode (example.dart:12)',
 };
+
+class _FixtureLocalizations extends AppLocalizationsFr {
+  @override
+  String get appAnrTitle => 'Fixture ANR title';
+
+  @override
+  String get appCrashTitle => 'Fixture crash title';
+
+  @override
+  String get appCrashCopy => 'Fixture copy report';
+
+  @override
+  String get appCrashDetails => 'Fixture view details';
+}
+
+class _FixtureDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _FixtureDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(_FixtureLocalizations());
+
+  @override
+  bool shouldReload(covariant LocalizationsDelegate<AppLocalizations> old) =>
+      false;
+}
+
+final _fixtureDelegates = <LocalizationsDelegate<dynamic>>[
+  const _FixtureDelegate(),
+  ...appLocalizationsDelegates.where((d) => d != AppLocalizations.delegate),
+];
 
 void main() {
   test('an error line ends with the first frames of its stack', () {
@@ -214,7 +250,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
-          locale: const Locale('id'),
+          locale: const Locale('fr'),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(
@@ -226,13 +262,47 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Aplikasi sebelumnya berhenti merespons'), findsOneWidget);
-    expect(find.text('Aplikasi sebelumnya mengalami crash'), findsNothing);
-    expect(find.text('Tutup'), findsNothing);
+    expect(find.text('The app previously stopped responding'), findsOneWidget);
+    expect(find.text('The app previously crashed'), findsNothing);
+    expect(find.text('Ignorer'), findsNothing);
     expect(shownCalls, 0);
-    await tester.tap(find.text('Salin laporan untuk developer'));
+    await tester.tap(find.text('Copy report for developer'));
     await tester.pumpAndSettle();
     expect(clipboard, contains('Android exit reason code: 6'));
+  });
+
+  testWidgets('diagnostics use the supplied localization for a seen ANR', (
+    tester,
+  ) async {
+    shownId = '123456';
+    stored!['reason_code'] = 6;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('fr'),
+          localizationsDelegates: _fixtureDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: AppCrashBanner(diagnostic: true),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Fixture ANR title'), findsOneWidget);
+    expect(find.text('Fixture crash title'), findsNothing);
+    expect(find.text('The app previously stopped responding'), findsNothing);
+    expect(find.text('Fixture copy report'), findsOneWidget);
+    expect(find.text('Fixture view details'), findsOneWidget);
+    expect(find.text('Ignorer'), findsNothing);
+    expect(shownCalls, 0);
+    await tester.tap(find.text('Fixture copy report'));
+    await tester.pumpAndSettle();
+    expect(clipboard, contains('Android exit reason code: 6'));
+    expect(shownCalls, 0);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('an inactive tab does not consume its crash notice', (
@@ -310,7 +380,7 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
-            locale: const Locale('id'),
+            locale: const Locale('fr'),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: const Scaffold(
@@ -320,24 +390,69 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Aplikasi sebelumnya mengalami crash'), findsOneWidget);
+      expect(find.text('The app previously crashed'), findsOneWidget);
       expect(find.text('Fatal signal 6 (SIGABRT)'), findsOneWidget);
-      await tester.tap(find.text('Salin laporan untuk developer'));
+      await tester.tap(find.text('Copy report for developer'));
       await tester.pumpAndSettle();
       expect(clipboard, contains('Abort message: invalid pointer'));
       expect(clipboard, contains('Example Phone'));
       expect(clipboard, isNot(contains('secret-value')));
-      expect(find.text('Aplikasi sebelumnya mengalami crash'), findsOneWidget);
+      expect(find.text('The app previously crashed'), findsOneWidget);
       // The full report opens in a sheet rather than expanding on Home.
       expect(find.textContaining('Abort message'), findsNothing);
-      await tester.tap(find.text('Lihat error dan log'));
+      await tester.tap(find.text('View error and log'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Abort message: invalid pointer'), findsOne);
       Navigator.of(tester.element(find.byType(AppCrashBanner))).pop();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Tutup'));
+      await tester.tap(find.text('Ignorer'));
       await tester.pumpAndSettle();
-      expect(find.text('Aplikasi sebelumnya mengalami crash'), findsNothing);
+      expect(find.text('The app previously crashed'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final mornye in [false, true]) {
+    testWidgets('Home crash card uses the supplied localization ($mornye)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
+            locale: const Locale('fr'),
+            localizationsDelegates: _fixtureDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(
+              body: SingleChildScrollView(child: AppCrashBanner()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Fixture crash title'), findsOneWidget);
+      expect(find.text('Fixture ANR title'), findsNothing);
+      expect(find.text('The app previously crashed'), findsNothing);
+      expect(find.text('Fatal signal 6 (SIGABRT)'), findsOneWidget);
+      expect(shownCalls, 1);
+      await tester.tap(find.text('Fixture copy report'));
+      await tester.pumpAndSettle();
+      expect(clipboard, contains('Abort message: invalid pointer'));
+      expect(clipboard, contains('Example Phone'));
+      expect(clipboard, isNot(contains('secret-value')));
+      expect(find.text('Fixture crash title'), findsOneWidget);
+      expect(shownCalls, 1);
+      // The full report opens in a sheet rather than expanding on Home.
+      expect(find.textContaining('Abort message'), findsNothing);
+      await tester.tap(find.text('Fixture view details'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Abort message: invalid pointer'), findsOne);
+      Navigator.of(tester.element(find.byType(AppCrashBanner))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ignorer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fixture crash title'), findsNothing);
+      expect(shownCalls, 1);
       expect(tester.takeException(), isNull);
     });
   }

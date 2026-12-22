@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mornye/l10n/app_localizations_en.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/track_provider.dart';
@@ -248,12 +249,38 @@ void main() {
       discographyFetchMessage(l10n, failedAlbums: 0, outcome: 'Added'),
       'Added',
     );
+    final fr = lookupAppLocalizations(const Locale('fr'));
     expect(
-      discographyFetchMessage(
-        lookupAppLocalizations(const Locale('id')),
-        failedAlbums: 2,
-      ),
-      'Album ini tidak dapat dimuat. Coba lagi.',
+      discographyFetchMessage(fr, failedAlbums: 2),
+      'Could not load these albums. Try again.',
+    );
+    expect(
+      discographyFetchMessage(fr, failedAlbums: 2, outcome: 'Added'),
+      'Added\nImpossible de récupérer certains albums',
+    );
+    final fixture = _FixtureLocalizations();
+    expect(
+      discographyFetchMessage(fixture, failedAlbums: 2),
+      'Fixture albums unavailable',
+    );
+    expect(
+      discographyFetchMessage(fixture, failedAlbums: 2, outcome: 'Added'),
+      'Added\nFixture partial albums failed',
+    );
+    expect(
+      discographyFetchMessage(fixture, failedAlbums: 0),
+      'Fixture no albums',
     );
   });
+}
+
+class _FixtureLocalizations extends AppLocalizationsEn {
+  @override
+  String get discographyFetchFailedAll => 'Fixture albums unavailable';
+
+  @override
+  String get discographyFailedToFetch => 'Fixture partial albums failed';
+
+  @override
+  String get discographyNoAlbums => 'Fixture no albums';
 }

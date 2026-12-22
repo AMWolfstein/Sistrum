@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T01:20:20.078343+00:00",
+  "classification": "BLOCKING",
+  "description": "The concert schedule case no longer distinguishes French time and date formatting from English.",
+  "evidence": "The original Indonesian run required 21.00. DateFormat.Hm produces 21:00 for both fr and en, so the revised test passes even if the date/time formatter ignores the app locale. The translated heading is independent of the formatter.",
+  "fix": "Retain the time and layout checks and assert a French-specific date from the same schedule row, using a fixture that produces distinct French and English MMMEd output.",
+  "id": "F-db1a5428e57d9b35",
+  "path": "test/artist_concerts_test.dart",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

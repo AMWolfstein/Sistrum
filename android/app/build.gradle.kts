@@ -60,22 +60,8 @@ android {
         // Keep only Android resources for Mornye's active UI locales.
         localeFilters += listOf(
             "en",
-            "ko",
+            "ar",
             "fr",
-            "es",
-            "es-rES",
-            "de",
-            "uk",
-            "ru",
-            "tr",
-            "id",
-            "in",
-            "pt",
-            "pt-rPT",
-            "ja",
-            "vi",
-            "zh",
-            "zh-rCN",
         )
     }
 

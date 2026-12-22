@@ -75,11 +75,14 @@ final pinyinDataLoaderProvider = Provider<PinyinDataLoader>(
 
 /// The scripts of the app's language, or of the system's when the app
 /// follows it: the user reads them, so they are never romanized.
-Set<LyricsScript> lyricsReaderScriptsFor(AppSettings settings) =>
-    lyricsReaderScripts(
-      localeFromAppSetting(settings.locale) ??
-          PlatformDispatcher.instance.locale,
-    );
+Set<LyricsScript> lyricsReaderScriptsFor(
+  AppSettings settings, {
+  Locale? deviceLocale,
+}) => lyricsReaderScripts(
+  localeFromAppSetting(settings.locale) ??
+      deviceLocale ??
+      PlatformDispatcher.instance.locale,
+);
 
 /// Whether a translation of [lyrics] also asks for romanization: for the
 /// lines offline romanization cannot give, when the settings want both.

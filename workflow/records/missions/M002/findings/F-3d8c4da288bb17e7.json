@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T01:20:20.078261+00:00",
+  "classification": "BLOCKING",
+  "description": "The approved Android debug assembly step has no current verification evidence.",
+  "evidence": "The source-level locale filter check passed. Step 3 also specifies gradle -p android :app:assembleDebug. The eight bound verification logs do not include that command, and the existing debug APK predates the reviewed diff. Later APK audits are separately scheduled.",
+  "fix": "Run the approved debug assembly for this ticket and preserve its result with the current diff before requesting review again. Keep the full APK audit in its planned later tickets.",
+  "id": "F-3d8c4da288bb17e7",
+  "path": "android/app/build.gradle.kts",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

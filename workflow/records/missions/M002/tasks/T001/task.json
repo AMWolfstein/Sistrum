@@ -1,0 +1,170 @@
+{
+  "record": {
+    "acceptance": {
+      "$workflow_record_ref": "workflow/records/missions/M002/objects/fe54f1a13bcafabc3275031855e7fa02888dd0f6f61b8a0bcbc9877d6ecf1401.json"
+    },
+    "approval": "PASS",
+    "base": "172d3bf00b62e8e1b7bd463f6b6e90b654257aae",
+    "baseline": null,
+    "blocking_resolutions": [
+      "F-3d8c4da288bb17e7",
+      "F-c3db5c63734916dc",
+      "F-db1a5428e57d9b35",
+      "F-dcdbbc96b511c4d4",
+      "F-1118cc65d34084f5",
+      "F-f0e20bdf4c57701d",
+      "F-4a685d96e0c51b07",
+      "F-cd6a68942a389a22",
+      "F-ba63354716dff903",
+      "F-f77cec8f2b7978e2",
+      "F-7bd743baa80b4da6",
+      "F-47139cf72771a94f",
+      "F-11dafb79e81b816a",
+      "F-f43a07dc7e47e056"
+    ],
+    "budget_rationale": "Deletes 154489 ARB lines plus source and test edits; one slice because the registry, generator and tests must change together. First so later tickets edit 3 ARB files. Steps list 61 paths from the current inventory; the file budget adds margin.",
+    "change_budget": {
+      "binary_files": 0,
+      "files": 76,
+      "lines": 160489,
+      "new_files": 1
+    },
+    "change_kind": "removal",
+    "checks": [
+      {
+        "argv": [
+          "flutter",
+          "analyze"
+        ],
+        "name": "flutter analyze",
+        "required": true,
+        "timeout": 1800
+      },
+      {
+        "argv": [
+          "dart",
+          "scripts/gen_l10n.dart"
+        ],
+        "name": "l10n generation succeeds",
+        "required": true,
+        "timeout": 600
+      },
+      {
+        "argv": [
+          "flutter",
+          "test"
+        ],
+        "name": "flutter test",
+        "required": true,
+        "timeout": 5400
+      },
+      {
+        "argv": [
+          "python3",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "scripts",
+          "-p",
+          "test_*.py"
+        ],
+        "name": "python script tests",
+        "required": true,
+        "timeout": 600
+      },
+      {
+        "argv": [
+          "dart",
+          "format",
+          "--output=none",
+          "--set-exit-if-changed",
+          "lib",
+          "test",
+          "integration_test"
+        ],
+        "name": "dart format",
+        "required": true,
+        "timeout": 900
+      },
+      {
+        "argv": [
+          "bash",
+          "-c",
+          "git grep --untracked -nIE -e '[Cc]rowdin|CROWDIN' -- '.' ':!CHANGELOG.md' ':!workflow/**' ':!AGENTS.md' ':!rust_backend/vendor/**' ':!third_party/*/CHANGELOG.md' ':!scripts/check_residue.py' ':!scripts/test_check_residue.py' ':!scripts/residue_allowlist.json'; test $? -eq 1"
+        ],
+        "name": "no Crowdin left",
+        "required": true,
+        "timeout": 300
+      },
+      {
+        "argv": [
+          "python3",
+          "-c",
+          "import pathlib,re;a=sorted(p.name for p in pathlib.Path('lib/l10n/arb').glob('*'));assert a==['app_ar.arb','app_en.arb','app_fr.arb'],a;x=sorted(re.findall(r'android:name=\"([^\"]+)\"',pathlib.Path('android/app/src/main/res/xml/locale_config.xml').read_text()));assert x==['ar','en','fr'],x"
+        ],
+        "name": "exact ARB and locale set",
+        "required": true,
+        "timeout": 900
+      },
+      {
+        "argv": [
+          "python3",
+          "-c",
+          "import pathlib,re;m=re.search(r'localeFilters\\s*\\+=\\s*listOf\\((.*?)\\)',pathlib.Path('android/app/build.gradle.kts').read_text(),re.S);x=sorted(re.findall(r'\"([^\"]+)\"',m.group(1)));assert x==['ar','en','fr'],x"
+        ],
+        "name": "exact Android resource locale filter",
+        "required": true,
+        "timeout": 600
+      }
+    ],
+    "commit_message": "refactor(l10n)!: keep only English, Arabic and French and remove Crowdin (M002-T001)\n\nKeep only the English, Arabic and French language files and locale lists, including the Android resource locale filter.\nRemove Crowdin configuration, badges, documentation references and the translator credits section.\nShow English in the language picker for a removed saved locale, and keep Arabic readers protected from Arabic romanization.\nAdapt the locale tests so they still prove the supplied localization is used, and add a test for the supported locale set.\n\nWorkflow-Diff: 2a6e34828f8d61fc9bf632619db67e7bd209a564cdba1a9e10a7c351b22e32c6\nCo-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>",
+    "committed_at": "2026-12-22T03:17:39.151312+00:00",
+    "created": "2026-12-22T00:11:33.967263+00:00",
+    "dependencies_approved": true,
+    "id": "M002-T001",
+    "implementer": "ptah-m002",
+    "mission": "M002",
+    "override": null,
+    "phase": "implementation",
+    "recovery": null,
+    "review_policy": "progress-v1",
+    "scope": [
+      "lib/",
+      "scripts/gen_l10n.dart",
+      "crowdin.yml",
+      "cliff.toml",
+      "CONTRIBUTING.md",
+      "README.md",
+      "assets/readme/badges/",
+      "android/app/src/main/res/",
+      "test/",
+      "integration_test/",
+      "android/app/build.gradle.kts"
+    ],
+    "sensitive": false,
+    "status": "COMMITTED",
+    "steps": {
+      "$workflow_record_ref": "workflow/records/missions/M002/tickets/T001.md",
+      "encoding": "steps"
+    },
+    "strict_lifecycle": true,
+    "strict_resolutions": [],
+    "test_removals": [],
+    "ticket": "languages-reduction",
+    "title": "refactor(l10n)!: keep only English, Arabic and French and remove Crowdin",
+    "type": "MISSION"
+  },
+  "sections": {
+    "delivery": "workflow/records/missions/M002/tasks/T001/delivery.json",
+    "graph": "workflow/records/missions/M002/tasks/T001/graph.json",
+    "implementation_guard": "workflow/records/missions/M002/tasks/T001/guard.json",
+    "reviews": [
+      "workflow/records/missions/M002/tasks/T001/reviews/round-001.json",
+      "workflow/records/missions/M002/tasks/T001/reviews/round-002.json",
+      "workflow/records/missions/M002/tasks/T001/reviews/round-003.json",
+      "workflow/records/missions/M002/tasks/T001/reviews/round-004.json"
+    ],
+    "verification": "workflow/records/missions/M002/tasks/T001/verification.json"
+  }
+}

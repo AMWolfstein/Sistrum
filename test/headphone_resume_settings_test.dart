@@ -1,9 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mornye/l10n/app_localizations_en.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/theme_settings.dart';
@@ -22,6 +24,7 @@ Future<ProviderContainer> _pumpPage(
   bool mornye = false,
   AppSettings settings = const AppSettings(),
   String locale = 'en',
+  List<LocalizationsDelegate<dynamic>>? delegates,
 }) async {
   SharedPreferences.setMockInitialValues({});
   // A phone width, so the three choices must share one row.
@@ -40,7 +43,7 @@ Future<ProviderContainer> _pumpPage(
             ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
             : AppTheme.light(),
         locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
+        localizationsDelegates: delegates ?? appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const PlaybackSettingsPage(),
       ),
@@ -63,6 +66,51 @@ Future<void> _scrollToChoice(WidgetTester tester) async {
 /// The connected button group lays a label out more than once; any copy
 /// sits on the same segment.
 Finder _option(String label) => find.text(label).first;
+
+class _FixtureLocalizations extends AppLocalizationsEn {
+  @override
+  String get playbackOnHeadphonesConnected => 'Fixture headphones title';
+
+  @override
+  String get playbackHeadphonesOff => 'Fixture off';
+
+  @override
+  String get playbackHeadphonesAfterDisconnect => 'Fixture reconnect';
+
+  @override
+  String get playbackHeadphonesAlways => 'Fixture always';
+
+  @override
+  String get playbackHeadphonesOffDescription => 'Fixture off description';
+
+  @override
+  String get playbackOnHeadphonesConnectedDescription =>
+      'Fixture always description';
+
+  @override
+  String get playbackResumeOnReconnectDescription =>
+      'Fixture reconnect description';
+}
+
+class _FixtureDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _FixtureDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(_FixtureLocalizations());
+
+  @override
+  bool shouldReload(covariant LocalizationsDelegate<AppLocalizations> old) =>
+      false;
+}
+
+final _fixtureDelegates = <LocalizationsDelegate<dynamic>>[
+  const _FixtureDelegate(),
+  ...appLocalizationsDelegates.where((d) => d != AppLocalizations.delegate),
+];
 
 Future<Set<String>> _searchTitles(WidgetTester tester) async {
   await tester.pumpWidget(
@@ -128,17 +176,29 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Indonesian shows its own choices ($mornye)', (tester) async {
-      await _pumpPage(tester, mornye: mornye, locale: 'id');
+    testWidgets('French resolves the headphones choices ($mornye)', (
+      tester,
+    ) async {
+      await _pumpPage(tester, mornye: mornye, locale: 'fr');
       // By its title: the page holds other segmented controls above it.
+      final title = find.text('Play when headphones connect');
       await tester.scrollUntilVisible(
-        find.text('Putar saat earphone atau mobil terhubung'),
+        title,
         200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      for (final label in ['Mati', 'Sambung lagi', 'Selalu']) {
-        expect(find.text(label), findsWidgets, reason: label);
+      final row = find.ancestor(
+        of: title,
+        matching: find.byType(SettingsSegmentedRow),
+      );
+      expect(row, findsOneWidget);
+      for (final label in ['Off', 'Reconnect', 'Always']) {
+        expect(
+          find.descendant(of: row, matching: find.text(label)),
+          findsWidgets,
+          reason: label,
+        );
       }
       expect(tester.takeException(), isNull);
     });
@@ -154,6 +214,38 @@ void main() {
       expect(find.text(_title), findsNothing);
     });
   }
+
+  testWidgets('headphones control uses the supplied localization', (
+    tester,
+  ) async {
+    await _pumpPage(tester, locale: 'fr', delegates: _fixtureDelegates);
+    final title = find.text('Fixture headphones title');
+    await tester.scrollUntilVisible(
+      title,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final row = find.ancestor(
+      of: title,
+      matching: find.byType(SettingsSegmentedRow),
+    );
+    expect(row, findsOneWidget);
+    for (final label in [
+      'Fixture off',
+      'Fixture reconnect',
+      'Fixture always',
+    ]) {
+      expect(
+        find.descendant(of: row, matching: find.text(label)),
+        findsWidgets,
+        reason: label,
+      );
+    }
+    expect(find.text('Play when headphones connect'), findsNothing);
+    expect(find.text('Play when headphones or a car connect'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('a saved old switch shows as Always', (tester) async {
     await _pumpPage(

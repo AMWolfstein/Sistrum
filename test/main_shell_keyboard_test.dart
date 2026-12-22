@@ -266,11 +266,11 @@ void main() {
     tester,
   ) async {
     final locale = await pumpShell(tester);
-    locale.value = const Locale('id');
+    locale.value = const Locale('fr');
     await tester.pump();
     await tester.pump();
 
-    expect(languageTags, ['en', 'id']);
+    expect(languageTags, ['en', 'fr']);
     expect(tester.takeException(), isNull);
   });
 

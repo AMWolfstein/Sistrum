@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mornye/l10n/app_localizations_fr.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/settings_provider.dart';
@@ -28,6 +29,52 @@ Object? _result(String method, Object? args) {
     _ => 'Example Album',
   };
 }
+
+class _FolderFixtureLocalizations extends AppLocalizationsFr {
+  @override
+  String get folderExampleArtistName => 'Fixture Artist';
+
+  @override
+  String get folderExampleAlbumName => 'Fixture Album';
+
+  @override
+  String get folderExamplePlaylistName => 'Fixture Playlist';
+
+  @override
+  String get folderExampleTrack => 'Fixture Track';
+
+  @override
+  String reorganizeLibraryStopped(int moved, int total, int failed) =>
+      'Fixture stopped $moved/$total/$failed';
+
+  @override
+  String reorganizeLibraryDone(int moved, int total) =>
+      'Fixture done $moved/$total';
+
+  @override
+  String reorganizeLibraryDoneWithFailures(int moved, int total, int failed) =>
+      'Fixture failures $moved/$total/$failed';
+}
+
+class _FolderFixtureDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _FolderFixtureDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(_FolderFixtureLocalizations());
+
+  @override
+  bool shouldReload(covariant LocalizationsDelegate<AppLocalizations> old) =>
+      false;
+}
+
+final _folderFixtureDelegates = <LocalizationsDelegate<dynamic>>[
+  const _FolderFixtureDelegate(),
+  ...appLocalizationsDelegates.where((d) => d != AppLocalizations.delegate),
+];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -242,14 +289,39 @@ void main() {
       ),
       'Moved 10 of 10 files',
     );
-    final id = lookupAppLocalizations(const Locale('id'));
+    final fr = lookupAppLocalizations(const Locale('fr'));
     expect(
       reorganizeLibraryResultMessage(
-        id,
+        fr,
         const LibraryReorganizationResult(moved: 2, failed: 1, cancelled: true),
         5,
       ),
-      'Dihentikan setelah memindahkan 2 dari 5 file · 1 gagal',
+      'Stopped after moving 2 of 5 files · 1 failed',
+    );
+    final fixture = _FolderFixtureLocalizations();
+    expect(
+      reorganizeLibraryResultMessage(
+        fixture,
+        const LibraryReorganizationResult(moved: 2, failed: 1, cancelled: true),
+        5,
+      ),
+      'Fixture stopped 2/5/1',
+    );
+    expect(
+      reorganizeLibraryResultMessage(
+        fixture,
+        const LibraryReorganizationResult(moved: 10),
+        10,
+      ),
+      'Fixture done 10/10',
+    );
+    expect(
+      reorganizeLibraryResultMessage(
+        fixture,
+        const LibraryReorganizationResult(moved: 2, failed: 1),
+        5,
+      ),
+      'Fixture failures 2/5/1',
     );
   });
 
@@ -268,7 +340,7 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: AppTheme.light(),
-          locale: const Locale('id'),
+          locale: const Locale('fr'),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const FilesSettingsPage(),
@@ -277,15 +349,67 @@ void main() {
     );
     await tester.pumpAndSettle();
     // The section and its row share the title; the row comes second.
-    final row = find.text('Atur Folder');
+    final row = find.text('Organisation du dossier');
     while (row.hitTestable().evaluate().length < 2) {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
       await tester.pumpAndSettle();
     }
     await tester.tap(row.last);
     await tester.pumpAndSettle();
-    expect(find.text('Mornye/Nama Artis/Lagu.flac'), findsOneWidget);
-    expect(find.text('Mornye/Artis/Album/Lagu.flac'), findsOneWidget);
+    expect(find.text('Mornye/Artist Name/Track.flac'), findsOneWidget);
+    expect(find.text('Mornye/Artiste/Album/Track.flac'), findsOneWidget);
+    expect(find.textContaining('Artist Name'), findsOneWidget);
+    expect(find.textContaining('Nama Artis'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('folder organization examples use the supplied localization', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [settingsProvider.overrideWith(FixedSettingsNotifier.new)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('fr'),
+          localizationsDelegates: _folderFixtureDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const FilesSettingsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final row = find.text('Organisation du dossier');
+    while (row.hitTestable().evaluate().length < 2) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(row.last);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Mornye/Fixture Playlist/Fixture Track.flac'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Mornye/Fixture Artist/Fixture Track.flac'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Mornye/Fixture Album/Fixture Track.flac'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Mornye/Artiste/Album/Fixture Track.flac'),
+      findsOneWidget,
+    );
     expect(find.textContaining('Artist Name'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();

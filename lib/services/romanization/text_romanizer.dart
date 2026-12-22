@@ -4,8 +4,9 @@ import 'package:mornye/services/romanization/kana.dart';
 import 'package:mornye/services/romanization/korean.dart';
 import 'package:mornye/services/romanization/pinyin.dart';
 
-/// The scripts offline romanization reads.
-enum LyricsScript { hangul, cyrillic, devanagari, gurmukhi, kana, han }
+/// Scripts tracked for romanization: those offline romanization reads, plus
+/// Arabic, which is protected for a reader who reads it as written.
+enum LyricsScript { hangul, cyrillic, devanagari, gurmukhi, kana, han, arabic }
 
 /// Languages written in Cyrillic, among those an app or system language
 /// can be.
@@ -29,6 +30,9 @@ Set<LyricsScript> scriptsReadIn(String languageCode, {String? scriptCode}) {
   bool writes(String usual) => script == null || script == usual;
   if (_cyrillicLanguages.contains(language) && writes('cyrl')) {
     return const {LyricsScript.cyrillic};
+  }
+  if (language == 'ar' && writes('arab')) {
+    return const {LyricsScript.arabic};
   }
   return switch (language) {
     'zh' => const {LyricsScript.han},
@@ -55,6 +59,14 @@ bool _isHan(int rune) =>
     rune == 0x3005 ||
     rune == 0x3007;
 
+final _arabicScript = RegExp(r'\p{Script=Arabic}', unicode: true);
+final _letterCategory = RegExp(r'\p{L}', unicode: true);
+
+bool _isArabic(int rune) {
+  final char = String.fromCharCode(rune);
+  return _arabicScript.hasMatch(char) && _letterCategory.hasMatch(char);
+}
+
 int _runeAt(String text, int index) {
   final unit = text.codeUnitAt(index);
   if (unit >= 0xD800 && unit <= 0xDBFF && index + 1 < text.length) {
@@ -74,6 +86,7 @@ LyricsScript? _scriptOf(int rune) {
   if (_isHangul(rune)) return LyricsScript.hangul;
   if (isKana(rune)) return LyricsScript.kana;
   if (_isHan(rune)) return LyricsScript.han;
+  if (_isArabic(rune)) return LyricsScript.arabic;
   return null;
 }
 
@@ -198,6 +211,7 @@ class TextRomanizer {
       if (rune > 0xFFFF) i++;
       if (rune < 0x80) continue;
       final script = _scriptOf(rune);
+      if (script == LyricsScript.arabic) return false;
       if (script == LyricsScript.han) {
         if (!_hanIsChinese) return false;
         final data = pinyin;
@@ -257,6 +271,8 @@ class TextRomanizer {
         case LyricsScript.han:
           _romanizeHan(text, i, end, out);
           cjk.fillRange(i, end, true);
+        case LyricsScript.arabic:
+          return null;
       }
       i = end;
     }

@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T02:00:23.639835+00:00",
+  "classification": "BLOCKING",
+  "description": "Several replacement fallback fixtures no longer catch a bypass of localized copy.",
+  "evidence": "The muted case now verifies en or fr at PlaybackFeedback and asserts the same warning in both, because the three retained ARBs carry identical copy. Hard-coding that warning in PlaybackFeedback passes, while the original Indonesian case failed it. The same coverage gap applies to the clipboard snackbar in test/donate_page_test.dart, cast kind joining and surrounding search copy in test/cast_output_test.dart, and the headphone choices in test/headphone_resume_settings_test.dart. Those cases replaced distinct Indonesian copy with strings identical to English.",
+  "fix": "Keep the new literal English fallback assertions. Where neither retained non-English catalog provides distinct copy, add a focused test-only localization fixture with distinct strings to prove the corresponding widget or helper uses the supplied localization. Scope the headphone check to its actual control. Keep clipboard, casting parameters, timing and theme assertions. No ARB translation is needed in this ticket.",
+  "id": "F-47139cf72771a94f",
+  "path": "test/playback_feedback_test.dart",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

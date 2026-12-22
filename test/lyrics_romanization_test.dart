@@ -396,6 +396,9 @@ void main() {
       expect(scriptsReadIn('ko'), {LyricsScript.hangul});
       expect(scriptsReadIn('hi'), {LyricsScript.devanagari});
       expect(scriptsReadIn('pa'), {LyricsScript.gurmukhi});
+      expect(scriptsReadIn('ar'), {LyricsScript.arabic});
+      expect(scriptsReadIn('ar', scriptCode: 'Latn'), isEmpty);
+      expect(scriptsReadIn('fa'), isEmpty);
       expect(scriptsReadIn('sr', scriptCode: 'Latn'), isEmpty);
       expect(scriptsReadIn('pa', scriptCode: 'Arab'), isEmpty);
       expect(scriptsReadIn('en'), isEmpty);
@@ -453,6 +456,111 @@ void main() {
         ).lines.map((line) => line.romanization),
         [null, null, null, 'saranghae'],
       );
+    });
+
+    test(
+      'Arabic readers keep Arabic as written while other scripts stay eligible',
+      () {
+        final lyrics = _lyrics([
+          _line(1, 'مرحبا بكم'),
+          _line(2, 'สวัสดี'),
+          _line(3, '사랑해'),
+        ]);
+        final arabic = scriptsReadIn('ar');
+        expect(
+          linesNeedingAiRomanization(
+            lyrics,
+            readerScripts: arabic,
+          ).map((line) => line.text),
+          ['สวัสดี'],
+        );
+        expect(
+          lyricsWithOfflineRomanization(
+            lyrics,
+            readerScripts: arabic,
+          ).lines.map((line) => line.romanization),
+          [null, null, 'saranghae'],
+        );
+      },
+    );
+
+    test('Arabic-only and supplementary letters stay written', () {
+      final arabic = scriptsReadIn('ar');
+      final lyrics = _lyrics([
+        _line(1, 'مرحبا بكم'),
+        _line(2, 'مرحبا، بكم ١٢٣'),
+        _line(3, '\u{10EC2}'),
+      ]);
+      expect(
+        linesNeedingAiRomanization(
+          lyrics,
+          readerScripts: arabic,
+        ).map((line) => line.text),
+        isEmpty,
+      );
+      expect(
+        lyricsWithOfflineRomanization(
+          lyrics,
+          readerScripts: arabic,
+        ).lines.map((line) => line.romanization),
+        [null, null, null],
+      );
+      expect(
+        lyricsWithOfflineRomanization(
+          lyrics,
+        ).lines.map((line) => line.romanization),
+        [null, null, null],
+      );
+      final english = TextRomanizer.forTexts(const ['مرحبا بكم']);
+      expect(english.canRomanize('مرحبا، بكم ١٢٣'), isFalse);
+      expect(english.canRomanize('\u{10EC2}'), isFalse);
+      final arabicReader = TextRomanizer.forTexts(const [
+        'مرحبا بكم',
+      ], readerScripts: arabic);
+      expect(arabicReader.readsAsWritten('مرحبا، بكم ١٢٣'), isTrue);
+      expect(arabicReader.readsAsWritten('، ١٢٣'), isFalse);
+      expect(arabicReader.readsAsWritten('\u{10EC2}'), isTrue);
+    });
+
+    test('Arabic punctuation and digits do not block other scripts', () {
+      const text = 'Привет، мир ١٢٣';
+      final arabic = scriptsReadIn('ar');
+      final english = TextRomanizer.forTexts(const [text]);
+      expect(english.canRomanize(text), isTrue);
+      expect(english.romanize(text)?.join(), 'Privet، mir ١٢٣');
+      expect(english.readsAsWritten(text), isFalse);
+
+      final arabicReader = TextRomanizer.forTexts(const [
+        text,
+      ], readerScripts: arabic);
+      expect(arabicReader.readsAsWritten(text), isFalse);
+      expect(arabicReader.canRomanize(text), isTrue);
+      final lyrics = _lyrics([_line(1, text)]);
+      expect(
+        linesNeedingAiRomanization(lyrics, readerScripts: arabic),
+        isEmpty,
+      );
+      expect(
+        lyricsWithOfflineRomanization(
+          lyrics,
+          readerScripts: arabic,
+        ).lines.single.romanization,
+        'Privet، mir ١٢٣',
+      );
+    });
+
+    test('drops what an AI translation romanized in Arabic', () {
+      final original = _lyrics([_line(1, 'مرحبا بكم')]);
+      final translated = _lyrics([
+        original.lines.single.withTranslation('x', romanization: 'marhaban'),
+      ]);
+      final shown = lyricsWithoutReaderRomanization(
+        original,
+        translated,
+        scriptsReadIn('ar'),
+      );
+      expect(shown.lines.single.romanization, isNull);
+      expect(shown.lines.single.translation, 'x');
     });
 
     test('drops what an AI translation romanized in its script', () {

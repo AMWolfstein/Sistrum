@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T01:20:20.078420+00:00",
+  "classification": "BLOCKING",
+  "description": "The muted feedback case derives its expected copy from the same localization getter as the widget.",
+  "evidence": "The old test fixed the expected warning text independently. The new test calls lookupAppLocalizations(locale).snackbarPlaybackMuted, while PlaybackFeedback renders context.l10n.snackbarPlaybackMuted. The Arabic/French work has not translated this French value yet, and both current runs use the English warning. A bad change to that fallback can now satisfy both the widget and test.",
+  "fix": "Assert the current English warning literally, make the French effective locale explicit, and retain the existing timing, replay and theme assertions.",
+  "id": "F-f0e20bdf4c57701d",
+  "path": "test/playback_feedback_test.dart",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

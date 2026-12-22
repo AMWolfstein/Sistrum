@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/l10n/app_localizations.dart';
+import 'package:mornye/l10n/app_localizations_en.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/services/batch_track_actions.dart';
@@ -72,13 +73,13 @@ void main() {
     );
     expect(
       batchConvertResultMessage(
-        lookupAppLocalizations(const Locale('id')),
+        lookupAppLocalizations(const Locale('fr')),
         successCount: 0,
         total: 1,
         targetFormat: 'MP3',
         failures: ['Song'],
       ),
-      'Tidak dapat mengubah format Song',
+      'Could not convert Song',
     );
     expect(
       batchConvertResultMessage(
@@ -95,11 +96,7 @@ void main() {
   test('a stopped batch says it stopped', () {
     for (final (locale, none, some) in [
       ('en', 'Conversion stopped', 'Stopped after converting 2 of 5'),
-      (
-        'id',
-        'Perubahan format dihentikan',
-        'Dihentikan setelah mengubah format 2 dari 5',
-      ),
+      ('fr', 'Conversion stopped', 'Stopped after converting 2 of 5'),
     ]) {
       final l10n = lookupAppLocalizations(Locale(locale));
       String message(int converted) => batchConvertResultMessage(
@@ -113,6 +110,51 @@ void main() {
       expect(message(0), none);
       expect(message(2), some);
     }
+  });
+
+  test('batch messages use the supplied localization', () {
+    final fixture = _FixtureLocalizations();
+    expect(
+      batchConvertResultMessage(
+        fixture,
+        successCount: 0,
+        total: 1,
+        targetFormat: 'MP3',
+        failures: ['Song'],
+      ),
+      'Fixture failed 1:Song',
+    );
+    expect(
+      batchConvertResultMessage(
+        fixture,
+        successCount: 0,
+        total: 2,
+        targetFormat: 'MP3',
+        failures: ['Song', 'Other'],
+      ),
+      'Fixture failed 2:Song',
+    );
+    expect(
+      batchConvertResultMessage(
+        fixture,
+        successCount: 2,
+        total: 5,
+        targetFormat: 'MP3',
+        failures: const [],
+        stopped: true,
+      ),
+      'Fixture stopped 2 of 5',
+    );
+    expect(
+      batchConvertResultMessage(
+        fixture,
+        successCount: 1,
+        total: 2,
+        targetFormat: 'MP3',
+        failures: const [],
+      ),
+      'Fixture converted 1 of 2 to MP3',
+    );
   });
 
   testWidgets('a selection with nothing to convert says so', (tester) async {
@@ -183,6 +225,20 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+class _FixtureLocalizations extends AppLocalizationsEn {
+  @override
+  String selectionBatchConvertFailedTracks(int count, String name) =>
+      'Fixture failed $count:$name';
+
+  @override
+  String selectionBatchConvertStopped(int converted, int total) =>
+      'Fixture stopped $converted of $total';
+
+  @override
+  String selectionBatchConvertSuccess(int success, int total, String format) =>
+      'Fixture converted $success of $total to $format';
 }
 
 class _BatchConvertHarness extends ConsumerStatefulWidget {

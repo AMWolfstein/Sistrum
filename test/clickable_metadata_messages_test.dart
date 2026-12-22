@@ -56,13 +56,13 @@ void main() {
   ) async {
     await tester.pumpWidget(
       _app(
-        const Locale('es', 'ES'),
+        const Locale('fr'),
         (context) => navigateToAlbum(context, albumName: 'Example Album'),
       ),
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    expect(find.text('Álbum información no disponible'), findsOneWidget);
+    expect(find.text('Informations sur Album non disponibles'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

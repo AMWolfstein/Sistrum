@@ -29,14 +29,16 @@ void main() {
       }
     });
 
-    test('English and Indonesian describe the current feature set', () {
+    test('English and French describe the current feature set', () {
       final english = lookupAppLocalizations(const Locale('en'));
-      final indonesian = lookupAppLocalizations(const Locale('id'));
+      final french = lookupAppLocalizations(const Locale('fr'));
 
       expect(english.tutorialWelcomeDesc, contains('extensions'));
       expect(english.tutorialLibraryTip2, contains('built-in player'));
-      expect(indonesian.tutorialWelcomeDesc, contains('ekstensi'));
-      expect(indonesian.tutorialLibraryTip2, contains('pemutar bawaan'));
+      expect(french.tutorialWelcomeDesc, contains('extensions'));
+      expect(french.tutorialWelcomeDesc, isNot(english.tutorialWelcomeDesc));
+      expect(french.tutorialLibraryTip2, contains('lecteur intégré'));
+      expect(french.tutorialLibraryTip2, isNot(english.tutorialLibraryTip2));
     });
   });
 }

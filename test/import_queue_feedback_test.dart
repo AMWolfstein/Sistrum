@@ -20,8 +20,8 @@ void main() {
     // The reading step names no file type, since M3U files import too.
     expect(l10n.playlistImportReading, 'Reading the playlist file...');
     expect(
-      lookupAppLocalizations(const Locale('id')).playlistImportReading,
-      'Membaca file playlist...',
+      lookupAppLocalizations(const Locale('fr')).playlistImportReading,
+      'Reading the playlist file...',
     );
   });
 

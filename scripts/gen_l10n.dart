@@ -4,13 +4,12 @@ import 'dart:io';
 /// Generates compact `lib/l10n/app_localizations*.dart` from `lib/l10n/arb`:
 ///
 /// 1. Only locales enabled in `lib/l10n/supported_locales.dart`
-///    (`filteredLocaleCodes`) are generated; incomplete Crowdin ARBs remain in
-///    `lib/l10n/arb/` for translators without bloating release binaries.
+///    (`filteredLocaleCodes`) are generated.
 /// 2. Non-English classes extend `AppLocalizationsEn` and omit every override
 ///    whose generated body is identical to English, letting Dart AOT drop
 ///    thousands of duplicate fallback getters and methods.
-/// 3. Language-only intermediate classes (`es`, `pt`, `zh`) are omitted when
-///    only a country variant (`es_ES`, `pt_PT`, `zh_CN`) is enabled.
+/// 3. Language-only intermediate classes are omitted when only a country
+///    variant is enabled.
 ///
 /// Usage:
 /// ```sh

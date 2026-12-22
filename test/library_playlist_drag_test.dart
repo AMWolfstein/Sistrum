@@ -15,7 +15,7 @@ void main() {
       Future<void> pumpChip(int count) => tester.pumpWidget(
         MaterialApp(
           theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
-          locale: const Locale('id'),
+          locale: const Locale('fr'),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -34,7 +34,7 @@ void main() {
 
       await pumpChip(3);
       await tester.pumpAndSettle();
-      final label = find.text('3 lagu');
+      final label = find.text('3 titres');
       expect(label, findsOneWidget);
       // A name in the main text colour, also where small text is grey.
       final context = tester.element(label);

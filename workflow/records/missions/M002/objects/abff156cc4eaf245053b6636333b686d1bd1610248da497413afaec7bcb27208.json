@@ -1,0 +1,34 @@
+{
+  "dart format": {
+    "evidence": ".work/evidence/M002-T001/verify/04.log",
+    "status": "PASS"
+  },
+  "exact ARB and locale set": {
+    "evidence": ".work/evidence/M002-T001/verify/06.log",
+    "status": "PASS"
+  },
+  "exact Android resource locale filter": {
+    "evidence": ".work/evidence/M002-T001/verify/07.log",
+    "status": "PASS"
+  },
+  "flutter analyze": {
+    "evidence": ".work/evidence/M002-T001/verify/00.log",
+    "status": "PASS"
+  },
+  "flutter test": {
+    "evidence": ".work/evidence/M002-T001/verify/02.log",
+    "status": "PASS"
+  },
+  "l10n generation succeeds": {
+    "evidence": ".work/evidence/M002-T001/verify/01.log",
+    "status": "PASS"
+  },
+  "no Crowdin left": {
+    "evidence": ".work/evidence/M002-T001/verify/05.log",
+    "status": "PASS"
+  },
+  "python script tests": {
+    "evidence": ".work/evidence/M002-T001/verify/03.log",
+    "status": "PASS"
+  }
+}

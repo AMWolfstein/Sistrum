@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mornye/l10n/app_localizations_en.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/theme_settings.dart';
@@ -120,13 +121,13 @@ void main() {
 
   test('labels use the locale, a real minus sign and the unit', () {
     final en = lookupAppLocalizations(const Locale('en'));
-    final id = lookupAppLocalizations(const Locale('id'));
+    final fr = lookupAppLocalizations(const Locale('fr'));
     expect(playbackSpeedLabel(en, 1), '1x');
     expect(playbackSpeedLabel(en, 1.25), '1.25x');
-    expect(playbackSpeedLabel(id, 1.25), '1,25x');
+    expect(playbackSpeedLabel(fr, 1.25), '1,25x');
     expect(playbackPitchLabel(en, 2), '+2');
     expect(playbackPitchLabel(en, -3), '−3');
-    expect(playbackPitchLabel(id, -12), '−12');
+    expect(playbackPitchLabel(fr, -12), '−12');
     expect(playbackPitchLabel(en, 0), '0');
     expect(
       playbackTempoSummary(en, speed: 1, keepPitch: true, pitch: 0),
@@ -149,8 +150,18 @@ void main() {
       'Pitch follows speed',
     );
     expect(
-      playbackTempoSummary(id, speed: 0.75, keepPitch: true, pitch: 1),
-      '0,75x, +1 semiton',
+      playbackTempoSummary(fr, speed: 0.75, keepPitch: true, pitch: 1),
+      '0,75x, +1 semitone',
+    );
+    final fixture = _FixtureLocalizations();
+    expect(playbackSpeedLabel(fixture, 1.25), 'fixture-speed(1.25)');
+    expect(
+      playbackTempoSummary(fixture, speed: 0.75, keepPitch: true, pitch: 1),
+      'fixture-speed(0.75), fixture-pitch(1.0,+1)',
+    );
+    expect(
+      playbackTempoSummary(fixture, speed: 1, keepPitch: false, pitch: 0),
+      'fixture-follows',
     );
   });
 
@@ -425,4 +436,16 @@ void main() {
       );
     }
   });
+}
+
+class _FixtureLocalizations extends AppLocalizationsEn {
+  @override
+  String playbackTempoSpeedValue(String speed) => 'fixture-speed($speed)';
+
+  @override
+  String playbackTempoSemitones(num count, String value) =>
+      'fixture-pitch($count,$value)';
+
+  @override
+  String get playbackTempoPitchFollows => 'fixture-follows';
 }

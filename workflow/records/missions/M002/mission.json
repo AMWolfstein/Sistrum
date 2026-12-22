@@ -1,5 +1,5 @@
 {
-  "next_task": 1,
+  "next_task": 2,
   "plan": {
     "final": {
       "acceptance": [
@@ -2723,7 +2723,7 @@
   "plan_review": {
     "$workflow_record_ref": "workflow/records/missions/M002/plan-review.json"
   },
-  "status": "APPROVED",
+  "status": "ACTIVE",
   "strict_lifecycle": true,
   "title": "Final cleanup of the Android arm64-only app"
 }

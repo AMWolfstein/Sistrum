@@ -4,7 +4,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/utils/re_enrich_result.dart';
 
 void main() {
-  for (final locale in ['en', 'id']) {
+  for (final locale in ['en', 'fr']) {
     test(
       '$locale distinguishes updated, instrumental, and unavailable lyrics',
       () async {

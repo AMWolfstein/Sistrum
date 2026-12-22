@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mornye/l10n/app_localizations_en.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/services/music_player_runtime.dart';
@@ -134,14 +136,14 @@ void main() {
       addTearDown(runtime.dispose);
       // Notices emitted before the shell mounts must not be replayed.
       runtime.notifyMutedPlayback();
-      final message = mornye
-          ? 'Volume media nol. Lagu dijeda. Tekan play lagi untuk tetap memutar.'
-          : 'Media volume is zero. Playback paused. Press play again to continue.';
+      final locale = mornye ? const Locale('fr') : const Locale('en');
+      const message =
+          'Media volume is zero. Playback paused. Press play again to continue.';
       await tester.pumpWidget(
         ProviderScope(
           overrides: [musicPlayerRuntimeProvider.overrideWithValue(runtime)],
           child: MaterialApp(
-            locale: Locale(mornye ? 'id' : 'en'),
+            locale: locale,
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
@@ -152,6 +154,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(
+        Localizations.localeOf(tester.element(find.byType(PlaybackFeedback))),
+        locale,
+      );
       expect(find.text(message), findsNothing);
       runtime.notifyMutedPlayback();
       await tester.pumpAndSettle();
@@ -178,6 +184,36 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('muted feedback uses the supplied localization', (tester) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final runtime = MusicPlayerRuntime();
+    addTearDown(runtime.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [musicPlayerRuntimeProvider.overrideWithValue(runtime)],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: _fixtureDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (_, child) =>
+              AppScaffoldMessenger(child: PlaybackFeedback(child: child!)),
+          home: const Scaffold(body: SizedBox.expand()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    runtime.notifyMutedPlayback();
+    await tester.pumpAndSettle();
+    expect(find.text('Fixture muted playback warning'), findsOneWidget);
+    expect(
+      find.text(
+        'Media volume is zero. Playback paused. Press play again to continue.',
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('an unplayable format is named instead of the raw error', (
     tester,
@@ -266,3 +302,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 }
+
+class _FixtureLocalizations extends AppLocalizationsEn {
+  @override
+  String get snackbarPlaybackMuted => 'Fixture muted playback warning';
+}
+
+class _FixtureDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _FixtureDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(_FixtureLocalizations());
+
+  @override
+  bool shouldReload(covariant LocalizationsDelegate<AppLocalizations> old) =>
+      false;
+}
+
+final _fixtureDelegates = <LocalizationsDelegate<dynamic>>[
+  const _FixtureDelegate(),
+  ...appLocalizationsDelegates.where((d) => d != AppLocalizations.delegate),
+];

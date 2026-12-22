@@ -108,7 +108,7 @@ void main() {
               downloadQueueProvider.overrideWith(() => queue),
             ],
             child: MaterialApp(
-              locale: const Locale('es', 'ES'),
+              locale: const Locale('fr'),
               theme: mornye
                   ? MornyeTheme.build(Brightness.dark)
                   : AppTheme.dark(),

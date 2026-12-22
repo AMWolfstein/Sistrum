@@ -1,0 +1,16 @@
+{
+  "accepted_risk": false,
+  "at": "2026-12-22T02:00:23.639772+00:00",
+  "classification": "BLOCKING",
+  "description": "System Default loses protection for a device reader language outside the UI locale list.",
+  "evidence": "Previously System Default used PlatformDispatcher.instance.locale directly to identify scripts the reader already reads. The new call to resolveSupportedLocale turns a Japanese or Korean device into an English reader, so offline Hangul is added for Korean readers and eligible Japanese lines may now be sent for AI romanization. lyricsTranslationTargetFor still uses the raw device locale, so romanization and the default translation target now disagree about that same setting. The removal ticket preserves independent lyrics language behavior unless it fails, and this change is unnecessary to protect Arabic or to fix the Settings picker.",
+  "fix": "Keep the original device-locale reader behavior in System Default and protect Arabic when the selected reader locale is Arabic. Separate UI fallback from reader-script selection and keep the existing explicit translation-target behavior. Add a System Default regression with a Japanese or Korean device and an Arabic override. If changing those existing lyrics defaults is intended, obtain explicit scope approval and define how the target and reader defaults interact.",
+  "id": "F-ba63354716dff903",
+  "path": "lib/providers/lyrics_translation_provider.dart",
+  "resolved_by": "M002-T001",
+  "status": "RESOLVED",
+  "tasks": [
+    "M002-T001"
+  ],
+  "was_non_blocking": false
+}

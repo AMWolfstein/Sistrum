@@ -24,12 +24,6 @@
       <img alt="Download the latest release" src="assets/readme/badges/badge-release-light.svg" height="56">
     </picture>
   </a>
-  <a href="https://crowdin.com/project/mornye">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/readme/badges/badge-crowdin-dark.svg">
-      <img alt="Help translate on Crowdin" src="assets/readme/badges/badge-crowdin-light.svg" height="56">
-    </picture>
-  </a>
 </p>
 
 <p align="center">
@@ -199,7 +193,7 @@
       </p>
       <p>
         Back up and restore settings, history and playlists. The app is open
-        source and available in 20 languages.
+        source and available in 3 languages.
       </p>
       <p></p>
     </td>
@@ -369,7 +363,7 @@ Thanks to everyone who has contributed to Mornye!
   <img src="https://contrib.rocks/image?repo=mornyeapp/Mornye" />
 </a>
 
-We also appreciate everyone who helped with [translations on Crowdin](https://crowdin.com/project/mornye), reported bugs, suggested features, and spread the word.
+We also appreciate everyone who reported bugs, suggested features, and spread the word.
 
 Interested in contributing? Check out the [Contributing Guide](CONTRIBUTING.md) to get started!
 

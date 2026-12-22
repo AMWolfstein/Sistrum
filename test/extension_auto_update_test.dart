@@ -427,8 +427,8 @@ void main() {
     final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold)));
     expect(l10n.extensionsAutoUpdatedCount(1), 'Updated 1 extension');
     expect(l10n.extensionsAutoUpdatedCount(2), 'Updated 2 extensions');
-    final id = lookupAppLocalizations(const Locale('id'));
-    expect(id.extensionsAutoUpdatedCount(1), '1 ekstensi diperbarui');
-    expect(id.extensionsAutoUpdatedCount(3), '3 ekstensi diperbarui');
+    final fr = lookupAppLocalizations(const Locale('fr'));
+    expect(fr.extensionsAutoUpdatedCount(1), 'Updated 1 extension');
+    expect(fr.extensionsAutoUpdatedCount(3), 'Updated 3 extensions');
   });
 }
