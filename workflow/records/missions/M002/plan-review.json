@@ -1,0 +1,26 @@
+{
+  "adaptive_review": true,
+  "at": "2026-12-22T17:48:34.867003+00:00",
+  "coverage": {
+    "architecture": "The approved direction would distinguish empty from populated version-zero databases, reject unsupported durable schemas before persistent changes, keep the cover-pruning projection independent, and align the current backup and native writer contracts with schema changes.",
+    "budget": "The round-three edits add no planned implementation churn. The existing budgets distinguish large translation-file deletions, mechanical renames and sensitive native work. Budget overruns remain subject to the workflow's evidence rule.",
+    "dependencies": "The storage baseline precedes feature-driven schema changes, which precede legacy backup-format removal. Dart and native audits precede renames. Translation remains last.",
+    "granularity": "The distinct storage, native, rename and final localization boundaries remain appropriate. Release-related retired features share a task and the full build remains in final integration.",
+    "integration": "The final profile retains full checks and inspects the ARM64 APK, packaged locales, and the direct and library-merged permissions recorded in acceptance. The planner reported successful baseline debug, JVM and release APK checks. I verified the wrapper independently and did not rerun builds or tests in this read-only review.",
+    "policy": "Workflow 1.4.1 retains its mandatory closure tasks and implementation non-blocker policy. This exact-plan PASS is an independent review. Owner approval is still required. Only the requested review JSON was updated.",
+    "requirements": "The reviewed tickets cover Android ARM64 cleanup, early language reduction and final ARB-only translation, first-release storage policy, live backup and restore, and upstream attribution. The round-three changes preserve these requirements.",
+    "risk": "Sensitive data and native changes remain isolated. The Android wrappers prevent external downloads, while missing cached inputs are blockers. On-device behavior and real release signing remain outside the evidence claimed by the plan.",
+    "scope": "The revision adds no repository verification utilities or implementation scope. T05 covers the two existing settings tests and T11 remains within the ARBs and ordinary test scope.",
+    "simplicity": "The plan uses installed unshare, ip, Flutter, Gradle and Android SDK tools, existing scripts and test suites, and a one-off ARB comparison. It introduces no permanent verification tool.",
+    "steps": "The SDK patch precedes Flutter checks, the tracked android/gradle.properties provides the ARM64 project property, and the Android profile stops idle daemons before running the isolated debug check. I exercised the exact namespace wrapper with a read-only probe and observed UID/GID 1000, only loopback up, and no IPv4 or IPv6 routes.",
+    "testability": "T05 grants case-only removal for the quality-label and lyrics-provider tests, lists both in the required Flutter invocation, and explicitly retains or ports current display, bitrate and provider-order assertions. T11 requires the generator to succeed and direct source ARB evidence for missing and extra keys, exempt identical values, placeholders and ICU branches.",
+    "verification_cost": "Targeted checks cover implementation where practical, with full checks reserved for broad consumer changes and integration. Namespace setup and daemon shutdown enforce the offline build policy without adding a second APK backend check."
+  },
+  "findings": [],
+  "owner_approved": true,
+  "plan_hash": "a05e7c3fb894b7fd3df5dba82c814346faa29d94c26212e9d2642a0fdd24c9cb",
+  "result": "PASS",
+  "reviewer": "Anubis",
+  "session": "anubis-m002-fresh-plan-review-round-3-2026-12-22",
+  "summary": "All three remaining findings are resolved. The Android commands run in a loopback-only namespace, T05 protects and exercises the retained settings coverage, and T11 requires direct ARB evidence. Ready for owner approval."
+}
