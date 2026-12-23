@@ -3,14 +3,21 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:ffmpeg_kit_flutter_new_audio/ffaudio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/app_state_database.dart';
+import 'package:mornye/services/ffaudio_playback_deck.dart';
 import 'package:mornye/services/file_access_check.dart';
+import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/music_player_service.dart';
+import 'package:mornye/services/playback_deck.dart';
+import 'package:mornye/services/stream_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/ffaudio_engine_fake.dart';
 import 'support/music_player_automix_harness.dart';
 import 'support/playback_library_rows.dart';
 
@@ -78,6 +85,8 @@ class _Player {
     bool android = false,
     Future<String?> Function(String)? recoverMissingFile,
     Future<FileAccessCheck> Function(String) fileAccess = checkFileAccess,
+    FFaudioEngine? engine,
+    StreamGateway? gateway,
   }) : this._(
          convert,
          copies,
@@ -85,6 +94,8 @@ class _Player {
          android,
          recoverMissingFile,
          fileAccess,
+         engine,
+         gateway,
          _SessionStore(),
          [],
        );
@@ -96,6 +107,8 @@ class _Player {
     bool android,
     Future<String?> Function(String)? recoverMissingFile,
     Future<FileAccessCheck> Function(String) fileAccess,
+    FFaudioEngine? engine,
+    StreamGateway? gateway,
     this.session,
     this.conversions,
   ) : runtime = MusicPlayerRuntime(
@@ -107,6 +120,9 @@ class _Player {
           autoplay: false,
         ),
         dependencies: PlaybackDependencies(
+          createDeck: engine == null
+              ? const PlaybackDependencies().createDeck
+              : (id) => FFaudioPlaybackDeck(playerId: id, engine: engine),
           isAndroid: android,
           synchronizePlaybackState: () async {},
           recoverMissingFile: recoverMissingFile ?? (_) async => null,
@@ -119,6 +135,7 @@ class _Player {
             return convert(arguments);
           },
           playbackCopies: copies,
+          streamGateway: gateway,
         ),
       ) {
     handler = MusicPlayerHandler(
@@ -147,6 +164,25 @@ class _Player {
     await _missingSubscription.cancel();
     await runtime.dispose();
   }
+}
+
+const _stationAddress = 'http://127.0.0.1:9/station';
+
+/// Every station is at [_stationAddress].
+class _StationGateway implements StreamGateway {
+  int opened = 0;
+
+  @override
+  Future<String> open(PlayableMedia media) async {
+    opened++;
+    return _stationAddress;
+  }
+
+  @override
+  Future<void> close(String mediaId) async {}
+
+  @override
+  ValueListenable<LiveStreamInfo?> get live => ValueNotifier(null);
 }
 
 /// Writes FFmpeg's output file, the argument before the trailing `-y`.
@@ -189,6 +225,8 @@ void main() {
     bool android = false,
     Future<String?> Function(String)? recoverMissingFile,
     Future<FileAccessCheck> Function(String) fileAccess = checkFileAccess,
+    FFaudioEngine? engine,
+    StreamGateway? gateway,
   }) async {
     if (android) {
       const channel = MethodChannel(
@@ -204,6 +242,8 @@ void main() {
       android: android,
       recoverMissingFile: recoverMissingFile,
       fileAccess: fileAccess,
+      engine: engine,
+      gateway: gateway,
     );
     addTearDown(() async {
       await player.dispose();
@@ -212,6 +252,63 @@ void main() {
     });
     return player;
   }
+
+  test('with the FFaudio engine an unsupported song gives way to the next, '
+      'with a message and no other engine', () async {
+    playbackFFaudioEngine.value = true;
+    addTearDown(() => playbackFFaudioEngine.value = false);
+    final refused = await song('atmos.m4a', format: 'ac4');
+    final next = await song('next.flac');
+    final engine = FFaudioEngineFake()..failures[refused.source] = -11;
+    final p = await player(android: true, engine: engine);
+
+    await p.handler.setQueueAndPlay([refused, next]);
+    await waitUntil(() => p.handler.mediaItem.value?.id == next.id);
+    await waitUntil(() => engine.calls.contains('unpause'));
+
+    expect(p.notices, [(format: 'AC4', skipped: true)]);
+    expect(engine.sources.values, [refused.source, next.source]);
+    // Neither audioplayers nor media3 was asked to play anything.
+    expect(native.resumedSources, isEmpty);
+    expect(native.sources, isEmpty);
+    expect(p.missing, isEmpty);
+  });
+
+  // The engine also answers -11 for a stream that broke off before its format
+  // was known.
+  test('a station that fails as unsupported connects again and keeps its '
+      'place', () async {
+    playbackFFaudioEngine.value = true;
+    addTearDown(() => playbackFFaudioEngine.value = false);
+    const station = PlayableMedia(
+      id: 'radio:custom:0123456789abcdef',
+      kind: MediaKind.radio,
+      collectionId: 'radio:custom:0123456789abcdef',
+      source: 'https://radio.example.com/live',
+      title: 'Station',
+      artist: '',
+    );
+    final engine = FFaudioEngineFake()..failures[_stationAddress] = -11;
+    final gateway = _StationGateway();
+    final p = await player(android: true, engine: engine, gateway: gateway);
+
+    // The first open and the first reconnect fail; the second one plays.
+    await p.handler.setQueueAndPlay([station, await song('next.flac')]);
+    // The handler waits 1 s before the first reconnect and 2 s before the next.
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    await waitUntil(() => engine.count('play') == 2);
+    expect(p.notices, isEmpty);
+    engine.failures.clear();
+    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    await waitUntil(() => engine.count('play') == 3);
+    await waitUntil(() => engine.calls.contains('unpause'));
+
+    expect(p.notices, isEmpty);
+    expect(gateway.opened, 3);
+    expect(engine.sources.values.toSet(), {_stationAddress});
+    expect(p.handler.mediaItem.value?.id, station.id);
+    expect(p.handler.playbackState.value.errorMessage, isNull);
+  });
 
   test('a missing search result waits for its list before skipping', () async {
     final gone = await song('gone.flac');

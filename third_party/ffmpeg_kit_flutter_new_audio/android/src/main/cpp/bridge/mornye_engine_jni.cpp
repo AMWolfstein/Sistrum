@@ -29,6 +29,7 @@ ENGINE(jint, seek)(JNIEnv *, jclass, jdouble seconds) { return me_seek(seconds);
 ENGINE(jint, skip)(JNIEnv *, jclass) { return me_skip(); }
 ENGINE(jint, stop)(JNIEnv *, jclass) { return me_stop(); }
 ENGINE(jint, setVolume)(JNIEnv *, jclass, jfloat gain) { return me_set_volume(gain); }
+ENGINE(void, debugRefuseOutput)(JNIEnv *, jclass, jboolean refuse) { me_debug_refuse_output(refuse); }
 ENGINE(jint, debugDisconnect)(JNIEnv *, jclass) { return me_debug_disconnect(); }
 
 ENGINE(jdoubleArray, nativeStatus)(JNIEnv *env, jclass) {

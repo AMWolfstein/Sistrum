@@ -21,6 +21,7 @@ import 'package:mornye/services/autoplay_ranker.dart';
 import 'package:mornye/services/autoplay_taste.dart';
 import 'package:mornye/services/background_favorites.dart';
 import 'package:mornye/services/cover_store.dart';
+import 'package:mornye/services/ffaudio_playback_deck.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/cast_playback_deck.dart' show CastSongRefused;
 import 'package:mornye/services/history_database.dart';
@@ -50,6 +51,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart'
 import 'support/fixed_settings.dart';
 import 'support/playback_library_rows.dart';
 import 'support/virtual_time.dart';
+
+import 'support/ffaudio_engine_fake.dart';
 
 /// A NAS download of a three-byte song, held until [release] completes.
 class _Deck implements PlaybackDeck {
@@ -1205,6 +1208,42 @@ void main() {
       expect(deck.state, isNot(PlaybackDeckState.playing));
       expect(deck.sources.last, '/two.flac');
       expect(player.sleepAtEndOfSong, isFalse);
+    });
+
+    test('takes the next song back from the FFaudio engine', () async {
+      final engine = FFaudioEngineFake()
+        ..duration = const Duration(seconds: 60);
+      final runtime = _runtime(
+        settings: const AppSettings(
+          pauseOnMute: false,
+          gaplessPlayback: true,
+          autoMix: false,
+        ),
+        createDeck: (id) => FFaudioPlaybackDeck(playerId: id, engine: engine),
+      );
+      final player = await runtime.initialize();
+      await player.setQueueAndPlay([_track, two, three]);
+      engine.position = const Duration(seconds: 45);
+      Future<void> wait(bool Function() done) async {
+        for (var i = 0; i < 200 && !done(); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      }
+
+      await wait(() => engine.queued != 0);
+      expect(engine.sources[engine.queued], '/two.flac');
+
+      player.setSleepTimerEndOfSong();
+      await _settle();
+      expect(engine.queued, 0);
+
+      engine.end(engine.current);
+      await wait(() => engine.sources[engine.current] == '/two.flac');
+      await _settle();
+      expect(player.mediaItem.value!.id, 'two');
+      expect(engine.paused, isTrue);
+      expect(player.playbackState.value.playing, isFalse);
+      expect(engine.count('queue'), 1);
     });
 
     test('a skip moves the stop to the end of the new song', () async {

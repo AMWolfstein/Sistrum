@@ -64,6 +64,8 @@ MORNYE_PERFORMANCE_REPORT=build/perf/mornye.json \
 | Define | Suite | Effect |
 | --- | --- | --- |
 | `REPLAYGAIN_COMPLETION_BASELINE` | `album_replaygain_completion_test.dart` | Records a baseline run and skips the album-gain assertions |
+| `FFAUDIO_ENGINE` | `ffaudio_playback_test.dart` | Must be `true`: plays through the FFaudio engine |
+| `FFAUDIO_KILL_RESTORE` | `ffaudio_playback_test.dart` | Runs only the killed-process restore, see below |
 | `GLASS_PREVIEW` | `mornye_liquid_glass_test.dart` | Holds the Home screen for 25 s for manual viewing |
 | `MORNYE_GLASS_FOCUS` | `mornye_rendering_performance_test.dart` | Measures the default 75% and 100% clarity |
 | `MORNYE_GLASS_FLAT_BACKDROP` | `mornye_glass_visual_test.dart` | Flat surfaces instead of the generated stripes and grid |
@@ -74,6 +76,24 @@ MORNYE_PERFORMANCE_REPORT=build/perf/mornye.json \
 | `DOWNLOAD_QUALITY_COUNT` | `mornye_download_picker_test.dart` | Number of fixture quality options (default 16) |
 | `DOWNLOAD_PRELOAD_GLASS`, `DOWNLOAD_WARMUP_GLASS` (default true), `DOWNLOAD_SHELL_GLASS` | `mornye_download_picker_test.dart` | Glass preload, warm-up and shell glass toggles |
 | `DOWNLOAD_TRACE_FIRST_OPEN`, `DOWNLOAD_FIRST_OPEN_ONLY` | `mornye_download_picker_test.dart` | Trace the first opening; stop after it |
+
+## FFaudio Playback Host Steps
+
+`ffaudio_playback_test.dart` fails unless the host answers its log lines
+(`adb logcat -s flutter`):
+
+- `RESULT MEDIA_KEYS`: `adb shell input keyevent KEYCODE_MEDIA_PAUSE`, then
+  `KEYCODE_MEDIA_PLAY` two seconds later.
+- `RESULT SCREEN_OFF`: `adb shell input keyevent KEYCODE_SLEEP`, then
+  `KEYCODE_WAKEUP` and `adb shell wm dismiss-keyguard` seven seconds later.
+
+The killed-process restore needs one installed app launched twice, which
+`flutter test` cannot do. Build with
+`flutter build apk --debug -t integration_test/ffaudio_playback_test.dart
+--dart-define=FFAUDIO_ENGINE=true --dart-define=FFAUDIO_KILL_RESTORE=true`,
+install it, start it, and at `RESULT KILL_ME` run
+`adb shell am force-stop com.zarz.mornye.debug`. Start it again: it logs
+`RESULT restored after a killed process` and `All tests passed`.
 
 ## Suite Index
 
@@ -111,6 +131,7 @@ Suites:
 | `download_retry_dispatch_test.dart` | Resetting idle cancellation flags across chunks |
 | `download_scheduler_admission_test.dart` | Scheduler admission of slots from large queues |
 | `extension_storage_recovery_test.dart` | Unreadable extension settings; secure storage written with old defaults |
+| `ffaudio_playback_test.dart` | The app's playback on the FFaudio engine, Android arm64: every source kind, media keys, screen off, focus loss and return, killed-process restore, preview, PCM decoding; audible |
 | `library_collections_workers_test.dart` | Large playlist search pages and metadata-only playlist copies |
 | `library_paging_performance_test.dart` | Long-scroll Library paging on real SQLite (performance) |
 | `library_pipeline_performance_test.dart` | Native SQLite startup, retained Library pages, artwork scrolling, scan ingestion and large collections with isolated fixtures |

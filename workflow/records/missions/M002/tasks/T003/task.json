@@ -1,0 +1,77 @@
+{
+  "audit": {
+    "$workflow_record_ref": "workflow/records/missions/M002/tasks/T003/audit.json.gz",
+    "encoding": "gzip-json"
+  },
+  "summary": {
+    "approval": "PASS",
+    "base": "5690980cb59320354731a5257121200c79ca79f7",
+    "changed_file_count": 30,
+    "committed_at": "2026-12-23T23:12:56.472366+00:00",
+    "created": "2026-12-23T05:58:21.099234+00:00",
+    "delivery": {
+      "base": "5690980cb59320354731a5257121200c79ca79f7",
+      "hash": "bc1d783b58de09d1cbce5f151668795b84de1c3b89e7eb951b44a216d7bae8a3"
+    },
+    "final_review": {
+      "result": "PASS",
+      "reviewer": "Anubis",
+      "session": "anubis-M002-T003-independent-review-9",
+      "summary": "Ninth independent review: PASS. Only the change since the eighth round was reviewed. A refused or failed HLS playlist now leaves no addresses behind, addresses still named stay, and the new test fails without the fix. The outdated sentence in UPSTREAM.md is corrected. No blocking finding; 18 non-blocking. The Referee pass confirmed both findings of the Hunter as Low and not blocking."
+    },
+    "id": "M002-T003",
+    "phase": "implementation",
+    "review_rounds": 1,
+    "status": "COMMITTED",
+    "ticket": "T003",
+    "title": "feat(audio): Dart engine API and production playback deck, with DSD as PCM",
+    "verification": [
+      {
+        "name": "prepare Flutter SDK",
+        "sha256": "d166424c46a7a7d0a4952e02d6e89dada9deabd08f3c30ed337a9bf0e33204db",
+        "status": "PASS"
+      },
+      {
+        "name": "resolve locked dependencies",
+        "sha256": "03357b15cea52d44ba1cbe1a8c8d647585415db4e8c126e19fe8e64757036118",
+        "status": "PASS"
+      },
+      {
+        "name": "generate localizations",
+        "sha256": "08bf2dcbdfe830a5b81c20acde96507e8b71ed5f26bde1abdbad7fad7a5fb6d5",
+        "status": "PASS"
+      },
+      {
+        "name": "dart format",
+        "sha256": "c6fce8b77d7c5af5b694512214752bf0f2433d5715cb574e79cff5baa669fba8",
+        "status": "PASS"
+      },
+      {
+        "name": "flutter analyze",
+        "sha256": "7d254c392413a7237d700e344e05b8cad195908f79f91e231344b400a1368000",
+        "status": "PASS"
+      },
+      {
+        "name": "playback regression tests",
+        "sha256": "5cc2f15936abd36b29839d1d9fd5bca9e4322433403aa2bc62e389bf71359b00",
+        "status": "PASS"
+      },
+      {
+        "name": "Android debug build and unit tests",
+        "sha256": "6aa4af9aa1fc434ab16a6963ea4a7c69c53d2ca5c0c7e6af38b5135477c8a800",
+        "status": "PASS"
+      },
+      {
+        "name": "engine tests on the phone",
+        "sha256": "7bd826a470154d588d5ae22b329ef25221962ce97ceb8b98b3ef0d65ee6ee879",
+        "status": "PASS"
+      },
+      {
+        "name": "app playback on the phone with the new engine",
+        "sha256": "1818f51807425a5378142d3e57ebdc3dc2679c186236ae7189d0af59f9b607b3",
+        "status": "PASS"
+      }
+    ],
+    "verification_hash": "6821e92ffb60e7da2f6de9c486c4476daf55576bc8290847375f803f526d8eeb"
+  }
+}

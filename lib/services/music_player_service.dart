@@ -41,6 +41,7 @@ import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/services/queue_dedup.dart';
 import 'package:mornye/services/switching_playback_deck.dart';
 import 'package:mornye/services/automix_analysis.dart';
+import 'package:ffmpeg_kit_flutter_new_audio/ffaudio.dart';
 import 'package:mornye/services/automix_phase_lock.dart';
 import 'package:mornye/services/autoplay_personalization.dart';
 import 'package:mornye/services/autoplay_history.dart';
@@ -2786,11 +2787,14 @@ class MusicPlayerHandler extends BaseAudioHandler
     return operation;
   }
 
+  /// Whether only a DSD output can play [media]. The FFaudio engine decodes
+  /// DSD to PCM, so with it every song loads alike.
   static bool _requiresDsd(PlayableMedia media) =>
-      media.bitDepth == 1 ||
-      const ['dsf', 'dff'].contains(media.format?.toLowerCase()) ||
-      media.source.toLowerCase().endsWith('.dsf') ||
-      media.source.toLowerCase().endsWith('.dff');
+      !playbackFFaudioEngine.value &&
+      (media.bitDepth == 1 ||
+          const ['dsf', 'dff'].contains(media.format?.toLowerCase()) ||
+          media.source.toLowerCase().endsWith('.dsf') ||
+          media.source.toLowerCase().endsWith('.dff'));
 
   /// Starts [path] and returns what plays: [path], or a FLAC copy when
   /// AVPlayer cannot open it. A CUE track passes its [audio] file and [clip].
@@ -3099,6 +3103,8 @@ class MusicPlayerHandler extends BaseAudioHandler
         }
       } catch (directError) {
         if (directError is UsbOutputUnavailable ||
+            // A copy would need the same decoder.
+            (directError is FFaudioException && directError.unsupported) ||
             playbackLease == null ||
             !_isCurrentPlayRequest(generation, media)) {
           rethrow;
@@ -3175,7 +3181,14 @@ class MusicPlayerHandler extends BaseAudioHandler
         return;
       }
       if (!_isCurrentPlayRequest(generation, media)) return;
-      if (!_isCurrentPlayRequest(generation, media)) return;
+      if (_failures.skipUnsupported(
+        media,
+        e,
+        generation,
+        startPaused: startPaused,
+      )) {
+        return;
+      }
       if (_cast.skipRefused(media, e, generation, startPaused: startPaused)) {
         return;
       }

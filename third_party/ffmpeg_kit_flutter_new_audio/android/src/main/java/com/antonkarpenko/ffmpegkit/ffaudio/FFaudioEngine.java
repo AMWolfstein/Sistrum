@@ -3,8 +3,8 @@ package com.antonkarpenko.ffmpegkit.ffaudio;
 import java.nio.charset.StandardCharsets;
 
 /**
- * The native engine (FFaudio played through Oboe), one per process. Not used by the app yet; the
- * device tests of this module drive it. Methods returning int give 0 or a negative result code.
+ * The native engine (FFaudio played through Oboe), one per process, as the device tests of this
+ * module drive it. The app uses it from Dart (lib/ffaudio.dart). Methods returning int give 0 or a negative result code.
  */
 public final class FFaudioEngine {
     /** Channel counts for {@link #init} besides 1..8. */
@@ -17,6 +17,7 @@ public final class FFaudioEngine {
     public static final int END_FINISHED = 0;
     public static final int END_SKIPPED = 1;
     public static final int END_ERROR = 2;
+    public static final int ERROR_TRUNCATED = -100;
 
     static {
         System.loadLibrary("mornye_engine");
@@ -163,6 +164,9 @@ public final class FFaudioEngine {
 
     /** Test hook: the log level of the shared FFmpeg. */
     public static native int debugFfmpegLogLevel();
+
+    /** Test hook: while set, every output open is refused. */
+    public static native void debugRefuseOutput(boolean refuse);
 
     /** Test hook: closes the stream as a lost device would. */
     public static native int debugDisconnect();

@@ -1,0 +1,15 @@
+# Bindings of the engine's public header. Regenerate from this directory with:
+#   dart run ffigen --config ffigen.yaml
+name: FFaudioBindings
+description: Bindings of bridge/mornye_engine.h.
+output: lib/ffaudio/bindings.g.dart
+headers:
+  entry-points:
+    - android/src/main/cpp/bridge/mornye_engine.h
+  include-directives:
+    - android/src/main/cpp/bridge/mornye_engine.h
+comments:
+  style: any
+  length: full
+preamble: |
+  // ignore_for_file: type=lint

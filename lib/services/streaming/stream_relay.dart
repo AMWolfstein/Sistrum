@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:mornye/services/stream_gateway.dart';
@@ -25,6 +26,8 @@ class StreamRelay {
     ],
     this.upstreamTimeout = const Duration(seconds: 15),
     this.steadyBytes = 64 << 10,
+    this.maxHlsResources = 1 << 16,
+    this.maxBufferedSegment = 32 << 20,
   }) : _http = http ?? OpenHttp();
 
   final OpenHttp _http;
@@ -40,7 +43,13 @@ class StreamRelay {
   /// as a new failure rather than the next attempt of the same one.
   final int steadyBytes;
 
-  static const _maxHlsResources = 4096;
+  /// The addresses one HLS session holds. Those its playlists name now are
+  /// never forgotten: a playlist that needs more is refused.
+  final int maxHlsResources;
+
+  /// The largest HLS segment without a stated length that is read whole
+  /// before the engine gets it.
+  final int maxBufferedSegment;
 
   Future<HttpServer>? _server;
   final _sessions = <String, _Session>{};
@@ -65,10 +74,16 @@ class StreamRelay {
   }
 
   /// Starts a file session that passes ranges through to [url], so an
-  /// engine can seek in a remote file it cannot open itself.
-  Future<Uri> openFile(String mediaId, Uri url) async {
+  /// engine can seek in a remote file it cannot open itself. With
+  /// [detectHls], a response that is an HLS playlist turns the session into
+  /// an HLS one: its address does not always say so.
+  Future<Uri> openFile(
+    String mediaId,
+    Uri url, {
+    bool detectHls = false,
+  }) async {
     await close(mediaId);
-    final session = _FileSession(mediaId, _token(), url);
+    final session = _FileSession(mediaId, _token(), url, detectHls);
     _add(session);
     return _local(session, 'file.${_extensionOf(url) ?? 'audio'}');
   }
@@ -77,7 +92,8 @@ class StreamRelay {
   /// every address rewritten to the relay, its segments passed through.
   Future<Uri> openHls(String mediaId, Uri playlist) async {
     await close(mediaId);
-    final session = _HlsSession(mediaId, _token())..register(playlist, true);
+    final session = _HlsSession(mediaId, _token(), maxHlsResources)
+      ..register(playlist, true);
     _add(session);
     return _local(session, '0.m3u8');
   }
@@ -309,6 +325,9 @@ class StreamRelay {
               out.statusCode = HttpStatus.ok;
               out.headers
                 ..chunkedTransferEncoding = false
+                // A station, without a length: the FFaudio engine takes its
+                // end for a lost connection, not for the end of a file.
+                ..set('icy-live', '1')
                 ..set(HttpHeaders.contentTypeHeader, session.stream.contentType)
                 ..set(HttpHeaders.cacheControlHeader, 'no-cache, no-store');
               if (request.method == 'HEAD') break;
@@ -350,6 +369,10 @@ class StreamRelay {
 
   /// Passes one request through to [url]: `Range` goes up, and the status,
   /// length and range headers come back as the server sent them.
+  ///
+  /// An HLS segment from a server that states no length is read whole first,
+  /// so that a connection that breaks off is asked again and never passed on
+  /// as the whole segment: the engine could not tell the two apart.
   Future<void> _pass(HttpRequest request, _Session session, Uri url) async {
     final out = request.response;
     final pipe = _attach(session);
@@ -360,20 +383,81 @@ class StreamRelay {
         final value = request.headers.value(name);
         if (value != null) headers[name] = value;
       }
-      final OpenHttpResponse upstream;
-      try {
-        upstream = await _http.send(
-          request.method,
-          url,
-          headers: headers,
-          timeout: upstreamTimeout,
-        );
-      } on OpenHttpException {
-        out.statusCode = HttpStatus.badGateway;
-        return;
+      Future<OpenHttpResponse?> send() async {
+        try {
+          return await _http.send(
+            request.method,
+            url,
+            headers: headers,
+            timeout: upstreamTimeout,
+          );
+        } on OpenHttpException {
+          out.statusCode = HttpStatus.badGateway;
+          return null;
+        }
       }
+
+      final first = await send();
+      if (first == null) return;
+      var upstream = first;
       pipe.upstream = upstream;
       if (pipe.ended) return;
+      var body = StreamIterator(upstream.body);
+      var head = const <int>[];
+      var broken = false;
+      var whole = false;
+      for (
+        var attempt = 0;
+        session is _HlsSession &&
+            request.method == 'GET' &&
+            upstream.isSuccess &&
+            upstream.contentLength == null;
+        attempt++
+      ) {
+        final segment = BytesBuilder(copy: false);
+        try {
+          while (segment.length <= maxBufferedSegment &&
+              await body.moveNext()) {
+            segment.add(body.current);
+          }
+          head = segment.takeBytes();
+          whole = head.length <= maxBufferedSegment;
+          break;
+        } catch (_) {
+          await upstream.close();
+          if (pipe.ended) return;
+          if (attempt > 0) {
+            out.statusCode = HttpStatus.badGateway;
+            return;
+          }
+          final next = await send();
+          if (next == null) return;
+          upstream = next;
+          pipe.upstream = upstream;
+          body = StreamIterator(upstream.body);
+        }
+      }
+      if (session is _FileSession &&
+          session.detectHls &&
+          request.method == 'GET' &&
+          upstream.isSuccess &&
+          (headers[HttpHeaders.rangeHeader]?.startsWith('bytes=0-') ?? true)) {
+        final start = BytesBuilder(copy: false);
+        try {
+          while (start.length < _playlistMarkBytes && await body.moveNext()) {
+            start.add(body.current);
+          }
+        } catch (_) {
+          broken = true;
+        }
+        head = start.takeBytes();
+        if (_isHlsPlaylist(head, upstream.headers)) {
+          await upstream.close();
+          if (pipe.ended) return;
+          final playlist = _asHls(session);
+          return await _serveHls(request, playlist, [session.token, 'file.']);
+        }
+      }
       out.statusCode = upstream.statusCode;
       out.headers.chunkedTransferEncoding = false;
       for (final name in const [
@@ -387,13 +471,14 @@ class StreamRelay {
         final value = upstream.headers[name];
         if (value != null) out.headers.set(name, value);
       }
-      final length = upstream.contentLength;
+      final length = whole ? head.length : upstream.contentLength;
       if (length != null) out.contentLength = length;
       if (request.method == 'HEAD') return;
       final target = engine = await _detach(out, pipe);
       if (target == null) return;
-      await for (final chunk in upstream.body) {
-        if (!await _send(target, pipe, chunk)) break;
+      if (head.isNotEmpty && !await _send(target, pipe, head)) return;
+      while (!broken && await body.moveNext()) {
+        if (!await _send(target, pipe, body.current)) break;
       }
     } catch (_) {
       // The upstream broke off; the engine sees a short body.
@@ -411,6 +496,31 @@ class StreamRelay {
     }
   }
 
+  /// Enough of a body to hold `#EXTM3U` after a byte order mark and blanks.
+  static const _playlistMarkBytes = 64;
+
+  static bool _isHlsPlaylist(List<int> head, Map<String, String> headers) {
+    final type = headers['content-type']?.toLowerCase() ?? '';
+    if (type.contains('mpegurl') && headers['content-encoding'] != null) {
+      return true;
+    }
+    final bom = head.length >= 3 && head[0] == 0xEF && head[1] == 0xBB;
+    return latin1
+        .decode(head.sublist(bom ? 3 : 0, min(head.length, _playlistMarkBytes)))
+        .trimLeft()
+        .startsWith('#EXTM3U');
+  }
+
+  /// Replaces [file] with an HLS session on the same token and address.
+  _HlsSession _asHls(_FileSession file) {
+    final current = _sessions[file.token];
+    if (current is _HlsSession) return current;
+    final session = _HlsSession(file.mediaId, file.token, maxHlsResources)
+      ..register(file.url, true);
+    if (identical(current, file)) _add(session);
+    return session;
+  }
+
   Future<void> _serveHls(
     HttpRequest request,
     _HlsSession session,
@@ -418,7 +528,9 @@ class StreamRelay {
   ) async {
     final out = request.response;
     final name = segments.length < 2 ? '' : segments[1];
-    final id = int.tryParse(name.split('.').first);
+    // `file.` is the address of a file session that turned out to be HLS.
+    final prefix = name.split('.').first;
+    final id = prefix == 'file' ? 0 : int.tryParse(prefix);
     final remote = id == null ? null : session.resources[id];
     if (id == null || remote == null) {
       return _refuse(out, HttpStatus.notFound);
@@ -433,14 +545,29 @@ class StreamRelay {
         timeout: upstreamTimeout,
       );
       final port = (await _server!).port;
-      final text = rewriteHlsPlaylist(body.text, body.finalUrl, (
-        target,
-        playlist,
-      ) {
-        final id = session.register(target, playlist);
-        final extension = playlist ? 'm3u8' : _extensionOf(target) ?? 'bin';
-        return _address(port, session, '$id.$extension').toString();
-      });
+      final added = <int>{};
+      var tooMany = false;
+      var held = false;
+      var text = '';
+      try {
+        text = rewriteHlsPlaylist(body.text, body.finalUrl, (target, playlist) {
+          if (tooMany) return '';
+          final id = session.register(target, playlist);
+          added.add(id);
+          tooMany = added.length >= maxHlsResources;
+          final extension = playlist ? 'm3u8' : _extensionOf(target) ?? 'bin';
+          return _address(port, session, '$id.$extension').toString();
+        });
+        held = !tooMany && session.keep(id, added);
+      } finally {
+        // Also when a bad address stops the rewriting part way.
+        if (!held) session.drop(id, added);
+      }
+      if (!held) {
+        // Failing is better than starting in the middle without a word.
+        out.statusCode = HttpStatus.requestEntityTooLarge;
+        return;
+      }
       final bytes = utf8.encode(text);
       out.statusCode = HttpStatus.ok;
       out.headers
@@ -573,21 +700,25 @@ class _LiveSession extends _Session {
 }
 
 class _FileSession extends _Session {
-  _FileSession(super.mediaId, super.token, this.url);
+  _FileSession(super.mediaId, super.token, this.url, this.detectHls);
 
   final Uri url;
+  final bool detectHls;
 }
 
 class _HlsSession extends _Session {
-  _HlsSession(super.mediaId, super.token);
+  _HlsSession(super.mediaId, super.token, this.limit);
 
+  final int limit;
   final resources = <int, Uri>{};
   final playlists = <int>{};
   final _ids = <Uri, int>{};
+
+  /// What the last answer of each playlist names.
+  final _named = <int, Set<int>>{};
   var _next = 0;
 
-  /// The id serving [target]; a live playlist adds segments all the time,
-  /// so the oldest ones (never the root) are forgotten past a limit.
+  /// The id serving [target].
   int register(Uri target, bool playlist) {
     final known = _ids[target];
     if (known != null) {
@@ -598,12 +729,53 @@ class _HlsSession extends _Session {
     resources[id] = target;
     _ids[target] = id;
     if (playlist) playlists.add(id);
-    if (resources.length > StreamRelay._maxHlsResources) {
-      final oldest = resources.keys.firstWhere((key) => key != 0);
-      final uri = resources.remove(oldest);
-      _ids.remove(uri);
-      playlists.remove(oldest);
-    }
     return id;
+  }
+
+  /// Takes [named] as what [playlist] names now. A live playlist adds
+  /// segments all the time, so past the limit the oldest addresses that no
+  /// playlist names are forgotten (never the root). False when those named
+  /// are more than the limit by themselves, or all the lists of names more
+  /// than twice it.
+  bool keep(int playlist, Set<int> named) {
+    final before = _named[playlist];
+    _named[playlist] = named;
+    // Playlists that share addresses name far more than there are: each list
+    // is held, so they are bounded together too.
+    if (_named.values.fold(0, (sum, ids) => sum + ids.length) <= 2 * limit) {
+      var excess = resources.length - limit;
+      if (excess <= 0) return true;
+      final needed = <int>{
+        0,
+        playlist,
+        for (final ids in _named.values) ...ids,
+      };
+      for (final id in resources.keys.toList()) {
+        if (excess <= 0) break;
+        if (needed.contains(id)) continue;
+        _forget(id);
+        excess--;
+      }
+      if (excess <= 0) return true;
+    }
+    if (before == null) {
+      _named.remove(playlist);
+    } else {
+      _named[playlist] = before;
+    }
+    return false;
+  }
+
+  /// Forgets what an answer of [playlist] that is not given registered, but
+  /// never the root or what a playlist names.
+  void drop(int playlist, Set<int> added) {
+    final kept = <int>{0, playlist, for (final ids in _named.values) ...ids};
+    added.difference(kept).forEach(_forget);
+  }
+
+  void _forget(int id) {
+    _ids.remove(resources.remove(id));
+    playlists.remove(id);
+    _named.remove(id);
   }
 }

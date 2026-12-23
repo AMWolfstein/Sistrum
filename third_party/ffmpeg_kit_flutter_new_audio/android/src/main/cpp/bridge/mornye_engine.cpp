@@ -1,5 +1,6 @@
 /* Mornye audio engine: FFaudio played through Oboe. Copyright (c) 2026 Mornye. GPL-3.0-or-later. */
 #include "mornye_engine.h"
+#include "mornye_net.h"
 
 #include <ffaudio.h>
 #include <ffaudio_decoder.h>
@@ -21,9 +22,11 @@ extern "C" {
 #include <chrono>
 #include <condition_variable>
 #include <cstring>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <set>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -31,6 +34,9 @@ namespace {
 
 constexpr auto kTick = std::chrono::milliseconds(250);
 constexpr int kOpenAttempts = 20;
+// After that many failed opens in a row the output is retried at this rate for as long as the engine runs.
+constexpr auto kSlowRetry = std::chrono::seconds(3);
+std::atomic<bool> refuseOutput{false};
 
 // Android has no mask with FFaudio's 5 or 7 channel order: render into the 5.1 or 7.1 layout instead.
 int streamChannels(int requested) {
@@ -138,6 +144,7 @@ public:
 
 private:
     std::shared_ptr<oboe::AudioStream> open(int channels) {
+        if (refuseOutput.load()) return nullptr;
         oboe::AudioStreamBuilder builder;
         builder.setDirection(oboe::Direction::Output)
             ->setFormat(oboe::AudioFormat::Float)
@@ -206,7 +213,7 @@ private:
                 failures = 0;
                 continue;
             }
-            if (!stream && failures < kOpenAttempts) {
+            if (!stream) {
                 const int channels = channels_;
                 lock.unlock();
                 auto opened = open(channels);
@@ -238,7 +245,7 @@ private:
                     if (!stream) break;
                 }
                 if (stream) continue;
-            } else if (stream) {
+            } else {
                 lock.unlock();
                 const auto latency = stream->calculateLatencyMillis();
                 const auto underruns = stream->getXRunCount();
@@ -249,7 +256,9 @@ private:
                 if (underruns) info_.underruns = underruns.value();
                 info_.buffer_size = bufferSize;
             }
-            changed_.wait_for(lock, kTick, [this] { return quit_ || disconnect_ || lost_; });
+            const std::chrono::milliseconds wait = !stream && failures >= kOpenAttempts
+                ? std::chrono::milliseconds(kSlowRetry) : kTick;
+            changed_.wait_for(lock, wait, [this] { return quit_ || disconnect_ || lost_; });
         }
         publish(nullptr);
         started_ = true;
@@ -292,6 +301,26 @@ bool librariesMatchHeaders() {
         AV_VERSION_MAJOR(swresample_version()) == LIBSWRESAMPLE_VERSION_MAJOR;
 }
 
+// Guarded by `api`: the paths of the tracks the player holds.
+std::map<int32_t, std::string> tracks;
+
+template <typename Play>
+int32_t add(const char *path, Play play) {
+    mornye_net_take_lost(path);   // a mark from an earlier try
+    const int32_t handle = play(path, nullptr);
+    if (handle > 0) tracks[handle] = path;
+    return handle;
+}
+
+// FFaudio says this, after the path, of a file that stops short. It keeps 255 characters of the message.
+bool saysTruncated(const char *message, const std::string &path) {
+    static const std::string marker = ": the audio ends before its declared length";
+    const size_t length = message ? std::strlen(message) : 0;
+    if (length >= marker.size() && marker == message + length - marker.size()) return true;
+    // Cut off, down to the path itself: the caller rules out a read error, which starts the same way.
+    return length == 255 && (path + marker).compare(0, length, message) == 0;
+}
+
 template <typename Call>
 int withPlayer(Call call) {
     std::lock_guard<std::mutex> lock(api);
@@ -315,6 +344,7 @@ int me_init(int channels) {
         au_shutdown();
         return AU_ERR_DEVICE;
     }
+    tracks.clear();
     initialized = true;
     return AU_OK;
 }
@@ -337,12 +367,16 @@ int me_shutdown(void) {
     return result;
 }
 
-int32_t me_play(const char *path) { return withPlayer([&] { return au_play(path, nullptr); }); }
-int32_t me_queue(const char *path) { return withPlayer([&] { return au_queue(path, nullptr); }); }
+int32_t me_play(const char *path) { return withPlayer([&] { return add(path, au_play); }); }
+int32_t me_queue(const char *path) { return withPlayer([&] { return add(path, au_queue); }); }
 int me_pause(int paused) { return withPlayer([&] { return au_pause(paused != 0); }); }
 int me_seek(double seconds) { return withPlayer([&] { return au_seek(seconds); }); }
 int me_skip(void) { return withPlayer([] { return au_skip(); }); }
 int me_stop(void) { return withPlayer([] { return au_stop(); }); }
+int me_clear_queue(void) { return withPlayer([] { return au_clear_queue(); }); }
+int me_set_speed(double speed, int keep_pitch) {
+    return withPlayer([&] { return au_set_speed(speed, keep_pitch != 0); });
+}
 int me_set_volume(float gain) { return withPlayer([&] { return au_set_volume(gain); }); }
 
 int me_get_status(me_status_t *out) {
@@ -359,10 +393,35 @@ int me_poll_event(me_event_t *out) {
     return withPlayer([&] {
         AuEvent event;
         if (!au_poll_event(&event)) return 0;
-        *out = {event.type, event.handle, 0, 0};
+        *out = {event.type, event.handle, 0, 0, -1, 0};
+        const auto track = tracks.find(event.handle);
         if (event.type == AU_EVENT_TRACK_ENDED) {
             out->reason = event.data.ended.reason;
             out->error = event.data.ended.error;
+            if (track != tracks.end()) {
+                const std::string &path = track->second;
+                const int failed = mornye_net_take_lost(path.c_str());
+                if (au_is_network_url(path.c_str())) {
+                    // FFaudio ends a stream it gave up on, or whose HLS segments are gone, as finished;
+                    // one that broke before its format was known it calls unsupported.
+                    if ((failed & ~MORNYE_NET_PROBE) && out->reason == AU_END_FINISHED) {
+                        out->reason = AU_END_ERROR;
+                        out->error = AU_ERR_FILE;
+                    } else if (failed && out->error == AU_ERR_UNSUPPORTED) {
+                        out->error = AU_ERR_FILE;
+                    }
+                } else if (out->error == AU_ERR_FILE && !(failed & MORNYE_NET_READ)
+                        // The message carries the path and goes no further; it alone names the truncation.
+                        && saysTruncated(event.data.ended.message, path)) {
+                    out->error = ME_ERR_TRUNCATED;
+                }
+                tracks.erase(track);
+            }
+        } else if (event.type == AU_EVENT_TRACK_OPENED) {
+            out->duration = event.data.opened.duration;
+            out->live = event.data.opened.live;
+        } else if (event.type == AU_EVENT_DURATION) {
+            out->duration = event.data.duration.seconds;
         }
         return 1;
     });
@@ -449,6 +508,36 @@ int64_t me_decode(const char *path) {
     idle.notify_all();
     return total;
 }
+
+me_decoder_t *me_decoder_open(const char *path, int sample_rate, me_pcm_format_t *format, int *error) {
+    int result = librariesMatchHeaders() ? AU_OK : AU_ERR_UNSUPPORTED;
+    AuDecodeOptions *options = result == AU_OK ? au_decode_options_create() : nullptr;
+    if (result == AU_OK && !options) result = AU_ERR_NO_MEMORY;
+    if (result == AU_OK) result = au_decode_options_set_format(options, 0, sample_rate);
+    AuDecoder *decoder = result == AU_OK ? au_decoder_open(path, options, &result) : nullptr;
+    au_decode_options_free(options);
+    if (decoder) {
+        *format = {au_decoder_channels(decoder), au_decoder_sample_rate(decoder), au_decoder_duration(decoder)};
+    }
+    if (error) *error = result;
+    return reinterpret_cast<me_decoder_t *>(decoder);
+}
+
+int me_decoder_read(me_decoder_t *decoder, float *out, int frames) {
+    return au_decoder_read(reinterpret_cast<AuDecoder *>(decoder), out, frames);
+}
+
+int me_decoder_seek(me_decoder_t *decoder, double seconds) {
+    return au_decoder_seek(reinterpret_cast<AuDecoder *>(decoder), seconds);
+}
+
+void me_decoder_interrupt(me_decoder_t *decoder) {
+    au_decoder_interrupt(reinterpret_cast<AuDecoder *>(decoder));
+}
+
+void me_decoder_close(me_decoder_t *decoder) { au_decoder_close(reinterpret_cast<AuDecoder *>(decoder)); }
+
+void me_debug_refuse_output(int refuse) { refuseOutput = refuse != 0; }
 
 int me_debug_ffmpeg_log_level(void) { return av_log_get_level(); }
 

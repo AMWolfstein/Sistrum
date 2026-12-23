@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:mornye/models/settings.dart';
 
 /// Transport state reported by a [PlaybackDeck].
 enum PlaybackDeckState { stopped, playing, paused, completed, disposed }
@@ -24,6 +25,26 @@ Stream<double> playbackOutputVolumeChanges() =>
 /// (`Media3EngineDeck`), except sources for the native USB and AAudio
 /// outputs, which stay on audioplayers. A change applies from the next song.
 final playbackMedia3Engine = ValueNotifier<bool>(false);
+
+/// Android: every deck plays through the FFaudio engine
+/// (`FFaudioPlaybackDeck`) instead of audioplayers and media3. Its start value
+/// is `--dart-define=FFAUDIO_ENGINE=true`; decks read it as they are made.
+final playbackFFaudioEngine = ValueNotifier<bool>(
+  const bool.fromEnvironment('FFAUDIO_ENGINE'),
+);
+
+/// The settings as they apply to the chosen engine. The FFaudio engine has no
+/// USB, DoP or DAP output, so those count as off; nothing is saved.
+AppSettings settingsInForce(AppSettings settings) => playbackFFaudioEngine.value
+    ? settings.copyWith(
+        usbBitPerfect: false,
+        usbDirect: false,
+        usbDsdOverPcm: false,
+        usbAllowFixedVolume: false,
+        usbDitherHighPass: false,
+        dapExclusive: false,
+      )
+    : settings;
 
 /// Android: the `skipSilence` setting while [playbackMedia3Engine] is on and
 /// AutoMix is off. media3 decks jump over silent passages while it is true;

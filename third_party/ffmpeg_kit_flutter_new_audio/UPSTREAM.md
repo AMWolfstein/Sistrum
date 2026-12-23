@@ -58,9 +58,9 @@ native build. Apache-2.0, shipped in `assets/licenses/oboe.txt`.
    Two sound files can be reported as truncated: a FLAC cut by stream copy that keeps the old length,
    and a WMV whose video runs longer than its audio.
 3. `0003-shared-process.patch`: FFmpeg is shared with FFmpegKit (`FFAUDIO_SHARED_FFMPEG`), so FFaudio
-   leaves FFmpeg's log level, log callback and network setup alone. On Android its mutexes use priority
-   inheritance where the system offers it (looked up at run time), so the audio thread is not held up
-   behind a lower-priority thread.
+   leaves FFmpeg's log level, log callback and network setup alone. On Android the render lock, the one
+   mutex the audio callback takes, has priority inheritance where the system offers it (API 28, looked up
+   at run time). The other mutexes do not.
 4. `0004-descriptor-source.patch`: a source `fdsource:N` reads an open file descriptor through its own
    duplicate with its own position. The caller may close its descriptor once the call returned, and the
    path is never reopened (Storage Access Framework and proxy descriptors). A read error ends the track
@@ -69,12 +69,62 @@ native build. Apache-2.0, shipped in `assets/licenses/oboe.txt`.
    and crossfade following that point; `au_get_shortfall()` counts output frames missing at the start,
    after a seek or change, and while buffering a network source.
 
+`bridge/mornye_net.c` is linked into `libffaudio.so` with `-Wl,--wrap` on `av_read_frame` and on
+`avformat_open_input`, `_find_stream_info`, `_seek_file` and `_close_input`. The vendored sources are not
+changed for it. For network sources:
+
+- A source that makes no progress for 15 s is given up, however FFmpeg's nested retries and FFaudio's
+  own stand (FFaudio's interrupt callback is kept). A plain file heals after an outage of up to about
+  10 s. An HLS segment is asked for again after 0, 1 and 3 s from where it broke off, a key or a
+  playlist whose address does not say so after 0 and 1 s, also from a server that sends no
+  `Accept-Ranges`; one that ignores `Range` cannot be resumed, and that is an error. A segment that
+  falls silent for 10 s half way is asked for again from there. A seek gets a new 15 s. A
+  live HLS playlist has 35 s once it is open; opening it has 15 s. Name lookup cannot be interrupted.
+- A live station of the app's stream relay (`http://127.0.0.1:…/<32 hex>/live.*`) is not reconnected or
+  retried here: the relay retries the station itself, and its end or error response goes to the handler.
+- A response without a length (chunked, or closed at its end) is over when it ends: FFmpeg's reconnects
+  are turned off for it, or it would start again from the beginning for ever. A station opened directly
+  keeps them, known by an `icy-` response header; without any such header it ends instead. FFmpeg cannot
+  tell a cut response without a length from a whole one, so it ends as finished; a reset or a timeout is
+  still an error.
+- FFaudio ends a stream whose connection is gone for good as finished, and so an HLS stream with missing
+  segments. The wrappers record a failed read, and a source that did not open, and the engine reports such
+  a track as an error. A later read or playlist open clears the record; a segment's is cleared when it
+  opens on a later try, or by a seek. In a master playlist only the segments of the variant that plays
+  count. A segment or key that stays cut off part way, or a key of the wrong length, is recorded as
+  well. A segment is told from a key or a playlist by where FFmpeg n9.1's HLS reader opens it, so this is
+  to be checked again with a new FFmpeg. A segment from a server that sends neither a length nor byte
+  ranges cannot be told whole from cut when the engine gets it directly; through the app's relay a
+  chunked one can. Nor can one whose server answers `Content-Range: bytes a-b/*` (total size unknown):
+  one drop in a clear or fMP4 segment can then lose audio, and the track ends as finished.
+- FFmpeg's extension check for HLS segments (`extension_picky`) is turned off only for a source whose
+  address begins with `http://` or `https://`, never for a local file. What a playlist can open does not
+  change with it: FFaudio's `protocol_whitelist` (`http,https,tls,tcp,crypto,httpproxy` for a network
+  source) is inherited by every nested open, n9.1's HLS reader accepts only `file`, `http(s)` and `data`
+  addresses (the first two are then refused by the list), and its HTTP reader follows redirects to
+  web addresses only. FFmpegKit analysis does not pass through these wrappers.
+- A source that stalls or breaks while FFmpeg is still working out its format is reported as a file or
+  network error (-9), not as an unsupported format (-11). A response without a length that is cut there
+  cannot be told from a whole one and can still be -11; the handler never takes a station for an
+  unsupported format.
+- A read that keeps failing without an I/O error (also in a local file) is recorded, so that it is not
+  taken for a file shorter than it declares.
+- HLS runs without connection reuse (`http_persistent=0`): FFmpeg n9.1 aborts the process
+  (`Assertion v->input failed at libavformat/hls.c`) when a reused connection loses the last segments.
+- FFmpeg n9.1 limits of HLS, not worked around here: the length of a master playlist is unknown when
+  its first variant playlist is dead; such a source fails to open when one variant has lost all its
+  segments.
+- The app sends an HLS playlist through its relay as a playlist, whose addresses it rewrites. It is
+  known by `.m3u8` in the address or, with this engine, by the response being one. The relay keeps what
+  the playlists it serves still name, up to 65536 addresses (and twice that over all the playlists'
+  lists, which may share addresses), and answers an error above that.
+
 ## Build
 
 NDK 30.0.16248370, CMake 4.1.2, arm64-v8a, minSdk 24.
 
 - `libffaudio.so`: C99 (GNU), `-fvisibility=hidden -fno-math-errno -DFFAUDIO_BUILDING -DFFAUDIO_SHARED_FFMPEG`; exports the
-  FFaudio API only and links the AAR's libav libraries dynamically
+  FFaudio API and `mornye_net_take_lost` only, and links the AAR's libav libraries dynamically
 - `libmornye_engine.so`: C++17 with a private static C++ runtime; exports the `me_*` and JNI
   functions only
 - 16 KB page alignment; link maps are written next to the CMake build output

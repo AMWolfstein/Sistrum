@@ -15,12 +15,14 @@ flutter:
         pluginClass: FFmpegKitFlutterPlugin
 
 dependencies:
+  ffi: ^2.2.0
   ffmpeg_kit_flutter_platform_interface: ^0.2.1
 
   flutter:
     sdk: flutter
 
 dev_dependencies:
+  ffigen: ^20.1.1
   flutter_test:
     sdk: flutter
   plugin_platform_interface: ^2.1.8

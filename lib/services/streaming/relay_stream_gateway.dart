@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/playable_media.dart';
+import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/stream_gateway.dart';
 import 'package:mornye/services/streaming/icy.dart';
 import 'package:mornye/services/streaming/open_http.dart';
@@ -68,7 +69,8 @@ final class FailedStreamProbe extends StreamProbe {
 
 /// The [StreamGateway] the app installs: every station and every streamed
 /// episode on plain http goes through the loopback [StreamRelay]; https
-/// episodes and https HLS stations reach the engine as they are.
+/// episodes and https HLS stations reach the engine as they are, except the
+/// FFaudio engine, which gets every address through the relay.
 class RelayStreamGateway implements StreamGateway {
   RelayStreamGateway({
     OpenHttp? http,
@@ -99,6 +101,20 @@ class RelayStreamGateway implements StreamGateway {
   final StreamRelay _relay;
   final StreamResolver _resolver;
 
+  /// The loopback address of a file at an https [url], one per [id].
+  Future<Uri> relay(String id, Uri url) => _file(id, url);
+
+  /// An HLS playlist names its parts relative to itself, so the FFaudio engine
+  /// needs its addresses rewritten; `.m3u8` is how media3 knows one, too. An
+  /// address without it may still answer with a playlist, which the relay
+  /// then sees.
+  Future<Uri> _file(String id, Uri url) {
+    final ffaudio = playbackFFaudioEngine.value;
+    return ffaudio && url.path.toLowerCase().endsWith('.m3u8')
+        ? _relay.openHls(id, url)
+        : _relay.openFile(id, url, detectHls: ffaudio);
+  }
+
   /// Throws [StreamOpenException] when a station link leads nowhere
   /// playable. Episodes never throw: when their redirects cannot be read
   /// the engine gets the address as it is (through the relay for http).
@@ -110,7 +126,8 @@ class RelayStreamGateway implements StreamGateway {
       case MediaKind.radio:
         final stream = await _resolver.resolve(url);
         if (stream.isHls) {
-          if (stream.finalUrl.scheme == 'https') {
+          if (stream.finalUrl.scheme == 'https' &&
+              !playbackFFaudioEngine.value) {
             await _relay.close(media.id);
             return stream.finalUrl.toString();
           }
@@ -119,11 +136,11 @@ class RelayStreamGateway implements StreamGateway {
         return (await _relay.openLive(media.id, stream)).toString();
       case MediaKind.episode:
         final target = await _redirectTarget(url);
-        if (target.scheme == 'https') {
+        if (target.scheme == 'https' && !playbackFFaudioEngine.value) {
           await _relay.close(media.id);
           return target.toString();
         }
-        return (await _relay.openFile(media.id, target)).toString();
+        return (await _file(media.id, target)).toString();
       case MediaKind.song || MediaKind.book:
         return media.source;
     }

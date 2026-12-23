@@ -29,6 +29,21 @@
     ],
     "was_non_blocking": true
   },
+  "F-115d34d35341ae8f": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063371+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "When a live refresh is refused because all playlists together need more addresses than the limit, keep() has already forgotten the addresses of the last good answer, which it then takes back as current.",
+    "evidence": "keep() replaces the old list with the new one, evicts what the new lists do not name, and only then finds that this is not enough and restores the old list. Its addresses are gone by then. Measured with the real limit: a finite variant of 40,000 segments next to a live variant whose refresh grows from 6 to 30,000 segments: 413, and the six segments of the last good answer answer 404. The next good refresh heals it. Not from this change: the build before does the same, and drop() itself is right. A refresh that is too long alone or holds a bad address keeps the old segments (measured, 200). Not blocking: it needs more than 65,536 addresses named at once, by several playlists or by one live refresh just under the limit, and such a refresh is refused anyway. In a random model check this is the only way a needed address was lost; with the check below, no run lost one. The new test does not guard this half: a version of drop() that forgets addresses other playlists name still passes all 22 relay tests.",
+    "fix": "In keep(), refuse before the eviction when needed.length is more than limit. Add a case that a refused refresh leaves the segments of the last answer, and those of another variant, reachable.",
+    "id": "F-115d34d35341ae8f",
+    "path": "lib/services/streaming/stream_relay.dart",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
   "F-15bff79fe19f7207": {
     "accepted_risk": false,
     "at": "2026-12-23T05:57:33.648452+00:00",
@@ -59,6 +74,21 @@
     ],
     "was_non_blocking": true
   },
+  "F-24808ab4f9c00cff": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063667+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "A backup variant that is not played can still turn a complete track into an error when its segments always break off.",
+    "evidence": "24.0 of 24.0 s heard, then -9, directly and through the relay (the round before: finished). drop_unplayed runs once at the first read; the backup's segment is closed and judged later. Backups that are dead with 404, 502 or silence end as finished. Seen again on this diff.",
+    "fix": "In judge, ignore a part whose playlist no played stream uses once chosen is set.",
+    "id": "F-24808ab4f9c00cff",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_net.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
   "F-2a954093e0637772": {
     "accepted_risk": false,
     "at": "2026-12-22T23:33:33.347833+00:00",
@@ -71,6 +101,36 @@
     "status": "OPEN",
     "tasks": [
       "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-2af673cefd80db75": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063578+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "A server that answers with a Content-Range of unknown total (bytes a-b/*) can still lose audio without an error after one drop in a segment.",
+    "evidence": "Found in this round, the same in the build of the seventh round, so not a regression. FFmpeg then has no size for the segment, so the bridge can neither resume it nor see that it is short. Measured with one drop: a clear 12 s playlist ends as finished with 1.1 s missing, an fMP4 playlist after about 5 to 7 of 12 s, directly and through the relay. AES-128 segments heal, and without a drop all is exact. Not blocking: such an answer to a full segment needs a server that knows the length of its reply and still hides the total. In 14 kinds of server it is the only new gap besides the stated one for replies without a length. UPSTREAM.md now states the limit; the code is unchanged.",
+    "fix": "Take the size from Content-Length when the total is unknown, for example in the relay by sending the engine a complete Content-Range or none.",
+    "id": "F-2af673cefd80db75",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_net.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
+  "F-35360b5f7f7ddb80": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063467+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "A missing key of a variant that is not played can end a fully played track as an error, when the key is first asked for while FFmpeg examines the streams.",
+    "evidence": "From the Hunter's seventh round (H4 there), code unchanged since. Read from the code: opening is already cleared then, so playlist_of() gives the key the value for a played playlist and drop_unplayed() keeps the miss. Not reproduced: in my host runs with a dead second, third or fourth key in the unplayed variant, before or after the played one, FFmpeg did not ask for such a key in that phase, and the track ended as finished. Low: the sound is complete, only the end is reported wrongly.",
+    "fix": "Store with each playlist where its key is opened into, or decide by the played streams when the track ends.",
+    "id": "F-35360b5f7f7ddb80",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_net.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
     ],
     "was_non_blocking": true
   },
@@ -89,6 +149,66 @@
     ],
     "was_non_blocking": true
   },
+  "F-392c9488ac8f7b3c": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063755+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "No phone case asks FFmpegKit itself for an extensionless remote playlist; its unchanged behavior is shown indirectly.",
+    "evidence": "The wrappers are linker options of libffaudio.so only. In the built libraries libffmpegkit.so takes avformat_open_input straight from libavformat. Both phone suites run FFmpegKit in the same process, 73 engine tests (one of them skipped) and the app test pass, and the analysis tests of the app pass. So the contract's regression test exists in general form.",
+    "fix": "Optional: one phone case where FFprobeKit still refuses the extensionless playlist that the engine plays.",
+    "id": "F-392c9488ac8f7b3c",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/androidTest/java/com/antonkarpenko/ffmpegkit/ffaudio/FFaudioPlaybackTest.java",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
+  "F-420f69954988fbed": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063494+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Two variants that share a segment or key address share one entry for its loss, so the loss in the played variant can stay unreported.",
+    "evidence": "From the Hunter's seventh round (H5 there), code unchanged since. Read from the code: missed_at() compares address and offset only. If the variant that is not played misses it first, the entry carries that variant and drop_unplayed() removes it. Not reproduced: in my host runs the engine always played the first variant, and there the loss was reported with -9. Low: it needs variants that share an address, a loss while the source opens, and a later variant that is the played one.",
+    "fix": "Keep one entry per address, offset and playlist.",
+    "id": "F-420f69954988fbed",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_net.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
+  "F-5091fd3cc5dde960": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063799+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Carried: the output stream never pauses, so an idle or paused player keeps an active silent stream.",
+    "evidence": "onAudioReady always returns Continue. Read from the code; the battery effect was not measured. The define is off by default.",
+    "fix": "Needed before T005 changes the default.",
+    "id": "F-5091fd3cc5dde960",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_engine.cpp",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
+  "F-525951599bb31734": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063777+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Carried: the segment and key logic rests on where the pinned FFmpeg n9.1 opens and keeps them; a station that stays connected but sends nothing is reported late; damaged masters have FFmpeg's own limits.",
+    "evidence": "Unchanged judgement: the version is pinned with a checksum, a wrong guess can affect only the report of a loss, phone cases fail if the place changes, and UPSTREAM.md says to check it with a new FFmpeg.",
+    "fix": "None now.",
+    "id": "F-525951599bb31734",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_net.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
   "F-66a022275ecc91a1": {
     "accepted_risk": false,
     "at": "2026-12-22T23:33:33.347782+00:00",
@@ -101,6 +221,21 @@
     "status": "OPEN",
     "tasks": [
       "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-673e3b91054b47fd": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063732+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Asked judgement: extension_picky=0 is set for every http or https source, not only for HLS. This meets the owner's restriction.",
+    "evidence": "In n9.1 only the HLS reader has this option and it uses it in one place, test_segment(); other formats ignore it, and it cannot be given later than the open, when the format is not known yet. Local files never get it. Protocol checks do not depend on it. It is an FFmpeg option, no patch, and allowed_extensions and the protocol whitelist stay as they are.",
+    "fix": "None.",
+    "id": "F-673e3b91054b47fd",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_net.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
     ],
     "was_non_blocking": true
   },
@@ -119,6 +254,21 @@
     ],
     "was_non_blocking": true
   },
+  "F-839113b99227d78e": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063520+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "One address that is percent-encoded in another charset than UTF-8 makes the whole HLS playlist unplayable, with the message for an unsupported format.",
+    "evidence": "_extensionOf() reads pathSegments, which throws for a name such as caf%E9.ts or a%C7%CD.aac (Latin-1 or Windows-1256). The rewriting stops, the relay answers 200 with an empty body, and the engine ends with -11 (run through the real gateway and engine; the same playlist with normal names plays 12.0 of 12 s). 100%.ts, raw Arabic letters, blanks and %FF in the query are fine. Not blocking and no regression: the committed relay has the same function and the same call. This change only makes sure that such an answer leaves no addresses behind.",
+    "fix": "Let _extensionOf() return null when the path can not be decoded, so that the address is passed on as it is.",
+    "id": "F-839113b99227d78e",
+    "path": "lib/services/streaming/stream_relay.dart",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
   "F-8897a494eaa08104": {
     "accepted_risk": false,
     "at": "2026-12-23T05:57:33.648307+00:00",
@@ -134,6 +284,81 @@
     ],
     "was_non_blocking": true
   },
+  "F-94ef8bb831c1f1bb": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063711+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "A seek during a retry waits for that retry.",
+    "evidence": "Stop, skip and another song act at once (measured 0 ms call, end event at once). A seek is only carried out when the read returns: up to about 8 s with 502 answers, 10 s with a stalled one, and 35 s with a segment that never answers (10 s in the round before). Playback is already silent then, and the seek is carried out.",
+    "fix": "Optional: let a waiting seek interrupt the read, as stop does.",
+    "id": "F-94ef8bb831c1f1bb",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_net.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
+  "F-a6074b224d1712f6": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063623+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "An HLS segment without a stated length that needs more than about 10 s to arrive now ends the track as an error, because the relay sends nothing until it has the whole segment.",
+    "evidence": "stream_relay.dart, _pass: a segment without Content-Length is read whole first. The engine's read limit of 10 s runs meanwhile. Measured with the real gateway, relay and bridge in real time, 60 s playlist, only one 10 s segment slow: 8 s plays in full; 12, 20 and 40 s stop at 10.0 of 60 s with -9 after 25 s of silence. A scratch relay that streams such segments plays 60 of 60 s in all four cases, at 12 and 20 s without a gap. With every segment needing 6 s the present relay leaves three gaps of 2 to 6 s, the streaming one a single gap of 1.3 s. Read from the code: this also applies with the define off, to a plain-http HLS station on the present engine. Not blocking: it needs a server that states no length and a segment slower than real time, the result is an error and not a silent loss, and the buffering is what makes a broken chunked segment detectable at all (the contract's loss case).",
+    "fix": "Before T005: pass the segment on as it arrives once it has taken about 6 s, and buffer only for the FFaudio engine. Add a relay test with a slow chunked segment.",
+    "id": "F-a6074b224d1712f6",
+    "path": "lib/services/streaming/stream_relay.dart",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
+  "F-b11f45e387f18261": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063690+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "A backup variant whose first four or more segments answer 5xx now uses up the 15 s for opening, and the track does not start.",
+    "evidence": "Every segment is asked for four times over 4 s. Measured: 1, 2 and 3 such segments delay the start by 4, 8 and 12 s and play in full; 4 give -9 after 15 s without sound, where the round before played 24.0 of 24.0 s. In return an outage of 2 s at the start now heals (before: -9 at once). With all backup segments gone the source failed before too, a stated limit of FFmpeg n9.1.",
+    "fix": "Optional: a shorter retry (0 and 1 s) while the source is opening.",
+    "id": "F-b11f45e387f18261",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_net.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
+  "F-b506ac0ad603482e": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063544+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "The relay bounds the number of addresses, not their size, so a hostile source can still use up memory with very long addresses.",
+    "evidence": "Relative names are held as full addresses. Ten variants of 5,000 segments in a folder with a 20,000 letter name stay under the limit and grow the test process from 249 to 1,253 MB; with normal names from 243 to 272 MB. Not blocking: the committed relay shows the same (one variant with a 250,000 letter folder: 256 to 1,377 MB), no acceptance item asks for a memory bound, and the relay can not close this alone: FFmpeg itself keeps every entry of every variant and took 84, 353 and 979 MB for 1, 8 and 24 variants that repeat one address 300,000 times. The effect is a crash of the app by a source the user opened, with no loss of data and no access to files.",
+    "fix": "Refuse addresses longer than FFmpeg takes (4,096), and consider a bound on entries per playlist and on variants.",
+    "id": "F-b506ac0ad603482e",
+    "path": "lib/services/streaming/stream_relay.dart",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
+  "F-bd87c0a30b4ec678": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063434+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "A plain http HLS source whose segments come without a length and with an Icy header does not start, or falls silent after every segment.",
+    "evidence": "mornye_net.c:299-305 forces seekable=1, and lines 263-270 with 428-431 leave the reconnect on for any reply with an Icy header, so the normal end of a piece without a length counts as a drop. Reproduced on a PC with the current bridge and a plain http server that ignores Range. Segments of 2 s: the song never starts and ends with -9 after 15 to 16 s. Segments of 10 s, in real time: each one costs 16 s of tries, so only 29 s of sound in 48 s, that is about 6 s of silence after every 10 s. So it is more than a delay. It also happens with chunked replies, which the Hunter excluded. The same server without the Icy header, or with a length, plays in full. The bridge from before seekable was forced plays all these cases in full, so this ticket's own retry fix introduced it. https sources are not affected: the relay passes no Icy header on and gives such segments a length. Low because of the preconditions: I sampled 97 public plain http HLS stations; 74 gave a segment over http, 4 of them without a length, and none sent an Icy header with its playlist or segment. The engine is off by default, and the result is an error or silence, not wrong or repeated audio. I missed this in the eighth round, where I did not test Icy headers on segments.",
+    "fix": "In open_source, do not take a piece (segment, key or nested playlist) for a station: switch the reconnect off for every piece without a length, whatever its Icy headers. Add a case with an Icy header, closed and chunked. Do this before T005 makes the engine the default.",
+    "id": "F-bd87c0a30b4ec678",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_net.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
   "F-c352eada0b4a54ef": {
     "accepted_risk": false,
     "at": "2026-12-23T05:57:33.648426+00:00",
@@ -146,6 +371,21 @@
     "status": "OPEN",
     "tasks": [
       "M002-T002"
+    ],
+    "was_non_blocking": true
+  },
+  "F-cb7d6cf38a8519db": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063601+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "With servers that state a length and ignore Range, one drop now costs a long silence, also on a live HLS station that used to skip on.",
+    "evidence": "The retry now runs there too, and each try starts at the wrong place. Songs and episodes: the end comes with -9 as before, but after 16 s (clear), 32 s (byte range), 48 s (AES-128) or 64 s (AES-128 byte range) of tries instead of at once. Live, real time, 4 s segments and 5 in the list: one drop gives 6.5 s of silence, two drops in a row 6.5 and 16 s, then the station goes on at the live edge; the build before skipped without a gap. With 1 s segments one drop gives 14 s. No false error and no repeated sound. Servers that honour Range, with or without Accept-Ranges, have no gap at all, and now lose nothing where the build before skipped up to 4 s. Not blocking: it needs a server that ignores Range and a drop, and the station recovers.",
+    "fix": "Optional: stop retrying a piece as soon as an answer starts at another place than asked for.",
+    "id": "F-cb7d6cf38a8519db",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_net.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
     ],
     "was_non_blocking": true
   },
@@ -191,6 +431,36 @@
     "status": "OPEN",
     "tasks": [
       "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-e18ffcf87dafc28e": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063822+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Carried: opening the PCM decoder can not be interrupted, and close waits for ever if its isolate died.",
+    "evidence": "File unchanged in this round. Deferred to T004 by the owner.",
+    "fix": "With T004, before a feature uses it on network or SAF sources.",
+    "id": "F-e18ffcf87dafc28e",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/lib/ffaudio.dart",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
+  "F-e8b60682e22f744b": {
+    "accepted_risk": false,
+    "at": "2026-12-23T23:12:29.063645+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "A track can end with -9 although everything the listener asked for was played: after a seek away from a segment that stayed broken.",
+    "evidence": "__wrap_avformat_seek_file clears the marks before the real seek; that seek then closes the broken segment and close_source records it again. Measured: a segment that always breaks off, seek past it at 3 or 5 s: all sound after the seek is played, then -9 (the round before: finished). With an outage that heals (2 s and 8 s with seven seek times each, 2 s with seven pauses) the result is always finished. So it needs a segment that never becomes whole. Code unchanged since.",
+    "fix": "Clear the marks after the real seek as well, or do not judge segments closed inside a seek.",
+    "id": "F-e8b60682e22f744b",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_net.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T003"
     ],
     "was_non_blocking": true
   },

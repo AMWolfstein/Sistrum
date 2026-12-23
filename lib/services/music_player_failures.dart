@@ -165,6 +165,25 @@ class _MusicFailures {
         _failures < min(_queueLimit, limit ?? _queueLimit);
   }
 
+  /// A song the FFaudio engine has no decoder for (AC-4) gives way to the
+  /// next one with a message; no other engine is tried. False leaves the
+  /// failure to the caller, a station always: it connects again, and the
+  /// engine says the same of a stream that broke before its format was known.
+  bool skipUnsupported(
+    PlayableMedia media,
+    Object error,
+    int generation, {
+    required bool startPaused,
+  }) {
+    if (media.kind.isLive) return false;
+    if (error is! FFaudioException || !error.unsupported) return false;
+    final skip = canSkip(generation, startPaused: startPaused);
+    final format = media.format ?? fileExtension(media.source);
+    handler._runtime.notifyUnplayableSong(format.toUpperCase(), skipped: skip);
+    if (skip) playNext();
+    return skip;
+  }
+
   void playNext() {
     final next = handler._index + 1 < handler._media.length
         ? handler._index + 1

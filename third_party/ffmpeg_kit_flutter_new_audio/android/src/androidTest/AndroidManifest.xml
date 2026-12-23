@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- A local test server that stalls on purpose. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Puts the phone on a call route and back, to see that the engine leaves it alone. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <application>
         <!-- One fresh process each, so that the native libraries load in the order under test. -->

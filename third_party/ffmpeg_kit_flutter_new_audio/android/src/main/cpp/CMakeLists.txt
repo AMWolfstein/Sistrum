@@ -27,7 +27,8 @@ set(FFAUDIO_SOURCES
 list(TRANSFORM FFAUDIO_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/ffaudio/lib/")
 list(TRANSFORM FFAUDIO_SOURCES APPEND ".c")
 
-add_library(ffaudio SHARED ${FFAUDIO_SOURCES})
+# mornye_net.c sees the opens and reads of the tracks (see --wrap below)
+add_library(ffaudio SHARED ${FFAUDIO_SOURCES} bridge/mornye_net.c)
 set_target_properties(ffaudio PROPERTIES C_STANDARD 99 C_EXTENSIONS ON C_VISIBILITY_PRESET hidden)
 # FFAUDIO_SHARED_FFMPEG: FFmpegKit owns the log level, the log callback and the network setup of the shared FFmpeg
 target_compile_definitions(ffaudio PRIVATE FFAUDIO_BUILDING FFAUDIO_SHARED_FFMPEG)
@@ -38,6 +39,11 @@ target_link_libraries(ffaudio PRIVATE ${FFMPEG_LIBS} m dl)
 target_link_options(ffaudio PRIVATE
     "-Wl,--no-undefined"
     "-Wl,-z,max-page-size=16384"
+    "-Wl,--wrap=av_read_frame"
+    "-Wl,--wrap=avformat_open_input"
+    "-Wl,--wrap=avformat_find_stream_info"
+    "-Wl,--wrap=avformat_seek_file"
+    "-Wl,--wrap=avformat_close_input"
     "-Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/ffaudio.map")
 
 # Immutable release plus checksum, the same pin as the app's native build.

@@ -105,6 +105,13 @@ android {
         }
     }
 
+    // dsd-pattern.wv, the app's DSD in WavPack sample.
+    sourceSets {
+        androidTest {
+            assets.srcDir "../../../android/app/src/androidTest/assets"
+        }
+    }
+
     testOptions {
         unitTests.all {
             // FFmpegKitConfig's static state lives for the whole JVM.
