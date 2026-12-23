@@ -14,6 +14,36 @@
     ],
     "was_non_blocking": true
   },
+  "F-01d87985a61e3b6e": {
+    "accepted_risk": false,
+    "at": "2026-12-23T05:57:33.648398+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "The network refill count has no test that expects a value above zero.",
+    "evidence": "Every assertion on networkFrames expects 0. Host run in device mode with a 3 s gap in the stream: network=145920, start=0, shortfall=0; a local file kept all three at 0 through seek, pause and stream loss. The count works, but only my host run shows it.",
+    "fix": "Add a device test with the local test server: a gap in the stream raises networkFrames and leaves shortfallFrames at 0.",
+    "id": "F-01d87985a61e3b6e",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/androidTest/java/com/antonkarpenko/ffmpegkit/ffaudio/FFaudioLifecycleTest.java",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T002"
+    ],
+    "was_non_blocking": true
+  },
+  "F-15bff79fe19f7207": {
+    "accepted_risk": false,
+    "at": "2026-12-23T05:57:33.648452+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Descriptor tests use 16-bit WAV and one forward seek before the first decode; the old lease test played 24-bit and sought backward during play.",
+    "evidence": "Old case Media3PlayerPluginTest.descriptorLeasePlaysAndSeeksWithoutReopeningThePath seeks to 0.1 s, 3 s and 0 s while playing. Host run through a closed descriptor: FLAC gives exactly the samples of the path run, also after a backward seek to 0 from the middle of the file. The reader works on bytes and does not depend on the format, so the behaviour is proven, not the device case.",
+    "fix": "Add a backward seek during play and a 24-bit FLAC source to the proxy test before T006 deletes the old cases.",
+    "id": "F-15bff79fe19f7207",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/androidTest/java/com/antonkarpenko/ffmpegkit/ffaudio/FFaudioLifecycleTest.java",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T002"
+    ],
+    "was_non_blocking": true
+  },
   "F-16985cf6274be8d2": {
     "accepted_risk": false,
     "at": "2026-12-22T23:33:33.347905+00:00",
@@ -44,6 +74,21 @@
     ],
     "was_non_blocking": true
   },
+  "F-3585b91daf4a6584": {
+    "accepted_risk": false,
+    "at": "2026-12-23T05:57:33.648499+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "au_set_track_end() returns 0 for a handle that does not exist.",
+    "evidence": "Host run: me_set_track_end(999999, 1) returns 0, while NaN and negative values return -2. A late call for an ended track cannot be told from success.",
+    "fix": "Return the existing invalid-argument code, or document that an unknown handle is ignored, before T004 uses it for CUE tracks.",
+    "id": "F-3585b91daf4a6584",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/ffaudio/lib/ffaudio.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T002"
+    ],
+    "was_non_blocking": true
+  },
   "F-66a022275ecc91a1": {
     "accepted_risk": false,
     "at": "2026-12-22T23:33:33.347782+00:00",
@@ -71,6 +116,51 @@
     "status": "OPEN",
     "tasks": [
       "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-8897a494eaa08104": {
+    "accepted_risk": false,
+    "at": "2026-12-23T05:57:33.648307+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Gain values are cached by path, and descriptor names (fdsource:N) are reused for other files.",
+    "evidence": "gain_cache_lookup(t->filename) and the loudness scan both use the name as key. After file A on descriptor 60 is closed, file B can get the same name and would take A's gain; the scan thread could also open a number that is closed or belongs to another file. Not reachable now: the bridge never sets a ReplayGain mode and the default is off.",
+    "fix": "Before T004 switches on ReplayGain through FFaudio, leave fdsource names out of the cache and the scan, or key them by an identity the caller gives.",
+    "id": "F-8897a494eaa08104",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/ffaudio/lib/track.c",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T002"
+    ],
+    "was_non_blocking": true
+  },
+  "F-c352eada0b4a54ef": {
+    "accepted_risk": false,
+    "at": "2026-12-23T05:57:33.648426+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "The raw counter values of countersStayLevelBesideFfmpegKitSessions are lost.",
+    "evidence": "Android dropped lines of the test process (log quota), so the saved logcat has no values of this case. Accepted: the test is in the passed report and asserts zero added shortfall in both windows, not more underruns when busy than when quiet, and the cancelled and the other sessions' results. The 1863 s run logs 0 underruns and 0 shortfall next to 473 analyses.",
+    "fix": "Write measured values to the instrumentation result or a file that is copied, not only to logcat.",
+    "id": "F-c352eada0b4a54ef",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/androidTest/java/com/antonkarpenko/ffmpegkit/ffaudio/FFaudioLifecycleTest.java",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T002"
+    ],
+    "was_non_blocking": true
+  },
+  "F-ccdb7712ffe3f00f": {
+    "accepted_risk": false,
+    "at": "2026-12-23T05:57:33.648364+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "A decode whose open waits for a stalled network source outlives me_shutdown(), much longer than one time-out, and no test covers it.",
+    "evidence": "me_decode() counts itself only after au_decoder_open() returned. Host run with a silent server: me_shutdown() returned in 0.00 s, a new me_init() and a full playback worked, the stalled decode ended with -9 after 10.1 s. With a server that sends the header and 40 kB and then stalls, FFmpeg's reconnects repeat the 10 s time-out: that decode had still not ended after 140 s, when I stopped it. No memory error under ASan or TSan: the open uses no player state, the late decoder is interrupted by the generation check and closed unread, and globals and libraries are never freed. So acceptance 5 holds for late callbacks and freed memory, but the caller's thread is not joined.",
+    "fix": "Add a device test (decode stalled in the open, shutdown, init, play). Correct the header text to say that reconnects multiply the time-out. Before the app decodes network sources, make the open interruptible through an extra patch.",
+    "id": "F-ccdb7712ffe3f00f",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/android/src/main/cpp/bridge/mornye_engine.cpp",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T002"
     ],
     "was_non_blocking": true
   },
@@ -131,6 +221,21 @@
     "status": "OPEN",
     "tasks": [
       "M002-T001"
+    ],
+    "was_non_blocking": true
+  },
+  "F-f1b5e7fd03343426": {
+    "accepted_risk": false,
+    "at": "2026-12-23T05:57:33.648476+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "The text on priority inheritance claims more than the code does, and nothing shows it active on the phone.",
+    "evidence": "Only the render lock is made with ffa_mutex_create_pi() (output_app.c:66); other FFaudio locks stay normal, which is right because the callback takes only this one. The function is looked up at run time and a failure is silent. Playback under CPU load was not run.",
+    "fix": "Name the render lock in the text, and report once whether the protocol was set (test hook or debug value). Measure under CPU load before the app uses the engine.",
+    "id": "F-f1b5e7fd03343426",
+    "path": "third_party/ffmpeg_kit_flutter_new_audio/UPSTREAM.md",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T002"
     ],
     "was_non_blocking": true
   }

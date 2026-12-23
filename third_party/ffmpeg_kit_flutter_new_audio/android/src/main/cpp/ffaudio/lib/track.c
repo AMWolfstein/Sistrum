@@ -274,6 +274,11 @@ double track_duration(TrackState *t) {
     if (!ffa_load_acquire(&t->opened)) return -1;
     return t->duration_s;
 }
+
+double track_end(TrackState *t) {
+    const double d = track_duration(t);
+    return t->end_at > 0 && (d < 0 || t->end_at < d) ? t->end_at : d;
+}
 /* RT-END */
 
 //+-----------------------------------------------------+
@@ -297,7 +302,7 @@ TrackState *track_create(AudioPlayer *ap, const int32_t handle, const char *file
     ffa_store_relaxed(&t->eos_serial, -1);
     ffa_store(&t->loops_remaining, ffa_load(&ap->loop_count));
 
-    if (!(t->filename = av_strdup(filename))) goto fail;
+    if (!(t->filename = ff_fd_path_dup(filename))) goto fail; // Mornye: the track's own duplicate
     t->buffering_reported = -1;
     t->clock_serial = -1;
     t->last_pkt_ts = AV_NOPTS_VALUE;
@@ -405,6 +410,7 @@ void track_destroy(TrackState *t) {
     ffa_mutex_destroy(t->wait_mutex);
     ffa_mutex_destroy(t->seek_mutex);
     au_media_info_release(t->info);
+    ff_fd_path_close(t->filename);
     av_free(t->filename);
     av_free(t->filtergraph_str);
     av_free(t->http_headers);
@@ -795,7 +801,8 @@ static int local_get_packet(void *ctx, AVPacket *pkt, int *serial) {
         const int ret = av_read_frame(ic, pkt);
         if (ret < 0) {
             bool end = ret == AVERROR_EOF || avio_feof(ic->pb);
-            if (!end) {
+            // Mornye: a failed descriptor read (a revoked document) also ends the file, and is still an error
+            if (!end || (ff_fd_path_parse(t->filename) >= 0 && ic->pb->error && ic->pb->error != AVERROR_EOF)) {
                 // An I/O error, or a file that keeps failing to read: play out what is decoded, end as an error
                 if ((ic->pb && ic->pb->error) || ++t->read_errors >= 100) {
                     note_failure(t, AU_ERR_FILE, AU_LOG_ERROR, "%s: read error: %s", t->filename, av_err2str(ret));
@@ -1935,10 +1942,24 @@ int track_pull(TrackState *t, float *dst, const int frames, const int rate, cons
             }
         }
         const double speed = m->speed; // the marker may be reused once ring_read() has finished it
-        const int n = ring_read(&t->ring, dst + (size_t)written * channels, frames - written);
+        // Mornye: the set end ends the track like the end of its file, so the queued one follows on that sample
+        int want = frames - written;
+        bool at_end = false;
+        if (t->end_at > 0) {
+            const long long left = llround((t->end_at - t->position) / t->play_speed * rate);
+            if (left <= want) {
+                want = left > 0 ? (int)left : 0;
+                at_end = true;
+            }
+        }
+        const int n = want > 0 ? ring_read(&t->ring, dst + (size_t)written * channels, want) : 0;
         written += n;
         t->position += (double)n / rate * speed;
         t->play_clock += (double)n / rate * speed;
+        if (at_end && n == want) {
+            *eos = true;
+            break;
+        }
     }
 
     if (written > 0) {

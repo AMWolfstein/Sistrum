@@ -62,6 +62,8 @@ public final class FFaudioEngine {
                 bufferCapacity, audioApi, sharingMode, performanceMode, deviceId, underruns,
                 latencyMs, reopenCount;
         public final long callbacks, frames, soundFrames;
+        /** Missing frames: decoder behind, before the first audio or after a seek, network refill. */
+        public final long shortfallFrames, startFrames, networkFrames;
 
         Output(long[] v) {
             open = v[0] != 0;
@@ -81,6 +83,9 @@ public final class FFaudioEngine {
             callbacks = v[14];
             frames = v[15];
             soundFrames = v[16];
+            shortfallFrames = v[17];
+            startFrames = v[18];
+            networkFrames = v[19];
         }
 
         @Override
@@ -90,7 +95,9 @@ public final class FFaudioEngine {
                     + " api=" + audioApi + " sharing=" + sharingMode + " performance="
                     + performanceMode + " device=" + deviceId + " underruns=" + underruns
                     + " latencyMs=" + latencyMs + " reopens=" + reopenCount + " callbacks="
-                    + callbacks + " frames=" + frames + " soundFrames=" + soundFrames;
+                    + callbacks + " frames=" + frames + " soundFrames=" + soundFrames
+                    + " shortfall=" + shortfallFrames + " start=" + startFrames
+                    + " network=" + networkFrames;
         }
     }
 
@@ -105,6 +112,19 @@ public final class FFaudioEngine {
 
     public static int queue(String path) {
         return nativeQueue(path.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * The path of an open descriptor: a file, or a seekable proxy that can not be opened again by path.
+     * The engine duplicates it in the call that takes the path, so the caller may close it right after.
+     */
+    public static String descriptorPath(int fd) {
+        return "fdsource:" + fd;
+    }
+
+    /** Decodes the whole file beside playback; its frames, or a negative result code. */
+    public static long decode(String path) {
+        return nativeDecode(path.getBytes(StandardCharsets.UTF_8));
     }
 
     public static Status status() {
@@ -135,6 +155,15 @@ public final class FFaudioEngine {
 
     public static native int setVolume(float gain);
 
+    /** Ends the current or queued track at this position in seconds; 0 = the whole file. */
+    public static native int setTrackEnd(int handle, double seconds);
+
+    /** Linear crossfade into the queued track at a track's end; 0 = gapless. */
+    public static native int setCrossfade(double seconds);
+
+    /** Test hook: the log level of the shared FFmpeg. */
+    public static native int debugFfmpegLogLevel();
+
     /** Test hook: closes the stream as a lost device would. */
     public static native int debugDisconnect();
 
@@ -152,4 +181,6 @@ public final class FFaudioEngine {
     private static native int[] nativePollEvent();
 
     private static native long[] nativeOutput();
+
+    private static native long nativeDecode(byte[] path);
 }

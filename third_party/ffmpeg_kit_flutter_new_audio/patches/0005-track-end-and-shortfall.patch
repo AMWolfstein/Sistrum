@@ -1,0 +1,221 @@
+--- a/lib/ffaudio.c
++++ b/lib/ffaudio.c
+@@ -675,6 +675,13 @@ static void cmd_seek(AudioPlayer *ap, co
+     else track_request_seek_percent(cur, msg->d);
+ }
+ 
++static void cmd_set_end(AudioPlayer *ap, const int32_t handle, const double seconds) {
++    lock_mixer(ap);
++    for (int i = 0; i < ap->n_tracks; i++)
++        if (ap->tracks[i]->handle == handle) ap->tracks[i]->end_at = seconds;
++    unlock_mixer(ap);
++}
++
+ static void cmd_set_loop(AudioPlayer *ap, const int loop_count) {
+     ffa_store(&ap->loop_count, loop_count);
+     lock_mixer(ap);
+@@ -1179,7 +1186,7 @@ static void housekeeping(AudioPlayer *ap
+ 
+     if (cur && !have_next && !cur->prepare_next_sent && ffa_load_acquire(&cur->opened)
+         && ffa_load(&cur->loops_remaining) == 0) {
+-        const double end = track_duration(cur); // positions count from 0, so the track ends at its duration
++        const double end = track_end(cur); // positions count from 0, so the track ends at its duration
+         const double lead = ap->prepare_next_seconds + FFMAX(0.0, ap->crossfade.on_track_end.seconds);
+         ffa_mutex_lock(ap->format_mutex);
+         const double speed = ap->speed > 0 ? ap->speed : 1.0;
+@@ -1260,6 +1267,7 @@ static bool handle_msg(AudioPlayer *ap,
+         case CMD_SEEK:
+         case CMD_SEEK_PERCENT:     cmd_seek(ap, msg); break;
+         case CMD_SET_LOOP:         cmd_set_loop(ap, (int)msg->i64); break;
++        case CMD_SET_END:          cmd_set_end(ap, (int32_t)msg->i64, msg->d); break;
+         case CMD_SET_CROSSFADE:    apply_crossfade_config(ap, &msg->crossfade); break;
+         case CMD_SET_GLOBAL_FILTERS:
+         case CMD_SET_DOWNMIX:
+@@ -1777,6 +1785,21 @@ int au_seek(const double seconds) {
+     return post_simple(CMD_SEEK, 0, seconds, false);
+ }
+ 
++int au_set_track_end(const int32_t handle, const double seconds) {
++    if (!audio_player) return AU_ERR_NOT_INITIALIZED;
++    if (handle <= 0 || !isfinite(seconds) || seconds < 0) return AU_ERR_INVALID_ARGUMENT;
++    return post_simple(CMD_SET_END, handle, seconds, false);
++}
++
++int au_get_shortfall(int64_t out[3]) {
++    AudioPlayer *ap = audio_player;
++    if (!ap) return AU_ERR_NOT_INITIALIZED;
++    lock_mixer(ap);
++    memcpy(out, ap->mixer.missing_frames, sizeof(ap->mixer.missing_frames));
++    unlock_mixer(ap);
++    return AU_OK;
++}
++
+ int au_seek_fraction(const double fraction) {
+     if (!audio_player) return AU_ERR_NOT_INITIALIZED;
+     if (!(fraction >= 0.0 && fraction <= 1.0)) return AU_ERR_INVALID_ARGUMENT;
+--- a/lib/ffaudio.h
++++ b/lib/ffaudio.h
+@@ -408,6 +408,14 @@ extern "C" {
+     // exact to the sample. A position past the end ends the track (or loops it).
+     FFAUDIO_API int au_seek(double seconds);
+ 
++    // Mornye: end the current or queued track `handle` at this position in seconds, as if its file ended there: the
++    // queued track follows on that sample, with the configured crossfade before it. 0 = the whole file again.
++    FFAUDIO_API int au_set_track_end(int32_t handle, double seconds);
++
++    // Mornye: frames the output asked of a track since au_init() and did not get: out[0] the decoder fell behind,
++    // out[1] before the first audio or after a seek, out[2] while waiting for the network.
++    FFAUDIO_API int au_get_shortfall(int64_t out[3]);
++
+     // Seek the current track to this fraction (0..1) of its duration; also before the duration is known
+     FFAUDIO_API int au_seek_fraction(double fraction);
+ 
+--- a/lib/globals.h
++++ b/lib/globals.h
+@@ -308,6 +308,7 @@ typedef struct TrackState {
+     double last_frame_pts;              // used to detect loop restarts
+     double play_speed;                  // speed of the audio being played (file seconds per output second)
+     bool started;                       // produced at least one sample
++    double end_at;                      // Mornye: play no further than this position (mixer lock); 0 = the whole file
+     bool announced;                     // MIX_EV_TRACK_STARTED has been sent
+     int32_t loops_heard;                // loops reported so far (compared with loops_started)
+     int32_t last_frame_serial;          // serial of last_frame_pts
+@@ -329,6 +330,9 @@ int ff_fd_path_parse(const char *path);
+ char *ff_fd_path_dup(const char *path);   // a copy that owns a duplicate (any other path: a plain copy); NULL = failed
+ void ff_fd_path_close(const char *path);  // closes what ff_fd_path_dup() opened
+ 
++// Mornye: track_duration(), or the end set with au_set_track_end() when that is earlier; < 0 = unknown
++double track_end(TrackState *t);
++
+ //+-----------------------------------------------------+
+ //| Mixer (audio callback state)                          |
+ //+-----------------------------------------------------+
+@@ -398,6 +402,8 @@ typedef struct Mixer {
+     bool wake_control;              // an event was pushed this period: wake the control thread
+ 
+     uint32_t dither_state;
++    // Mornye: frames a track had to give but did not have (au_get_shortfall()), counted where they are asked for
++    int64_t missing_frames[3];
+ } Mixer;
+ 
+ // Whether a track is in one of the mixer's slots (current, queued or fading out). Device lock held, or no device.
+@@ -419,6 +425,7 @@ typedef enum MsgType {
+     CMD_SEEK,
+     CMD_SEEK_PERCENT,
+     CMD_SET_LOOP,
++    CMD_SET_END,                    // Mornye: au_set_track_end()
+     CMD_CONFIGURE_DEVICE,
+     CMD_OPEN_DEVICE,
+     CMD_SET_CROSSFADE,
+--- a/lib/mixer.c
++++ b/lib/mixer.c
+@@ -29,6 +29,7 @@
+  */
+ 
+ #include "output.h"
++#include "packet_queue_utils.h"
+ #include "track.h"
+ #include <limits.h>
+ #include <math.h>
+@@ -174,7 +175,7 @@ static double planned_end_fade(Mixer *m,
+ 
+     // Everything below is in output (wall clock) seconds: file seconds / playback speed
+     const double speed = cur->play_speed > 0 ? cur->play_speed : 1.0;
+-    const double end = track_duration(cur); // positions count from 0: the track ends at its duration
++    const double end = track_end(cur); // positions count from 0: the track ends at its duration
+     const double cur_len = end / speed;
+     if (end < 0 || cur_len < 0) return 0; // unknown length: play gapless instead
+ 
+@@ -182,7 +183,7 @@ static double planned_end_fade(Mixer *m,
+     if (cur_len < min_len) return 0;
+ 
+     double fade_s = FFMIN(fade->seconds, cur_len / 2.0);
+-    const double next_len = track_duration(next) / speed;
++    const double next_len = track_end(next) / speed;
+     if (next_len >= 0) {
+         if (next_len < min_len) return 0;
+         fade_s = FFMIN(fade_s, next_len / 2.0);
+@@ -308,6 +309,16 @@ static void add_voice(Mixer *m, TrackSta
+     t->resume_fade = FFMAX(0, t->resume_fade - frames);
+ }
+ 
++// Mornye: track_pull(), counting the frames a track that has not ended did not deliver. The values of the samples play
++// no part, and a paused mixer does not ask.
++static int pull(Mixer *m, TrackState *t, const int frames, bool *eos, bool *looped) {
++    const bool refilling = !t->started || packet_queue_serial(&t->audio_queue) != t->clock_serial;
++    const int got = track_pull(t, m->voice_buf, frames, m->rate, m->channels, eos, looped);
++    if (got < frames && !*eos)
++        m->missing_frames[ffa_load(&t->buffering) ? 2 : refilling ? 1 : 0] += frames - got;
++    return got;
++}
++
+ // Returns the frames the fading-out track produced
+ static int render_outgoing(AudioPlayer *ap, const int frames) {
+     CHAOS_RT("render_outgoing");
+@@ -325,7 +336,7 @@ static int render_outgoing(AudioPlayer *
+         FadeState held = m->out_fade;
+         held.pos *= FADE_HOLD_SCALE;
+         held.len *= FADE_HOLD_SCALE;
+-        const int got = track_pull(t, m->voice_buf, frames, m->rate, m->channels, &eos, &looped);
++        const int got = pull(m, t, frames, &eos, &looped);
+         add_voice(m, t, m->mix_buf, m->voice_buf, got, m->channels, &held, true);
+         if (eos) {
+             m->out_fade.active = false;
+@@ -336,7 +347,7 @@ static int render_outgoing(AudioPlayer *
+     }
+     const int64_t left = m->out_fade.len - m->out_fade.pos;
+     const int want = (int)FFMIN((int64_t)frames, FFMAX(0, left));
+-    const int got = want > 0 ? track_pull(t, m->voice_buf, want, m->rate, m->channels, &eos, &looped) : 0;
++    const int got = want > 0 ? pull(m, t, want, &eos, &looped) : 0;
+     add_voice(m, t, m->mix_buf, m->voice_buf, got, m->channels, &m->out_fade, true);
+     m->out_fade.pos += got;
+ 
+@@ -359,7 +370,7 @@ static int render_current(AudioPlayer *a
+ 
+         bool eos = false, looped = false;
+         const int want = frames - pos;
+-        const int got = track_pull(t, m->voice_buf, want, m->rate, m->channels, &eos, &looped);
++        const int got = pull(m, t, want, &eos, &looped);
+ 
+         if (got > 0 && !t->announced) {
+             t->announced = true;
+--- a/lib/track.c
++++ b/lib/track.c
+@@ -274,6 +274,11 @@ double track_duration(TrackState *t) {
+     if (!ffa_load_acquire(&t->opened)) return -1;
+     return t->duration_s;
+ }
++
++double track_end(TrackState *t) {
++    const double d = track_duration(t);
++    return t->end_at > 0 && (d < 0 || t->end_at < d) ? t->end_at : d;
++}
+ /* RT-END */
+ 
+ //+-----------------------------------------------------+
+@@ -1937,10 +1942,24 @@ int track_pull(TrackState *t, float *dst
+             }
+         }
+         const double speed = m->speed; // the marker may be reused once ring_read() has finished it
+-        const int n = ring_read(&t->ring, dst + (size_t)written * channels, frames - written);
++        // Mornye: the set end ends the track like the end of its file, so the queued one follows on that sample
++        int want = frames - written;
++        bool at_end = false;
++        if (t->end_at > 0) {
++            const long long left = llround((t->end_at - t->position) / t->play_speed * rate);
++            if (left <= want) {
++                want = left > 0 ? (int)left : 0;
++                at_end = true;
++            }
++        }
++        const int n = want > 0 ? ring_read(&t->ring, dst + (size_t)written * channels, want) : 0;
+         written += n;
+         t->position += (double)n / rate * speed;
+         t->play_clock += (double)n / rate * speed;
++        if (at_end && n == want) {
++            *eos = true;
++            break;
++        }
+     }
+ 
+     if (written > 0) {

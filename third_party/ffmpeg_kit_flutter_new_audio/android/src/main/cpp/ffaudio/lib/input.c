@@ -22,7 +22,106 @@
 
 #include "probe.h"
 #include "network.h"
+#include "globals.h"
 #include "libavcodec/avcodec.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#define FD_PREFIX "fdsource:"
+#define FD_BUFFER_SIZE 32768
+
+int ff_fd_path_parse(const char *path) {
+    if (!path || strncmp(path, FD_PREFIX, strlen(FD_PREFIX)) != 0) return -1;
+    const char *p = path + strlen(FD_PREFIX);
+    char *end;
+    if (*p < '0' || *p > '9') return -1;
+    const long fd = strtol(p, &end, 10);
+    return *end || fd > INT_MAX ? -1 : (int)fd;
+}
+
+char *ff_fd_path_dup(const char *path) {
+    const int fd = ff_fd_path_parse(path);
+    if (fd < 0) return av_strdup(path);
+    const int copy = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+    if (copy < 0) return NULL;
+    char *out = av_asprintf(FD_PREFIX "%d", copy);
+    if (!out) close(copy);
+    return out;
+}
+
+void ff_fd_path_close(const char *path) {
+    const int fd = ff_fd_path_parse(path);
+    if (fd >= 0) close(fd);
+}
+
+typedef struct FdSource {
+    int fd;
+    int64_t pos;
+} FdSource;
+
+static int fd_read(void *opaque, uint8_t *buf, const int size) {
+    FdSource *s = opaque;
+    ssize_t n;
+    do n = pread(s->fd, buf, (size_t)size, s->pos);
+    while (n < 0 && errno == EINTR);
+    if (n < 0) return AVERROR(errno);
+    if (n == 0) return AVERROR_EOF;
+    s->pos += n;
+    return (int)n;
+}
+
+static int64_t fd_seek(void *opaque, int64_t offset, int whence) {
+    FdSource *s = opaque;
+    struct stat st;
+    whence &= ~AVSEEK_FORCE;
+    if (whence == AVSEEK_SIZE || whence == SEEK_END) {
+        if (fstat(s->fd, &st) < 0) return AVERROR(errno);
+        if (whence == AVSEEK_SIZE) return st.st_size;
+        offset += st.st_size;
+    }
+    else if (whence == SEEK_CUR) offset += s->pos;
+    else if (whence != SEEK_SET) return AVERROR(EINVAL);
+    if (offset < 0) return AVERROR(EINVAL);
+    return s->pos = offset;
+}
+
+static void fd_free(AVIOContext *pb) {
+    FdSource *s = pb->opaque;
+    close(s->fd);
+    av_free(s);
+    av_freep(&pb->buffer);
+    avio_context_free(&pb);
+}
+
+// The context's io_close2: our source, or whatever a demuxer opened by itself
+static int fd_io_close(AVFormatContext *ic, AVIOContext *pb) {
+    (void)ic;
+    if (pb && pb->read_packet == fd_read) {
+        fd_free(pb);
+        return 0;
+    }
+    return avio_close(pb);
+}
+
+// < 0: not a descriptor that can be read at any offset (closed, a pipe, a socket)
+static int fd_open(const int fd, AVIOContext **out) {
+    FdSource *s = av_mallocz(sizeof(*s));
+    if (!s) return AVERROR(ENOMEM);
+    s->fd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+    int ret = s->fd < 0 || lseek(s->fd, 0, SEEK_CUR) < 0 ? AVERROR(errno) : AVERROR(ENOMEM);
+    uint8_t *buffer = ret == AVERROR(ENOMEM) ? av_malloc(FD_BUFFER_SIZE) : NULL;
+    if (buffer) *out = avio_alloc_context(buffer, FD_BUFFER_SIZE, 0, s, fd_read, NULL, fd_seek);
+    if (buffer && *out) return 0;
+    av_free(buffer);
+    if (s->fd >= 0) close(s->fd);
+    av_free(s);
+    return ret;
+}
 
 int ff_open_input(const char *path, const char *http_headers, const AVIOInterruptCB *interrupt,
                   AVFormatContext **out_ic) {
@@ -31,12 +130,29 @@ int ff_open_input(const char *path, const char *http_headers, const AVIOInterrup
     if (!ic) return AVERROR(ENOMEM);
     if (interrupt && interrupt->callback) ic->interrupt_callback = *interrupt;
 
+    AVIOContext *source = NULL;
+    const int fd = ff_fd_path_parse(path);
+    if (fd >= 0) {
+        const int r = fd_open(fd, &source);
+        if (r < 0) {
+            avformat_free_context(ic);
+            return r;
+        }
+        ic->pb = source;
+        ic->io_close2 = fd_io_close;
+    }
+
     AVDictionary *opts = NULL;
     av_dict_set(&opts, "scan_all_pmts", "1", 0); // MPEG-TS: every program, also those announced late
     network_input_options(&opts, path, http_headers);
     const int ret = avformat_open_input(&ic, path, NULL, &opts); // probed, never chosen by the name; frees ic on failure
     av_dict_free(&opts);
-    if (ret < 0) return ret;
+    if (ret < 0) {
+        if (source) fd_free(source);
+        return ret;
+    }
+    // Set by the open for a ready-made pb, and would keep the close from calling fd_io_close()
+    if (source) ic->flags &= ~AVFMT_FLAG_CUSTOM_IO;
     network_after_open(ic, path);
     *out_ic = ic;
     return 0;

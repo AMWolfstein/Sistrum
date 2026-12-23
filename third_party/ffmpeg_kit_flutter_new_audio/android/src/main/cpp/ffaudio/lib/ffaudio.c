@@ -65,6 +65,7 @@ static Msg *msg_new(const MsgType type) {
 
 static void msg_free(Msg *m) {
     if (!m) return;
+    if (m->type == CMD_PLAY || m->type == CMD_SET_NEXT) ff_fd_path_close(m->str); // Mornye: the command's duplicate
     av_free(m->str);
     av_free(m->str2);
     av_free(m->str3);
@@ -140,6 +141,9 @@ void ff_gain_cache_changed(const char *path) {
     ffa_mutex_unlock(lock);
 }
 
+// Mornye: with FFAUDIO_SHARED_FFMPEG the process shares FFmpeg with another owner (FFmpegKit), which alone sets the
+// global log level and callback and initializes the network: ffaudio touches none of them.
+#ifndef FFAUDIO_SHARED_FFMPEG
 // FFmpeg's own messages, as AU_EVENT_LOG instead of lines on the application's stderr. Their levels are one step
 // down: an FFmpeg error (a damaged packet, a TLS close the server did not answer) is something a player gets past.
 // Only what av_log_get_level() lets through (errors, see au_init()) comes here.
@@ -156,6 +160,7 @@ static void ffmpeg_log(void *avcl, const int level, const char *fmt, va_list vl)
     if (name && name[0]) ff_log(l, "FFmpeg %s: %s", name, msg);
     else ff_log(l, "FFmpeg: %s", msg);
 }
+#endif
 
 AudioPlayer *ff_player(void) {
     return audio_player;
@@ -670,6 +675,13 @@ static void cmd_seek(AudioPlayer *ap, const Msg *msg) {
     else track_request_seek_percent(cur, msg->d);
 }
 
+static void cmd_set_end(AudioPlayer *ap, const int32_t handle, const double seconds) {
+    lock_mixer(ap);
+    for (int i = 0; i < ap->n_tracks; i++)
+        if (ap->tracks[i]->handle == handle) ap->tracks[i]->end_at = seconds;
+    unlock_mixer(ap);
+}
+
 static void cmd_set_loop(AudioPlayer *ap, const int loop_count) {
     ffa_store(&ap->loop_count, loop_count);
     lock_mixer(ap);
@@ -1174,7 +1186,7 @@ static void housekeeping(AudioPlayer *ap) {
 
     if (cur && !have_next && !cur->prepare_next_sent && ffa_load_acquire(&cur->opened)
         && ffa_load(&cur->loops_remaining) == 0) {
-        const double end = track_duration(cur); // positions count from 0, so the track ends at its duration
+        const double end = track_end(cur); // positions count from 0, so the track ends at its duration
         const double lead = ap->prepare_next_seconds + FFMAX(0.0, ap->crossfade.on_track_end.seconds);
         ffa_mutex_lock(ap->format_mutex);
         const double speed = ap->speed > 0 ? ap->speed : 1.0;
@@ -1255,6 +1267,7 @@ static bool handle_msg(AudioPlayer *ap, Msg *msg) {
         case CMD_SEEK:
         case CMD_SEEK_PERCENT:     cmd_seek(ap, msg); break;
         case CMD_SET_LOOP:         cmd_set_loop(ap, (int)msg->i64); break;
+        case CMD_SET_END:          cmd_set_end(ap, (int32_t)msg->i64, msg->d); break;
         case CMD_SET_CROSSFADE:    apply_crossfade_config(ap, &msg->crossfade); break;
         case CMD_SET_GLOBAL_FILTERS:
         case CMD_SET_DOWNMIX:
@@ -1497,7 +1510,9 @@ int au_init(const char *app_name, const AuEventFn on_event, void *user_data) {
     if (!ap) return AU_ERR_NO_MEMORY;
     int fail_code = AU_ERR_SDL;
     ap->output = output;   // first: lock_mixer() goes through it
+#ifndef FFAUDIO_SHARED_FFMPEG
     ap->saved_log_level = av_log_get_level();
+#endif
 
     // The defaults of the settings: each has a setter
     const float volume = 1.0f;
@@ -1535,7 +1550,9 @@ int au_init(const char *app_name, const AuEventFn on_event, void *user_data) {
 
     // Only FFmpeg's errors from here on; its log callback is ffaudio's once the player runs (below), so a failure
     // until then has nothing to undo but this
+#ifndef FFAUDIO_SHARED_FFMPEG
     av_log_set_level(AV_LOG_ERROR);
+#endif
 
     char why[256] = "";
     if ((fail_code = ap->output->init(ap, app_name, why, sizeof(why))) < 0) {
@@ -1547,7 +1564,9 @@ int au_init(const char *app_name, const AuEventFn on_event, void *user_data) {
     // Filter graphs run audio in small chunks; FFmpeg's default (a thread pool per graph, one thread per core) gave
     // every track up to 3 x 12 idle threads
     ap->filter_nbthreads = 1;
+#ifndef FFAUDIO_SHARED_FFMPEG
     avformat_network_init();
+#endif
 
     FfMutex *lock = lifecycle_mutex();
     ffa_mutex_lock(lock);
@@ -1559,13 +1578,17 @@ int au_init(const char *app_name, const AuEventFn on_event, void *user_data) {
         ffa_mutex_lock(lock);
         audio_player = NULL;
         ffa_mutex_unlock(lock);
+#ifndef FFAUDIO_SHARED_FFMPEG
         avformat_network_deinit(); // a cache update's message, if one came meanwhile, is freed with the player
+#endif
         ap->output->quit(ap);
         fail_code = AU_ERR_SDL;
         goto fail_sync;
     }
     ffa_sem_wait(ap->started_sem); // control_thread_id is set
+#ifndef FFAUDIO_SHARED_FFMPEG
     av_log_set_callback(ffmpeg_log);   // FFmpeg's messages come as AU_EVENT_LOG (until au_shutdown())
+#endif
     // No device yet: the first track (or au_open_device()) opens it, with the settings made until then
 
     const char *driver = ap->output->driver();
@@ -1574,7 +1597,9 @@ int au_init(const char *app_name, const AuEventFn on_event, void *user_data) {
     return AU_OK;
 
 fail_sync:
+#ifndef FFAUDIO_SHARED_FFMPEG
     av_log_set_level(ap->saved_log_level);
+#endif
     player_free(ap);
     return fail_code;
 }
@@ -1602,16 +1627,20 @@ int au_shutdown(void) {
     ffa_thread_join(ap->control_thread);
     ap->output->quit(ap);   // the device watch has returned (it may look at the player)
 
+#ifndef FFAUDIO_SHARED_FFMPEG
     av_log_set_callback(av_log_default_callback); // the player's threads have ended (other threads: see ff_log())
     // The level au_init() found, unless the application chose another one meanwhile
     if (av_log_get_level() == AV_LOG_ERROR) av_log_set_level(ap->saved_log_level);
+#endif
     FfMutex *lock = lifecycle_mutex();
     ffa_mutex_lock(lock);
     audio_player = NULL;
     ffa_mutex_unlock(lock);
     player_free(ap);
 
+#ifndef FFAUDIO_SHARED_FFMPEG
     avformat_network_deinit();
+#endif
     events_close();
     return AU_OK;
 }
@@ -1695,7 +1724,12 @@ static int32_t post_track_command(const MsgType type, const char *filename, cons
 
     Msg *m = msg_new(type);
     bool failed = false;
-    if (!m || !(m->str = av_strdup(filename)) || (m->options = play_options_clone(options, &failed), failed)) {
+    // Mornye: a descriptor source is duplicated here, on the caller's thread: it may close its own at once
+    if (m && !(m->str = ff_fd_path_dup(filename)) && ff_fd_path_parse(filename) >= 0) {
+        msg_free(m);
+        return AU_ERR_FILE;
+    }
+    if (!m || !m->str || (m->options = play_options_clone(options, &failed), failed)) {
         msg_free(m);
         return AU_ERR_NO_MEMORY;
     }
@@ -1749,6 +1783,21 @@ int au_seek(const double seconds) {
     if (!audio_player) return AU_ERR_NOT_INITIALIZED;
     if (!isfinite(seconds) || seconds < 0) return AU_ERR_INVALID_ARGUMENT;
     return post_simple(CMD_SEEK, 0, seconds, false);
+}
+
+int au_set_track_end(const int32_t handle, const double seconds) {
+    if (!audio_player) return AU_ERR_NOT_INITIALIZED;
+    if (handle <= 0 || !isfinite(seconds) || seconds < 0) return AU_ERR_INVALID_ARGUMENT;
+    return post_simple(CMD_SET_END, handle, seconds, false);
+}
+
+int au_get_shortfall(int64_t out[3]) {
+    AudioPlayer *ap = audio_player;
+    if (!ap) return AU_ERR_NOT_INITIALIZED;
+    lock_mixer(ap);
+    memcpy(out, ap->mixer.missing_frames, sizeof(ap->mixer.missing_frames));
+    unlock_mixer(ap);
+    return AU_OK;
 }
 
 int au_seek_fraction(const double fraction) {

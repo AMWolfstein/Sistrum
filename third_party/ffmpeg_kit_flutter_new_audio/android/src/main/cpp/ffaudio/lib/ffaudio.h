@@ -408,6 +408,14 @@ extern "C" {
     // exact to the sample. A position past the end ends the track (or loops it).
     FFAUDIO_API int au_seek(double seconds);
 
+    // Mornye: end the current or queued track `handle` at this position in seconds, as if its file ended there: the
+    // queued track follows on that sample, with the configured crossfade before it. 0 = the whole file again.
+    FFAUDIO_API int au_set_track_end(int32_t handle, double seconds);
+
+    // Mornye: frames the output asked of a track since au_init() and did not get: out[0] the decoder fell behind,
+    // out[1] before the first audio or after a seek, out[2] while waiting for the network.
+    FFAUDIO_API int au_get_shortfall(int64_t out[3]);
+
     // Seek the current track to this fraction (0..1) of its duration; also before the duration is known
     FFAUDIO_API int au_seek_fraction(double fraction);
 

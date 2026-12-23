@@ -29,11 +29,12 @@ list(TRANSFORM FFAUDIO_SOURCES APPEND ".c")
 
 add_library(ffaudio SHARED ${FFAUDIO_SOURCES})
 set_target_properties(ffaudio PROPERTIES C_STANDARD 99 C_EXTENSIONS ON C_VISIBILITY_PRESET hidden)
-target_compile_definitions(ffaudio PRIVATE FFAUDIO_BUILDING)
+# FFAUDIO_SHARED_FFMPEG: FFmpegKit owns the log level, the log callback and the network setup of the shared FFmpeg
+target_compile_definitions(ffaudio PRIVATE FFAUDIO_BUILDING FFAUDIO_SHARED_FFMPEG)
 target_compile_options(ffaudio PRIVATE -fno-math-errno)
 target_include_directories(ffaudio PUBLIC ffaudio/lib ffmpeg)
 target_link_directories(ffaudio PRIVATE "${FFMPEG_DIR}")
-target_link_libraries(ffaudio PRIVATE ${FFMPEG_LIBS} m)
+target_link_libraries(ffaudio PRIVATE ${FFMPEG_LIBS} m dl)
 target_link_options(ffaudio PRIVATE
     "-Wl,--no-undefined"
     "-Wl,-z,max-page-size=16384"

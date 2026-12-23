@@ -308,6 +308,7 @@ typedef struct TrackState {
     double last_frame_pts;              // used to detect loop restarts
     double play_speed;                  // speed of the audio being played (file seconds per output second)
     bool started;                       // produced at least one sample
+    double end_at;                      // Mornye: play no further than this position (mixer lock); 0 = the whole file
     bool announced;                     // MIX_EV_TRACK_STARTED has been sent
     int32_t loops_heard;                // loops reported so far (compared with loops_started)
     int32_t last_frame_serial;          // serial of last_frame_pts
@@ -322,6 +323,15 @@ typedef struct TrackState {
     bool duration_reported;
     double reported_duration;
 } TrackState;
+
+// Mornye: a source "fdsource:N" reads file descriptor N with pread and an own offset per open, through a duplicate of
+// the descriptor, so a caller may close its own at once (Android document providers can not be reopened by path).
+int ff_fd_path_parse(const char *path);   // the descriptor, or -1 for any other path
+char *ff_fd_path_dup(const char *path);   // a copy that owns a duplicate (any other path: a plain copy); NULL = failed
+void ff_fd_path_close(const char *path);  // closes what ff_fd_path_dup() opened
+
+// Mornye: track_duration(), or the end set with au_set_track_end() when that is earlier; < 0 = unknown
+double track_end(TrackState *t);
 
 //+-----------------------------------------------------+
 //| Mixer (audio callback state)                          |
@@ -392,6 +402,8 @@ typedef struct Mixer {
     bool wake_control;              // an event was pushed this period: wake the control thread
 
     uint32_t dither_state;
+    // Mornye: frames a track had to give but did not have (au_get_shortfall()), counted where they are asked for
+    int64_t missing_frames[3];
 } Mixer;
 
 // Whether a track is in one of the mixer's slots (current, queued or fading out). Device lock held, or no device.
@@ -413,6 +425,7 @@ typedef enum MsgType {
     CMD_SEEK,
     CMD_SEEK_PERCENT,
     CMD_SET_LOOP,
+    CMD_SET_END,                    // Mornye: au_set_track_end()
     CMD_CONFIGURE_DEVICE,
     CMD_OPEN_DEVICE,
     CMD_SET_CROSSFADE,

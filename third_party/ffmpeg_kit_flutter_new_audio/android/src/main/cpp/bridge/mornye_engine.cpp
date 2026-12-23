@@ -2,6 +2,7 @@
 #include "mornye_engine.h"
 
 #include <ffaudio.h>
+#include <ffaudio_decoder.h>
 #include <oboe/Oboe.h>
 
 extern "C" {
@@ -9,6 +10,7 @@ extern "C" {
 #include <libavfilter/avfilter.h>
 #include <libavformat/avformat.h>
 #include <libavutil/avutil.h>
+#include <libavutil/log.h>
 #include <libswresample/swresample.h>
 }
 
@@ -21,7 +23,9 @@ extern "C" {
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <thread>
+#include <vector>
 
 namespace {
 
@@ -264,9 +268,16 @@ private:
     std::atomic<int64_t> callbacks_{0}, frames_{0}, soundFrames_{0};
 };
 
-std::mutex api;          // every call but the audio callback
+std::mutex api;          // every call but the audio callback; not held while a render or decode runs
 bool initialized = false;
 bool offline = false;
+// Offline renders and decodes run outside `api`, so that me_shutdown() can end them; it waits for these counts.
+bool closing = false;
+int renders = 0, decodes = 0;    // decodes: opened, not yet closed
+uint32_t shutdowns = 0;
+std::set<AuDecoder *> decoders;
+std::condition_variable idle;
+std::mutex rendering;    // FFaudio renders on one thread at a time
 // Never destroyed: a late Oboe error callback must find it.
 Output &output() {
     static Output *instance = new Output();
@@ -284,7 +295,7 @@ bool librariesMatchHeaders() {
 template <typename Call>
 int withPlayer(Call call) {
     std::lock_guard<std::mutex> lock(api);
-    return initialized ? call() : AU_ERR_NOT_INITIALIZED;
+    return initialized && !closing ? call() : AU_ERR_NOT_INITIALIZED;
 }
 
 }  // namespace
@@ -309,12 +320,21 @@ int me_init(int channels) {
 }
 
 int me_shutdown(void) {
-    std::lock_guard<std::mutex> lock(api);
-    if (!initialized) return AU_ERR_NOT_INITIALIZED;
+    std::unique_lock<std::mutex> lock(api);
+    if (!initialized || closing) return AU_ERR_NOT_INITIALIZED;
+    closing = true;
+    ++shutdowns;
     // The stream and its callback end first: nothing may render during au_shutdown().
     if (!offline) output().stop();
+    // A render waiting for a stalled source ends with au_stop(), a decode with its interrupt
+    do {
+        au_stop();
+        for (AuDecoder *decoder : decoders) au_decoder_interrupt(decoder);
+    } while (!idle.wait_for(lock, std::chrono::milliseconds(50), [] { return renders == 0 && decodes == 0; }));
+    const int result = au_shutdown();
     initialized = false;
-    return au_shutdown();
+    closing = false;
+    return result;
 }
 
 int32_t me_play(const char *path) { return withPlayer([&] { return au_play(path, nullptr); }); }
@@ -351,15 +371,86 @@ int me_poll_event(me_event_t *out) {
 int me_get_output(me_output_t *out) {
     return withPlayer([&] {
         *out = offline ? me_output_t{} : output().info();
+        int64_t missing[3] = {};
+        au_get_shortfall(missing);
+        out->shortfall_frames = missing[0];
+        out->start_frames = missing[1];
+        out->network_frames = missing[2];
         return static_cast<int>(AU_OK);
     });
 }
 
-int me_render_offline(float *out, int frames, int channels, int sample_rate) {
+int me_set_track_end(int32_t handle, double seconds) {
+    return withPlayer([&] { return au_set_track_end(handle, seconds); });
+}
+
+int me_set_crossfade(double seconds) {
     return withPlayer([&] {
-        return offline ? au_render_offline(out, frames, channels, sample_rate) : AU_ERR_UNSUPPORTED;
+        AuCrossfade config{};
+        config.on_track_end.seconds = seconds;
+        config.on_track_end.curve = AU_FADE_LINEAR;
+        return au_set_crossfade(&config);
     });
 }
+
+int me_render_offline(float *out, int frames, int channels, int sample_rate) {
+    {
+        std::lock_guard<std::mutex> lock(api);
+        if (!initialized || closing) return AU_ERR_NOT_INITIALIZED;
+        if (!offline) return AU_ERR_UNSUPPORTED;
+        ++renders;
+    }
+    int result = AU_ERR_NOT_INITIALIZED;
+    {
+        std::lock_guard<std::mutex> one(rendering);
+        bool open;
+        {
+            std::lock_guard<std::mutex> lock(api);
+            open = !closing;
+        }
+        if (open) result = au_render_offline(out, frames, channels, sample_rate);
+    }
+    std::lock_guard<std::mutex> lock(api);
+    --renders;
+    idle.notify_all();
+    return result;
+}
+
+int64_t me_decode(const char *path) {
+    uint32_t generation;
+    {
+        std::lock_guard<std::mutex> lock(api);
+        if (!initialized || closing) return AU_ERR_NOT_INITIALIZED;
+        generation = shutdowns;
+    }
+    // FFaudio can not interrupt an open: me_shutdown() does not wait for one (it shares nothing with the player),
+    // and a decoder that opens after a shutdown is closed unread.
+    int error = AU_OK;
+    AuDecoder *decoder = au_decoder_open(path, nullptr, &error);
+    if (!decoder) return error;
+    {
+        std::lock_guard<std::mutex> lock(api);
+        if (generation != shutdowns) au_decoder_interrupt(decoder);
+        ++decodes;
+        decoders.insert(decoder);
+    }
+    std::vector<float> block(4096 * static_cast<size_t>(au_decoder_channels(decoder)));
+    int64_t total = 0;
+    int got;
+    while ((got = au_decoder_read(decoder, block.data(), 4096)) > 0) total += got;
+    if (got < 0) total = got;
+    {
+        std::lock_guard<std::mutex> lock(api);
+        decoders.erase(decoder);   // before the close: no interrupt may come during it
+    }
+    au_decoder_close(decoder);
+    std::lock_guard<std::mutex> lock(api);
+    --decodes;
+    idle.notify_all();
+    return total;
+}
+
+int me_debug_ffmpeg_log_level(void) { return av_log_get_level(); }
 
 int me_debug_disconnect(void) {
     return withPlayer([] {

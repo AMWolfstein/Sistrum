@@ -1,0 +1,57 @@
+{
+  "audit": {
+    "$workflow_record_ref": "workflow/records/missions/M002/tasks/T002/audit.json.gz",
+    "encoding": "gzip-json"
+  },
+  "summary": {
+    "approval": "PASS",
+    "base": "dea3097745dfd14952a50718b834d05cd9ff694a",
+    "changed_file_count": 19,
+    "committed_at": "2026-12-23T05:57:55.458600+00:00",
+    "created": "2026-12-22T23:35:26.648448+00:00",
+    "delivery": {
+      "base": "dea3097745dfd14952a50718b834d05cd9ff694a",
+      "hash": "7904d1d5867e1de13ae031378243fbc7597ea2fa1dd1e1424cf802f47775169b"
+    },
+    "final_review": {
+      "result": "PASS",
+      "reviewer": "Anubis",
+      "session": "anubis-M002-T002-independent-review-1",
+      "summary": "Independent review: PASS. No blocking defect; all eleven acceptance items were checked against code, logs and own host runs. Seven non-blocking findings. The Hunter reported no proven bug, so the Skeptic and Referee had nothing to rule on."
+    },
+    "id": "M002-T002",
+    "phase": "implementation",
+    "review_rounds": 1,
+    "status": "COMMITTED",
+    "ticket": "T002",
+    "title": "Process state, concurrency and engine lifecycle",
+    "verification": [
+      {
+        "name": "prepare Flutter SDK",
+        "sha256": "d166424c46a7a7d0a4952e02d6e89dada9deabd08f3c30ed337a9bf0e33204db",
+        "status": "PASS"
+      },
+      {
+        "name": "resolve locked dependencies",
+        "sha256": "e947227cbcc1a38f19ca975b519e8b28a0572f994d66a0da1298c9cd8a9d371d",
+        "status": "PASS"
+      },
+      {
+        "name": "generate localizations",
+        "sha256": "08bf2dcbdfe830a5b81c20acde96507e8b71ed5f26bde1abdbad7fad7a5fb6d5",
+        "status": "PASS"
+      },
+      {
+        "name": "Android debug build and unit tests",
+        "sha256": "eb220bf3fdf955d0dc5f8ff95d8be908ec75ffe9a12453d92052d036a93ba913",
+        "status": "PASS"
+      },
+      {
+        "name": "engine tests with the long stress run on the phone",
+        "sha256": "d6fad7f2284e394e1bfbde78bee1f7696d61491e140de1caa76b577d4057accd",
+        "status": "PASS"
+      }
+    ],
+    "verification_hash": "e4fcd3eca8a30844cf35611a58cb4182c141d2f59475bcba4b16ac01c61563d4"
+  }
+}

@@ -29,6 +29,7 @@
  */
 
 #include "output.h"
+#include "packet_queue_utils.h"
 #include "track.h"
 #include <limits.h>
 #include <math.h>
@@ -174,7 +175,7 @@ static double planned_end_fade(Mixer *m, const FadeCurve **curve_out, double *re
 
     // Everything below is in output (wall clock) seconds: file seconds / playback speed
     const double speed = cur->play_speed > 0 ? cur->play_speed : 1.0;
-    const double end = track_duration(cur); // positions count from 0: the track ends at its duration
+    const double end = track_end(cur); // positions count from 0: the track ends at its duration
     const double cur_len = end / speed;
     if (end < 0 || cur_len < 0) return 0; // unknown length: play gapless instead
 
@@ -182,7 +183,7 @@ static double planned_end_fade(Mixer *m, const FadeCurve **curve_out, double *re
     if (cur_len < min_len) return 0;
 
     double fade_s = FFMIN(fade->seconds, cur_len / 2.0);
-    const double next_len = track_duration(next) / speed;
+    const double next_len = track_end(next) / speed;
     if (next_len >= 0) {
         if (next_len < min_len) return 0;
         fade_s = FFMIN(fade_s, next_len / 2.0);
@@ -308,6 +309,16 @@ static void add_voice(Mixer *m, TrackState *t, float *dst, const float *src, con
     t->resume_fade = FFMAX(0, t->resume_fade - frames);
 }
 
+// Mornye: track_pull(), counting the frames a track that has not ended did not deliver. The values of the samples play
+// no part, and a paused mixer does not ask.
+static int pull(Mixer *m, TrackState *t, const int frames, bool *eos, bool *looped) {
+    const bool refilling = !t->started || packet_queue_serial(&t->audio_queue) != t->clock_serial;
+    const int got = track_pull(t, m->voice_buf, frames, m->rate, m->channels, eos, looped);
+    if (got < frames && !*eos)
+        m->missing_frames[ffa_load(&t->buffering) ? 2 : refilling ? 1 : 0] += frames - got;
+    return got;
+}
+
 // Returns the frames the fading-out track produced
 static int render_outgoing(AudioPlayer *ap, const int frames) {
     CHAOS_RT("render_outgoing");
@@ -325,7 +336,7 @@ static int render_outgoing(AudioPlayer *ap, const int frames) {
         FadeState held = m->out_fade;
         held.pos *= FADE_HOLD_SCALE;
         held.len *= FADE_HOLD_SCALE;
-        const int got = track_pull(t, m->voice_buf, frames, m->rate, m->channels, &eos, &looped);
+        const int got = pull(m, t, frames, &eos, &looped);
         add_voice(m, t, m->mix_buf, m->voice_buf, got, m->channels, &held, true);
         if (eos) {
             m->out_fade.active = false;
@@ -336,7 +347,7 @@ static int render_outgoing(AudioPlayer *ap, const int frames) {
     }
     const int64_t left = m->out_fade.len - m->out_fade.pos;
     const int want = (int)FFMIN((int64_t)frames, FFMAX(0, left));
-    const int got = want > 0 ? track_pull(t, m->voice_buf, want, m->rate, m->channels, &eos, &looped) : 0;
+    const int got = want > 0 ? pull(m, t, want, &eos, &looped) : 0;
     add_voice(m, t, m->mix_buf, m->voice_buf, got, m->channels, &m->out_fade, true);
     m->out_fade.pos += got;
 
@@ -359,7 +370,7 @@ static int render_current(AudioPlayer *ap, const int frames) {
 
         bool eos = false, looped = false;
         const int want = frames - pos;
-        const int got = track_pull(t, m->voice_buf, want, m->rate, m->channels, &eos, &looped);
+        const int got = pull(m, t, want, &eos, &looped);
 
         if (got > 0 && !t->announced) {
             t->announced = true;

@@ -23,6 +23,9 @@
 
 #include "threads.h"
 
+#if defined(__ANDROID__)
+#include <dlfcn.h>
+#endif
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>
@@ -77,7 +80,16 @@ static FfMutex *mutex_create(const bool inherit) {
 #ifdef FFAUDIO_CHECKED_LOCKS
     pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_ERRORCHECK);
 #endif
-#if defined(_POSIX_THREAD_PRIO_INHERIT) && _POSIX_THREAD_PRIO_INHERIT > 0
+#if defined(__ANDROID__)
+    // Mornye: bionic offers priority inheritance from API 28 and does not announce it in _POSIX_THREAD_PRIO_INHERIT,
+    // so it is looked up (the library also runs on API 24). Without it the render callback can wait behind a
+    // preempted low-priority holder of the render lock.
+    if (inherit) {
+        int (*set_protocol)(pthread_mutexattr_t *, int) =
+            (int (*)(pthread_mutexattr_t *, int))dlsym(RTLD_DEFAULT, "pthread_mutexattr_setprotocol");
+        if (set_protocol) set_protocol(&attr, PTHREAD_PRIO_INHERIT);
+    }
+#elif defined(_POSIX_THREAD_PRIO_INHERIT) && _POSIX_THREAD_PRIO_INHERIT > 0
     if (inherit) pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT);
 #else
     (void)inherit;

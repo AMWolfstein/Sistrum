@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- A local test server that stalls on purpose. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <!-- One fresh process each, so that the native libraries load in the order under test. -->
+        <provider
+            android:name="com.antonkarpenko.ffmpegkit.ffaudio.FFaudioLifecycleTest$EngineFirst"
+            android:authorities="${applicationId}.enginefirst"
+            android:exported="false"
+            android:process=":enginefirst" />
+        <provider
+            android:name="com.antonkarpenko.ffmpegkit.ffaudio.FFaudioLifecycleTest$KitFirst"
+            android:authorities="${applicationId}.kitfirst"
+            android:exported="false"
+            android:process=":kitfirst" />
+        <provider
+            android:name="com.antonkarpenko.ffmpegkit.ffaudio.FFaudioLifecycleTest$Soxr"
+            android:authorities="${applicationId}.soxr"
+            android:exported="false"
+            android:process=":soxr" />
+    </application>
+</manifest>
