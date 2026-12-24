@@ -61,6 +61,10 @@ def windows(s):
 
 def inspect(root,t,snap,rev=None):
     from difflib import SequenceMatcher
+    if rev and rev!='INDEX': version=e.git(root,'show',rev+':workflow/VERSION',check=False).decode().strip()
+    else: version=(root/'workflow/VERSION').read_text().strip() if (root/'workflow/VERSION').is_file() else ''
+    advisory=version=='1.4.2' and t.get('adaptive_policy')=='adaptive-v1'
+    categories=collections.defaultdict(lambda:{'files':0,'added':0,'deleted':0,'binary_files':0})
     counts={'files':len(snap['paths']),'lines':0,'new_files':0,'binary_files':0,'added':0,'deleted':0}; flags=[]; warnings=[]
     def flag(code,p,detail): flags.append({'code':code,'path':p,'detail':detail})
     old_windows=collections.Counter(); new_windows=collections.Counter(); policy=removal_policy(t)
@@ -72,6 +76,9 @@ def inspect(root,t,snap,rev=None):
     for p in snap['paths']:
         e.require(not e.protected(p),'Protected path in guard')
         old=blob(root,snap['base'],p); new=blob(root,rev,p)
+        path=Path(p); parts=set(path.parts); name=path.name
+        category='tests' if is_test(path) else 'generated' if parts&{'generated','gen'} or name.endswith(('.g.dart','.freezed.dart','.gen.dart')) else 'documentation' if path.suffix.lower() in {'.md','.rst','.txt'} else 'vendored' if parts&{'vendor','vendored','upstream'} else 'third_party' if parts&{'third_party','third-party'} else 'production'
+        category_counts=categories[category]; category_counts['files']+=1
         if old is None and new is not None:
             counts['new_files']+=1
             if t.get('lean_records'):
@@ -80,13 +87,14 @@ def inspect(root,t,snap,rev=None):
                     flag('NEW_VERIFICATION_TOOL',p,'Reuse existing project verification tools; new permanent tool requires explicit owner approval')
         if max(len(old or b''),len(new or b''))>2_000_000:
             flag('LARGE_FILE',p,'Changed file exceeds 2 MB inspection limit; explicit review required')
-            counts['binary_files']+=1; continue
+            counts['binary_files']+=1; category_counts['binary_files']+=1; continue
         a,b=text(old),text(new)
         if a is None or b is None:
-            counts['binary_files']+=1; continue
+            counts['binary_files']+=1; category_counts['binary_files']+=1; continue
         # Use line edit distance including untracked files, additions and removals.
         for tag,i,j,k,l in SequenceMatcher(None,a.splitlines(),b.splitlines(),autojunk=True).get_opcodes():
-            if tag!='equal': counts['deleted']+=j-i; counts['added']+=l-k
+            if tag!='equal':
+                counts['deleted']+=j-i; counts['added']+=l-k; category_counts['deleted']+=j-i; category_counts['added']+=l-k
         if Path(p).suffix.lower() not in EXT: continue
         added_suppressions=collections.Counter(x.strip() for x in SUPPRESSION.findall(b))-collections.Counter(x.strip() for x in SUPPRESSION.findall(a))
         if added_suppressions: flag('SUPPRESSION_ADDED',p,str(sum(added_suppressions.values()))+' new/changed suppression marker(s)')
@@ -101,11 +109,12 @@ def inspect(root,t,snap,rev=None):
     counts['lines']=counts['added']+counts['deleted']; limits=budget(t)
     for key in sorted(KEYS):
         if counts[key]>limits[key]:
-            if t.get('adaptive_policy')=='adaptive-v1': warnings.append({'code':'DIFF_BUDGET','path':key,'detail':f'{counts[key]} > {limits[key]}; estimate exceeded, independent justification required'})
+            if advisory: warnings.append({'code':'CHANGE_ESTIMATE','path':key,'detail':f'{counts[key]} > {limits[key]}; advisory only, review actual complexity and scope'})
+            elif t.get('adaptive_policy')=='adaptive-v1': warnings.append({'code':'DIFF_BUDGET','path':key,'detail':f'{counts[key]} > {limits[key]}; estimate exceeded, independent justification required'})
             else: flag('DIFF_BUDGET',key,f'{counts[key]} > {limits[key]}')
     clones=sum(max(0,n-1) for n in new_windows.values())-sum(max(0,n-1) for n in old_windows.values())
     if clones>0: warnings.append({'code':'CLONE_DELTA','path':'changed application files','detail':f'{clones:+} repeated six-line windows (heuristic)'})
-    return {'diff':snap['hash'],'counts':counts,'budget':limits,'blocking':flags,'warnings':warnings,'status':'NEEDS_APPROVAL' if flags else 'PASS'}
+    return {'diff':snap['hash'],'counts':counts,'budget':limits,'blocking':flags,'warnings':warnings,'status':'NEEDS_APPROVAL' if flags else 'PASS',**({'change_categories':dict(categories)} if advisory else {})}
 
 def enforce(root,t,snap,rev=None):
     report=inspect(root,t,snap,rev)

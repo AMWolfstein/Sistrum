@@ -34,13 +34,16 @@ def environment(root,checks):
 
 
 def verification_record_valid(t,v,snap):
-    if not isinstance(v,dict) or v.get('diff')!=snap or not v.get('results'): return False
+    if not isinstance(v,dict) or v.get('diagnostic_only') or v.get('diff')!=snap or not v.get('results'): return False
     rows=v['results']; checks=t.get('checks',[])
     if not isinstance(rows,list) or len(rows)!=len(checks): return False
     if v.get('checks_hash')!=digest(checks): return False
     for row,c in zip(rows,checks):
         if row.get('name')!=c['name'] or row.get('argv')!=c['argv'] or row.get('required')!=c.get('required',True): return False
         if row.get('status') not in {'PASS','FAIL','UNAVAILABLE','BASELINE_FAILURE'} or not valid_hash(row.get('sha256')): return False
+        if v.get('incremental_version'):
+            if v.get('incremental_version')!='incremental-v1' or row.get('execution') not in {'EXECUTED','REUSED'}: return False
+            if row.get('execution')=='REUSED' and (t.get('phase')=='final' or row.get('status')!='PASS' or not valid_hash(row.get('input_fingerprint')) or not valid_hash(row.get('source_record_hash'))): return False
         code=row.get('returncode')
         if (row['status']=='PASS' and code!=0) or (row['status']=='UNAVAILABLE' and code is not None) or (row['status'] in {'FAIL','BASELINE_FAILURE'} and (type(code) is not int or code==0)): return False
         if row['status']=='BASELINE_FAILURE':
@@ -107,6 +110,8 @@ def local_approval(root,t,snap):
     if not local_check(root,t,snap) or t['reviews'][-1]['request']['task']!=task_id(root,t): return None
     v=t.get('verification')
     if not verify_logs(root,v): return None
+    from .incremental import local_valid
+    if not local_valid(root,t,v): return None
     try:
         artifact=t['reviews'][-1]['review_artifact']
         p=e.safe(root,artifact['path'])

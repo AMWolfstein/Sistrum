@@ -4,7 +4,7 @@ from pathlib import Path
 from . import engine as e
 STAGES={'planning','implementation','verification','review','deep-review','recovery','health','maintenance'}
 LIMIT=12000
-LANG={'.dart':'dart','.rs':'rust','.kt':'kotlin','.kts':'kotlin','.java':'kotlin','.py':'python','.c':'cpp','.h':'cpp','.cpp':'cpp','.cc':'cpp','.hpp':'cpp','.cxx':'cpp'}
+LANG={'.dart':'dart','.rs':'rust','.kt':'kotlin','.kts':'kotlin','.java':'kotlin','.py':'python','.c':'cpp','.h':'cpp','.cpp':'cpp','.cc':'cpp','.hpp':'cpp','.cxx':'cpp','.lua':'lua','.sql':'sqlite','.cmake':'build','.gradle':'build'}
 
 def select(stage,task,planning_kind,role):
     """Choose a small set of complete, authoritative documents, not every reference."""
@@ -45,6 +45,10 @@ def packet(root,stage,task=None,task_id=None,limit=LIMIT,record=True,reference=N
     if stage in {'implementation','review','verification'}:
         refs.extend('specialist/'+x+'.md' for x in langs if (base/'specialist'/ (x+'.md')).is_file())
     selected=select(stage,task,planning_kind,role)
+    if stage=='implementation' and (role=='architecture' or (task or {}).get('change_kind') in {'feature','refactor','integration','mixed'}):
+        design='matt-pocock/skills/engineering/codebase-design/SKILL.md'
+        if (base/design).is_file():
+            refs.append(design); selected.append(design)
     e.require(all(x in refs for x in selected),'Missing required full skill in stage route')
     if reference:
         reference=reference.removeprefix('workflow/skills/')
@@ -55,7 +59,11 @@ def packet(root,stage,task=None,task_id=None,limit=LIMIT,record=True,reference=N
     full={}; manifests=[]
     for x in selected:
         path='workflow/skills/'+x; content=e.safe(root,path).read_bytes(); full[path]=content.decode('utf-8'); manifests.append({'path':path,'bytes':len(content),'sha256':hashlib.sha256(content).hexdigest()})
-    docs={'role':main,'policy':policy,'full_skills':full}
+    profiles={}
+    if stage in {'implementation','review','deep-review','health'}:
+        from .quality_profiles import select_profiles
+        profiles=select_profiles(task,langs)
+    docs={'role':main,'policy':policy,'full_skills':full,**({'technology_profiles':profiles} if profiles else {})}
     size=len(json.dumps(docs,ensure_ascii=False).encode()); result={'stage':stage,'role':role,'planning_kind':planning_kind,'task_id':task_id,'instructions':docs,'selected_skills':manifests,'optional_full_references':['workflow/skills/'+x for x in dict.fromkeys(refs) if x not in selected],'languages':langs,'instruction_bytes':size,'budget_bytes':limit,'budget_status':'ABOVE_TARGET' if size>limit else 'WITHIN_TARGET','guide_sha256':hashlib.sha256(raw.encode()).hexdigest(),'packet_sha256':hashlib.sha256(json.dumps(docs,ensure_ascii=False,sort_keys=True).encode()).hexdigest(),'full_reference':reference,'reference_count':len(selected),'note':'Advisory target measures delivered instruction JSON bytes, not actual model tokens. Selected documents are never truncated or rejected due to the target.'}
     if record:
         folder=e.safe(root,'.work/telemetry/context'); e.atomic(folder/(uuid.uuid4().hex+'.json'),{k:v for k,v in result.items() if k!='instructions'}|{'at':e.now()})

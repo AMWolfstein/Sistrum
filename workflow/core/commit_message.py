@@ -6,11 +6,12 @@ CONVENTIONAL = re.compile(r"(?:feat|fix|refactor|perf|docs|test|build|ci|chore|s
 TASK = r"(?:M\d{3,}-T\d{3,}|TOR\d{3,})"
 
 def title(t, i):
-    raw=t['title'].strip()
+    raw=t.get('delivery_subject',t['title']).strip()
     e.require('\n' not in raw and '\r' not in raw, 'Task title must be a single line')
     raw=re.sub(r'^'+TASK+r':\s*', '', raw)
     raw=re.sub(r'\s*\('+TASK+r'\)$', '', raw)
-    if not CONVENTIONAL.fullmatch(raw): raw='chore: '+raw
+    if 'delivery_subject' in t: e.require(CONVENTIONAL.fullmatch(raw),'Delivery subject must be a Conventional Commit subject')
+    elif not CONVENTIONAL.fullmatch(raw): raw='chore: '+raw
     return raw+' ('+i+')'
 
 def task_id(message):

@@ -1,6 +1,5 @@
 {
-  "architecture": {
-    "score": null,
-    "evidence": []
-  }
+  "architecture": {"score": null, "evidence": []},
+  "test_quality": {"score": null, "evidence": []},
+  "reliability_safety": {"score": null, "evidence": []}
 }

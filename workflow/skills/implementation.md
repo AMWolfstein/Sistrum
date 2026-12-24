@@ -14,4 +14,4 @@ Read the complete selected skills in the routed stage packet. Open additional re
 - [matt-pocock: tdd](matt-pocock/skills/engineering/tdd/SKILL.md)
 
 
-Adaptive policy: prefer existing tools and simplest effective implementation; do not build unnecessary verification infrastructure. Detailed steps are guidance, approved checks/scope are binding. Report a needed contract change via task amend with owner authorization. Numeric budgets warn; justify overages for the reviewer.
+Adaptive policy: prefer existing tools and simplest effective implementation; do not build unnecessary verification infrastructure. Detailed steps are guidance, approved checks/scope are binding. Report a needed contract change via task amend with owner authorization. Since v1.4.2, numeric change estimates are advisory only; never stop or request approval solely for estimated or actual size. Scope and safety guards remain hard. Read the routed technology profiles. Before independent review, self-review the actual diff for duplicated responsibility, excessive abstraction, ownership, failure paths, dead/debug code and behavioral test quality. This is part of implementation, not a new gate.

@@ -22,4 +22,4 @@ Read the complete selected skills in the routed stage packet. Open additional re
 - [agency: testing-evidence-collector.md](agency/testing/testing-evidence-collector.md)
 
 
-Adaptive review: select LIGHT for safe mechanical changes, NORMAL otherwise, DEEP when sensitive. Read every changed file, relevant callers and evidence regardless of level. Do not label subjective preferences as findings; cite concrete violated requirements or demonstrable defects. For PASS record nonempty budget_evidence for every budget warning.
+Adaptive review: select LIGHT for safe mechanical changes, NORMAL otherwise, DEEP when sensitive. Read every changed file, relevant callers and evidence regardless of level. Do not label subjective preferences as findings; cite concrete violated requirements or demonstrable defects. For historical DIFF_BUDGET warnings retain the legacy evidence requirement. Since v1.4.2, CHANGE_ESTIMATE is informational; review actual necessity and complexity, not the number. Inspect reused check origins and mixed-outcome warnings; do not treat an intermittent pass as proof that a failure is resolved.

@@ -192,8 +192,8 @@ def new_task(root,s,plan,mid=None,phase='implementation',owner_approved=False):
     if s['version']==2:
         s['tasks'][i]['review_policy']='progress-v1'
         version=(root/'workflow/VERSION').read_text().strip()
-        if version in {'1.4.0','1.4.1'}: s['tasks'][i]['adaptive_policy']='adaptive-v1'
-        if version=='1.4.1':
+        if version in {'1.4.0','1.4.1','1.4.2'}: s['tasks'][i]['adaptive_policy']='adaptive-v1'
+        if version in {'1.4.1','1.4.2'}:
             from .lean_planning import validate_task
             validate_task(plan,implementation=phase=='implementation' and mid is not None)
             s['tasks'][i]['lean_records']=True
@@ -203,12 +203,19 @@ def new_task(root,s,plan,mid=None,phase='implementation',owner_approved=False):
 def baseline(root,s,i):
     t=task(s,i); snap=current(root,t); require(not snap['paths'],'Baseline must precede application edits'); t['baseline']=execute_checks(root,t,i,'baseline'); return t['baseline']
 
-def execute_checks(root,t,i,label):
+def execute_checks(root,t,i,label,incremental=False,fresh=False,only=None):
     from . import evidence as ev
-    snap=current(root,t); inputs=ev.digest(ev.manifest(root)); env=ev.environment(root,t['checks'])
+    snap=current(root,t); manifest=ev.manifest(root); inputs=ev.digest(manifest); env=ev.environment(root,t['checks'])
+    from . import incremental as inc
+    use_incremental=incremental and label=='verify' and t.get('phase')!='final' and not only
     import uuid
     results=[]; directory=safe(root,'.work/evidence/'+i+'/'+label+'/'+uuid.uuid4().hex); directory.mkdir(parents=True,exist_ok=False)
     for idx,c in enumerate(t['checks']):
+        if only and c['name'] not in only: continue
+        key=inc.fingerprint(root,c,manifest) if use_incremental or (incremental and only) else None
+        cached=inc.cached_row(root,t,c,key) if key and not fresh else None
+        if cached is not None:
+            results.append(cached); continue
         # Plan commands are explicitly approved by user; shell=False, no implicit download.
         cwd=safe(root,c.get('cwd','.')); require(not protected(c.get('cwd','.')),'Protected check cwd'); start=time.monotonic()
         code=None
@@ -221,22 +228,41 @@ def execute_checks(root,t,i,label):
         if label=='verify' and status=='FAIL' and base.get('diff',{}).get('base')==snap['base'] and not base.get('diff',{}).get('paths') and base.get('checks_hash')==ev.digest(t['checks']) and ev.verify_logs(root,base):
             if any(x.get('name')==c['name'] and x.get('status')=='FAIL' and x.get('sha256')==fingerprint and x.get('returncode')==code for x in base['results']): status='BASELINE_FAILURE'
         results.append({'name':c['name'],'argv':c['argv'],'status':status,'returncode':code,'required':c.get('required',True),'log':str(log.relative_to(root)),'sha256':hashlib.sha256(data).hexdigest(),'seconds':round(time.monotonic()-start,3)})
+        if incremental:
+            results[-1]['execution']='EXECUTED'
+            results[-1]['cache_status']='FRESH_REQUESTED' if fresh else ('NO_APPROVED_INPUT_POLICY' if not c.get('cache_inputs') else ('NO_VALID_PRIOR_PASS' if key else 'INPUTS_UNPROVEN'))
+            # Record a reusable fingerprint only if the command left its declared inputs unchanged.
+            if key and key==inc.fingerprint(root,c,manifest): results[-1]['input_fingerprint']=key
     require(current(root,t)==snap,'Verification changed application files; rerun after resolving')
     require(inputs==ev.digest(ev.manifest(root)),'Application inputs changed during verification')
     v={'diff':snap,'results':results,'at':now(),'checks_hash':ev.digest(t['checks']),'input_hash':inputs,'environment_hash':env}
-    v['record_hash']=ev.digest(v); return v
+    if incremental:
+        v['incremental_version']=inc.VERSION
+        v['reused_checks']=sum(r.get('execution')=='REUSED' for r in results)
+        v['executed_checks']=len(results)-v['reused_checks']
+    if only: v['diagnostic_only']=True
+    v['record_hash']=ev.digest(v)
+    if only: atomic(directory/'record.json',v)
+    if use_incremental and v['reused_checks']:
+        require(inc.local_valid(root,t,v),'Reused inputs changed during verification; run verify --fresh')
+    return v
 
-def verify(root,s,i,reuse=False):
+def verify(root,s,i,reuse=False,fresh=False,only=None):
     from . import evidence as ev
     t=task(s,i); snap=current(root,t); require(snap['paths'] or no_change_allowed(t),'No application changes')
     from .guard import enforce
-    t['implementation_guard']=enforce(root,t,snap)
+    report=enforce(root,t,snap)
+    if not only: t['implementation_guard']=report
     v=t.get('verification') or {}
-    if reuse and verification_ok(t,snap) and ev.verify_logs(root,v) and v.get('input_hash')==ev.digest(ev.manifest(root)) and v.get('environment_hash')==ev.environment(root,t['checks']) and all(x['status']=='PASS' for x in v['results']):
+    modern=t.get('adaptive_policy')=='adaptive-v1' and (root/'workflow/VERSION').is_file() and (root/'workflow/VERSION').read_text().strip()=='1.4.2'
+    if only:
+        require(modern and set(only)<={c['name'] for c in t['checks']},'Diagnostic check must be in approved contract')
+        return execute_checks(root,t,i,'diagnostic',incremental=True,fresh=True,only=only)
+    if not modern and not fresh and reuse and verification_ok(t,snap) and ev.verify_logs(root,v) and v.get('input_hash')==ev.digest(ev.manifest(root)) and v.get('environment_hash')==ev.environment(root,t['checks']) and all(x['status']=='PASS' for x in v['results']):
         return {**v,'cache':'REUSED_IDENTICAL_INPUTS'}
     from . import adaptive
     if adaptive.enabled(t): adaptive.verification_available(t)
-    t['verification']=execute_checks(root,t,i,'verify')
+    t['verification']=execute_checks(root,t,i,'verify',incremental=modern,fresh=fresh)
     if adaptive.enabled(t): t.setdefault('verification_history',[]).append(t['verification'])
     from .review_policy import blocked,progress_policy
     t['status']='BLOCKED' if (progress_policy(t) and blocked(t)) or (adaptive.enabled(t) and adaptive.verification_state(t)['blocked']) else 'ACTIVE'; return t['verification']
@@ -260,6 +286,9 @@ def review(root,s,i,r):
         if r.get('result')=='PASS': check_coverage(bind(root,t,snap),r)
     require(r.get('diff_hash')==snap['hash'],'Review does not match current diff'); require(r.get('reviewer','').strip() and r['reviewer'].strip().casefold()!=t['implementer'].strip().casefold(),'Independent reviewer required'); require(r.get('session','').strip() and r['session'].strip().casefold()!=t['implementer'].strip().casefold(),'Independent session identifier required'); require(r.get('result') in {'PASS','NEEDS_FIXES','BLOCKED'} and r.get('summary','').strip(),'Review verdict and summary required')
     require(r['result']!='PASS' or snap['paths'] or no_change_allowed(t),'No application changes'); require(r['result']!='PASS' or (verification_ok(t,snap) and __import__('core.evidence',fromlist=['verify_logs']).verify_logs(root,t.get('verification'))),'Required verification not passed or evidence modified'); require(r['result']!='PASS' or r.get('acceptance')==t['acceptance'],'Reviewer must explicitly attest all acceptance criteria'); require(r['result']!='PASS' or not any(f.get('classification')=='BLOCKING' for f in r.get('findings',[])),'Blocking finding prevents PASS')
+    if r['result']=='PASS':
+        from .incremental import local_valid
+        require(local_valid(root,t,t['verification']),'Verification inputs or reused evidence changed; verify again')
     from .evidence import valid_hash
     artifact=r.get('review_artifact') or {}
     require(valid_hash(artifact.get('sha256')) and artifact.get('path','').startswith(f'.work/evidence/{i}/reviews/'),'Review record must be preserved by the CLI')
@@ -304,16 +333,18 @@ def approval(t,snap):
 def complete(root,s,i):
     t=task(s,i); from .mission_policy import ready; ready(s,t); snap=current(root,t); a=__import__('core.evidence',fromlist=['local_approval']).local_approval(root,t,snap); require(a,'No valid review/override for current diff'); graph_integrity(root); t['status']='READY'; t['approval']=a; return a
 
-def stage_and_commit(root,s,i,description=None,coauthor=None):
+def stage_and_commit(root,s,i,description=None,coauthor=None,subject=None):
     t=task(s,i); from .mission_policy import ready; ready(s,t); require(t['status']=='READY','Complete the task first'); snap=current(root,t); require(__import__('core.evidence',fromlist=['local_approval']).local_approval(root,t,snap)==t.get('approval'),'Approval stale or evidence changed')
     from .commit_message import build
-    message=build(t,i,snap,description,coauthor)
+    delivery={**t,**({'delivery_subject':subject} if subject is not None else {})}
+    message=build(delivery,i,snap,description,coauthor)
     require(not any(protected(p) and not record_path(p) for p in paths(root,True)),'Unrelated protected files staged')
     graph_integrity(root)
     if snap['paths']: git(root,'add','-A','--',*snap['paths'])
     require(current(root,t,True)==snap,'Staged snapshot differs (filters/mode/partial staging); resolve explicitly')
     # Commit a final registry record without a circular dependency on its own commit SHA.
     previous=json.loads(json.dumps(s)); t.update(status='COMMITTED',delivery=snap,committed_at=now(),commit_message=message)
+    if subject is not None: t['delivery_subject']=subject
     if t['approval']=='OVERRIDE_PASS':
         for f in s['findings'].values():
             if i in f['tasks'] and f['status']=='OPEN' and f['classification']=='BLOCKING': f['accepted_risk']=True

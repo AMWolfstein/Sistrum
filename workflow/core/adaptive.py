@@ -226,6 +226,8 @@ def check_verification_history(t):
         for x in recoveries:
             if x['after_attempt']==n-1: verification_recovery(prev,{k:v for k,v in x.items() if k not in {'after_attempt','at'}})
         verification_available(prev)
+    from .incremental import validate_history
+    validate_history(t,history)
     n=len(history)
     e.require(all(type(x.get('after_attempt')) is int and 1<=x['after_attempt']<=n for x in recoveries+restarts),'Invalid verification recovery/restart attempt')
     e.require(len({x['after_attempt'] for x in recoveries})==len(recoveries) and len({x['after_attempt'] for x in restarts})==len(restarts),'Duplicate verification recovery/restart')

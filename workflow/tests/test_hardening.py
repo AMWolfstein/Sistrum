@@ -26,7 +26,15 @@ class HardeningTest(unittest.TestCase):
         result=m.collect(self.root,[]); self.assertGreater(result['duplicate_lines'],0); self.assertNotIn('workflow/duplicate.py',result['sources']); self.assertTrue(all(not x['path'].startswith('workflow/') for x in result['findings']))
         old=m.guard_inventory(self.root); (self.root/'tests/test_app.py').unlink(); self.write('lib/a.py',body+'# noqa: F401\n'); self.write('analysis_options.yaml','linter: {rules: []}\n'); new=m.guard_inventory(self.root); self.assertEqual(len(m.anti_gaming(old,new)),4)
         static=h.static_result({'file_list':{'python':['lib/a.py','lib/b.py','workflow/hidden.py','tests/test_app.py']},'findings':[{'path':'lib/a.py','categories':['dead-code']}]}); self.assertEqual(static['score'],50)
-        scored=h.score({'architecture':{'score':80,'evidence':['reviewed module boundaries']},'static_graph':{'score':100,'evidence':['fake manual']}},True,{'static_graph':static,'tests_correctness':{'score':100,'evidence':['actual check']},'simplicity':{'score':50,'evidence':['clone']},'security':{'score':100,'evidence':['advisory scan']}}); self.assertEqual(scored['composite'],71.0); self.assertNotIn('security',scored['categories']); self.assertIsNone(h.score({'static_graph':{'score':100,'evidence':['fake manual']}},True)['composite'])
+        assessment={'architecture':{'score':80,'evidence':['reviewed module boundaries']},'static_graph':{'score':100,'evidence':['fake manual']}}
+        automatic={'static_graph':static,'test_execution':{'score':100,'evidence':['actual check']},'simplicity':{'score':50,'evidence':['clone']},'security':{'score':100,'evidence':['advisory scan']}}
+        scored=h.score(assessment,True,automatic)
+        # v1.4.2 separates execution, quality, coverage and safety. The old 71-point composite is no longer meaningful with these categories missing.
+        self.assertIsNone(scored['composite']); self.assertEqual(scored['coverage_weight'],60); self.assertEqual(scored['categories']['static_graph']['score'],50); self.assertNotIn('security',scored['categories'])
+        self.assertIsNone(h.score({'static_graph':{'score':100,'evidence':['fake manual']}},True)['composite'])
+        self.assertEqual(sum(x['weight'] for x in scored['categories'].values()),100)
+        complete=h.score({**assessment,'test_quality':{'score':80,'evidence':['fixture assessment']},'reliability_safety':{'score':90,'evidence':['fixture assessment']}},True,{**automatic,'test_coverage':{'score':70,'evidence':['fixture measured coverage']}})
+        self.assertEqual(complete['coverage_weight'],100); self.assertEqual(complete['composite'],74.5)
     def test_health_checks_execute_and_record(self):
         path=self.write('.work/health-checks.json',json.dumps({'checks':[{'name':'pass','argv':[sys.executable,'-c','print("ok")']},{'name':'fail','argv':[sys.executable,'-c','raise SystemExit(2)']}] })); rows=h.run_checks(self.root,path)['results']; self.assertEqual([x['status'] for x in rows],['PASS','FAIL']); self.assertTrue(all(ev.file_hash(self.root/r['log'])==r['sha256'] for r in rows))
     def test_health_candidate_promotion_and_stale_guard(self):

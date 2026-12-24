@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sistrum portable workflow v1.4.1 — local CLI; all skills embedded."""
+"""Sistrum portable workflow v1.4.2 — local CLI; all skills embedded."""
 import argparse,json,sys,subprocess,os
 from pathlib import Path
 from core import engine as e
@@ -22,7 +22,7 @@ def parser():
     for n in ['status','doctor','history','graph','health','audit','refactor','memory','validate','workflow-maintenance']:
         x=add(n)
         if n=='graph': x.add_argument('--task'); x.add_argument('--manual-evidence')
-        if n in ['health','audit','refactor']: x.add_argument('--path',action='append',default=[]); x.add_argument('--lang',nargs='+',default=[]); x.add_argument('--scan',action='store_true'); x.add_argument('--backlog-only',action='store_true'); x.add_argument('--assessment'); x.add_argument('--checks'); x.add_argument('--kind',default='all',choices=['all','code','dead-code','optimization','simplifier','tests','gaps'])
+        if n in ['health','audit','refactor']: x.add_argument('--path',action='append',default=[]); x.add_argument('--lang',nargs='+',default=[]); x.add_argument('--scan',action='store_true'); x.add_argument('--backlog-only',action='store_true'); x.add_argument('--assessment'); x.add_argument('--checks'); x.add_argument('--kind',default='all',choices=['all','code','dead-code','optimization','simplifier','tests','gaps']); x.add_argument('--level',choices=['quick','full','deep'],default='full'); x.add_argument('--coverage-report',action='append',default=[]); x.add_argument('--junit-report',action='append',default=[])
         if n=='memory': x.add_argument('--add')
         if n in {'status','history'}: x.add_argument('--full',action='store_true')
         if n=='history': x.add_argument('--task')
@@ -62,10 +62,13 @@ def parser():
         x=add(n); x.add_argument('id')
         if n=='review':
             group=x.add_mutually_exclusive_group(); group.add_argument('--record'); group.add_argument('--chunk')
-        if n=='verify': x.add_argument('--reuse',action='store_true')
+        if n=='verify':
+            x.add_argument('--reuse',action='store_true',help='Reuse eligible evidence (automatic for approved v1.4.2 inputs)')
+            x.add_argument('--fresh',action='store_true',help='Run every approved check afresh')
+            x.add_argument('--only',action='append',help='Diagnostic only: run named approved check; cannot authorize delivery')
         if n=='deadcode-scan': x.add_argument('--full',action='store_true')
         if n=='commit':
-            d=x.add_mutually_exclusive_group(required=True); d.add_argument('--description'); d.add_argument('--description-file'); x.add_argument('--co-author')
+            d=x.add_mutually_exclusive_group(required=True); d.add_argument('--description'); d.add_argument('--description-file'); x.add_argument('--co-author'); x.add_argument('--subject',help='Conventional delivery subject; task contract stays unchanged')
     x=add('findings'); a=x.add_subparsers(dest='action',required=True); a.add_parser('list'); y=a.add_parser('defer'); y.add_argument('id'); y.add_argument('--mission',required=True); y.add_argument('--reason',required=True); y=a.add_parser('resolve'); y.add_argument('id'); y.add_argument('--task',required=True)
     x=add('hook'); x.add_argument('name',choices=['commit-msg','pre-commit','pre-push']); x.add_argument('message_file',nargs='?')
     return p
@@ -189,7 +192,7 @@ def dispatch(root,a):
             return promote(root,s,a.candidate,read(a.plan),a.owner_approved)
         if c=='memory': s['memory'].append({'text':a.add,'at':e.now()}); return {'status':'PASS'}
         if c=='mission':
-            if a.action=='new': return {'id':e.mission(s,a.title,adaptive=True,lean=(root/'workflow/VERSION').read_text().strip()=='1.4.1')}
+            if a.action=='new': return {'id':e.mission(s,a.title,adaptive=True,lean=(root/'workflow/VERSION').read_text().strip() in {'1.4.1','1.4.2'})}
             m=s['missions'][a.id]
             if a.action in {'amend','merge','cancel','cancel-ticket'}:
                 from core import adaptive
@@ -243,7 +246,10 @@ def dispatch(root,a):
             return run(root,s,a.id,a.full)
         if c=='baseline': return e.baseline(root,s,a.id)
         if c=='verify':
-            v=e.verify(root,s,a.id,a.reuse); return {**v,'guard':t['implementation_guard'],'context':__import__('core.router',fromlist=['packet']).packet(root,'verification',t,a.id),'status':'PASS' if e.verification_ok(t,v['diff']) else 'FAIL'}
+            v=e.verify(root,s,a.id,a.reuse,a.fresh,a.only)
+            if a.only: return {**v,'status':'PASS' if all(r['status']=='PASS' for r in v['results']) else 'FAIL','note':'Diagnostic only; delivery evidence unchanged'}
+            from core.incremental import reliability
+            return {**v,'reliability':reliability(t,root),'guard':t['implementation_guard'],'context':__import__('core.router',fromlist=['packet']).packet(root,'verification',t,a.id),'status':'PASS' if e.verification_ok(t,v['diff']) else 'FAIL'}
         if c=='review':
             from core import review_policy
             if s['version']==2: review_policy.available(t)
@@ -261,7 +267,7 @@ def dispatch(root,a):
             return {**extra,'id':a.id,'task':__import__('core.router',fromlist=['task_view']).task_view(t),'guard':__import__('core.guard',fromlist=['inspect']).inspect(root,t,snap),'request':__import__('core.attestation',fromlist=['request']).request(t,a.id,snap),'diff_hash':snap['hash'],'files':paths,'total_files':len(snap['paths']),'chunks':chunks if not selected else [],'chunk':selected,'review_limit':review_policy.limit(t) if s['version']==2 else None,'review_progress':review_policy.status(t) if s['version']==2 else None,'diff':e.git(root,'--literal-pathspecs','diff','HEAD','--',*paths).decode(errors='replace') if paths else '', 'untracked':[p for p in paths if not e.git(root,'--literal-pathspecs','ls-files','--',p)],'context':__import__('core.router',fromlist=['packet']).packet(root,'review',t,a.id),'instruction':'Independent reviewer: read-only session. For chunked tasks use work review ID --chunk Cxxx, inspect every old/deleted/new file and logs, submit exact chunk coverage plus integration review; never infer PASS from the packet alone. Copy exact request into review JSON.'}
         if c=='commit':
             body=a.description if a.description is not None else e.safe(root,a.description_file).read_text(encoding='utf-8')
-            return e.stage_and_commit(root,s,a.id,body,a.co_author)
+            return e.stage_and_commit(root,s,a.id,body,a.co_author,a.subject)
         if a.action=='complete': return {'approval':e.complete(root,s,a.id)}
         if a.action=='cancel':
             e.require(not (t.get('mission') and t.get('strict_lifecycle')),'Ordered mission task cannot be cancelled/skipped; block and resume or use owner review extension');

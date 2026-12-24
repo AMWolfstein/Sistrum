@@ -13,6 +13,8 @@ def detailed(ticket):
     from .guard import budget
     budget(ticket)
     checks=ticket.get('checks'); e.require(isinstance(checks,list) and checks and all(isinstance(c,dict) and isinstance(c.get('name'),str) and c['name'].strip() and isinstance(c.get('argv'),list) and c['argv'] and all(isinstance(x,str) and x for x in c['argv']) and type(c.get('required',True)) is bool and not e.protected(c.get('cwd','.')) for c in checks),'Invalid detailed check commands')
+    from .incremental import validate_policy
+    for c in checks: validate_policy(c)
     e.require(any(c.get('required',True) for c in checks) and len({c['name'] for c in checks})==len(checks),'Required checks and unique check names are mandatory')
     e.require('*' not in ticket['scope'],'Use explicit affected paths or subsystem globs, not repository-wide wildcard')
     steps=ticket.get('steps'); e.require(isinstance(steps,list) and steps,'Detailed implementation steps required')

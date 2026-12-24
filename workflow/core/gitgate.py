@@ -80,16 +80,16 @@ def layout_change(root,old_rev,new_rev,previous,current,names,app):
             if i not in previous['missions']:
                 e.require(m.get('strict_lifecycle') is True,'New mission must use strict lifecycle')
                 version=e.git(root,'show',(':' if new_rev=='INDEX' else new_rev+':')+'workflow/VERSION',check=False).decode().strip()
-                if version in {'1.4.0','1.4.1'}: e.require(m.get('adaptive_policy')=='adaptive-v1','New mission must use adaptive policy')
-                if version=='1.4.1': e.require(m.get('lean_policy')=='lean-v1','New mission must use lean planning')
+                if version in {'1.4.0','1.4.1','1.4.2'}: e.require(m.get('adaptive_policy')=='adaptive-v1','New mission must use adaptive policy')
+                if version in {'1.4.1','1.4.2'}: e.require(m.get('lean_policy')=='lean-v1','New mission must use lean planning')
             if m.get('adaptive_policy')=='adaptive-v1' and m.get('plan'): e.require(m.get('plan_review',{}).get('adaptive_review') is True,'Adaptive plan requires granularity/simplicity review')
         for i,t in current['tasks'].items():
             if i not in previous['tasks']:
                 e.require(t.get('strict_lifecycle') is True,'New task must use strict lifecycle')
                 version=e.git(root,'show',(':' if new_rev=='INDEX' else new_rev+':')+'workflow/VERSION',check=False).decode().strip()
-                if version in {'1.3.0','1.4.0','1.4.1'}: e.require(t.get('review_policy')=='progress-v1','New task must use progress-based recovery')
-                if version in {'1.4.0','1.4.1'}: e.require(t.get('adaptive_policy')=='adaptive-v1','New task must use adaptive policy')
-                if version=='1.4.1': e.require(t.get('lean_records') is True,'New task must use compact audit records')
+                if version in {'1.3.0','1.4.0','1.4.1','1.4.2'}: e.require(t.get('review_policy')=='progress-v1','New task must use progress-based recovery')
+                if version in {'1.4.0','1.4.1','1.4.2'}: e.require(t.get('adaptive_policy')=='adaptive-v1','New task must use adaptive policy')
+                if version in {'1.4.1','1.4.2'}: e.require(t.get('lean_records') is True,'New task must use compact audit records')
         from .mission_policy import check_transition
         check_transition(previous,current)
     elif previous['version']==2:
