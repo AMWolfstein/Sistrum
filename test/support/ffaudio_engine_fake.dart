@@ -21,6 +21,16 @@ class FFaudioEngineFake implements FFaudioEngine {
   bool keepPitch = true;
   int statusReads = 0;
 
+  /// The last song played, the sources resumed in order, and what each song
+  /// read from [contents] when it was opened.
+  int heard = 0;
+  final resumed = <String>[];
+  final contents = <String, String>{};
+  final opened = <int, String>{};
+
+  /// Sources that stay opening until their completer completes.
+  final held = <String, Completer<void>>{};
+
   /// Sends the opened event right after [play].
   bool opens = true;
   Duration duration = const Duration(minutes: 3);
@@ -56,14 +66,17 @@ class FFaudioEngineFake implements FFaudioEngine {
     calls.add('play');
     final refused = playError;
     if (refused != null) throw refused;
-    final handle = current = ++_handles;
+    final handle = current = heard = ++_handles;
     sources[handle] = source;
+    opened[handle] = contents[source] ?? source;
     queued = 0;
     paused = false;
     position = Duration.zero;
     final error = failures[source];
     if (error != null) {
       scheduleMicrotask(() => fail(handle, error));
+    } else if (held[source] case final gate?) {
+      unawaited(gate.future.then((_) => open(handle)));
     } else if (opens) {
       scheduleMicrotask(() => open(handle));
     }
@@ -73,10 +86,75 @@ class FFaudioEngineFake implements FFaudioEngine {
   @override
   int queue(String source) {
     calls.add('queue');
+    final refused = queueError;
+    if (refused != null) throw refused;
     queued = ++_handles;
     sources[queued] = source;
     return queued;
   }
+
+  /// [queue] and [queueMix] throw this, as for a source refused at once.
+  Object? queueError;
+
+  /// Holds [probeDuration] open while set.
+  Completer<void>? probing;
+
+  /// What [queueMix] was last asked for, and the per-track settings.
+  ({Duration start, Duration fade, bool limitSum})? mix;
+  final trackEnds = <int, Duration>{};
+  final trackGains = <int, double>{};
+  final trackSpeeds = <int, double>{};
+
+  @override
+  int queueMix(
+    String source, {
+    required Duration start,
+    required Duration fade,
+    bool limitSum = false,
+  }) {
+    mix = (start: start, fade: fade, limitSum: limitSum);
+    return queue(source);
+  }
+
+  @override
+  void setTrackEnd(int handle, Duration position) =>
+      trackEnds[handle] = position;
+
+  @override
+  void setTrackGain(int handle, double gain) {
+    if (refusesBoost && gain > 1) throw const FFaudioException(-2);
+    trackGains[handle] = gain;
+  }
+
+  @override
+  void setTrackSpeed(int handle, double speed) => trackSpeeds[handle] = speed;
+
+  /// The effect graph of each track that was given one.
+  final trackFilters = <int, String>{};
+
+  /// What [probeDuration] answers per source; [duration] otherwise.
+  final durations = <String, Duration>{};
+
+  @override
+  void setTrackFilters(int handle, String filters) {
+    calls.add('setTrackFilters');
+    trackFilters[handle] = filters;
+  }
+
+  @override
+  void finishFade() => calls.add('finishFade');
+
+  @override
+  Future<Duration?> probeDuration(String source) async {
+    calls.add('probe');
+    await probing?.future;
+    final error = failures[source];
+    if (error != null) throw FFaudioException(error);
+    return durations[source] ?? duration;
+  }
+
+  /// The gain the current or a given track is heard at.
+  double level([int? handle]) => volume * (trackGains[handle ?? current] ?? 1);
 
   @override
   void clearQueue() {
@@ -88,6 +166,7 @@ class FFaudioEngineFake implements FFaudioEngine {
   void pause(bool paused) {
     calls.add(paused ? 'pause' : 'unpause');
     this.paused = paused;
+    if (!paused && current != 0) resumed.add(sources[current]!);
   }
 
   @override
@@ -110,6 +189,35 @@ class FFaudioEngineFake implements FFaudioEngine {
     this.speed = speed;
     this.keepPitch = keepPitch;
   }
+
+  /// The last equalizer, pitch, skip silence and spatial setting sent.
+  List<double>? equalizer;
+  double pitch = 1;
+  bool skipSilence = false;
+  bool spatial = true;
+
+  /// [setEqualizer] throws while set.
+  Object? equalizerError;
+
+  /// [setTrackGain] throws for a gain above 1 while set.
+  bool refusesBoost = false;
+
+  @override
+  void setEqualizer(List<double> values) {
+    calls.add('setEqualizer');
+    final error = equalizerError;
+    if (error != null) throw error;
+    equalizer = values;
+  }
+
+  @override
+  void setPitch(double factor) => pitch = factor;
+
+  @override
+  void setSkipSilence(bool skip) => skipSilence = skip;
+
+  @override
+  void setSpatial(bool spatial) => this.spatial = spatial;
 
   @override
   FFaudioStatus status() {
@@ -135,9 +243,27 @@ class FFaudioEngineFake implements FFaudioEngine {
 
   /// The queued track became the audible one.
   void startQueued() {
-    current = queued;
+    current = heard = queued;
     queued = 0;
     position = Duration.zero;
+    _events.add(FFaudioEvent(FFaudioEventType.started, current));
+  }
+
+  /// The engine moves on to [handle], which it had queued. Its events come
+  /// with [announce]: a player reads them up to 40 ms later.
+  void begin(int handle) {
+    _left = current;
+    current = heard = handle;
+    if (queued == handle) queued = 0;
+    position = const Duration(milliseconds: 20);
+  }
+
+  int _left = 0;
+
+  /// Sends what the engine reports for a song that [begin] started: a [join]
+  /// starts it as the song before ends, a crossfade while that one plays.
+  void announce({required bool join}) {
+    if (join) end(_left);
     _events.add(FFaudioEvent(FFaudioEventType.started, current));
   }
 

@@ -1,5 +1,6 @@
 package com.antonkarpenko.ffmpegkit.ffaudio;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -437,6 +438,46 @@ public class FFaudioPlaybackTest {
             int queued = FFaudioEngine.queue(server.url("dead.wav"));
             assertEquals(FFaudioEngine.END_ERROR, awaitEnded(queued, 20).reason);
             assertEquals(FFaudioEngine.END_FINISHED, awaitEnded(handle, 30).reason);
+        }
+    }
+
+    /**
+     * A queued song on a server that is down, never answers, answers 5xx or drops halfway: the
+     * current one plays to its end, the queued one ends with an error in time, and a good song
+     * plays afterwards.
+     */
+    @Test
+    public void aQueuedSongOnABadNetworkLeavesTheCurrentOneWhole() throws IOException {
+        File current = tone("current.wav", 6);
+        File remote = tone("remote.wav", 5);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        for (String fault : new String[] {"down", "slow", "5xx", "drop"}) {
+            try (Server server = new Server(remote)) {
+                if (fault.equals("down")) server.close();
+                if (fault.equals("slow")) server.stallAfter = 0;
+                if (fault.equals("5xx")) {
+                    server.dropped = true;
+                    server.afterDrop = 502;
+                }
+                if (fault.equals("drop")) {
+                    server.dropAfter = 2L * RATE * 4;
+                    server.afterDrop = Server.CLOSED;
+                }
+                int handle = play(current);
+                awaitStarted(handle);
+                long began = System.nanoTime();
+                int queued = FFaudioEngine.queue(server.url("remote.wav"));
+                assertTrue(fault + " queue: " + queued, queued > 0);
+                assertEquals(fault, FFaudioEngine.END_FINISHED, awaitEnded(handle, 12).reason);
+                assertTrue(fault + " current cut at " + since(began), since(began) > 5.5);
+                assertEquals(fault, FFaudioEngine.END_ERROR, awaitEnded(queued, 35).reason);
+                Log.i(TAG, "queued song, network " + fault + ": told after " + since(began)
+                        + " s");
+                int after = play(current);
+                awaitStarted(after);
+                assertEquals(0, FFaudioEngine.stop());
+                awaitEnded(after, 3);
+            }
         }
     }
 
@@ -1307,6 +1348,608 @@ public class FFaudioPlaybackTest {
             at += block.length;
         }
         return mix;
+    }
+
+    // ---- gapless ----
+
+    @Test
+    public void aQueuedSongJoinsOnItsFirstSampleAlsoWhenQueuedLate() throws IOException {
+        start(FFaudioEngine.OFFLINE);
+        for (int rate : new int[] {44100, 96000}) {
+            for (int channels = 1; channels <= 2; channels++) {
+                String name = rate + "-" + channels;
+                File wav = Fixtures.sine(dir, name + ".wav", rate, channels, 1.5,
+                        "-c:a", "pcm_s16le");
+                File flac = Fixtures.sine(dir, name + ".flac", rate, channels, 1.25,
+                        "-c:a", "flac");
+                assertEquals(name + " frames", rate * 3 / 2,
+                        assertJoined(wav, flac, channels, rate));
+                assertEquals(name + " frames", rate * 5 / 4,
+                        assertJoined(flac, wav, channels, rate));
+            }
+        }
+        // The encoder's delay and padding are no part of either song.
+        for (String codec : new String[] {"libmp3lame:mp3", "aac:m4a"}) {
+            String[] as = codec.split(":");
+            File one = Fixtures.sine(dir, "one." + as[1], 44100, 2, 1, "-c:a", as[0]);
+            File two = Fixtures.sine(dir, "two." + as[1], 44100, 2, 1.5, "-c:a", as[0]);
+            assertEquals(as[1] + " frames", 44100, assertJoined(one, two, 2, 44100));
+        }
+        // Another rate and channel count in the queue, and DSD, which plays as PCM.
+        assertJoined(new File(dir, "44100-1.wav"), new File(dir, "96000-2.flac"), 2, 48000);
+        assertJoined(dsf("one.dsf", DSD64, 2, 1), dsf("two.dsf", DSD64 * 2, 2, 1), 2, RATE);
+    }
+
+    @Test
+    public void aJoinOfTheSameFormatKeepsTheOutputStream() {
+        File one = tone("one.wav", 2);
+        File two = tone("two.wav", 2);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        play(one);
+        int next = FFaudioEngine.queue(two.getPath());
+        assertTrue("queued: " + next, next > 0);
+        await("the first song", 5, () -> FFaudioEngine.status().position > 0.2);
+        FFaudioEngine.Output before = FFaudioEngine.output();
+        await("the next song", 8, () -> FFaudioEngine.status().handle == next
+                && FFaudioEngine.status().position > 0.5);
+        FFaudioEngine.Output after = FFaudioEngine.output();
+        assertTrue(after.open);
+        assertEquals("reopened", before.reopenCount, after.reopenCount);
+        assertEquals("rate", before.sampleRate, after.sampleRate);
+        assertEquals("device", before.deviceId, after.deviceId);
+        assertTrue("the stream started over", after.callbacks > before.callbacks);
+        assertEquals("a gap", before.shortfallFrames, after.shortfallFrames);
+    }
+
+    /**
+     * {@code second}, queued shortly before {@code first} ends, gives the samples of both
+     * songs rendered alone, end to end. Returns the frames of the first.
+     */
+    private int assertJoined(File first, File second, int channels, int rate) {
+        float[] one = render(first, channels, rate);
+        float[] two = render(second, channels, rate);
+        float[] mix = new float[one.length + two.length + 8192 * channels];
+        float[] buffer = new float[1024 * channels];
+        int handle = play(first);
+        int next = 0;
+        int total = 0;
+        long deadline = System.nanoTime() + 60_000_000_000L;
+        do {
+            assertTrue("offline render stalled", System.nanoTime() < deadline);
+            if (next == 0 && total >= one.length - rate / 5 * channels) {
+                next = FFaudioEngine.queue(second.getPath());
+                assertTrue("queued: " + next, next > 0);
+                sleep(300);
+            }
+            int got = FFaudioEngine.renderOffline(buffer, channels, rate);
+            assertTrue("render: " + got, got >= 0);
+            assertTrue("too long", total + got * channels <= mix.length);
+            System.arraycopy(buffer, 0, mix, total, got * channels);
+            total += got * channels;
+            if (got == 0) sleep(5);
+        } while (next == 0 || event(FFaudioEngine.EVENT_TRACK_ENDED, next) == null);
+        String name = first.getName() + " + " + second.getName();
+        assertTrue(name + " first never ended",
+                event(FFaudioEngine.EVENT_TRACK_ENDED, handle) != null);
+        assertEquals(name + " length", one.length + two.length, total);
+        for (int i = 0; i < total; i++) {
+            float expected = i < one.length ? one[i] : two[i - one.length];
+            if (mix[i] != expected) {
+                fail(name + " sample " + i + " of " + one.length + ": " + mix[i]
+                        + " != " + expected);
+            }
+        }
+        return one.length / channels;
+    }
+
+    // ---- equalizer, gain, channels, speed ----
+
+    private static final int[][] GRAPHIC = {
+        {63, 250, 1000, 4000, 16000},
+        {31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000},
+        {25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000, 16000},
+        {20, 25, 31, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000,
+                1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000},
+    };
+
+    /** The list of {@code me_set_equalizer()}, switched on; bands are type, Hz, dB, Q. */
+    private static double[] eq(double inputGain, double balance, boolean compressor,
+            boolean limiter, boolean parametric, double... bands) {
+        double[] values = new double[11 + bands.length];
+        double[] head = {1, inputGain, balance, compressor ? 1 : 0, 10, 150, -18, 3,
+                limiter ? 1 : 0, parametric ? 1 : 0, bands.length / 4};
+        System.arraycopy(head, 0, values, 0, head.length);
+        System.arraycopy(bands, 0, values, head.length, bands.length);
+        return values;
+    }
+
+    private static double[] graphic(int[] centers, double[] gains) {
+        double[] bands = new double[centers.length * 4];
+        for (int i = 0; i < centers.length; i++) {
+            bands[4 * i + 1] = centers[i];
+            bands[4 * i + 2] = gains[i];
+            bands[4 * i + 3] = 1;
+        }
+        return bands;
+    }
+
+    private void set(double[] values) {
+        assertEquals("equalizer", 0, FFaudioEngine.setEqualizer(values));
+    }
+
+    private File wave(String name, int rate, int channels, double seconds, int hertz,
+            double amplitude) throws IOException {
+        int frames = (int) (rate * seconds);
+        int[] samples = new int[frames * channels];
+        for (int i = 0; i < frames; i++) {
+            int value = (int) Math.round(
+                    amplitude * 32767 * Math.sin(2 * Math.PI * hertz * i / rate));
+            for (int c = 0; c < channels; c++) samples[i * channels + c] = value;
+        }
+        return Fixtures.wav(dir, name, rate, channels, 16, samples);
+    }
+
+    /** The response in dB of what turned an impulse of 0.25 into {@code mix}. */
+    private static double response(float[] mix, int rate, double hertz) {
+        double real = 0, imaginary = 0;
+        for (int i = 0; i < mix.length / 2; i++) {
+            double angle = 2 * Math.PI * hertz * i / rate;
+            real += mix[2 * i] * Math.cos(angle);
+            imaginary += mix[2 * i] * Math.sin(angle);
+        }
+        return 20 * Math.log10(Math.hypot(real, imaginary) / 0.25);
+    }
+
+    private float[] impulse(int rate, double[] values) throws IOException {
+        int[] samples = new int[rate * 3];
+        samples[rate / 2 * 2] = samples[rate / 2 * 2 + 1] = 8192;
+        File file = Fixtures.wav(dir, "impulse" + rate + ".wav", rate, 2, 16, samples);
+        set(values);
+        return render(file, 2, rate);
+    }
+
+    private static double peak(float[] mix, int from, int to) {
+        double peak = 0;
+        for (int i = from; i < to; i++) peak = Math.max(peak, Math.abs(mix[i]));
+        return peak;
+    }
+
+    @Test
+    public void theGraphicEqualizerMatchesTheAskedGainsAtEveryBandCenter() throws IOException {
+        start(FFaudioEngine.OFFLINE);
+        for (int rate : new int[] {44100, 48000}) {
+            for (int[] centers : GRAPHIC) {
+                double[] gains = new double[centers.length];
+                for (int i = 0; i < gains.length; i++) gains[i] = i % 3 == 0 ? 8 : i % 3 == 1 ? -6 : 2;
+                float[] mix = impulse(rate, eq(0, 0, false, false, false, graphic(centers, gains)));
+                for (int i = 0; i < centers.length; i++) {
+                    assertEquals(centers.length + " bands at " + centers[i] + " Hz, " + rate,
+                            gains[i], response(mix, rate, centers[i]), 1);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void eachParametricFilterAndTheirSumWithTheInputGainMatch() throws IOException {
+        start(FFaudioEngine.OFFLINE);
+        double[] peak = {0, 1000, 9, 1.4};
+        double[] low = {1, 100, -6, 0.707};
+        double[] high = {2, 8000, 6, 0.707};
+        float[] one = impulse(RATE, eq(0, 0, false, false, true, peak));
+        assertEquals("peak", 9, response(one, RATE, 1000), 1);
+        assertEquals("far below the peak", 0, response(one, RATE, 50), 1);
+        float[] two = impulse(RATE, eq(0, 0, false, false, true, low));
+        assertEquals("low shelf corner", -3, response(two, RATE, 100), 1);
+        assertEquals("low shelf", -6, response(two, RATE, 20), 1);
+        assertEquals("above the low shelf", 0, response(two, RATE, 2000), 1);
+        float[] three = impulse(RATE, eq(0, 0, false, false, true, high));
+        assertEquals("high shelf corner", 3, response(three, RATE, 8000), 1);
+        assertEquals("high shelf", 6, response(three, RATE, 20000), 1);
+        assertEquals("below the high shelf", 0, response(three, RATE, 500), 1);
+        double[] all = new double[12];
+        System.arraycopy(peak, 0, all, 0, 4);
+        System.arraycopy(low, 0, all, 4, 4);
+        System.arraycopy(high, 0, all, 8, 4);
+        float[] sum = impulse(RATE, eq(-3, 0, false, false, true, all));
+        for (int hertz : new int[] {20, 100, 1000, 8000, 20000}) {
+            assertEquals("sum at " + hertz, response(one, RATE, hertz)
+                    + response(two, RATE, hertz) + response(three, RATE, hertz) - 3,
+                    response(sum, RATE, hertz), 1);
+        }
+    }
+
+    @Test
+    public void anEqualizerThatAsksForNothingChangesNoSampleAndBadValuesAreRefused()
+            throws IOException {
+        start(FFaudioEngine.OFFLINE);
+        File file = wave("plain.wav", RATE, 2, 1, 997, 0.5);
+        float[] plain = render(file, 2, RATE);
+        double[] zeros = new double[GRAPHIC[1].length];
+        double[][] neutral = {
+            {0, 0, 0, 0, 10, 150, -18, 3, 1, 1, 0},
+            eq(0, 0, false, true, false, graphic(GRAPHIC[1], zeros)),
+            eq(0, 0, false, true, true),
+            eq(0, 0, false, true, true, 0, 1000, 0, 1),
+        };
+        for (double[] values : neutral) {
+            set(values);
+            assertArrayEquals(plain, render(file, 2, RATE), 1e-6f);
+        }
+        double[] five = new double[5];
+        double[] good = eq(0, 0, false, true, false, graphic(GRAPHIC[0], five));
+        double[][] bad = {
+            {1},
+            eq(0, 0, false, true, false, graphic(new int[] {1, 2, 3, 4, 5, 6, 7}, new double[7])),
+            eq(0, 0, false, true, false, graphic(new int[] {63, 250, 250, 4000, 16000}, five)),
+            eq(0, 0, false, true, false, graphic(new int[] {0, 250, 1000, 4000, 16000}, five)),
+            eq(0, 0, false, true, false, graphic(GRAPHIC[0], new double[] {0, 0, 25, 0, 0})),
+            eq(0, 0, false, true, true, new double[21 * 4]),
+            eq(0, 0, false, true, true, 0, 9, 1, 1),
+            eq(0, 0, false, true, true, 3, 100, 1, 1),
+            eq(0, 0, false, true, true, 0, 100, 1, 41),
+            eq(Double.NaN, 0, false, true, false, graphic(GRAPHIC[0], five)),
+            java.util.Arrays.copyOf(good, good.length - 1),
+        };
+        set(eq(-6, 0, false, true, true));
+        for (double[] values : bad) {
+            assertTrue("refused", FFaudioEngine.setEqualizer(values) < 0);
+        }
+        // What was in force stays.
+        assertEquals(0.5 * Math.pow(10, -6 / 20.0),
+                level(render(file, 2, RATE), 2, 0, 997), 0.005);
+    }
+
+    @Test
+    public void balanceCompressorLimiterAndBoostKeepTheirLevels() throws IOException {
+        start(FFaudioEngine.OFFLINE);
+        File half = wave("half.wav", RATE, 2, 2, 1000, 0.5);
+        set(eq(0, 0.5, false, true, true));
+        float[] mix = render(half, 2, RATE);
+        assertEquals("balance lowers the left", 0.25, level(mix, 2, 0, 1000), 0.005);
+        assertEquals("right", 0.5, level(mix, 2, 1, 1000), 0.005);
+        set(eq(0, -0.75, false, true, true));
+        mix = render(half, 2, RATE);
+        assertEquals("left", 0.5, level(mix, 2, 0, 1000), 0.005);
+        assertEquals("balance lowers the right", 0.125, level(mix, 2, 1, 1000), 0.005);
+
+        // -6 dBFS against -18 dB at 3:1: 4 dB stay above the threshold.
+        set(eq(0, 0, true, false, true));
+        double compressed = level(render(half, 2, RATE), 2, 0, 1000);
+        assertEquals("compressor", -14, 20 * Math.log10(compressed), 1);
+
+        double ceiling = Math.pow(10, -0.5 / 20) + 0.001;
+        File full = wave("full.wav", RATE, 2, 2, 1000, 1);
+        set(eq(12, 0, false, true, true));
+        mix = render(full, 2, RATE);
+        assertTrue("limiter: " + peak(mix, 0, mix.length), peak(mix, 0, mix.length) <= ceiling);
+        assertTrue("limited, not muted", level(mix, 2, 0, 1000) > 0.85);
+
+        // The boost of a song: no equalizer, never above full scale, at most +12 dB with it.
+        set(new double[] {0, 0, 0, 0, 10, 150, -18, 3, 1, 1, 0});
+        File quiet = wave("quiet.wav", RATE, 2, 2, 1000, 0.05);
+        assertEquals("boost of 6 dB", 0.1, level(boosted(quiet, 2), 2, 0, 1000), 0.001);
+        mix = boosted(full, 4);
+        assertTrue("boost: " + peak(mix, 0, mix.length), peak(mix, 0, mix.length) <= ceiling);
+        assertTrue("limited, not muted", level(mix, 2, 0, 1000) > 0.85);
+        set(eq(12, 0, false, true, true));
+        assertEquals("input gain and boost stop at 12 dB", 0.05 * Math.pow(10, 0.6),
+                level(boosted(quiet, 4), 2, 0, 1000), 0.003);
+        // The player volume applies after the limiter.
+        assertEquals(0, FFaudioEngine.setVolume(0.5f));
+        mix = boosted(full, 4);
+        // The volume ramps from its old value over the first frames.
+        assertTrue("volume after the limiter", peak(mix, RATE / 5, mix.length) <= ceiling / 2);
+        assertTrue("half, not muted", level(mix, 2, 0, 1000) > 0.4);
+        assertEquals(0, FFaudioEngine.setVolume(1f));
+    }
+
+    private float[] boosted(File file, float gain) {
+        int handle = play(file);
+        assertEquals(0, FFaudioEngine.setTrackGain(handle, gain));
+        return renderRest(handle);
+    }
+
+    private float[] renderRest(int handle) {
+        return renderRest(handle, RATE);
+    }
+
+    private float[] renderRest(int handle, int rate) {
+        float[] buffer = new float[997 * 2];
+        List<float[]> blocks = new ArrayList<>();
+        int total = 0;
+        long deadline = System.nanoTime() + 30_000_000_000L;
+        while (event(FFaudioEngine.EVENT_TRACK_ENDED, handle) == null) {
+            assertTrue("offline render stalled", System.nanoTime() < deadline);
+            int got = FFaudioEngine.renderOffline(buffer, 2, rate);
+            assertTrue("render: " + got, got >= 0);
+            blocks.add(java.util.Arrays.copyOf(buffer, got * 2));
+            total += got * 2;
+            if (got == 0) sleep(5);
+        }
+        float[] mix = new float[total];
+        int at = 0;
+        for (float[] block : blocks) {
+            System.arraycopy(block, 0, mix, at, block.length);
+            at += block.length;
+        }
+        return mix;
+    }
+
+    /** At least {@code frames} frames of the offline mix, two channels. */
+    private float[] renderSome(int frames) {
+        float[] mix = new float[(frames + 1024) * 2];
+        float[] buffer = new float[1024 * 2];
+        int total = 0;
+        long deadline = System.nanoTime() + 30_000_000_000L;
+        while (total < frames) {
+            assertTrue("offline render stalled", System.nanoTime() < deadline);
+            int got = FFaudioEngine.renderOffline(buffer, 2, RATE);
+            assertTrue("render: " + got, got >= 0);
+            System.arraycopy(buffer, 0, mix, total * 2, got * 2);
+            total += got;
+            if (got == 0) sleep(5);
+        }
+        return java.util.Arrays.copyOf(mix, total * 2);
+    }
+
+    /** Float PCM of a 1 kHz tone at 0.25; {@code broken} spoils a frame at each of its times. */
+    private File floats(String name, double seconds, int bits, boolean broken) throws IOException {
+        int frames = (int) (RATE * seconds), bytes = bits / 8;
+        double[] samples = new double[frames * 2];
+        for (int i = 0; i < frames; i++) {
+            samples[2 * i] = samples[2 * i + 1] = 0.25 * Math.sin(2 * Math.PI * 1000 * i / RATE);
+        }
+        double[][] bad = {
+            {0.5, Double.NaN}, {0.6, Double.POSITIVE_INFINITY}, {0.7, Double.NEGATIVE_INFINITY},
+            {0.8, bits == 64 ? 1e300 : 3e38}, {1.5, Double.NaN}, {1.6, Double.POSITIVE_INFINITY},
+            {2.5, Double.NEGATIVE_INFINITY}, {2.6, Double.NaN},
+        };
+        for (double[] each : broken ? bad : new double[0][]) {
+            int frame = (int) (each[0] * RATE);
+            samples[2 * frame] = samples[2 * frame + 1] = each[1];
+        }
+        ByteBuffer wav = ByteBuffer.allocate(44 + samples.length * bytes)
+                .order(ByteOrder.LITTLE_ENDIAN);
+        wav.put("RIFF".getBytes()).putInt(36 + samples.length * bytes).put("WAVEfmt ".getBytes());
+        wav.putInt(16).putShort((short) 3).putShort((short) 2).putInt(RATE);
+        wav.putInt(RATE * 2 * bytes).putShort((short) (2 * bytes)).putShort((short) bits);
+        wav.put("data".getBytes()).putInt(samples.length * bytes);
+        for (double sample : samples) {
+            if (bits == 64) wav.putDouble(sample);
+            else wav.putFloat((float) sample);
+        }
+        File file = new File(dir, name);
+        Files.write(file.toPath(), wav.array());
+        return file;
+    }
+
+    @Test
+    public void brokenSamplesPlayAsSilenceAndSpoilNothingAfterThem() throws IOException {
+        double[] off = {0, 0, 0, 0, 10, 150, -18, 3, 1, 1, 0};
+        double[] gains = {6, 6, 6, 6, 6, 6, 6, 6, 6, 6};
+        double[] loud = eq(6, 0, true, true, false, graphic(GRAPHIC[1], gains));
+        double[] narrow = eq(0, 0, false, false, true, 0, 1000, 6, 1, 1, 80, 4, 0.7);
+        StringBuilder wrong = new StringBuilder();
+        Object[][] cases = {
+            // name, equalizer, boost, speed, pitch, filters of the first song, cross fade, bits
+            {"equalizer off", off, 1f, 1.0, 1.0, "", 0.0, 32},
+            {"boost", off, 3f, 1.0, 1.0, "", 0.0, 32},
+            {"filters", narrow, 1f, 1.0, 1.0, "", 0.0, 32},
+            {"all stages", loud, 2f, 1.0, 1.0, "", 0.0, 32},
+            {"all stages, 64 bits", loud, 2f, 1.0, 1.0, "", 0.0, 64},
+            {"tempo", loud, 1f, 1.25, 1.0, "", 0.0, 32},
+            {"pitch", loud, 1f, 1.0, 1.2, "", 0.0, 32},
+            {"cross fade", loud, 1f, 1.0, 1.0, "", 1.0, 32},
+            {"live muffled", off, 1f, 1.0, 1.0,
+                    FFaudioLifecycleTest.liveEffect("0.333333", "lowpass=f=1200"), 0.0, 32},
+            {"live bass handoff", off, 1f, 1.0, 1.0,
+                    FFaudioLifecycleTest.liveEffect("0.260000", "highpass=f=260"), 0.0, 32},
+            {"live echo", off, 1f, 1.0, 1.0, FFaudioLifecycleTest.liveEffect(
+                    "0.333333", "aecho=0.6:0.75:180|360:0.3|0.15"), 0.0, 32},
+        };
+        for (int rate : new int[] {RATE, 44100}) {
+            for (Object[] each : cases) {
+                int bits = (Integer) each[7];
+                float[][] mixes = new float[2][];
+                for (int broken = 0; broken < 2; broken++) {
+                    File one = floats("one" + broken + ".wav", 3, bits, broken == 1);
+                    File two = floats("two.wav", 2, bits, false);
+                    start(FFaudioEngine.OFFLINE);
+                    set((double[]) each[1]);
+                    assertEquals(0, FFaudioEngine.setSpeed((Double) each[3], true));
+                    assertEquals(0, FFaudioEngine.setPitch((Double) each[4]));
+                    assertEquals(0, FFaudioEngine.setCrossfade((Double) each[6]));
+                    int first = play(one), next = FFaudioEngine.queue(two.getPath());
+                    assertTrue("queued: " + next, next > 0);
+                    if (!each[5].equals("")) {
+                        assertEquals(0, FFaudioEngine.setTrackFilters(first, (String) each[5]));
+                    }
+                    assertEquals(0, FFaudioEngine.setTrackGain(first, (Float) each[2]));
+                    assertEquals(0, FFaudioEngine.setTrackGain(next, (Float) each[2]));
+                    sleep(300);
+                    mixes[broken] = renderRest(next, rate);
+                    assertEquals(0, FFaudioEngine.setCrossfade(0));
+                    assertEquals(0, FFaudioEngine.shutdown());
+                }
+                String name = "\n" + each[0] + " at " + rate + ": ";
+                float[] clean = mixes[0], mix = mixes[1];
+                if (Math.abs(clean.length - mix.length) > rate / 50) {
+                    wrong.append(name).append("length ").append(mix.length / 2)
+                            .append(" for ").append(clean.length / 2);
+                }
+                int bad = 0;
+                for (float sample : mix) if (!(Math.abs(sample) < 4)) bad++;
+                if (bad > 0) wrong.append(name).append(bad).append(" broken samples came out");
+                double speed = (Double) each[3];
+                int end = Math.min(clean.length, mix.length) / 2;
+                int[][] parts = {
+                    {(int) (1.9 * rate / speed), (int) (2.3 * rate / speed)},
+                    {end - (int) (1.5 * rate / speed), end - (int) (0.2 * rate / speed)},
+                };
+                for (int part = 0; part < 2; part++) {
+                    double want = rms(clean, parts[part]), got = rms(mix, parts[part]);
+                    if (!(Math.abs(got - want) < 0.03 * want)) {
+                        wrong.append(name).append(part == 0 ? "rest of the song " : "next song ")
+                                .append(got).append(" for ").append(want);
+                    }
+                }
+            }
+        }
+        assertEquals("", wrong.toString());
+    }
+
+    private static double rms(float[] mix, int[] frames) {
+        double sum = 0;
+        for (int i = frames[0] * 2; i < frames[1] * 2; i++) sum += mix[i] * mix[i];
+        return Math.sqrt(sum / ((frames[1] - frames[0]) * 2));
+    }
+
+    @Test
+    public void aChangeDuringPlaybackDoesNotClickAndNoSampleIsLostAtTheEndOrASeek()
+            throws IOException {
+        start(FFaudioEngine.OFFLINE);
+        File file = wave("change.wav", RATE, 2, 3, 1000, 0.25);
+        int handle = play(file);
+        float[] before = renderSome(RATE);
+        set(eq(0, 0, false, true, true, 0, 1000, 6, 1));
+        float[] after = renderRest(handle);
+        float[] mix = java.util.Arrays.copyOf(before, before.length + after.length);
+        System.arraycopy(after, 0, mix, before.length, after.length);
+        assertEquals("frames with a filter", RATE * 3, mix.length / 2);
+        double step = 0;
+        for (int i = 2; i < mix.length; i += 2) step = Math.max(step, Math.abs(mix[i] - mix[i - 2]));
+        assertTrue("click: " + step, step < 0.5 * 2 * Math.PI * 1000 / RATE * 1.15);
+        // The delay of a change: the 30 ms cross fade from the next block on.
+        double boosted = 0.25 * Math.pow(10, 6 / 20.0);
+        assertTrue("delay", peak(mix, before.length + RATE / 10 * 2, before.length + RATE / 5 * 2)
+                > boosted * 0.97);
+
+        handle = play(file);
+        renderSome(RATE / 2);
+        assertEquals(0, FFaudioEngine.seek(2));
+        sleep(500);
+        float[] rest = renderRest(handle);
+        assertEquals("after the seek", RATE, rest.length / 2);
+        assertEquals("filtered after the seek", boosted, level(rest, 2, 0, 1000), 0.01);
+    }
+
+    @Test
+    public void aQueuedSongTakesItsOwnBoostOnItsFirstSample() throws IOException {
+        start(FFaudioEngine.OFFLINE);
+        File one = wave("one-boost.wav", RATE, 2, 1, 1000, 0.1);
+        File two = wave("two-boost.wav", RATE, 2, 1, 1000, 0.1);
+        int first = play(one);
+        int next = FFaudioEngine.queue(two.getPath());
+        assertTrue("queued: " + next, next > 0);
+        assertEquals(0, FFaudioEngine.setTrackGain(first, 1));
+        assertEquals(0, FFaudioEngine.setTrackGain(next, 2));
+        sleep(500);
+        float[] mix = renderRest(next);
+        assertEquals(RATE * 2, mix.length / 2);
+        assertEquals("first", 0.1, peak(mix, 0, RATE * 2), 0.001);
+        // 0.001 of 0.2 is 0.04 dB
+        assertEquals("next, from its start", 0.2, peak(mix, RATE * 2, RATE * 2 + 960), 0.001);
+    }
+
+    @Test
+    public void monoIsAsLoudOnBothSpeakersAndSurroundKeepsItsOrder() throws IOException {
+        start(FFaudioEngine.OFFLINE);
+        float[] mix = render(wave("mono.wav", RATE, 1, 1, 1000, 0.5), 2, RATE);
+        assertEquals("left", 0.5, level(mix, 2, 0, 1000), 0.003);
+        assertEquals("right", 0.5, level(mix, 2, 1, 1000), 0.003);
+        int[] samples = new int[RATE * 6];
+        for (int i = 0; i < RATE; i++) {
+            for (int c = 0; c < 6; c++) {
+                samples[i * 6 + c] = (int) Math.round(
+                        8192 * Math.sin(2 * Math.PI * 500 * (c + 1) * i / RATE));
+            }
+        }
+        File surround = Fixtures.wav(dir, "surround.wav", RATE, 6, 16, samples);
+        mix = render(surround, 6, RATE);
+        for (int c = 0; c < 6; c++) {
+            for (int tone = 0; tone < 6; tone++) {
+                assertEquals("channel " + c + " tone " + tone, c == tone ? 0.25 : 0,
+                        level(mix, 6, c, 500 * (tone + 1)), 0.005);
+            }
+        }
+    }
+
+    @Test
+    public void theSpatialSettingReachesTheStream() {
+        File file = tone("spatial.wav", 6);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        int handle = play(file);
+        awaitStarted(handle);
+        boolean reported = android.os.Build.VERSION.SDK_INT >= 32;
+        if (reported) assertEquals("auto", 1, FFaudioEngine.output().spatial);
+        assertEquals(0, FFaudioEngine.setSpatial(false));
+        await("a stream that may not be spatialized", 5, () -> FFaudioEngine.output().open
+                && (!reported || FFaudioEngine.output().spatial == 2));
+        double at = FFaudioEngine.status().position;
+        await("playback goes on", 5, () -> FFaudioEngine.status().position > at + 0.3);
+        assertEquals(0, FFaudioEngine.setSpatial(true));
+        await("spatialized again", 5, () -> FFaudioEngine.output().open
+                && (!reported || FFaudioEngine.output().spatial == 1));
+    }
+
+    @Test
+    public void speedAndPitchKeepLengthPositionAndCompletion() throws IOException {
+        start(FFaudioEngine.OFFLINE);
+        File file = wave("speed.wav", RATE, 2, 4, 1000, 0.5);
+        double up = Math.pow(2, 4 / 12.0);
+        double[][] cases = {
+            // speed, pitch, keepPitch
+            {0.25, 1, 1}, {4, 1, 1}, {1.5, 1, 0}, {0.5, 1, 0}, {1, up, 1}, {1.5, up, 1},
+            {0.25, 2, 1}, {4, 0.5, 1}, {1.5, up, 0},
+        };
+        for (double[] each : cases) {
+            double speed = each[0], pitch = each[1];
+            boolean keep = each[2] == 1;
+            String name = speed + "x pitch " + pitch + " keep " + keep;
+            assertEquals(0, FFaudioEngine.setSpeed(speed, keep));
+            assertEquals(0, FFaudioEngine.setPitch(pitch));
+            int handle = play(file);
+            float[] half = renderSome((int) (RATE * 2 / speed));
+            FFaudioEngine.Status status = FFaudioEngine.status();
+            assertEquals(name + " duration", 4, status.duration, 0.05);
+            assertEquals(name + " position",
+                    half.length / 2.0 / RATE * speed, status.position, 0.1 + 0.1 * speed);
+            float[] rest = renderRest(handle);
+            assertEquals(name + " length", 4 / speed, (half.length + rest.length) / 2.0 / RATE,
+                    0.15);
+            assertEquals(name + " end", FFaudioEngine.END_FINISHED,
+                    event(FFaudioEngine.EVENT_TRACK_ENDED, handle).reason);
+            int rises = 0;
+            for (int i = half.length / 2; i < half.length - 2; i += 2) {
+                if (half[i] < 0 && half[i + 2] >= 0) rises++;
+            }
+            double heard = 1000 * pitch * (keep ? 1 : speed);
+            assertEquals(name + " tone", heard, rises / (half.length / 4.0 / RATE), heard * 0.04);
+        }
+    }
+
+    @Test
+    public void skipSilenceDropsAPauseAndKeepsThePositionInTheSong() throws IOException {
+        start(FFaudioEngine.OFFLINE);
+        int[] samples = new int[RATE * 4 * 2];
+        for (int i = 0; i < RATE * 4; i++) {
+            if (i >= RATE && i < RATE * 3) continue;
+            samples[2 * i] = samples[2 * i + 1] =
+                    (int) Math.round(8192 * Math.sin(2 * Math.PI * 1000 * i / RATE));
+        }
+        File file = Fixtures.wav(dir, "pause.wav", RATE, 2, 16, samples);
+        assertEquals(0, FFaudioEngine.setSkipSilence(true));
+        int handle = play(file);
+        float[] head = renderSome(RATE * 3 / 2);
+        assertEquals("position after the pause", head.length / 2.0 / RATE + 1.9,
+                FFaudioEngine.status().position, 0.15);
+        assertEquals("duration", 4, FFaudioEngine.status().duration, 0.05);
+        float[] rest = renderRest(handle);
+        assertEquals("100 ms of the pause stay", 2.1, (head.length + rest.length) / 2.0 / RATE,
+                0.05);
+        assertEquals(0, FFaudioEngine.setSkipSilence(false));
+        assertEquals("off", RATE * 4, render(file, 2, RATE).length / 2);
     }
 
     // ---- helpers ----

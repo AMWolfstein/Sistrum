@@ -174,6 +174,10 @@ void main() {
   late int autoplayLoads;
 
   setUp(() async {
+    // These cases are about the old engines' decks, whatever the define says.
+    final engine = playbackFFaudioEngine.value;
+    playbackFFaudioEngine.value = false;
+    addTearDown(() => playbackFFaudioEngine.value = engine);
     time = VirtualTime();
     autoMixStopwatch = time.stopwatch;
     addTearDown(() => autoMixStopwatch = Stopwatch.new);

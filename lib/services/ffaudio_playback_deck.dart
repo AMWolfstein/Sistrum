@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:ffmpeg_kit_flutter_new_audio/ffaudio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:mornye/services/playback_deck.dart';
+import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('FFaudioDeck');
@@ -10,23 +13,107 @@ final _log = AppLogger('FFaudioDeck');
 /// open itself. A [slot] keeps one address at a time.
 typedef HttpsRelay = Future<Uri> Function(String slot, Uri url);
 
+/// [settings] ([EqualizerSettings.toNative]) as the engine takes them, with the
+/// limits of the Media3 engine; null for band lists it refuses.
+List<double>? engineEqualizer(Map<String, Object?> settings) {
+  double number(String key, double fallback, double min, double max) {
+    final value = settings[key];
+    return value is num && value.isFinite
+        ? value.toDouble().clamp(min, max)
+        : fallback;
+  }
+
+  if (settings['enabled'] != true) {
+    return const [0, 0, 0, 0, 10, 150, -18, 3, 1, 1, 0];
+  }
+  List<double>? numbers(Object? list) =>
+      list is List && list.every((value) => value is num && value.isFinite)
+      ? [for (final value in list) (value as num).toDouble()]
+      : null;
+  final frequencies = numbers(settings['frequencies']);
+  final gains = numbers(settings['gains']);
+  if (frequencies == null ||
+      gains == null ||
+      frequencies.length != gains.length ||
+      !const [5, 10, 15, 31].contains(gains.length) ||
+      gains.any((gain) => gain.abs() > 24)) {
+    return null;
+  }
+  for (var i = 0; i < frequencies.length; i++) {
+    if (frequencies[i] <= (i == 0 ? 0 : frequencies[i - 1])) return null;
+  }
+  final filters = settings['filters'];
+  final bands = <double>[];
+  if (filters == null) {
+    for (var i = 0; i < gains.length; i++) {
+      bands.addAll([0, frequencies[i], gains[i], 1]);
+    }
+  } else {
+    if (filters is! List || filters.length > 20) return null;
+    for (final filter in filters) {
+      if (filter is! Map) return null;
+      final type = const [
+        'peak',
+        'lowshelf',
+        'highshelf',
+      ].indexOf('${filter['type']}');
+      final values = numbers([
+        filter['frequency'],
+        filter['gain'],
+        filter['q'],
+      ]);
+      if (type < 0 || values == null) return null;
+      final [frequency, gain, q] = values;
+      if (frequency < 10 ||
+          frequency > 24000 ||
+          gain.abs() > 24 ||
+          q < .05 ||
+          q > 40) {
+        return null;
+      }
+      bands.addAll([type.toDouble(), frequency, gain, q]);
+    }
+  }
+  return [
+    1,
+    number('inputGain', 0, -48, 12),
+    number('balance', 0, -1, 1),
+    settings['compressor'] == true ? 1 : 0,
+    number('attack', 10, 1, 100),
+    number('release', 150, 20, 1000),
+    number('threshold', -18, -60, 0),
+    number('ratio', 3, 1, 20),
+    settings['limiter'] == false ? 0 : 1,
+    filters == null ? 0 : 1,
+    bands.length / 4,
+    ...bands,
+  ];
+}
+
 /// A [PlaybackDeck] on the FFaudio engine, which plays one track at a time.
 ///
 /// The engine belongs to the deck that loaded last. The deck that loses it is
 /// parked: it keeps its position, reports a pause and sets
 /// [needsSourceReload], so its owner loads it again, from a fresh lease,
 /// before it plays. Nothing is reopened from a remembered descriptor number.
-class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
+class FFaudioPlaybackDeck implements MixingPlaybackDeck {
   FFaudioPlaybackDeck({
     required this.playerId,
     FFaudioEngine? engine,
     this.relay,
     this.secondary = false,
-  }) : _engine = engine ?? FFaudioEngine.instance {
+  }) : _engine = engine ?? debugEngine ?? FFaudioEngine.instance {
     playbackOutputVolume.addListener(_applyVolume);
     playbackSpeed.addListener(_applySpeed);
     playbackPitch.addListener(_applySpeed);
+    playbackEqualizer.addListener(_applyEqualizer);
+    playbackSkipSilence.addListener(_applySkipSilence);
+    playbackSpatialAudio.addListener(_applySpatialAudio);
   }
+
+  /// Stands in for the native engine in decks the player makes itself.
+  @visibleForTesting
+  static FFaudioEngine? debugEngine;
 
   /// The deck each engine plays for.
   static final _owners = Expando<FFaudioPlaybackDeck>();
@@ -56,8 +143,9 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
   Completer<void>? _loading;
   _Queued? _queued;
 
-  /// A queued track that was taken back and may already be starting.
-  int _dropped = 0;
+  /// Queued tracks that were taken back and may be starting all the same: the
+  /// engine carries out its commands a moment later.
+  final _dropped = <_Queued>[];
 
   /// The current track ended and the queued one has not started yet.
   bool _awaitingQueued = false;
@@ -65,6 +153,14 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
 
   /// The position while the engine holds no track of this deck.
   Duration _position = Duration.zero;
+
+  /// The position last read from the engine for [_handle].
+  ({int handle, Duration position})? _read;
+
+  /// The engine counts a position through a changing tempo, and corrects the
+  /// count by some tens of milliseconds when the tempo is normal again. A step
+  /// back no larger than this is that correction: the position waits.
+  static const _correction = Duration(milliseconds: 100);
   ({Object error, StackTrace stackTrace})? _failure;
   bool _needsReload = false;
   int _relaySlot = 0;
@@ -82,7 +178,7 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
   @override
   bool get isDirect => false;
   @override
-  PlaybackTempoSupport get tempoSupport => PlaybackTempoSupport.speedOnly;
+  PlaybackTempoSupport get tempoSupport => PlaybackTempoSupport.full;
   @override
   bool get needsSourceReload => _needsReload;
   @override
@@ -136,9 +232,71 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
     _applySpeed();
   }
 
+  /// The engine's volume is the in-app output volume; each song's own gain
+  /// goes with its track, so a queued one has it from its first sample.
   void _applyVolume() {
     if (_disposed || !_owns || _handle == 0) return;
-    _engine.setVolume((_gain * playbackOutputVolume.value).clamp(0.0, 1.0));
+    _engine.setVolume(playbackOutputVolume.value.clamp(0.0, 1.0));
+    _setGain(_handle, _gain);
+  }
+
+  /// [gain] above 1 is a normalization boost. A refused one leaves the song at
+  /// full volume.
+  void _setGain(int handle, double gain) => _onTrack(() {
+    try {
+      _engine.setTrackGain(handle, gain.clamp(0.0, 4.0));
+    } catch (_) {
+      if (gain <= 1) rethrow;
+      _engine.setTrackGain(handle, 1);
+    }
+  });
+
+  /// The largest of a track's gain that is heard: a boost stays within +12 dB
+  /// together with the equalizer's input gain.
+  double get maximumAppliedGain {
+    final settings = playbackEqualizer.value;
+    final room = 12 - (settings.enabled ? settings.inputGain : 0);
+    return math.max(1, math.pow(10, room / 20).toDouble());
+  }
+
+  /// The engine keeps these across songs, but not across its own restarts.
+  bool get _listens => !_disposed && _owns && (_handle != 0 || _awaitingQueued);
+
+  void _applyEqualizer() {
+    if (_listens) _sendEqualizer();
+  }
+
+  void _sendEqualizer() {
+    final settings = playbackEqualizer.value;
+    try {
+      final values = engineEqualizer(settings.toNative());
+      if (values == null) throw const FormatException('bands');
+      _engine.setEqualizer(values);
+      reportAppliedEqualizer(playerId, settings);
+      reportEqualizerError(playerId, null);
+    } catch (error) {
+      _log.w('Equalizer refused: ${error.runtimeType}');
+      // Never claim an equalizer that is not in force.
+      reportAppliedEqualizer(playerId, null);
+      if (settings.enabled) {
+        reportEqualizerError(
+          playerId,
+          'Equalizer is unavailable on this output: $error',
+        );
+      }
+    }
+  }
+
+  void _applySkipSilence() {
+    if (_listens) {
+      _onTrack(() => _engine.setSkipSilence(playbackSkipSilence.value));
+    }
+  }
+
+  void _applySpatialAudio() {
+    if (_listens) {
+      _onTrack(() => _engine.setSpatial(playbackSpatialAudio.value));
+    }
   }
 
   void _applySpeed() {
@@ -147,6 +305,22 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
       _rate * playbackSpeed.value,
       keepPitch: !playbackPitch.value.followsRate,
     );
+    _onTrack(_sendPitch);
+    _requeueFade();
+  }
+
+  /// The shift on top of the rate, which the engine follows by itself.
+  void _sendPitch() => _engine.setPitch(
+    math.pow(2, playbackPitch.value.semitones / 12).toDouble(),
+  );
+
+  /// A track may have ended in the engine before its event arrives here.
+  void _onTrack(void Function() call) {
+    try {
+      call();
+    } catch (error) {
+      _log.w('Track setting refused: ${error.runtimeType}');
+    }
   }
 
   @override
@@ -211,6 +385,10 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
       if (stale()) return _finish(loading);
       _events ??= _engine.events.listen(_onEvent);
       _engine.clearQueue();
+      // Before the song: it starts with these.
+      _sendEqualizer();
+      _onTrack(() => _engine.setSkipSilence(playbackSkipSilence.value));
+      _onTrack(() => _engine.setSpatial(playbackSpatialAudio.value));
       _handle = _engine.play(input);
       _engine.pause(true);
       _applyVolume();
@@ -267,7 +445,7 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
     if (loading != null) _finish(loading);
     _handle = 0;
     _queued = null;
-    _dropped = 0;
+    _dropped.clear();
     _awaitingQueued = false;
     _failure = null;
     _needsReload = false;
@@ -329,6 +507,7 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
   Future<void> seek(Duration position) async {
     if (_disposed) return;
     final duration = _duration;
+    _read = null;
     if (_handle != 0 && _owns) {
       _engine.seek(position);
     } else {
@@ -354,23 +533,32 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
     String source, {
     required double volume,
     required void Function() onStarted,
-  }) async {
+  }) => _queue(_Queued(source, volume, onStarted, null));
+
+  @override
+  Future<bool> queueMix(
+    String source,
+    DeckMix mix, {
+    required void Function() onStarted,
+  }) => _queue(_Queued(source, mix.volume, onStarted, mix));
+
+  Future<bool> _queue(_Queued queued) async {
     if (!canQueueNextSource) return false;
     final token = _token;
-    final queued = _queued = _Queued(source, volume, onStarted);
+    _queued = queued;
     bool stale() =>
         _disposed || token != _token || !identical(_queued, queued) || !_owns;
     try {
       // The other slot: the song playing keeps its own address.
-      final input = await _input(source, 1 - _relaySlot);
+      final input = await _input(queued.source, 1 - _relaySlot);
       if (stale()) return false;
       if (_handle == 0) {
         // The current song ended while this one was being prepared.
         _dropQueued();
         return false;
       }
-      _engine.clearQueue();
-      queued.handle = _engine.queue(input);
+      queued.input = input;
+      _enqueue(queued);
       return true;
     } catch (error) {
       _log.w('Next song not queued: ${error.runtimeType}');
@@ -379,15 +567,120 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
     }
   }
 
+  /// Gives the engine [queued] in place of what it had queued.
+  void _enqueue(_Queued queued) {
+    _engine.clearQueue();
+    final mix = queued.mix;
+    if (mix == null) {
+      queued.handle = _engine.queue(queued.input);
+    } else {
+      // The engine times a fade in output time.
+      queued.speed = _rate * playbackSpeed.value;
+      queued.handle = _engine.queueMix(
+        queued.input,
+        start: mix.incomingStart,
+        fade: mix.duration * (1 / queued.speed),
+        limitSum: mix.limitSum,
+      );
+      if (mix.rate != 1) _engine.setTrackSpeed(queued.handle, mix.rate);
+      if (mix.end > Duration.zero) _engine.setTrackEnd(_handle, mix.end);
+    }
+    _setGain(queued.handle, queued.volume);
+  }
+
+  /// A queued fade keeps its length in the song when the speed changes.
+  void _requeueFade() {
+    final queued = _queued;
+    final mix = queued?.mix;
+    if (queued == null ||
+        mix == null ||
+        mix.duration == Duration.zero ||
+        queued.handle == 0 ||
+        queued.speed == _rate * playbackSpeed.value ||
+        _engine.status().handle == queued.handle) {
+      return;
+    }
+    // The track it replaces may be starting all the same.
+    _dropped.add(
+      _Queued(queued.source, queued.volume, queued.onStarted, mix)
+        ..handle = queued.handle
+        ..duration = queued.duration,
+    );
+    _onTrack(() => _enqueue(queued));
+  }
+
+  /// Takes back what [queued] changed on the playing song.
+  void _restoreCurrent(_Queued queued) {
+    final mix = queued.mix;
+    if (mix == null || _handle == 0) return;
+    final handle = _handle;
+    if (mix.end > Duration.zero) {
+      _onTrack(() => _engine.setTrackEnd(handle, Duration.zero));
+    }
+    if (queued.filtered) {
+      _onTrack(() => _engine.setTrackFilters(handle, ''));
+    }
+  }
+
+  @override
+  Future<Duration?> probeDuration(String source) async {
+    await _engine.start();
+    return _engine.probeDuration(await _input(source, 1 - _relaySlot));
+  }
+
+  @override
+  void setOutgoingFilters(String filters) {
+    final queued = _queued;
+    if (_disposed || !_owns || _handle == 0 || queued?.mix == null) return;
+    queued!.filtered = true;
+    final handle = _handle;
+    _onTrack(() => _engine.setTrackFilters(handle, filters));
+  }
+
+  @override
+  void setMixRate(double rate) {
+    if (_disposed || !_owns || _handle == 0) return;
+    final handle = _handle;
+    _onTrack(() => _engine.setTrackSpeed(handle, rate));
+  }
+
+  @override
+  void finishMix() {
+    if (_disposed || !_owns || _handle == 0) return;
+    _onTrack(_engine.finishFade);
+    setMixRate(1);
+  }
+
+  @override
+  void catchUp() {
+    if (_disposed || !_owns) return;
+    for (final next in [..._dropped, ?_queued]) {
+      if (_tookOver(next)) return _promote(next);
+    }
+  }
+
+  /// Whether the engine already plays [next], before its event is read here.
+  /// One that follows a song known to be over may still be opening.
+  bool _tookOver(_Queued next) {
+    if (next.handle == 0) return false;
+    final status = _engine.status();
+    return status.handle == next.handle &&
+        (!_awaitingQueued ||
+            (status.position ?? Duration.zero) > Duration.zero);
+  }
+
   @override
   Future<void> clearNextSource() async {
+    // A song the engine already plays can not be taken back.
+    catchUp();
     final queued = _queued;
     if (queued == null || _disposed || !_owns) return;
+    _restoreCurrent(queued);
     // With the current song over, the one taken back may be starting.
     if (_awaitingQueued) {
       _engine.stop();
     } else {
-      _dropped = queued.handle;
+      if (queued.handle != 0) _dropped.add(queued);
       _engine.clearQueue();
     }
     _dropQueued();
@@ -414,16 +707,33 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
         case FFaudioEventType.started:
           _promote(queued);
         case FFaudioEventType.ended:
-          // It could not be opened: the current song ends on its own.
+          // It could not be opened: the current song ends on its own, whole.
+          // A join keeps the end the playing song had.
+          if ((queued.mix?.duration ?? Duration.zero) > Duration.zero) {
+            _restoreCurrent(queued);
+          }
           _dropQueued();
       }
       return;
     }
-    if (event.type == FFaudioEventType.started && event.handle == _dropped) {
-      _dropped = 0;
-      _engine.stop();
-      // The current song's end may have completed the deck already.
-      if (_state != PlaybackDeckState.completed) _complete();
+    final dropped = _dropped
+        .where((song) => song.handle == event.handle)
+        .firstOrNull;
+    if (dropped != null) {
+      switch (event.type) {
+        case FFaudioEventType.opened || FFaudioEventType.duration:
+          dropped.duration = event.duration;
+        case FFaudioEventType.started:
+          // The deck completed, and its owner went on: too late for this one.
+          if (_state == PlaybackDeckState.completed) {
+            _dropped.clear();
+            _engine.stop();
+          } else {
+            _promote(dropped);
+          }
+        case FFaudioEventType.ended:
+          _dropped.remove(dropped);
+      }
       return;
     }
     if (event.handle != _handle || _handle == 0) return;
@@ -456,6 +766,7 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
       }
       _failure = (error: error, stackTrace: StackTrace.current);
       _queued = null;
+      _dropped.clear();
       _engine.stop();
       _setState(PlaybackDeckState.paused);
       _states.addError(error, StackTrace.current);
@@ -464,6 +775,9 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
     // Finished, or a file cut short: what was there has played.
     if (event.end == FFaudioEnd.truncated) _log.w('The file is cut short');
     if (loading != null) _finish(loading);
+    // A song taken back had already followed this one.
+    final started = _dropped.where(_tookOver).firstOrNull;
+    if (started != null) return _promote(started);
     if (_queued != null) {
       _position = _duration ?? _position;
       _awaitingQueued = true;
@@ -473,7 +787,10 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
   }
 
   void _promote(_Queued queued) {
+    // A song queued since then was to follow the one before.
+    if (_queued != null && !identical(_queued, queued)) _engine.clearQueue();
     _queued = null;
+    _dropped.clear();
     _awaitingQueued = false;
     _source = queued.source;
     _relaySlot = 1 - _relaySlot;
@@ -483,7 +800,7 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
     _applyVolume();
     queued.onStarted();
     final duration = queued.duration;
-    if (duration != null) _durations.add(duration);
+    if (duration != null && _handle == queued.handle) _durations.add(duration);
   }
 
   void _complete() {
@@ -497,7 +814,17 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
   Duration _currentPosition() {
     if (_handle == 0 || !_owns) return _position;
     final status = _engine.status();
-    return status.handle == _handle ? status.position ?? _position : _position;
+    final position = status.handle == _handle ? status.position : null;
+    if (position == null) return _position;
+    final read = _read;
+    if (read != null &&
+        read.handle == _handle &&
+        position < read.position &&
+        read.position - position <= _correction) {
+      return read.position;
+    }
+    _read = (handle: _handle, position: position);
+    return position;
   }
 
   @override
@@ -529,6 +856,11 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
     playbackOutputVolume.removeListener(_applyVolume);
     playbackSpeed.removeListener(_applySpeed);
     playbackPitch.removeListener(_applySpeed);
+    playbackEqualizer.removeListener(_applyEqualizer);
+    playbackSkipSilence.removeListener(_applySkipSilence);
+    playbackSpatialAudio.removeListener(_applySpatialAudio);
+    reportAppliedEqualizer(playerId, null);
+    reportEqualizerError(playerId, null);
     await _events?.cancel();
     await _states.close();
     await _durations.close();
@@ -538,7 +870,16 @@ class FFaudioPlaybackDeck implements QueuedPlaybackDeck {
 }
 
 class _Queued {
-  _Queued(this.source, this.volume, this.onStarted);
+  _Queued(this.source, this.volume, this.onStarted, this.mix);
+
+  final DeckMix? mix;
+  String input = '';
+
+  /// The speed the queued fade was timed at.
+  double speed = 1;
+
+  /// The playing song has filters of this mix.
+  bool filtered = false;
 
   final String source;
   final double volume;

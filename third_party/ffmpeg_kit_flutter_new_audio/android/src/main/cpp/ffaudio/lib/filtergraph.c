@@ -146,39 +146,46 @@ fail:
 }
 
 int build_speed_graph(FilterChain *out, const int rate, const AVChannelLayout *layout, const double speed,
-                      const bool keep_pitch, const bool use_soxr, const int nb_threads) {
+                      const double pitch, const bool use_soxr, const int nb_threads) {
     memset(out, 0, sizeof(*out));
     char layout_str[128], args[256];
     int ret = describe_layout(layout, layout_str, sizeof(layout_str));
     if (ret < 0) return ret;
 
-    AVFilterContext *src = NULL, *a = NULL, *b = NULL, *format = NULL, *sink = NULL;
+    AVFilterContext *src = NULL, *format = NULL, *sink = NULL, *chain[5];
+    int count = 0;
     if (!(out->graph = avfilter_graph_alloc())) return AVERROR(ENOMEM);
     out->graph->nb_threads = nb_threads;
     if ((ret = create_float_source(out->graph, &src, rate, layout_str)) < 0) goto fail;
     if ((ret = create_output_end(out->graph, &format, &sink, rate, layout_str)) < 0) goto fail;
 
-    if (keep_pitch) {
-        // Two atempo stages at sqrt(speed) each keep both in their best range (0.5..2) for 0.25..4x;
-        // their instance names let speed changes be sent as commands without rebuilding
-        char tempo[32];
-        snprintf(args, sizeof(args), "tempo=%s", ff_format_number(tempo, sizeof(tempo), sqrt(speed), 9, 'f'));
-        if ((ret = avfilter_graph_create_filter(&a, avfilter_get_by_name("atempo"), SPEED_FILTER_1, args, NULL, out->graph)) < 0 ||
-            (ret = avfilter_graph_create_filter(&b, avfilter_get_by_name("atempo"), SPEED_FILTER_2, args, NULL, out->graph)) < 0)
-            goto fail;
-    }
-    else {
-        // Tape-style: relabel the sample rate (faster and higher), then resample back to the output rate
-        snprintf(args, sizeof(args), "sample_rate=%d", (int)lrint(rate * speed));
-        if ((ret = avfilter_graph_create_filter(&a, avfilter_get_by_name("asetrate"), "ffaudio_setrate", args, NULL, out->graph)) < 0)
-            goto fail;
+    // Mornye: `pitch` shifts the pitch by relabelling the sample rate (which also changes the tempo) and resampling
+    // back; atempo then brings the tempo to `speed` and keeps the pitch
+    const bool shifted = fabs(pitch - 1.0) > 1e-6;
+    const double tempo = shifted ? speed / pitch : speed;
+    if (shifted) {
+        snprintf(args, sizeof(args), "sample_rate=%d", (int)lrint(rate * pitch));
+        if ((ret = avfilter_graph_create_filter(&chain[count++], avfilter_get_by_name("asetrate"), "ffaudio_setrate",
+                                                args, NULL, out->graph)) < 0) goto fail;
         snprintf(args, sizeof(args), "%sout_sample_rate=%d", use_soxr ? "resampler=soxr:precision=28:" : "", rate);
-        if ((ret = avfilter_graph_create_filter(&b, avfilter_get_by_name("aresample"), "ffaudio_speed_resample", args, NULL, out->graph)) < 0)
-            goto fail;
+        if ((ret = avfilter_graph_create_filter(&chain[count++], avfilter_get_by_name("aresample"),
+                                                "ffaudio_speed_resample", args, NULL, out->graph)) < 0) goto fail;
     }
-    if ((ret = avfilter_link(src, 0, a, 0)) < 0 || (ret = avfilter_link(a, 0, b, 0)) < 0 ||
-        (ret = avfilter_link(b, 0, format, 0)) < 0)
-        goto fail;
+    if (!shifted || fabs(tempo - 1.0) > 1e-6) {
+        // Stages at an equal share of the tempo each stay in atempo's best range (0.5..2). Two without a pitch
+        // shift, their instance names let speed changes be sent as commands without rebuilding; three with one,
+        // where the tempo can reach 1/8..8
+        const int stages = shifted ? 3 : 2;
+        const char *names[3] = {SPEED_FILTER_1, SPEED_FILTER_2, "ffaudio_tempo3"};
+        char number[32];
+        snprintf(args, sizeof(args), "tempo=%s",
+                 ff_format_number(number, sizeof(number), pow(tempo, 1.0 / stages), 9, 'f'));
+        for (int i = 0; i < stages; i++)
+            if ((ret = avfilter_graph_create_filter(&chain[count++], avfilter_get_by_name("atempo"), names[i], args,
+                                                    NULL, out->graph)) < 0) goto fail;
+    }
+    for (int i = 0; i <= count; i++)
+        if ((ret = avfilter_link(i ? chain[i - 1] : src, 0, i < count ? chain[i] : format, 0)) < 0) goto fail;
     if ((ret = avfilter_graph_config(out->graph, NULL)) < 0) goto fail;
     out->src = src;
     out->sink = sink;
@@ -350,7 +357,9 @@ int configure_convert_graph(AudioPlayer *ap, TrackState *t) {
     const char *maxval = (downmixing && mode == AU_DOWNMIX_NORMALIZED) ? "1" : "1000";
     char surround[192];
     const char *downmix_filters = NULL;   // the filters before the conversion, for either direction
-    if (downmixing) downmix_filters = custom;
+    // Mornye: a mono file keeps its level on both speakers (swr would spread it 3 dB down)
+    if (src_channels == 1 && out_channels == 2) downmix_filters = "pan=stereo|c0=c0|c1=c0";
+    else if (downmixing) downmix_filters = custom;
     else if (upmixing && upmode == AU_UPMIX_CUSTOM) downmix_filters = up_custom;
     else if (upmixing && upmode == AU_UPMIX_SURROUND && src_channels <= 2) {
         // surround takes stereo: a mono file becomes two identical channels, which it steers to the centre

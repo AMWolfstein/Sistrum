@@ -41,7 +41,7 @@ native build. Apache-2.0, shipped in `assets/licenses/oboe.txt`.
 
 `android/src/main/cpp/ffaudio/` holds upstream plus the patches in `patches/`, already applied.
 `android/src/main/cpp/SHA256SUMS` lists the upstream checksums: all files match except the patched
-`lib/ffaudio.c`, `ffaudio.h`, `filtergraph.c`, `globals.h`, `input.c`, `mixer.c`, `threads_posix.c` and
+`lib/ffaudio.c`, `ffaudio.h`, `filtergraph.c`, `decoder.c`, `ffaudio_decoder.h`, `gain_cache.c`, `globals.h`, `input.c`, `mixer.c`, `threads_posix.c` and
 `track.c`, which match after reversing the patches from the last to the first.
 
 1. `0001-resample-with-swr.patch`: the player and the separate decoder use swresample, never libsoxr.
@@ -68,6 +68,20 @@ native build. Apache-2.0, shipped in `assets/licenses/oboe.txt`.
 5. `0005-track-end-and-shortfall.patch`: `au_set_track_end()` sets where a track ends, with gapless
    and crossfade following that point; `au_get_shortfall()` counts output frames missing at the start,
    after a seek or change, and while buffering a network source.
+6. `0006-track-speed-and-descriptor-gain.patch`: `au_set_track_speed()` sets one track's tempo on top of
+   the speed of all tracks; a `fdsource:` name, which is reused for other files, is never a gain cache key;
+   `au_decode_options_set_cancel()` ends a decoder open that waits for its source. `au_seek_track()`
+   places a queued track's entry point, kept across an output re-open, and `au_set_track_gain()` sets one
+   track's level. `au_finish_fade()` ends a running crossfade at once: the incoming track plays on alone.
+   `au_set_voice_dsp()` gives the caller each voice's samples before its level, the fades and the volume, and
+   a track level up to 4 hands the part above 1 to it. `au_set_pitch()` sets a pitch factor on top of the
+   speed, and `au_set_skip_silence()` leaves out quiet passages. A mono source is copied to both channels of a
+   stereo output without the 3 dB loss of swr's spread. While the pitch is shifted the reported position may
+   trail further behind the input, because three tempo stages hold more audio.
+7. `0007-broken-samples-are-silence.patch`: a decoded float sample that is no number, infinite or above
+   +200 dB becomes silence before any filter sees it. Tempo and live filters keep such a value and would
+   spoil the rest of the song. The app's own voice processing (`bridge/mornye_dsp.h`) does the same check
+   for whatever a filter makes.
 
 `bridge/mornye_net.c` is linked into `libffaudio.so` with `-Wl,--wrap` on `av_read_frame` and on
 `avformat_open_input`, `_find_stream_info`, `_seek_file` and `_close_input`. The vendored sources are not

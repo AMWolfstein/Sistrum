@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/automix_options.dart';
 import 'package:mornye/models/settings.dart';
@@ -18,6 +19,10 @@ void main() {
   testWidgets(
     'manual duration saves at end of drag and USB disables DSP controls',
     (tester) async {
+      // About the old engine, whatever the define says.
+      final engine = playbackFFaudioEngine.value;
+      playbackFFaudioEngine.value = false;
+      addTearDown(() => playbackFFaudioEngine.value = engine);
       SharedPreferences.setMockInitialValues({});
       final container = ProviderContainer(
         overrides: [
@@ -113,6 +118,10 @@ void main() {
   testWidgets('albums play straight through by default and can mix', (
     tester,
   ) async {
+    // About the old engine, whatever the define says.
+    final engine = playbackFFaudioEngine.value;
+    playbackFFaudioEngine.value = false;
+    addTearDown(() => playbackFFaudioEngine.value = engine);
     SharedPreferences.setMockInitialValues({});
     expect(const AppSettings().autoMixAlbumsStraight, isTrue);
     expect(AppSettings.fromJson({}).autoMixAlbumsStraight, isTrue);

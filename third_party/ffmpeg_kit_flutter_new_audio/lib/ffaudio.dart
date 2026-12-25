@@ -144,6 +144,41 @@ abstract class FFaudioEngine {
   /// Replaces what plays. Does not wait for the source to open.
   int play(String source);
   int queue(String source);
+
+  /// [queue] for a planned mix: the track enters at [start] of its file and
+  /// fades in with equal power over [fade] of output time, while the current
+  /// one fades out and ends where [setTrackEnd] put it. [limitSum] keeps the
+  /// two gains together at 1 or below.
+  int queueMix(
+    String source, {
+    required Duration start,
+    required Duration fade,
+    bool limitSum = false,
+  });
+
+  /// Ends the current or queued track at [position] of its file; zero means
+  /// the whole file.
+  void setTrackEnd(int handle, Duration position);
+
+  /// The level of one current or queued track, 0 to 4, on top of [setVolume].
+  /// Above 1 is a boost in front of the equalizer, held below full scale.
+  void setTrackGain(int handle, double gain);
+
+  /// The tempo of one current or queued track, on top of [setSpeed].
+  void setTrackSpeed(int handle, double speed);
+
+  /// An FFmpeg audio filter graph over one current or queued track; an empty
+  /// string removes it.
+  void setTrackFilters(int handle, String filters);
+
+  /// Ends a running crossfade now: the outgoing track stops and the current one
+  /// has its full level.
+  void finishFade();
+
+  /// The length of [source] as its decoder reads it; throws when it can not be
+  /// opened in time.
+  Future<Duration?> probeDuration(String source);
+
   void clearQueue();
   void pause(bool paused);
   void seek(Duration position);
@@ -152,6 +187,17 @@ abstract class FFaudioEngine {
   /// Linear, 0 to 1.
   void setVolume(double volume);
   void setSpeed(double speed, {required bool keepPitch});
+
+  /// The equalizer, compressor and limiter, as `me_set_equalizer()` lists them.
+  void setEqualizer(List<double> values);
+
+  /// A pitch factor, 0.5 to 2, on top of [setSpeed].
+  void setPitch(double factor);
+
+  void setSkipSilence(bool skip);
+
+  /// Whether the system may spatialize the output.
+  void setSpatial(bool spatial);
 
   FFaudioStatus status();
   FFaudioOutput output();
@@ -280,6 +326,65 @@ class _NativeEngine implements FFaudioEngine {
   int queue(String source) => _track(source, _native.me_queue);
 
   @override
+  int queueMix(
+    String source, {
+    required Duration start,
+    required Duration fade,
+    bool limitSum = false,
+  }) => _track(
+    source,
+    (path) => _native.me_queue_mix(
+      path,
+      start.inMicroseconds / Duration.microsecondsPerSecond,
+      fade.inMicroseconds / Duration.microsecondsPerSecond,
+      limitSum ? 1 : 0,
+    ),
+  );
+
+  @override
+  void setTrackEnd(int handle, Duration position) => _check(
+    _native.me_set_track_end(
+      handle,
+      position.inMicroseconds / Duration.microsecondsPerSecond,
+    ),
+  );
+
+  @override
+  void setTrackGain(int handle, double gain) =>
+      _check(_native.me_set_track_gain(handle, gain.clamp(0.0, 4.0)));
+
+  @override
+  void setTrackSpeed(int handle, double speed) =>
+      _check(_native.me_set_track_speed(handle, speed.clamp(0.25, 4.0)));
+
+  @override
+  void setTrackFilters(int handle, String filters) {
+    final graph = filters.toNativeUtf8();
+    try {
+      _check(_native.me_set_track_filters(handle, graph.cast()));
+    } finally {
+      malloc.free(graph);
+    }
+  }
+
+  @override
+  void finishFade() => _check(_native.me_finish_fade());
+
+  @override
+  Future<Duration?> probeDuration(String source) async {
+    final cancel = Completer<void>();
+    final limit = Timer(const Duration(seconds: 10), cancel.complete);
+    try {
+      final decoder = await FFaudioDecoder.open(source, cancel: cancel.future);
+      final duration = decoder.duration;
+      await decoder.close();
+      return duration;
+    } finally {
+      limit.cancel();
+    }
+  }
+
+  @override
   void clearQueue() => _check(_native.me_clear_queue());
 
   @override
@@ -304,6 +409,29 @@ class _NativeEngine implements FFaudioEngine {
   @override
   void setSpeed(double speed, {required bool keepPitch}) =>
       _check(_native.me_set_speed(speed.clamp(0.25, 4.0), keepPitch ? 1 : 0));
+
+  @override
+  void setEqualizer(List<double> values) {
+    final copy = malloc<Double>(values.length);
+    try {
+      copy.asTypedList(values.length).setAll(0, values);
+      _check(_native.me_set_equalizer(copy, values.length));
+    } finally {
+      malloc.free(copy);
+    }
+  }
+
+  @override
+  void setPitch(double factor) =>
+      _check(_native.me_set_pitch(factor.clamp(0.5, 2.0)));
+
+  @override
+  void setSkipSilence(bool skip) =>
+      _check(_native.me_set_skip_silence(skip ? 1 : 0));
+
+  @override
+  void setSpatial(bool spatial) =>
+      _check(_native.me_set_spatial(spatial ? 1 : 0));
 
   @override
   FFaudioStatus status() {
@@ -367,16 +495,22 @@ class FFaudioDecoder {
   final _interrupted = Completer<void>();
   Future<void>? _closed;
 
-  /// [sampleRate] 0 keeps the source's own rate.
+  /// [sampleRate] 0 keeps the source's own rate. When [cancel] completes while
+  /// the source is still opening, the open fails with a cancelled error.
   static Future<FFaudioDecoder> open(
     String source, {
     int sampleRate = 0,
+    Future<void>? cancel,
   }) async {
+    final native = FFaudioBindings(DynamicLibrary.open(_library));
+    final ticket = native.me_decoder_ticket();
+    unawaited(cancel?.then((_) => native.me_decoder_cancel_open(ticket)));
     final ready = ReceivePort();
     final isolate = await Isolate.spawn(_work, (
       ready.sendPort,
       FFaudioEngine.source(source),
       sampleRate,
+      ticket,
     ), onExit: ready.sendPort);
     final reply = await ready.first;
     if (reply case (
@@ -440,8 +574,8 @@ class FFaudioDecoder {
     ]).whenComplete(port.close);
   }
 
-  static void _work((SendPort, String, int) arguments) {
-    final (ready, source, sampleRate) = arguments;
+  static void _work((SendPort, String, int, int) arguments) {
+    final (ready, source, sampleRate, ticket) = arguments;
     final native = FFaudioBindings(DynamicLibrary.open(_library));
     final path = source.toNativeUtf8();
     final format = calloc<me_pcm_format_t>();
@@ -451,6 +585,7 @@ class FFaudioDecoder {
       sampleRate,
       format,
       error,
+      ticket,
     );
     final channels = format.ref.channels;
     final rate = format.ref.sample_rate;

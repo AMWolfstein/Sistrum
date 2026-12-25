@@ -792,6 +792,12 @@ const _track = PlayableMedia(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    // The cases here are about the old engines, whatever the define says.
+    final engine = playbackFFaudioEngine.value;
+    playbackFFaudioEngine.value = false;
+    addTearDown(() => playbackFFaudioEngine.value = engine);
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(

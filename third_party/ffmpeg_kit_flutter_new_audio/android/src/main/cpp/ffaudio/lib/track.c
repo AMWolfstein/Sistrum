@@ -299,6 +299,7 @@ TrackState *track_create(AudioPlayer *ap, const int32_t handle, const char *file
     t->duration_s = -1;
     t->last_frame_pts = NAN;
     t->play_speed = 1.0;
+    t->speed_factor = 1.0; // Mornye
     ffa_store_relaxed(&t->eos_serial, -1);
     ffa_store(&t->loops_remaining, ffa_load(&ap->loop_count));
 
@@ -1247,6 +1248,25 @@ static int ring_wait_room(TrackState *t, const int frames, const int serial) {
     }
 }
 
+// Mornye: au_set_skip_silence(). The length of the run of 10 ms blocks at src that are all kept, or all left out.
+static int silence_span(TrackState *t, const float *src, const int frames, const int channels, const int rate,
+                        bool *drop) {
+    const int block = FFMAX(1, rate / 100);
+    int done = 0;
+    while (done < frames) {
+        const int n = FFMIN(block, frames - done);
+        float peak = 0.0f;
+        for (int i = done * channels; i < (done + n) * channels; i++) peak = fmaxf(peak, fabsf(src[i]));
+        const int64_t run = peak < 1.0f / 32.0f ? t->silent_run + n : 0;
+        const bool leave_out = run > rate / 10;
+        if (done && leave_out != *drop) break;
+        *drop = leave_out;
+        t->silent_run = run;
+        done += n;
+    }
+    return done;
+}
+
 // Copy a converted frame into the ring (in pieces of at most RING_MAX_CHUNK_FRAMES); the frame is unreferenced
 static int queue_frame(TrackState *t, AVFrame *frame, const AVRational tb, const int serial) {
     CHAOS("queue_frame");
@@ -1260,7 +1280,15 @@ static int queue_frame(TrackState *t, AVFrame *frame, const AVRational tb, const
     const float *src = (const float *)frame->data[0];
     int ret = 0;
     for (int done = 0; done < frame->nb_samples;) {
-        const int n = FFMIN(frame->nb_samples - done, RING_MAX_CHUNK_FRAMES);
+        int n = FFMIN(frame->nb_samples - done, RING_MAX_CHUNK_FRAMES);
+        if (ffa_load(&t->ap->skip_silence)) {
+            bool drop = false;
+            n = silence_span(t, src + (size_t)done * channels, n, channels, frame->sample_rate, &drop);
+            if (drop) {
+                done += n;
+                continue;
+            }
+        }
         const int room = ring_wait_room(t, n, serial);
         if (room <= 0) {
             ret = room < 0 ? AVERROR_EXIT : 0;
@@ -1309,7 +1337,8 @@ static int drain_speed(TrackState *t, AVFrame *spd, AVFrame *tmp, const int seri
         // The estimate drifts a little with every live speed change (the filters hold some audio). The real
         // position can not be ahead of what went in, nor further behind it than the filters can hold: keep it
         // in that window and restart the segment from there, so errors never add up
-        const double lo = t->speed_in_end - SPEED_MAX_LAG_SECONDS;
+        // Mornye: the three atempo stages of a pitch shift hold more
+        const double lo = t->speed_in_end - SPEED_MAX_LAG_SECONDS * (t->speed_shifted ? 3 : 1);
         if (file_pos > t->speed_in_end || file_pos < lo) {
             file_pos = file_pos > t->speed_in_end ? t->speed_in_end : lo;
             t->speed_seg_in = file_pos;
@@ -1361,18 +1390,23 @@ static int apply_speed(TrackState *t, AVFrame *spd, AVFrame *tmp, const int seri
     AVChannelLayout layout = {0};
     ffa_mutex_lock(ap->format_mutex);
     const int32_t gen = ap->speed_gen;
-    const double speed = ap->speed > 0 ? ap->speed : 1.0;
+    const int32_t factor_gen = t->factor_gen; // Mornye: the track's own tempo multiplies the speed
+    const double speed = av_clipd((ap->speed > 0 ? ap->speed : 1.0) * t->speed_factor, 0.25, 4.0);
     const bool keep_pitch = ap->keep_pitch;
-    int ret = gen != t->speed_gen_seen ? av_channel_layout_copy(&layout, &ap->audio_target.ch_layout) : 0;
+    const double pitch = (keep_pitch ? 1.0 : speed) * (ap->pitch > 0 ? ap->pitch : 1.0); // Mornye
+    const bool changed = gen != t->speed_gen_seen || factor_gen != t->factor_gen_seen;
+    int ret = changed ? av_channel_layout_copy(&layout, &ap->audio_target.ch_layout) : 0;
     ffa_mutex_unlock(ap->format_mutex);
-    if (gen == t->speed_gen_seen || ret < 0) {
+    if (!changed || ret < 0) {
         av_channel_layout_uninit(&layout);
         return 0;
     }
     t->speed_gen_seen = gen;
+    t->factor_gen_seen = factor_gen;
 
-    const bool want = fabs(speed - 1.0) > 1e-6;
-    if (want && t->speed_chain.graph && keep_pitch && t->speed_keep_pitch_cur) {
+    const bool shifted = fabs(pitch - 1.0) > 1e-6;
+    const bool want = fabs(speed - 1.0) > 1e-6 || shifted;
+    if (want && !shifted && t->speed_chain.graph && !t->speed_shifted) {
         char arg[32];
         ff_format_number(arg, sizeof(arg), sqrt(speed), 9, 'f');
         if (avfilter_graph_send_command(t->speed_chain.graph, SPEED_FILTER_1, "tempo", arg, NULL, 0, 0) >= 0 &&
@@ -1392,11 +1426,11 @@ static int apply_speed(TrackState *t, AVFrame *spd, AVFrame *tmp, const int seri
         av_channel_layout_uninit(&layout);
         return ret;
     }
-    if (want && (ret = build_speed_graph(&t->speed_chain, t->convert_rate, &layout, speed, keep_pitch,
+    if (want && (ret = build_speed_graph(&t->speed_chain, t->convert_rate, &layout, speed, pitch,
                                          ap->use_soxr, ap->filter_nbthreads)) < 0)
         ff_log(AU_LOG_ERROR, "Could not set the playback speed to %.2f: %s", speed, av_err2str(ret));
     t->speed_cur = t->speed_chain.graph ? speed : 1.0;
-    t->speed_keep_pitch_cur = keep_pitch;
+    t->speed_shifted = shifted;
     av_channel_layout_uninit(&layout);
     return 0;
 }
@@ -1673,6 +1707,28 @@ static void check_decoded_length(TrackState *t, const double decoded_end_s) {
     ffa_store(&t->had_error, 1);
 }
 
+// Mornye: a decoded sample that is no number, or louder than any audio (+200 dB), becomes silence. A filter with memory
+// (tempo, the live effects) would keep it and spoil everything after it. Returns < 0 when the frame cannot be changed.
+static int silence_broken(AVFrame *frame) {
+    const enum AVSampleFormat packed = av_get_packed_sample_fmt(frame->format);
+    if (packed != AV_SAMPLE_FMT_FLT && packed != AV_SAMPLE_FMT_DBL) return 0;
+    const int channels = frame->ch_layout.nb_channels;
+    const bool planar = av_sample_fmt_is_planar(frame->format);
+    const int planes = planar ? channels : 1, count = frame->nb_samples * (planar ? 1 : channels);
+    for (int p = 0; p < planes; p++) {
+        for (int i = 0; i < count; i++) {
+            const bool ok = packed == AV_SAMPLE_FMT_FLT ? fabsf(((const float *)frame->extended_data[p])[i]) <= 1e10f
+                                                        : fabs(((const double *)frame->extended_data[p])[i]) <= 1e10;
+            if (ok) continue;
+            const int ret = av_frame_make_writable(frame); // may move the planes
+            if (ret < 0) return ret;
+            if (packed == AV_SAMPLE_FMT_FLT) ((float *)frame->extended_data[p])[i] = 0.0f;
+            else ((double *)frame->extended_data[p])[i] = 0.0;
+        }
+    }
+    return 0;
+}
+
 static void decode_loop(TrackState *t) {
     AVFrame *frame = av_frame_alloc();
     AVFrame *conv = av_frame_alloc();
@@ -1777,7 +1833,7 @@ static void decode_loop(TrackState *t) {
         if (apply_speed(t, spd, tmp, serial) == AVERROR_EXIT)
             break;
 
-        if (av_buffersrc_add_frame(t->convert.src, frame) < 0) {
+        if (silence_broken(frame) < 0 || av_buffersrc_add_frame(t->convert.src, frame) < 0) {
             av_frame_unref(frame);
             continue;
         }

@@ -662,8 +662,26 @@ static void cancel_outgoing(AudioPlayer *ap) {
     if (o) end_track(ap, o, o->fade_reason ? o->fade_reason : END_SKIPPED);
 }
 
+// Mornye: au_finish_fade()
+static void cmd_finish_fade(AudioPlayer *ap) {
+    cancel_outgoing(ap);
+    lock_mixer(ap);
+    ap->mixer.in_fade.active = false;
+    unlock_mixer(ap);
+}
+
 static void cmd_seek(AudioPlayer *ap, const Msg *msg) {
     CHAOS("cmd_seek");
+    if (msg->i64 > 0) { // Mornye: au_seek_track()
+        lock_mixer(ap);
+        TrackState *queued = ap->mixer.next;
+        const bool is_queued = queued && queued->handle == msg->i64;
+        const bool is_current = ap->mixer.current && ap->mixer.current->handle == msg->i64;
+        if (is_queued) queued->start_at = msg->d;
+        unlock_mixer(ap);
+        if (is_queued) track_request_seek(queued, msg->d);
+        if (!is_current) return;
+    }
     // A seek always cuts: a running crossfade is finished immediately
     cancel_outgoing(ap);
     lock_mixer(ap);
@@ -679,6 +697,33 @@ static void cmd_set_end(AudioPlayer *ap, const int32_t handle, const double seco
     lock_mixer(ap);
     for (int i = 0; i < ap->n_tracks; i++)
         if (ap->tracks[i]->handle == handle) ap->tracks[i]->end_at = seconds;
+    unlock_mixer(ap);
+}
+
+static void cmd_set_track_speed(AudioPlayer *ap, const int32_t handle, const double factor) {
+    lock_mixer(ap);
+    ffa_mutex_lock(ap->format_mutex);
+    for (int i = 0; i < ap->n_tracks; i++) {
+        TrackState *t = ap->tracks[i];
+        if (t->handle != handle || t->speed_factor == factor) continue;
+        t->speed_factor = factor;
+        t->factor_gen++;
+    }
+    ffa_mutex_unlock(ap->format_mutex);
+    unlock_mixer(ap);
+}
+
+static void cmd_set_track_gain(AudioPlayer *ap, const int32_t handle, const float gain) {
+    lock_mixer(ap);
+    for (int i = 0; i < ap->n_tracks; i++) {
+        TrackState *t = ap->tracks[i];
+        if (t->handle != handle) continue;
+        // Before its first sample the value is taken as it is, later it is ramped to
+        if (!t->gain_started) t->user_cur = gain;
+        else if (!t->has_user_gain) t->user_cur = 1.0f;
+        t->user_gain = gain;
+        t->has_user_gain = true;
+    }
     unlock_mixer(ap);
 }
 
@@ -817,7 +862,7 @@ static int reopen_output(AudioPlayer *ap, const bool use_default, const char *na
         }
         if (next) {
             ffa_store(&next->filter_reconfigure, 1);
-            track_request_seek(next, 0.0);
+            track_request_seek(next, next->start_at);
         }
     }
 
@@ -1267,7 +1312,10 @@ static bool handle_msg(AudioPlayer *ap, Msg *msg) {
         case CMD_SEEK:
         case CMD_SEEK_PERCENT:     cmd_seek(ap, msg); break;
         case CMD_SET_LOOP:         cmd_set_loop(ap, (int)msg->i64); break;
+        case CMD_FINISH_FADE:      cmd_finish_fade(ap); break;
         case CMD_SET_END:          cmd_set_end(ap, (int32_t)msg->i64, msg->d); break;
+        case CMD_SET_TRACK_GAIN:  cmd_set_track_gain(ap, (int32_t)msg->i64, (float)msg->d); break;
+        case CMD_SET_TRACK_SPEED:  cmd_set_track_speed(ap, (int32_t)msg->i64, msg->d); break;
         case CMD_SET_CROSSFADE:    apply_crossfade_config(ap, &msg->crossfade); break;
         case CMD_SET_GLOBAL_FILTERS:
         case CMD_SET_DOWNMIX:
@@ -1521,6 +1569,7 @@ int au_init(const char *app_name, const AuEventFn on_event, void *user_data) {
     ap->downmix = AU_DOWNMIX_FULL_LEVEL;
     ap->speed = 1.0;
     ap->keep_pitch = true;
+    ap->pitch = 1.0; // Mornye
     ap->audio_device_index = -1;
     ap->use_default_device = true;
     ap->user_data = user_data;
@@ -1785,10 +1834,33 @@ int au_seek(const double seconds) {
     return post_simple(CMD_SEEK, 0, seconds, false);
 }
 
+int au_seek_track(const int32_t handle, const double seconds) {
+    if (!audio_player) return AU_ERR_NOT_INITIALIZED;
+    if (handle <= 0 || !isfinite(seconds) || seconds < 0) return AU_ERR_INVALID_ARGUMENT;
+    return post_simple(CMD_SEEK, handle, seconds, false);
+}
+
 int au_set_track_end(const int32_t handle, const double seconds) {
     if (!audio_player) return AU_ERR_NOT_INITIALIZED;
     if (handle <= 0 || !isfinite(seconds) || seconds < 0) return AU_ERR_INVALID_ARGUMENT;
     return post_simple(CMD_SET_END, handle, seconds, false);
+}
+
+int au_set_track_gain(const int32_t handle, const float gain) {
+    if (!audio_player) return AU_ERR_NOT_INITIALIZED;
+    if (handle <= 0 || !(gain >= 0.0f && gain <= 4.0f)) return AU_ERR_INVALID_ARGUMENT;
+    return post_simple(CMD_SET_TRACK_GAIN, handle, gain, false);
+}
+
+int au_set_track_speed(const int32_t handle, const double factor) {
+    if (!audio_player) return AU_ERR_NOT_INITIALIZED;
+    if (handle <= 0 || !isfinite(factor) || factor < 0.25 || factor > 4.0) return AU_ERR_INVALID_ARGUMENT;
+    return post_simple(CMD_SET_TRACK_SPEED, handle, factor, false);
+}
+
+int au_finish_fade(void) {
+    if (!audio_player) return AU_ERR_NOT_INITIALIZED;
+    return post_simple(CMD_FINISH_FADE, 0, 0, false);
 }
 
 int au_get_shortfall(int64_t out[3]) {
@@ -1819,6 +1891,28 @@ int au_set_speed(const double speed, const bool keep_pitch) {
         ap->speed_gen++;
     }
     ffa_mutex_unlock(ap->format_mutex);
+    return AU_OK;
+}
+
+// Mornye
+int au_set_pitch(const double factor) {
+    AudioPlayer *ap = audio_player;
+    if (!ap) return AU_ERR_NOT_INITIALIZED;
+    if (!isfinite(factor) || factor < 0.5 || factor > 2.0) return AU_ERR_INVALID_ARGUMENT;
+    ffa_mutex_lock(ap->format_mutex);
+    if (ap->pitch != factor) {
+        ap->pitch = factor;
+        ap->speed_gen++;
+    }
+    ffa_mutex_unlock(ap->format_mutex);
+    return AU_OK;
+}
+
+// Mornye
+int au_set_skip_silence(const bool skip) {
+    AudioPlayer *ap = audio_player;
+    if (!ap) return AU_ERR_NOT_INITIALIZED;
+    ffa_store(&ap->skip_silence, skip ? 1 : 0);
     return AU_OK;
 }
 

@@ -99,6 +99,15 @@ static void push_event(Mixer *m, const MixerEventType type, TrackState *t, const
     m->wake_control = true;
 }
 
+// Mornye: au_set_voice_dsp()
+static AuVoiceProcess voice_process;
+static void (*voice_moved)(void);
+
+void au_set_voice_dsp(AuVoiceProcess process, void (*moved)(void)) {
+    voice_process = process;
+    voice_moved = moved;
+}
+
 //+-----------------------------------------------------+
 //| Transitions                                         |
 //+-----------------------------------------------------+
@@ -120,6 +129,7 @@ bool mixer_start_transition(AudioPlayer *ap, TrackState *outgoing, TrackState *i
             const float p = (float)m->in_fade.pos / (float)m->in_fade.len;
             start = (int64_t)((1.0f - p) * (float)len);
         }
+        if (outgoing == m->current && voice_moved) voice_moved();
         m->outgoing = outgoing;
         m->out_fade.active = true;
         m->out_fade.pos = start;
@@ -290,7 +300,7 @@ static void mix_block(float *d, const float *s, const int frames, const int chan
     }
 }
 
-static void add_voice(Mixer *m, TrackState *t, float *dst, const float *src, const int frames, const int channels,
+static void add_voice(Mixer *m, TrackState *t, float *dst, float *src, const int frames, const int channels,
                       const FadeState *fade, const bool fading_out) {
     // A track that has produced nothing yet (its file may not even be open) must not fix its starting gain:
     // that is read with its first samples, when the worker has set it
@@ -298,14 +308,22 @@ static void add_voice(Mixer *m, TrackState *t, float *dst, const float *src, con
     float target;
     const float step = track_gain_step(m, t, &target);
     const float from = t->gain_cur;
-    float g0 = voice_gain_at(t, from, step, target, fade, fading_out, 0);
+    // Mornye: au_set_track_gain(), reached over this chunk; what is above 1 is the voice processing's boost
+    const float level = t->has_user_gain ? t->user_gain : 1.0f;
+    const float own = FFMIN(level, 1.0f);
+    const float own_from = t->has_user_gain ? FFMIN(t->user_cur, 1.0f) : 1.0f;
+    if (voice_process)
+        voice_process(fading_out ? 1 : 0, src, frames, channels, m->rate, FFMAX(level, 1.0f), t->handle);
+    float g0 = voice_gain_at(t, from, step, target, fade, fading_out, 0) * own_from;
     for (int b = 0; b < frames; b += GAIN_BLOCK) {
         const int n = FFMIN(GAIN_BLOCK, frames - b);
-        const float g1 = voice_gain_at(t, from, step, target, fade, fading_out, b + n);
+        const float g1 = voice_gain_at(t, from, step, target, fade, fading_out, b + n)
+                         * (own_from + (own - own_from) * (float)(b + n) / (float)frames);
         mix_block(dst + (size_t)b * channels, src + (size_t)b * channels, n, channels, g0, (g1 - g0) / (float)n);
         g0 = g1;
     }
     t->gain_cur = ramp_at(from, step, target, frames);
+    t->user_cur = own;
     t->resume_fade = FFMAX(0, t->resume_fade - frames);
 }
 

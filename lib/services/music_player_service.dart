@@ -33,6 +33,7 @@ import 'package:mornye/services/cast_playback_deck.dart'
     show CastSongRefused, CastUnsupportedMedia;
 import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/music_player_runtime.dart';
+import 'package:mornye/services/ffaudio_playback_deck.dart';
 import 'package:mornye/services/media3_playback_deck.dart'
     show Media3EngineDeck, Media3PlaybackDeck;
 import 'package:mornye/services/music_playback_deck.dart';
@@ -954,10 +955,62 @@ class MusicPlayerHandler extends BaseAudioHandler
     return true;
   }
 
-  /// Drops a prepared AutoMix or gapless transition.
+  /// Drops a prepared AutoMix or gapless transition. A song that started
+  /// already is the current one afterwards.
   Future<void> _cancelTransitions() async {
+    _catchUp();
     await _autoMix.cancel();
     await _gapless.cancel();
+  }
+
+  /// The engine starts a queued song by itself, and its event arrives up to
+  /// 40 ms later. An action on the current song or the one after it first
+  /// makes the song that plays by now the current one.
+  void _catchUp() {
+    if (_player case ClipPlaybackDeck(:final mixer?)) mixer.catchUp();
+  }
+
+  /// Seeks under way.
+  int _seeks = 0;
+
+  /// Whether an action came between the preparation of a song at
+  /// [playGeneration] and its start: the action applies to that song then,
+  /// and the start must not make it stale.
+  bool _overtook(int playGeneration) =>
+      playGeneration != _playRequestGeneration || _seeks > 0;
+
+  /// Whether the song that starts is to pause at once, or is paused already.
+  bool get _startsPaused =>
+      _userPaused ||
+      _interruptionActive ||
+      _player.state == PlaybackDeckState.paused;
+
+  /// Drops what was prepared for the song before the one that just started.
+  void _dropPreparations() {
+    unawaited(_autoMix.cancel());
+    unawaited(_gapless.cancel());
+  }
+
+  /// The place in the queue of [next], which [player] started by itself after
+  /// the current song. Null when it is not to become the current one: another
+  /// song is loading in its place, or the queue has another one there by now,
+  /// which then follows as after a finished song. [planned] is its place when
+  /// it was prepared.
+  int? _startedIndex(ClipPlaybackDeck player, PlayableMedia next, int planned) {
+    if (_switchingGeneration != 0) return null;
+    bool at(int index) =>
+        index >= 0 && index < _media.length && identical(_media[index], next);
+    if (_index + 1 < _media.length) {
+      if (at(_index + 1)) return _index + 1;
+    } else if (_repeatMode == AudioServiceRepeatMode.all) {
+      // Under shuffle any song may open the next pass.
+      final first = !_shuffle || at(planned)
+          ? (_shuffle ? planned : 0)
+          : _media.indexWhere((media) => identical(media, next));
+      if (at(first) && first != _index) return first;
+    }
+    unawaited(player.finish());
+    return null;
   }
 
   Future<void> _disposeDeck(PlaybackDeck player) async {
@@ -1768,6 +1821,10 @@ class MusicPlayerHandler extends BaseAudioHandler
         _normalizationVolume,
         player.maximumAppliedGain,
       ),
+      FFaudioPlaybackDeck() => min(
+        _normalizationVolume,
+        player.maximumAppliedGain,
+      ),
       _ => _normalizationVolume,
     };
     return PlaybackProcessing(
@@ -1779,6 +1836,7 @@ class MusicPlayerHandler extends BaseAudioHandler
           switch (player) {
             AudioplayersPlaybackDeck() => player.appliesEqualizer,
             Media3PlaybackDeck() => equalizerApplied(player.playerId),
+            FFaudioPlaybackDeck() => equalizerApplied(player.playerId),
             _ => false,
           },
       castDevice: _cast.active ? _cast.output?.deviceName ?? '' : null,
@@ -1805,14 +1863,16 @@ class MusicPlayerHandler extends BaseAudioHandler
 
   /// Re-applies normalization to the playing track when the setting flips.
   void reapplyNormalization() {
-    final index = _index;
+    _catchUp();
     final generation = _playRequestGeneration;
     final normalizationGeneration = ++_normalizationGeneration;
-    if (index < 0 || index >= _media.length) return;
+    if (_index < 0 || _index >= _media.length) return;
     unawaited(() async {
       await _cancelTransitions();
+      // Read here: the next song may have started meanwhile.
+      final index = _index;
       if (generation != _playRequestGeneration ||
-          index != _index ||
+          index < 0 ||
           index >= _media.length ||
           _disposed) {
         return;
@@ -1897,7 +1957,11 @@ class MusicPlayerHandler extends BaseAudioHandler
 
   Future<void> _cleanupPendingResolvedPaths() => _sourceCache.releaseUnpinned();
 
-  void _markSessionQueueChanged() => _sessionWriter.queueChanged();
+  void _markSessionQueueChanged() {
+    _sessionWriter.queueChanged();
+    _autoMix.revalidate();
+    _gapless.revalidate();
+  }
 
   PlaybackSessionQueue _sessionQueue() {
     final media = List.of(_media);
@@ -2492,6 +2556,7 @@ class MusicPlayerHandler extends BaseAudioHandler
 
   Future<void> enqueue(PlayableMedia item, {bool playNext = false}) async {
     if (_pendingQueue != null && !await _ensureQueue()) return;
+    _catchUp();
     if (_media.isEmpty || _index < 0) {
       await setQueueAndPlay([item]);
       return;
@@ -2521,6 +2586,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   }) async {
     if (items.isEmpty) return;
     if (_pendingQueue != null && !await _ensureQueue()) return;
+    _catchUp();
     if (_media.isEmpty || _index < 0) {
       await setQueueAndPlay(
         _settings.queueNoDuplicates
@@ -2572,6 +2638,13 @@ class MusicPlayerHandler extends BaseAudioHandler
         oldIndex == newIndex) {
       return;
     }
+    final moved = _queueItems[oldIndex];
+    _catchUp();
+    // A new shuffled pass that just began has another order.
+    if (oldIndex >= _queueItems.length ||
+        !identical(_queueItems[oldIndex], moved)) {
+      return;
+    }
     final media = _media.removeAt(oldIndex);
     final qi = _queueItems.removeAt(oldIndex);
     _media.insert(newIndex, media);
@@ -2598,6 +2671,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// Removes one queued occurrence, including when the same song is queued
   /// twice. The current source is protected if playback advances mid-gesture.
   void removeQueuedItem(MediaItem item) {
+    _catchUp();
     final at = _queueItems.indexWhere((entry) => identical(entry, item));
     if (_disposed || at < 0 || at == _index) return;
     _autoplay.dismiss(_media[at]);
@@ -2613,6 +2687,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// current source stays.
   void removeQueuedItems(Iterable<MediaItem> items) {
     if (_disposed) return;
+    _catchUp();
     final drop = Set<MediaItem>.identity()..addAll(items);
     if (_index >= 0 && _index < _queueItems.length) {
       drop.remove(_queueItems[_index]);
@@ -3547,10 +3622,13 @@ class MusicPlayerHandler extends BaseAudioHandler
   Future<void> _reloadIfStalled(int generation) async {
     final player = _player;
     final start = await player.getCurrentPosition();
+    final instance = _playbackInstance;
     await Future<void>.delayed(const Duration(seconds: 2));
     bool stale() =>
         _disposed ||
         generation != _playRequestGeneration ||
+        // The next song began after an action on this one.
+        instance != _playbackInstance ||
         !identical(player, _player) ||
         player.state != PlaybackDeckState.playing;
     if (start == null || stale()) return;
@@ -3665,9 +3743,19 @@ class MusicPlayerHandler extends BaseAudioHandler
   Future<void> seek(Duration position) async {
     // A station plays live; there is nowhere to seek to.
     if (_currentKind.isLive) return;
+    _catchUp();
     final generation = _playRequestGeneration;
-    await _autoMix.cancel();
-    await _serializeSourceChange(() async {
+    _seeks++;
+    try {
+      await _autoMix.cancel();
+      await _seek(position, generation);
+    } finally {
+      _seeks--;
+    }
+  }
+
+  Future<void> _seek(Duration position, int generation) {
+    return _serializeSourceChange(() async {
       if (generation != _playRequestGeneration || _disposed) return;
       if (!_sourceReady) {
         // Restored sessions have no engine source yet. Retain the requested
@@ -3821,6 +3909,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   @override
   Future<void> skipToNext() async {
     if (_pendingQueue != null && !await _ensureQueue()) return;
+    _catchUp();
     if (_chapterNavigation case (
       :final chapters,
       :final index,
@@ -4100,6 +4189,7 @@ class MusicPlayerHandler extends BaseAudioHandler
         !_media.any((item) => item.source == source)) {
       return;
     }
+    _catchUp();
     final isCurrent =
         _index >= 0 &&
         _index < _media.length &&

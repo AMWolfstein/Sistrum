@@ -1,0 +1,614 @@
+--- a/lib/decoder.c
++++ b/lib/decoder.c
+@@ -39,6 +39,8 @@
+     double start_seconds, length_seconds;
+     char *filters;
+     char *http_headers;
++    int (*cancelled)(void *); // Mornye
++    void *cancel_opaque;
+ };
+ 
+ struct AuDecoder {
+@@ -50,6 +52,8 @@
+     AVPacket *pkt;
+     AVFrame *frame, *cut, *out, *pending;
+     FfAtomic interrupted;
++    int (*cancelled)(void *); // Mornye: asked while opening, see au_decode_options_set_cancel()
++    void *cancel_opaque;
+ 
+     // Output
+     char *filters;
+@@ -107,6 +111,13 @@
+     return AU_OK;
+ }
+ 
++int au_decode_options_set_cancel(AuDecodeOptions *o, int (*cancelled)(void *opaque), void *opaque) {
++    if (!o) return AU_ERR_INVALID_ARGUMENT;
++    o->cancelled = cancelled;
++    o->cancel_opaque = opaque;
++    return AU_OK;
++}
++
+ int au_decode_options_set_format(AuDecodeOptions *o, const int channels, const int sample_rate) {
+     if (!o || channels < 0 || channels > 8 || (sample_rate != 0 && (sample_rate < 8000 || sample_rate > 384000)))
+         return AU_ERR_INVALID_ARGUMENT;
+@@ -138,7 +149,9 @@
+ //+-----------------------------------------------------+
+ 
+ static int interrupt_cb(void *opaque) {
+-    return ffa_load(&((AuDecoder *)opaque)->interrupted) != 0;
++    AuDecoder *d = opaque;
++    if (d->cancelled && d->cancelled(d->cancel_opaque)) ffa_store(&d->interrupted, 1); // Mornye
++    return ffa_load(&d->interrupted) != 0;
+ }
+ 
+ static int fail(AuDecoder *d, const int result) {
+@@ -401,6 +414,8 @@
+     *err = AU_ERR_NO_MEMORY;
+     if (!d) return NULL;
+     d->stream = -1;
++    d->cancelled = o->cancelled;
++    d->cancel_opaque = o->cancel_opaque;
+     if (!(d->path = av_strdup(path)) || (o->filters && !(d->filters = av_strdup(o->filters))) ||
+         !(d->pkt = av_packet_alloc()) || !(d->frame = av_frame_alloc()) || !(d->cut = av_frame_alloc()) ||
+         !(d->out = av_frame_alloc()) || !(d->pending = av_frame_alloc()))
+@@ -479,10 +494,13 @@
+         }
+         // A chained Ogg file can not seek: decoded from the start, the trimmer drops what comes before the range
+     }
++    if (interrupt_cb(d)) goto fail; // Mornye: cancelled while it opened
++    d->cancelled = NULL;
+     *err = AU_OK;
+     return d;
+ 
+ fail:
++    if (interrupt_cb(d)) *err = AU_ERR_CANCELLED; // Mornye
+     decoder_free(d);
+     return NULL;
+ }
+--- a/lib/ffaudio.c
++++ b/lib/ffaudio.c
+@@ -662,8 +662,26 @@
+     if (o) end_track(ap, o, o->fade_reason ? o->fade_reason : END_SKIPPED);
+ }
+ 
++// Mornye: au_finish_fade()
++static void cmd_finish_fade(AudioPlayer *ap) {
++    cancel_outgoing(ap);
++    lock_mixer(ap);
++    ap->mixer.in_fade.active = false;
++    unlock_mixer(ap);
++}
++
+ static void cmd_seek(AudioPlayer *ap, const Msg *msg) {
+     CHAOS("cmd_seek");
++    if (msg->i64 > 0) { // Mornye: au_seek_track()
++        lock_mixer(ap);
++        TrackState *queued = ap->mixer.next;
++        const bool is_queued = queued && queued->handle == msg->i64;
++        const bool is_current = ap->mixer.current && ap->mixer.current->handle == msg->i64;
++        if (is_queued) queued->start_at = msg->d;
++        unlock_mixer(ap);
++        if (is_queued) track_request_seek(queued, msg->d);
++        if (!is_current) return;
++    }
+     // A seek always cuts: a running crossfade is finished immediately
+     cancel_outgoing(ap);
+     lock_mixer(ap);
+@@ -682,6 +700,33 @@
+     unlock_mixer(ap);
+ }
+ 
++static void cmd_set_track_speed(AudioPlayer *ap, const int32_t handle, const double factor) {
++    lock_mixer(ap);
++    ffa_mutex_lock(ap->format_mutex);
++    for (int i = 0; i < ap->n_tracks; i++) {
++        TrackState *t = ap->tracks[i];
++        if (t->handle != handle || t->speed_factor == factor) continue;
++        t->speed_factor = factor;
++        t->factor_gen++;
++    }
++    ffa_mutex_unlock(ap->format_mutex);
++    unlock_mixer(ap);
++}
++
++static void cmd_set_track_gain(AudioPlayer *ap, const int32_t handle, const float gain) {
++    lock_mixer(ap);
++    for (int i = 0; i < ap->n_tracks; i++) {
++        TrackState *t = ap->tracks[i];
++        if (t->handle != handle) continue;
++        // Before its first sample the value is taken as it is, later it is ramped to
++        if (!t->gain_started) t->user_cur = gain;
++        else if (!t->has_user_gain) t->user_cur = 1.0f;
++        t->user_gain = gain;
++        t->has_user_gain = true;
++    }
++    unlock_mixer(ap);
++}
++
+ static void cmd_set_loop(AudioPlayer *ap, const int loop_count) {
+     ffa_store(&ap->loop_count, loop_count);
+     lock_mixer(ap);
+@@ -817,7 +862,7 @@
+         }
+         if (next) {
+             ffa_store(&next->filter_reconfigure, 1);
+-            track_request_seek(next, 0.0);
++            track_request_seek(next, next->start_at);
+         }
+     }
+ 
+@@ -1267,7 +1312,10 @@
+         case CMD_SEEK:
+         case CMD_SEEK_PERCENT:     cmd_seek(ap, msg); break;
+         case CMD_SET_LOOP:         cmd_set_loop(ap, (int)msg->i64); break;
++        case CMD_FINISH_FADE:      cmd_finish_fade(ap); break;
+         case CMD_SET_END:          cmd_set_end(ap, (int32_t)msg->i64, msg->d); break;
++        case CMD_SET_TRACK_GAIN:  cmd_set_track_gain(ap, (int32_t)msg->i64, (float)msg->d); break;
++        case CMD_SET_TRACK_SPEED:  cmd_set_track_speed(ap, (int32_t)msg->i64, msg->d); break;
+         case CMD_SET_CROSSFADE:    apply_crossfade_config(ap, &msg->crossfade); break;
+         case CMD_SET_GLOBAL_FILTERS:
+         case CMD_SET_DOWNMIX:
+@@ -1521,6 +1569,7 @@
+     ap->downmix = AU_DOWNMIX_FULL_LEVEL;
+     ap->speed = 1.0;
+     ap->keep_pitch = true;
++    ap->pitch = 1.0; // Mornye
+     ap->audio_device_index = -1;
+     ap->use_default_device = true;
+     ap->user_data = user_data;
+@@ -1785,12 +1834,35 @@
+     return post_simple(CMD_SEEK, 0, seconds, false);
+ }
+ 
++int au_seek_track(const int32_t handle, const double seconds) {
++    if (!audio_player) return AU_ERR_NOT_INITIALIZED;
++    if (handle <= 0 || !isfinite(seconds) || seconds < 0) return AU_ERR_INVALID_ARGUMENT;
++    return post_simple(CMD_SEEK, handle, seconds, false);
++}
++
+ int au_set_track_end(const int32_t handle, const double seconds) {
+     if (!audio_player) return AU_ERR_NOT_INITIALIZED;
+     if (handle <= 0 || !isfinite(seconds) || seconds < 0) return AU_ERR_INVALID_ARGUMENT;
+     return post_simple(CMD_SET_END, handle, seconds, false);
+ }
+ 
++int au_set_track_gain(const int32_t handle, const float gain) {
++    if (!audio_player) return AU_ERR_NOT_INITIALIZED;
++    if (handle <= 0 || !(gain >= 0.0f && gain <= 4.0f)) return AU_ERR_INVALID_ARGUMENT;
++    return post_simple(CMD_SET_TRACK_GAIN, handle, gain, false);
++}
++
++int au_set_track_speed(const int32_t handle, const double factor) {
++    if (!audio_player) return AU_ERR_NOT_INITIALIZED;
++    if (handle <= 0 || !isfinite(factor) || factor < 0.25 || factor > 4.0) return AU_ERR_INVALID_ARGUMENT;
++    return post_simple(CMD_SET_TRACK_SPEED, handle, factor, false);
++}
++
++int au_finish_fade(void) {
++    if (!audio_player) return AU_ERR_NOT_INITIALIZED;
++    return post_simple(CMD_FINISH_FADE, 0, 0, false);
++}
++
+ int au_get_shortfall(int64_t out[3]) {
+     AudioPlayer *ap = audio_player;
+     if (!ap) return AU_ERR_NOT_INITIALIZED;
+@@ -1822,6 +1894,28 @@
+     return AU_OK;
+ }
+ 
++// Mornye
++int au_set_pitch(const double factor) {
++    AudioPlayer *ap = audio_player;
++    if (!ap) return AU_ERR_NOT_INITIALIZED;
++    if (!isfinite(factor) || factor < 0.5 || factor > 2.0) return AU_ERR_INVALID_ARGUMENT;
++    ffa_mutex_lock(ap->format_mutex);
++    if (ap->pitch != factor) {
++        ap->pitch = factor;
++        ap->speed_gen++;
++    }
++    ffa_mutex_unlock(ap->format_mutex);
++    return AU_OK;
++}
++
++// Mornye
++int au_set_skip_silence(const bool skip) {
++    AudioPlayer *ap = audio_player;
++    if (!ap) return AU_ERR_NOT_INITIALIZED;
++    ffa_store(&ap->skip_silence, skip ? 1 : 0);
++    return AU_OK;
++}
++
+ int au_set_crossfade(const AuCrossfade *config) {
+     AudioPlayer *ap = audio_player;
+     if (!ap) return AU_ERR_NOT_INITIALIZED;
+--- a/lib/ffaudio.h
++++ b/lib/ffaudio.h
+@@ -408,10 +408,40 @@
+     // exact to the sample. A position past the end ends the track (or loops it).
+     FFAUDIO_API int au_seek(double seconds);
+ 
++    // Mornye: the level of the current or queued track `handle` alone, 0..4, on top of everything else (the part
++    // above 1 goes to au_set_voice_dsp()): a queued
++    // track set before it starts keeps its own level from its first sample. A change while it plays ramps.
++    FFAUDIO_API int au_set_track_gain(int32_t handle, float gain);
++
++    // Mornye: the caller's own processing of one voice's samples, in place, before that track's level, the fades and
++    // the volume. `slot` 0 is the playing track (a join without a gap stays in it), 1 the one fading out; `moved` says
++    // a crossfade takes slot 0 to slot 1. `boost` is the part of au_set_track_gain() above 1. Set before au_init().
++    typedef void (*AuVoiceProcess)(int slot, float *samples, int frames, int channels, int rate, float boost,
++                                   int32_t handle);
++    FFAUDIO_API void au_set_voice_dsp(AuVoiceProcess process, void (*moved)(void));
++
++    // Mornye: a pitch factor, 0.5..2, on top of au_set_speed(); 1 = none.
++    FFAUDIO_API int au_set_pitch(double factor);
++
++    // Mornye: leave out passages quieter than -30 dBFS that last more than 100 ms. Positions stay in file time.
++    FFAUDIO_API int au_set_skip_silence(bool skip);
++
++    // Mornye: au_seek() for the current or queued track `handle`, so a queued track can enter at a position of its
++    // own. Positions stay in file time, and a queued track returns to it when the output re-opens. A running
++    // crossfade is left alone for a queued track.
++    FFAUDIO_API int au_seek_track(int32_t handle, double seconds);
++
+     // Mornye: end the current or queued track `handle` at this position in seconds, as if its file ended there: the
+     // queued track follows on that sample, with the configured crossfade before it. 0 = the whole file again.
+     FFAUDIO_API int au_set_track_end(int32_t handle, double seconds);
+ 
++    // Mornye: the tempo of the current or queued track `handle` alone, 0.25..4, multiplied with au_set_speed()
++    // (the product is clamped to the same limits). Like au_set_speed(), it is heard within about half a second.
++    FFAUDIO_API int au_set_track_speed(int32_t handle, double factor);
++
++    // Mornye: end a running crossfade now: the outgoing track stops and the current one has its full level.
++    FFAUDIO_API int au_finish_fade(void);
++
+     // Mornye: frames the output asked of a track since au_init() and did not get: out[0] the decoder fell behind,
+     // out[1] before the first audio or after a seek, out[2] while waiting for the network.
+     FFAUDIO_API int au_get_shortfall(int64_t out[3]);
+--- a/lib/ffaudio_decoder.h
++++ b/lib/ffaudio_decoder.h
+@@ -59,6 +59,10 @@
+     // The format of the samples handed out: channels 1..8, sample_rate 8000..384000 Hz; 0 = the file's own. More
+     // channels are mixed down with FFmpeg's standard matrix (as AU_DOWNMIX_FULL_LEVEL), fewer are mixed up; other
+     // rates are resampled (with soxr when FFmpeg has it).
++    // Mornye: asked while au_decoder_open() waits; non-zero gives the open up with AU_ERR_CANCELLED. Not asked after
++    // au_decoder_open() has returned, so `opaque` only has to live that long. NULL removes it.
++    FFAUDIO_API int au_decode_options_set_cancel(AuDecodeOptions *options, int (*cancelled)(void *opaque),
++                                                 void *opaque);
+     FFAUDIO_API int au_decode_options_set_format(AuDecodeOptions *options, int channels, int sample_rate);
+ 
+     // A range of the file, as au_play_options_set_range(): start this far in, decode this long (0 = to the end).
+--- a/lib/filtergraph.c
++++ b/lib/filtergraph.c
+@@ -146,39 +146,46 @@
+ }
+ 
+ int build_speed_graph(FilterChain *out, const int rate, const AVChannelLayout *layout, const double speed,
+-                      const bool keep_pitch, const bool use_soxr, const int nb_threads) {
++                      const double pitch, const bool use_soxr, const int nb_threads) {
+     memset(out, 0, sizeof(*out));
+     char layout_str[128], args[256];
+     int ret = describe_layout(layout, layout_str, sizeof(layout_str));
+     if (ret < 0) return ret;
+ 
+-    AVFilterContext *src = NULL, *a = NULL, *b = NULL, *format = NULL, *sink = NULL;
++    AVFilterContext *src = NULL, *format = NULL, *sink = NULL, *chain[5];
++    int count = 0;
+     if (!(out->graph = avfilter_graph_alloc())) return AVERROR(ENOMEM);
+     out->graph->nb_threads = nb_threads;
+     if ((ret = create_float_source(out->graph, &src, rate, layout_str)) < 0) goto fail;
+     if ((ret = create_output_end(out->graph, &format, &sink, rate, layout_str)) < 0) goto fail;
+ 
+-    if (keep_pitch) {
+-        // Two atempo stages at sqrt(speed) each keep both in their best range (0.5..2) for 0.25..4x;
+-        // their instance names let speed changes be sent as commands without rebuilding
+-        char tempo[32];
+-        snprintf(args, sizeof(args), "tempo=%s", ff_format_number(tempo, sizeof(tempo), sqrt(speed), 9, 'f'));
+-        if ((ret = avfilter_graph_create_filter(&a, avfilter_get_by_name("atempo"), SPEED_FILTER_1, args, NULL, out->graph)) < 0 ||
+-            (ret = avfilter_graph_create_filter(&b, avfilter_get_by_name("atempo"), SPEED_FILTER_2, args, NULL, out->graph)) < 0)
+-            goto fail;
+-    }
+-    else {
+-        // Tape-style: relabel the sample rate (faster and higher), then resample back to the output rate
+-        snprintf(args, sizeof(args), "sample_rate=%d", (int)lrint(rate * speed));
+-        if ((ret = avfilter_graph_create_filter(&a, avfilter_get_by_name("asetrate"), "ffaudio_setrate", args, NULL, out->graph)) < 0)
+-            goto fail;
++    // Mornye: `pitch` shifts the pitch by relabelling the sample rate (which also changes the tempo) and resampling
++    // back; atempo then brings the tempo to `speed` and keeps the pitch
++    const bool shifted = fabs(pitch - 1.0) > 1e-6;
++    const double tempo = shifted ? speed / pitch : speed;
++    if (shifted) {
++        snprintf(args, sizeof(args), "sample_rate=%d", (int)lrint(rate * pitch));
++        if ((ret = avfilter_graph_create_filter(&chain[count++], avfilter_get_by_name("asetrate"), "ffaudio_setrate",
++                                                args, NULL, out->graph)) < 0) goto fail;
+         snprintf(args, sizeof(args), "%sout_sample_rate=%d", use_soxr ? "resampler=soxr:precision=28:" : "", rate);
+-        if ((ret = avfilter_graph_create_filter(&b, avfilter_get_by_name("aresample"), "ffaudio_speed_resample", args, NULL, out->graph)) < 0)
+-            goto fail;
++        if ((ret = avfilter_graph_create_filter(&chain[count++], avfilter_get_by_name("aresample"),
++                                                "ffaudio_speed_resample", args, NULL, out->graph)) < 0) goto fail;
+     }
+-    if ((ret = avfilter_link(src, 0, a, 0)) < 0 || (ret = avfilter_link(a, 0, b, 0)) < 0 ||
+-        (ret = avfilter_link(b, 0, format, 0)) < 0)
+-        goto fail;
++    if (!shifted || fabs(tempo - 1.0) > 1e-6) {
++        // Stages at an equal share of the tempo each stay in atempo's best range (0.5..2). Two without a pitch
++        // shift, their instance names let speed changes be sent as commands without rebuilding; three with one,
++        // where the tempo can reach 1/8..8
++        const int stages = shifted ? 3 : 2;
++        const char *names[3] = {SPEED_FILTER_1, SPEED_FILTER_2, "ffaudio_tempo3"};
++        char number[32];
++        snprintf(args, sizeof(args), "tempo=%s",
++                 ff_format_number(number, sizeof(number), pow(tempo, 1.0 / stages), 9, 'f'));
++        for (int i = 0; i < stages; i++)
++            if ((ret = avfilter_graph_create_filter(&chain[count++], avfilter_get_by_name("atempo"), names[i], args,
++                                                    NULL, out->graph)) < 0) goto fail;
++    }
++    for (int i = 0; i <= count; i++)
++        if ((ret = avfilter_link(i ? chain[i - 1] : src, 0, i < count ? chain[i] : format, 0)) < 0) goto fail;
+     if ((ret = avfilter_graph_config(out->graph, NULL)) < 0) goto fail;
+     out->src = src;
+     out->sink = sink;
+@@ -350,7 +357,9 @@
+     const char *maxval = (downmixing && mode == AU_DOWNMIX_NORMALIZED) ? "1" : "1000";
+     char surround[192];
+     const char *downmix_filters = NULL;   // the filters before the conversion, for either direction
+-    if (downmixing) downmix_filters = custom;
++    // Mornye: a mono file keeps its level on both speakers (swr would spread it 3 dB down)
++    if (src_channels == 1 && out_channels == 2) downmix_filters = "pan=stereo|c0=c0|c1=c0";
++    else if (downmixing) downmix_filters = custom;
+     else if (upmixing && upmode == AU_UPMIX_CUSTOM) downmix_filters = up_custom;
+     else if (upmixing && upmode == AU_UPMIX_SURROUND && src_channels <= 2) {
+         // surround takes stereo: a mono file becomes two identical channels, which it steers to the centre
+--- a/lib/filtergraph.h
++++ b/lib/filtergraph.h
+@@ -45,10 +45,11 @@
+ 
+ void free_filter_chain(FilterChain *c);
+ 
+-// Speed stage at the output format: atempo x2 (keep_pitch) or asetrate + aresample (pitch follows speed)
++// Speed stage at the output format: asetrate + aresample shifts the pitch by `pitch` (Mornye: it was keep_pitch),
++// atempo brings the tempo to `speed`
+ #define SPEED_FILTER_1 "ffaudio_tempo1"
+ #define SPEED_FILTER_2 "ffaudio_tempo2"
+-int build_speed_graph(FilterChain *out, int rate, const AVChannelLayout *layout, double speed, bool keep_pitch,
++int build_speed_graph(FilterChain *out, int rate, const AVChannelLayout *layout, double speed, double pitch,
+                       bool use_soxr, int nb_threads);
+ 
+ // The decoder helper's graph (lib/decoder.c): abuffer (src_args) -> aresample to float at out_rate / out_layout (the
+--- a/lib/gain_cache.c
++++ b/lib/gain_cache.c
+@@ -52,6 +52,7 @@
+ #endif
+ 
+ #include "gain_cache.h"
++#include "globals.h" // Mornye: ff_fd_path_parse()
+ #include "once.h"
+ #include "numbers.h"
+ #include "ffaudio_loudness.h"
+@@ -689,7 +690,7 @@
+ 
+ bool gain_cache_lookup(const char *path, AuReplayGain *out) {
+     CHAOS("gain_cache_lookup");
+-    if (!path || !path[0]) return false;
++    if (!path || !path[0] || ff_fd_path_parse(path) >= 0) return false; // Mornye: see au_gain_cache_set()
+     FfMutex *m = cache_mutex();
+     if (!m) return false;
+     ffa_mutex_lock(m);
+@@ -761,6 +762,8 @@
+ int au_gain_cache_set(const char *path, const AuReplayGain *rg) {
+     CHAOS("au_gain_cache_set");
+     if (!path || !path[0] || !rg) return AU_ERR_INVALID_ARGUMENT;
++    // Mornye: a descriptor name is reused for other files, so it never names a gain
++    if (ff_fd_path_parse(path) >= 0) return AU_ERR_UNSUPPORTED;
+     FfMutex *m = cache_mutex();
+     if (!m) return AU_ERR_SDL;
+ 
+--- a/lib/globals.h
++++ b/lib/globals.h
+@@ -241,8 +241,11 @@
+     FilterChain user;                   // worker only: user + global filters, may be empty
+     FilterChain speed_chain;            // worker only: tempo / rate change, empty at normal speed
+     double speed_cur;                   // worker only: speed the speed chain was built for
+-    bool speed_keep_pitch_cur;          // worker only
++    bool speed_shifted;                 // Mornye: worker only, the speed chain shifts the pitch
++    int64_t silent_run;                 // Mornye: worker only, frames of silence queued last
+     int32_t speed_gen_seen;             // worker only: last applied AudioPlayer.speed_gen
++    double speed_factor;                // Mornye: this track's own tempo on top of the speed (format_mutex)
++    int32_t factor_gen, factor_gen_seen; // Mornye: speed_factor changes (format_mutex); last applied (worker)
+     double speed_seg_in;                // worker only: file position where the current speed segment began
+     double speed_in_end;                // worker only: file position just past the last frame fed into it
+     int64_t speed_seg_out;              // worker only: samples output since then
+@@ -309,6 +312,9 @@
+     double play_speed;                  // speed of the audio being played (file seconds per output second)
+     bool started;                       // produced at least one sample
+     double end_at;                      // Mornye: play no further than this position (mixer lock); 0 = the whole file
++    bool has_user_gain;                 // Mornye: au_set_track_gain() (mixer lock)
++    float user_gain, user_cur;          // Mornye: its target and the value reached
++    double start_at;                    // Mornye: where a queued track enters (au_seek_track(), mixer lock)
+     bool announced;                     // MIX_EV_TRACK_STARTED has been sent
+     int32_t loops_heard;                // loops reported so far (compared with loops_started)
+     int32_t last_frame_serial;          // serial of last_frame_pts
+@@ -426,6 +432,8 @@
+     CMD_SEEK_PERCENT,
+     CMD_SET_LOOP,
+     CMD_SET_END,                    // Mornye: au_set_track_end()
++    CMD_SET_TRACK_SPEED, CMD_SET_TRACK_GAIN,            // Mornye: au_set_track_speed()
++    CMD_FINISH_FADE,                // Mornye: au_finish_fade()
+     CMD_CONFIGURE_DEVICE,
+     CMD_OPEN_DEVICE,
+     CMD_SET_CROSSFADE,
+@@ -580,6 +588,8 @@
+     AuReplayGainSettings replaygain;      // guarded by format_mutex
+     double speed;                       // guarded by format_mutex, playback speed (1 = normal)
+     bool keep_pitch;                    // guarded by format_mutex
++    double pitch;                       // Mornye: au_set_pitch() (format_mutex)
++    FfAtomic skip_silence;              // Mornye: au_set_skip_silence()
+     int32_t speed_gen;                  // guarded by format_mutex, bumped on every change
+     char *downmix_filters;              // guarded by format_mutex, AU_DOWNMIX_CUSTOM only
+     AU_UPMIX upmix;                     // guarded by format_mutex
+--- a/lib/mixer.c
++++ b/lib/mixer.c
+@@ -99,6 +99,15 @@
+     m->wake_control = true;
+ }
+ 
++// Mornye: au_set_voice_dsp()
++static AuVoiceProcess voice_process;
++static void (*voice_moved)(void);
++
++void au_set_voice_dsp(AuVoiceProcess process, void (*moved)(void)) {
++    voice_process = process;
++    voice_moved = moved;
++}
++
+ //+-----------------------------------------------------+
+ //| Transitions                                         |
+ //+-----------------------------------------------------+
+@@ -120,6 +129,7 @@
+             const float p = (float)m->in_fade.pos / (float)m->in_fade.len;
+             start = (int64_t)((1.0f - p) * (float)len);
+         }
++        if (outgoing == m->current && voice_moved) voice_moved();
+         m->outgoing = outgoing;
+         m->out_fade.active = true;
+         m->out_fade.pos = start;
+@@ -290,7 +300,7 @@
+     }
+ }
+ 
+-static void add_voice(Mixer *m, TrackState *t, float *dst, const float *src, const int frames, const int channels,
++static void add_voice(Mixer *m, TrackState *t, float *dst, float *src, const int frames, const int channels,
+                       const FadeState *fade, const bool fading_out) {
+     // A track that has produced nothing yet (its file may not even be open) must not fix its starting gain:
+     // that is read with its first samples, when the worker has set it
+@@ -298,14 +308,22 @@
+     float target;
+     const float step = track_gain_step(m, t, &target);
+     const float from = t->gain_cur;
+-    float g0 = voice_gain_at(t, from, step, target, fade, fading_out, 0);
++    // Mornye: au_set_track_gain(), reached over this chunk; what is above 1 is the voice processing's boost
++    const float level = t->has_user_gain ? t->user_gain : 1.0f;
++    const float own = FFMIN(level, 1.0f);
++    const float own_from = t->has_user_gain ? FFMIN(t->user_cur, 1.0f) : 1.0f;
++    if (voice_process)
++        voice_process(fading_out ? 1 : 0, src, frames, channels, m->rate, FFMAX(level, 1.0f), t->handle);
++    float g0 = voice_gain_at(t, from, step, target, fade, fading_out, 0) * own_from;
+     for (int b = 0; b < frames; b += GAIN_BLOCK) {
+         const int n = FFMIN(GAIN_BLOCK, frames - b);
+-        const float g1 = voice_gain_at(t, from, step, target, fade, fading_out, b + n);
++        const float g1 = voice_gain_at(t, from, step, target, fade, fading_out, b + n)
++                         * (own_from + (own - own_from) * (float)(b + n) / (float)frames);
+         mix_block(dst + (size_t)b * channels, src + (size_t)b * channels, n, channels, g0, (g1 - g0) / (float)n);
+         g0 = g1;
+     }
+     t->gain_cur = ramp_at(from, step, target, frames);
++    t->user_cur = own;
+     t->resume_fade = FFMAX(0, t->resume_fade - frames);
+ }
+ 
+--- a/lib/track.c
++++ b/lib/track.c
+@@ -299,6 +299,7 @@
+     t->duration_s = -1;
+     t->last_frame_pts = NAN;
+     t->play_speed = 1.0;
++    t->speed_factor = 1.0; // Mornye
+     ffa_store_relaxed(&t->eos_serial, -1);
+     ffa_store(&t->loops_remaining, ffa_load(&ap->loop_count));
+ 
+@@ -1247,6 +1248,25 @@
+     }
+ }
+ 
++// Mornye: au_set_skip_silence(). The length of the run of 10 ms blocks at src that are all kept, or all left out.
++static int silence_span(TrackState *t, const float *src, const int frames, const int channels, const int rate,
++                        bool *drop) {
++    const int block = FFMAX(1, rate / 100);
++    int done = 0;
++    while (done < frames) {
++        const int n = FFMIN(block, frames - done);
++        float peak = 0.0f;
++        for (int i = done * channels; i < (done + n) * channels; i++) peak = fmaxf(peak, fabsf(src[i]));
++        const int64_t run = peak < 1.0f / 32.0f ? t->silent_run + n : 0;
++        const bool leave_out = run > rate / 10;
++        if (done && leave_out != *drop) break;
++        *drop = leave_out;
++        t->silent_run = run;
++        done += n;
++    }
++    return done;
++}
++
+ // Copy a converted frame into the ring (in pieces of at most RING_MAX_CHUNK_FRAMES); the frame is unreferenced
+ static int queue_frame(TrackState *t, AVFrame *frame, const AVRational tb, const int serial) {
+     CHAOS("queue_frame");
+@@ -1260,7 +1280,15 @@
+     const float *src = (const float *)frame->data[0];
+     int ret = 0;
+     for (int done = 0; done < frame->nb_samples;) {
+-        const int n = FFMIN(frame->nb_samples - done, RING_MAX_CHUNK_FRAMES);
++        int n = FFMIN(frame->nb_samples - done, RING_MAX_CHUNK_FRAMES);
++        if (ffa_load(&t->ap->skip_silence)) {
++            bool drop = false;
++            n = silence_span(t, src + (size_t)done * channels, n, channels, frame->sample_rate, &drop);
++            if (drop) {
++                done += n;
++                continue;
++            }
++        }
+         const int room = ring_wait_room(t, n, serial);
+         if (room <= 0) {
+             ret = room < 0 ? AVERROR_EXIT : 0;
+@@ -1309,7 +1337,8 @@
+         // The estimate drifts a little with every live speed change (the filters hold some audio). The real
+         // position can not be ahead of what went in, nor further behind it than the filters can hold: keep it
+         // in that window and restart the segment from there, so errors never add up
+-        const double lo = t->speed_in_end - SPEED_MAX_LAG_SECONDS;
++        // Mornye: the three atempo stages of a pitch shift hold more
++        const double lo = t->speed_in_end - SPEED_MAX_LAG_SECONDS * (t->speed_shifted ? 3 : 1);
+         if (file_pos > t->speed_in_end || file_pos < lo) {
+             file_pos = file_pos > t->speed_in_end ? t->speed_in_end : lo;
+             t->speed_seg_in = file_pos;
+@@ -1361,18 +1390,23 @@
+     AVChannelLayout layout = {0};
+     ffa_mutex_lock(ap->format_mutex);
+     const int32_t gen = ap->speed_gen;
+-    const double speed = ap->speed > 0 ? ap->speed : 1.0;
++    const int32_t factor_gen = t->factor_gen; // Mornye: the track's own tempo multiplies the speed
++    const double speed = av_clipd((ap->speed > 0 ? ap->speed : 1.0) * t->speed_factor, 0.25, 4.0);
+     const bool keep_pitch = ap->keep_pitch;
+-    int ret = gen != t->speed_gen_seen ? av_channel_layout_copy(&layout, &ap->audio_target.ch_layout) : 0;
++    const double pitch = (keep_pitch ? 1.0 : speed) * (ap->pitch > 0 ? ap->pitch : 1.0); // Mornye
++    const bool changed = gen != t->speed_gen_seen || factor_gen != t->factor_gen_seen;
++    int ret = changed ? av_channel_layout_copy(&layout, &ap->audio_target.ch_layout) : 0;
+     ffa_mutex_unlock(ap->format_mutex);
+-    if (gen == t->speed_gen_seen || ret < 0) {
++    if (!changed || ret < 0) {
+         av_channel_layout_uninit(&layout);
+         return 0;
+     }
+     t->speed_gen_seen = gen;
++    t->factor_gen_seen = factor_gen;
+ 
+-    const bool want = fabs(speed - 1.0) > 1e-6;
+-    if (want && t->speed_chain.graph && keep_pitch && t->speed_keep_pitch_cur) {
++    const bool shifted = fabs(pitch - 1.0) > 1e-6;
++    const bool want = fabs(speed - 1.0) > 1e-6 || shifted;
++    if (want && !shifted && t->speed_chain.graph && !t->speed_shifted) {
+         char arg[32];
+         ff_format_number(arg, sizeof(arg), sqrt(speed), 9, 'f');
+         if (avfilter_graph_send_command(t->speed_chain.graph, SPEED_FILTER_1, "tempo", arg, NULL, 0, 0) >= 0 &&
+@@ -1392,11 +1426,11 @@
+         av_channel_layout_uninit(&layout);
+         return ret;
+     }
+-    if (want && (ret = build_speed_graph(&t->speed_chain, t->convert_rate, &layout, speed, keep_pitch,
++    if (want && (ret = build_speed_graph(&t->speed_chain, t->convert_rate, &layout, speed, pitch,
+                                          ap->use_soxr, ap->filter_nbthreads)) < 0)
+         ff_log(AU_LOG_ERROR, "Could not set the playback speed to %.2f: %s", speed, av_err2str(ret));
+     t->speed_cur = t->speed_chain.graph ? speed : 1.0;
+-    t->speed_keep_pitch_cur = keep_pitch;
++    t->speed_shifted = shifted;
+     av_channel_layout_uninit(&layout);
+     return 0;
+ }

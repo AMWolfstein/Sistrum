@@ -329,6 +329,35 @@ void main() {
       expect(completions, 0);
     });
 
+    test(
+      'a pause that lands past the end ends the song once it goes on',
+      () async {
+        await playClip(PlaybackClip(start: _s(182), end: _s(300.5)));
+        await deck.pause();
+        inner.tick(_s(300.52));
+        await _settle();
+        expect(completions, 0);
+        await deck.resume();
+        expect(inner.seeks, [_s(182)], reason: 'Play must not start it over');
+        inner.tick(_s(300.53));
+        await _settle();
+        expect(completions, 1);
+      },
+    );
+
+    test('a finished song completes once and starts over on Play', () async {
+      await playClip(PlaybackClip(start: _s(182), end: _s(300.5)));
+      await deck.finish();
+      await deck.finish();
+      inner.completions.add(null);
+      await _settle();
+      expect(completions, 1);
+      expect(deck.state, PlaybackDeckState.completed);
+      await deck.resume();
+      expect(inner.seeks, [_s(182), _s(182)]);
+      expect(deck.state, PlaybackDeckState.playing);
+    });
+
     test('ticks are read near the end whatever the player wants', () async {
       deck.startPositionUpdates(
         const Duration(milliseconds: 200),

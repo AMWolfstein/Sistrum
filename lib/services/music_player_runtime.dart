@@ -520,8 +520,7 @@ class MusicPlayerRuntime {
     // skipping would outrun.
     playbackSkipSilence.value =
         settings.skipSilence &&
-        settings.media3Engine &&
-        !playbackFFaudioEngine.value &&
+        (settings.media3Engine || playbackFFaudioEngine.value) &&
         !settings.autoMix &&
         dependencies.isAndroid;
     playbackSpatialAudio.value = settings.spatialAudio;

@@ -65,6 +65,8 @@ public final class FFaudioEngine {
         public final long callbacks, frames, soundFrames;
         /** Missing frames: decoder behind, before the first audio or after a seek, network refill. */
         public final long shortfallFrames, startFrames, networkFrames;
+        /** Oboe's spatialization behavior of the stream: 1 auto, 2 never, 0 not reported. */
+        public final int spatial;
 
         Output(long[] v) {
             open = v[0] != 0;
@@ -87,6 +89,7 @@ public final class FFaudioEngine {
             shortfallFrames = v[17];
             startFrames = v[18];
             networkFrames = v[19];
+            spatial = (int) v[20];
         }
 
         @Override
@@ -123,9 +126,51 @@ public final class FFaudioEngine {
         return "fdsource:" + fd;
     }
 
+    /** The level of one current or queued track, 0..4; above 1 is a boost. */
+    public static native int setTrackGain(int handle, float gain);
+
+    /** See {@code me_set_equalizer()}. */
+    public static int setEqualizer(double[] values) {
+        return nativeSetEqualizer(values);
+    }
+
+    /** 0.25..4; without {@code keepPitch} the pitch follows the rate. */
+    public static native int setSpeed(double factor, boolean keepPitch);
+
+    /** A pitch factor, 0.5..2, on top of {@link #setSpeed}. */
+    public static native int setPitch(double factor);
+
+    public static native int setSkipSilence(boolean skip);
+
+    /** Whether the system may spatialize the output. */
+    public static native int setSpatial(boolean spatial);
+
+    /** Queues a planned mix, see {@code me_queue_mix()}. */
+    public static int queueMix(String path, double start, double fade, boolean limitSum) {
+        return nativeQueueMix(path.getBytes(StandardCharsets.UTF_8), start, fade, limitSum);
+    }
+
     /** Decodes the whole file beside playback; its frames, or a negative result code. */
     public static long decode(String path) {
         return nativeDecode(path.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** An FFmpeg audio filter graph over every track; "" removes it. */
+    public static int setFilters(String filters) {
+        return nativeSetFilters(filters.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** An FFmpeg audio filter graph over one current or queued track; "" removes it. */
+    public static int setTrackFilters(int handle, String filters) {
+        return nativeSetTrackFilters(handle, filters.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Ends a running crossfade now, see {@code me_finish_fade()}. */
+    public static native int finishFade();
+
+    /** Test hook: whether the gain cache keeps a value for this name. */
+    public static boolean gainCacheKeeps(String path) {
+        return nativeGainCacheKeeps(path.getBytes(StandardCharsets.UTF_8)) == 1;
     }
 
     public static Status status() {
@@ -159,6 +204,9 @@ public final class FFaudioEngine {
     /** Ends the current or queued track at this position in seconds; 0 = the whole file. */
     public static native int setTrackEnd(int handle, double seconds);
 
+    /** The tempo of one current or queued track, on top of {@link #setSpeed}. */
+    public static native int setTrackSpeed(int handle, double factor);
+
     /** Linear crossfade into the queued track at a track's end; 0 = gapless. */
     public static native int setCrossfade(double seconds);
 
@@ -179,6 +227,15 @@ public final class FFaudioEngine {
     private static native int nativePlay(byte[] path);
 
     private static native int nativeQueue(byte[] path);
+
+    private static native int nativeSetEqualizer(double[] values);
+
+    private static native int nativeQueueMix(byte[] path, double start, double fade, boolean limitSum);
+
+    private static native int nativeSetFilters(byte[] filters);
+    private static native int nativeSetTrackFilters(int handle, byte[] filters);
+
+    private static native int nativeGainCacheKeeps(byte[] path);
 
     private static native double[] nativeStatus();
 

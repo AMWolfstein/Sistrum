@@ -1,7 +1,9 @@
 /* Mornye audio engine: FFaudio played through Oboe. Copyright (c) 2026 Mornye. GPL-3.0-or-later. */
+#include "mornye_dsp.h"
 #include "mornye_engine.h"
 #include "mornye_net.h"
 
+#include <cmath>
 #include <ffaudio.h>
 #include <ffaudio_decoder.h>
 #include <oboe/Oboe.h>
@@ -37,6 +39,14 @@ constexpr int kOpenAttempts = 20;
 // After that many failed opens in a row the output is retried at this rate for as long as the engine runs.
 constexpr auto kSlowRetry = std::chrono::seconds(3);
 std::atomic<bool> refuseOutput{false};
+
+mornye_dsp::Processor dsp;
+
+void voiceProcess(int slot, float *samples, int frames, int channels, int rate, float boost, int32_t handle) {
+    dsp.process(slot, samples, frames, channels, rate, boost, handle);
+}
+
+void voiceMoved() { dsp.moved(); }
 
 // Android has no mask with FFaudio's 5 or 7 channel order: render into the 5.1 or 7.1 layout instead.
 int streamChannels(int requested) {
@@ -93,6 +103,16 @@ public:
         if (thread_.joinable()) thread_.join();
     }
 
+    // Whether the system may spatialize the stream; a change opens a new one.
+    void setSpatial(bool spatial) {
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (spatial_.exchange(spatial) == spatial) return;
+            disconnect_ = true;
+        }
+        changed_.notify_all();
+    }
+
     void disconnectForTest() {
         {
             std::lock_guard<std::mutex> lock(mutex_);
@@ -100,6 +120,9 @@ public:
         }
         changed_.notify_all();
     }
+
+    // Odd while the callback renders and counts, and different after each callback.
+    uint32_t renderSequence() const { return sequence_.load(std::memory_order_acquire); }
 
     me_output_t info() {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -114,6 +137,7 @@ public:
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream *stream, void *data, int32_t frames) override {
         const int channels = stream->getChannelCount();
         auto *samples = static_cast<float *>(data);
+        sequence_.fetch_add(1, std::memory_order_acq_rel);
         if (au_render(samples, frames, channels, stream->getSampleRate()) < 0) {
             std::memset(samples, 0, sizeof(float) * frames * channels);
         }
@@ -129,6 +153,7 @@ public:
         callbacks_.fetch_add(1, std::memory_order_relaxed);
         frames_.fetch_add(frames, std::memory_order_relaxed);
         soundFrames_.fetch_add(sound, std::memory_order_relaxed);
+        sequence_.fetch_add(1, std::memory_order_release);
         return oboe::DataCallbackResult::Continue;
     }
 
@@ -153,6 +178,8 @@ private:
             ->setPerformanceMode(oboe::PerformanceMode::None)
             ->setUsage(oboe::Usage::Media)
             ->setContentType(oboe::ContentType::Music)
+            ->setSpatializationBehavior(spatial_.load() ? oboe::SpatializationBehavior::Auto
+                                                        : oboe::SpatializationBehavior::Never)
             ->setDataCallback(this)
             ->setErrorCallback(this);
         channels = streamChannels(channels);
@@ -194,6 +221,7 @@ private:
         info_.sharing_mode = static_cast<int32_t>(stream->getSharingMode());
         info_.performance_mode = static_cast<int32_t>(stream->getPerformanceMode());
         info_.device_id = stream->getDeviceId();
+        info_.spatial = static_cast<int32_t>(stream->getSpatializationBehavior());
         info_.underruns = -1;
         info_.latency_ms = 0;
     }
@@ -272,9 +300,11 @@ private:
     std::condition_variable changed_;
     bool quit_ = false, lost_ = false, disconnect_ = false, started_ = false;
     int channels_ = 0;
+    std::atomic<bool> spatial_{true};
     oboe::AudioStream *current_ = nullptr;
     me_output_t info_{};
     std::atomic<int64_t> callbacks_{0}, frames_{0}, soundFrames_{0};
+    std::atomic<uint32_t> sequence_{0};
 };
 
 std::mutex api;          // every call but the audio callback; not held while a render or decode runs
@@ -285,6 +315,11 @@ bool closing = false;
 int renders = 0, decodes = 0;    // decodes: opened, not yet closed
 uint32_t shutdowns = 0;
 std::set<AuDecoder *> decoders;
+// Opens that can be ended: of me_decode(), and of me_decoder_open() by ticket. Guarded by `api`.
+using Cancel = std::shared_ptr<std::atomic<bool>>;
+std::set<Cancel> opening;
+std::map<int32_t, Cancel> tickets;
+int32_t lastTicket = 0;
 std::condition_variable idle;
 std::mutex rendering;    // FFaudio renders on one thread at a time
 // Never destroyed: a late Oboe error callback must find it.
@@ -301,6 +336,22 @@ bool librariesMatchHeaders() {
         AV_VERSION_MAJOR(swresample_version()) == LIBSWRESAMPLE_VERSION_MAJOR;
 }
 
+int cancelled(void *flag) { return static_cast<std::atomic<bool> *>(flag)->load(); }
+
+// au_decoder_open() that ends when `cancel` is set.
+AuDecoder *openDecoder(const char *path, int sample_rate, const Cancel &cancel, int *error) {
+    AuDecodeOptions *options = au_decode_options_create();
+    if (!options) {
+        *error = AU_ERR_NO_MEMORY;
+        return nullptr;
+    }
+    *error = au_decode_options_set_format(options, 0, sample_rate);
+    if (cancel) au_decode_options_set_cancel(options, cancelled, cancel.get());
+    AuDecoder *decoder = *error == AU_OK ? au_decoder_open(path, options, error) : nullptr;
+    au_decode_options_free(options);
+    return decoder;
+}
+
 // Guarded by `api`: the paths of the tracks the player holds.
 std::map<int32_t, std::string> tracks;
 
@@ -310,6 +361,12 @@ int32_t add(const char *path, Play play) {
     const int32_t handle = play(path, nullptr);
     if (handle > 0) tracks[handle] = path;
     return handle;
+}
+
+// Equal power, scaled so both sides of a crossfade together never pass 1; the mixer mirrors it for the fade-out
+float limitedEqualPower(float t, void *) {
+    const float in = std::sin(t * 1.57079632679f);
+    return in / std::fmax(1.0f, in + std::cos(t * 1.57079632679f));
 }
 
 // FFaudio says this, after the path, of a file that stops short. It keeps 255 characters of the message.
@@ -336,6 +393,7 @@ int me_init(int channels) {
     if (!librariesMatchHeaders()) return AU_ERR_UNSUPPORTED;
     int result = au_set_hint(AU_HINT_OUTPUT, "application");
     if (result != AU_OK) return result;
+    au_set_voice_dsp(voiceProcess, voiceMoved);
     result = au_init("Mornye", nullptr, nullptr);
     if (result != AU_OK) return result;
     offline = channels == ME_OFFLINE;
@@ -359,9 +417,12 @@ int me_shutdown(void) {
     // A render waiting for a stalled source ends with au_stop(), a decode with its interrupt
     do {
         au_stop();
+        for (const Cancel &cancel : opening) cancel->store(true);
         for (AuDecoder *decoder : decoders) au_decoder_interrupt(decoder);
     } while (!idle.wait_for(lock, std::chrono::milliseconds(50), [] { return renders == 0 && decodes == 0; }));
     const int result = au_shutdown();
+    dsp.reset();
+    output().setSpatial(true);
     initialized = false;
     closing = false;
     return result;
@@ -369,6 +430,29 @@ int me_shutdown(void) {
 
 int32_t me_play(const char *path) { return withPlayer([&] { return add(path, au_play); }); }
 int32_t me_queue(const char *path) { return withPlayer([&] { return add(path, au_queue); }); }
+int32_t me_queue_mix(const char *path, double start, double fade, int limit_sum) {
+    if (!std::isfinite(start) || start < 0 || !std::isfinite(fade) || fade < 0) return AU_ERR_INVALID_ARGUMENT;
+    return withPlayer([&] {
+        AuPlayOptions *options = au_play_options_create();
+        if (!options) return static_cast<int32_t>(AU_ERR_NO_MEMORY);
+        AuFade curve{};
+        curve.seconds = fade;
+        curve.curve = limit_sum ? AU_FADE_CUSTOM : AU_FADE_EQUAL_POWER;
+        if (limit_sum) curve.custom = limitedEqualPower;
+        int32_t handle = au_play_options_set_fade_in(options, &curve);
+        if (handle == AU_OK) {
+            mornye_net_take_lost(path);
+            handle = au_queue(path, options);
+        }
+        au_play_options_free(options);
+        if (handle > 0) {
+            tracks[handle] = path;
+            if (start > 0) au_seek_track(handle, start);
+        }
+        return handle;
+    });
+}
+
 int me_pause(int paused) { return withPlayer([&] { return au_pause(paused != 0); }); }
 int me_seek(double seconds) { return withPlayer([&] { return au_seek(seconds); }); }
 int me_skip(void) { return withPlayer([] { return au_skip(); }); }
@@ -429,9 +513,16 @@ int me_poll_event(me_event_t *out) {
 
 int me_get_output(me_output_t *out) {
     return withPlayer([&] {
-        *out = offline ? me_output_t{} : output().info();
+        // All counters of one instant: read again while a callback ran in between, for 20 ms at most.
         int64_t missing[3] = {};
-        au_get_shortfall(missing);
+        for (int attempt = 0;; ++attempt) {
+            const uint32_t before = output().renderSequence();
+            *out = offline ? me_output_t{} : output().info();
+            au_get_shortfall(missing);
+            std::atomic_thread_fence(std::memory_order_acquire);
+            if ((!(before & 1) && output().renderSequence() == before) || attempt == 200) break;
+            std::this_thread::sleep_for(std::chrono::microseconds(100));
+        }
         out->shortfall_frames = missing[0];
         out->start_frames = missing[1];
         out->network_frames = missing[2];
@@ -440,7 +531,58 @@ int me_get_output(me_output_t *out) {
 }
 
 int me_set_track_end(int32_t handle, double seconds) {
-    return withPlayer([&] { return au_set_track_end(handle, seconds); });
+    return withPlayer([&] {
+        return tracks.count(handle) ? au_set_track_end(handle, seconds) : static_cast<int>(AU_ERR_INVALID_ARGUMENT);
+    });
+}
+
+int me_set_track_speed(int32_t handle, double factor) {
+    return withPlayer([&] {
+        return tracks.count(handle) ? au_set_track_speed(handle, factor) : static_cast<int>(AU_ERR_INVALID_ARGUMENT);
+    });
+}
+
+int me_set_track_gain(int32_t handle, float gain) {
+    return withPlayer([&] {
+        return tracks.count(handle) ? au_set_track_gain(handle, gain) : static_cast<int>(AU_ERR_INVALID_ARGUMENT);
+    });
+}
+
+int me_set_track_filters(int32_t handle, const char *filters) {
+    return withPlayer([&] {
+        return tracks.count(handle) ? au_set_track_filters(handle, filters ? filters : "")
+                                    : static_cast<int>(AU_ERR_INVALID_ARGUMENT);
+    });
+}
+
+int me_finish_fade(void) { return withPlayer([&] { return au_finish_fade(); }); }
+
+int me_set_equalizer(const double *values, int count) {
+    return withPlayer([&] {
+        return static_cast<int>(dsp.configure(values, count) ? AU_OK : AU_ERR_INVALID_ARGUMENT);
+    });
+}
+
+int me_set_pitch(double factor) { return withPlayer([&] { return au_set_pitch(factor); }); }
+
+int me_set_skip_silence(int skip) { return withPlayer([&] { return au_set_skip_silence(skip != 0); }); }
+
+int me_set_spatial(int spatial) {
+    return withPlayer([&] {
+        output().setSpatial(spatial != 0);
+        return static_cast<int>(AU_OK);
+    });
+}
+
+int me_set_filters(const char *filters) { return withPlayer([&] { return au_set_filters(filters); }); }
+
+int me_debug_gain_cache_keeps(const char *path) {
+    return withPlayer([&] {
+        const AuReplayGain gain{};
+        au_gain_cache_set(path, &gain);
+        AuReplayGain kept;
+        return static_cast<int>(au_gain_cache_get(path, &kept));
+    });
 }
 
 int me_set_crossfade(double seconds) {
@@ -476,19 +618,26 @@ int me_render_offline(float *out, int frames, int channels, int sample_rate) {
 }
 
 int64_t me_decode(const char *path) {
+    const auto cancel = std::make_shared<std::atomic<bool>>(false);
+    // me_shutdown() waits for a network open, which ends at once; a descriptor read blocked in the kernel would
+    // hold it, so such an open is only asked to end.
+    const bool awaited = path && au_is_network_url(path);
     uint32_t generation;
     {
         std::lock_guard<std::mutex> lock(api);
         if (!initialized || closing) return AU_ERR_NOT_INITIALIZED;
         generation = shutdowns;
+        opening.insert(cancel);
+        if (awaited) ++decodes;
     }
-    // FFaudio can not interrupt an open: me_shutdown() does not wait for one (it shares nothing with the player),
-    // and a decoder that opens after a shutdown is closed unread.
     int error = AU_OK;
-    AuDecoder *decoder = au_decoder_open(path, nullptr, &error);
-    if (!decoder) return error;
+    AuDecoder *decoder = openDecoder(path, 0, cancel, &error);
     {
         std::lock_guard<std::mutex> lock(api);
+        opening.erase(cancel);
+        if (awaited) --decodes;
+        idle.notify_all();
+        if (!decoder) return error;
         if (generation != shutdowns) au_decoder_interrupt(decoder);
         ++decodes;
         decoders.insert(decoder);
@@ -509,13 +658,34 @@ int64_t me_decode(const char *path) {
     return total;
 }
 
-me_decoder_t *me_decoder_open(const char *path, int sample_rate, me_pcm_format_t *format, int *error) {
+int32_t me_decoder_ticket(void) {
+    std::lock_guard<std::mutex> lock(api);
+    lastTicket = lastTicket == INT32_MAX ? 1 : lastTicket + 1;
+    tickets[lastTicket] = std::make_shared<std::atomic<bool>>(false);
+    return lastTicket;
+}
+
+void me_decoder_cancel_open(int32_t ticket) {
+    std::lock_guard<std::mutex> lock(api);
+    const auto found = tickets.find(ticket);
+    if (found != tickets.end()) found->second->store(true);
+}
+
+me_decoder_t *me_decoder_open(const char *path, int sample_rate, me_pcm_format_t *format, int *error,
+                              int32_t ticket) {
+    Cancel cancel;
+    {
+        std::lock_guard<std::mutex> lock(api);
+        const auto found = tickets.find(ticket);
+        if (found != tickets.end()) cancel = found->second;
+    }
     int result = librariesMatchHeaders() ? AU_OK : AU_ERR_UNSUPPORTED;
-    AuDecodeOptions *options = result == AU_OK ? au_decode_options_create() : nullptr;
-    if (result == AU_OK && !options) result = AU_ERR_NO_MEMORY;
-    if (result == AU_OK) result = au_decode_options_set_format(options, 0, sample_rate);
-    AuDecoder *decoder = result == AU_OK ? au_decoder_open(path, options, &result) : nullptr;
-    au_decode_options_free(options);
+    if (result == AU_OK && cancel && cancel->load()) result = AU_ERR_CANCELLED;
+    AuDecoder *decoder = result == AU_OK ? openDecoder(path, sample_rate, cancel, &result) : nullptr;
+    {
+        std::lock_guard<std::mutex> lock(api);
+        tickets.erase(ticket);
+    }
     if (decoder) {
         *format = {au_decoder_channels(decoder), au_decoder_sample_rate(decoder), au_decoder_duration(decoder)};
     }

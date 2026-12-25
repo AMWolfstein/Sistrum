@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:mornye/services/ffaudio_playback_deck.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,11 +12,13 @@ import 'package:mornye/services/autoplay_history.dart';
 import 'package:mornye/services/automix_analyzer.dart';
 import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/music_haptics.dart';
+import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/playback_notification.dart';
 import 'package:mornye/models/automix_options.dart';
 import 'package:mornye/services/automix_effect_renderer.dart';
 import 'package:mornye/services/automix_status.dart';
 
+import 'ffaudio_engine_fake.dart';
 import 'virtual_time.dart';
 
 class FakeEffectRenderer extends AutoMixEffectRenderer {
@@ -355,6 +358,9 @@ late FakeHapticsAnalyzer hapticsAnalyzer;
 late List<String?> hapticSongs;
 late VirtualTime time;
 
+/// The engine of the run [setUpMusicPlayerHarness] set up with `ffaudio`.
+late FFaudioEngineFake engine;
+
 void _setUpPlayer() {
   musicPlayerRuntime.configure(
     musicPlayerRuntime.settings.copyWith(
@@ -394,11 +400,20 @@ void _setUpPlayer() {
 }
 
 /// Registers the shared player setUp and tearDown in the calling `main`.
-void setUpMusicPlayerHarness() {
+void setUpMusicPlayerHarness({bool ffaudio = false}) {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
 
   setUp(() {
+    // Each file picks its engine, whatever the define says.
+    final defined = playbackFFaudioEngine.value;
+    playbackFFaudioEngine.value = ffaudio;
+    addTearDown(() => playbackFFaudioEngine.value = defined);
+    if (ffaudio) {
+      engine = FFaudioEngineFake()..duration = const Duration(minutes: 1);
+      FFaudioPlaybackDeck.debugEngine = engine;
+      addTearDown(() => FFaudioPlaybackDeck.debugEngine = null);
+    }
     time = VirtualTime();
     autoMixStopwatch = time.stopwatch;
     addTearDown(() => autoMixStopwatch = Stopwatch.new);
@@ -421,6 +436,10 @@ void setUpMusicPlayerHarness() {
     expect(native.live, isEmpty);
     expect(native.playing, isEmpty);
     expect(autoMixStatus.value, AutoMixStatus.idle);
+    if (ffaudio) {
+      expect(engine.current, 0);
+      expect(engine.queued, 0);
+    }
     for (final tail in effectRenderer.tails) {
       expect(await tail.directory.exists(), isFalse);
     }

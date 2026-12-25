@@ -18,6 +18,7 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/autoplay_ranker.dart';
 import 'package:mornye/services/music_playback_deck.dart';
+import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/music_player_service.dart'
     show resetAutoplayLearning;
 import 'package:mornye/services/song_analysis.dart';
@@ -278,6 +279,10 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final accessibleNavigation = MediaQuery.accessibleNavigationOf(context);
+    // A stored USB setting counts as off for the FFaudio engine, which has
+    // the settings that otherwise need the Media3 one.
+    final bitPerfect = settingsInForce(settings).usbBitPerfect;
+    final engine = settings.media3Engine || playbackFFaudioEngine.value;
     final autoMixActive = settings.autoMix;
     // With AutoMix on, gapless joins only an album's songs played straight.
     final gaplessApplies = !autoMixActive || settings.autoMixAlbumsStraight;
@@ -358,29 +363,25 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                   title: context.l10n.libraryPlaybackNormalization,
                   subtitle: [
                     context.l10n.libraryPlaybackNormalizationSubtitle,
-                    if (settings.usbBitPerfect)
-                      context.l10n.playbackOffWhileBitPerfect,
+                    if (bitPerfect) context.l10n.playbackOffWhileBitPerfect,
                   ].join('\n\n'),
                   value: settings.playbackNormalization,
-                  enabled: !settings.usbBitPerfect,
+                  enabled: !bitPerfect,
                   onChanged: (value) => ref
                       .read(settingsProvider.notifier)
                       .setPlaybackNormalization(value),
                 ),
                 if (settings.playbackNormalization) ...[
-                  PlaybackNormalizationSettings(
-                    enabled: !settings.usbBitPerfect,
-                  ),
+                  PlaybackNormalizationSettings(enabled: !bitPerfect),
                   SettingsSwitchItem(
                     icon: Icons.trending_up,
                     title: context.l10n.playbackNormalizationBoost,
                     subtitle: [
                       context.l10n.playbackNormalizationBoostSubtitle,
-                      if (settings.usbBitPerfect)
-                        context.l10n.playbackOffWhileBitPerfect,
+                      if (bitPerfect) context.l10n.playbackOffWhileBitPerfect,
                     ].join('\n\n'),
                     value: settings.playbackNormalizationBoost,
-                    enabled: !settings.usbBitPerfect,
+                    enabled: !bitPerfect,
                     onChanged: (value) => ref
                         .read(settingsProvider.notifier)
                         .setPlaybackNormalizationBoost(value),
@@ -458,7 +459,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                   title: context.l10n.gaplessPlayback,
                   subtitle: [
                     context.l10n.gaplessPlaybackDescription,
-                    if (settings.usbBitPerfect)
+                    if (bitPerfect)
                       context.l10n.playbackOffWhileBitPerfect
                     else if (autoMixActive && settings.autoMixAlbumsStraight)
                       context.l10n.gaplessPlaybackAutoMixAlbums
@@ -469,7 +470,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                   enabled:
                       settings.playerMode == 'internal' &&
                       gaplessApplies &&
-                      !settings.usbBitPerfect,
+                      !bitPerfect,
                   onChanged: (value) => ref
                       .read(settingsProvider.notifier)
                       .setGaplessPlayback(value),
@@ -479,11 +480,10 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                   title: 'AutoMix',
                   subtitle: [
                     context.l10n.autoMixDescription,
-                    if (settings.usbBitPerfect)
-                      context.l10n.playbackOffWhileBitPerfect,
+                    if (bitPerfect) context.l10n.playbackOffWhileBitPerfect,
                   ].join('\n\n'),
                   value: autoMixActive,
-                  enabled: !settings.usbBitPerfect,
+                  enabled: !bitPerfect,
                   onChanged: (value) =>
                       ref.read(settingsProvider.notifier).setAutoMix(value),
                   showDivider: false,
@@ -692,13 +692,10 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                     title: context.l10n.playbackPauseOnMute,
                     subtitle: [
                       context.l10n.playbackPauseOnMuteDescription,
-                      if (settings.usbBitPerfect)
-                        context.l10n.playbackOffWhileBitPerfect,
+                      if (bitPerfect) context.l10n.playbackOffWhileBitPerfect,
                     ].join('\n\n'),
                     value: settings.pauseOnMute,
-                    enabled:
-                        settings.playerMode == 'internal' &&
-                        !settings.usbBitPerfect,
+                    enabled: settings.playerMode == 'internal' && !bitPerfect,
                     onChanged: (value) => ref
                         .read(settingsProvider.notifier)
                         .setPauseOnMute(value),
@@ -974,13 +971,13 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                     title: context.l10n.skipSilence,
                     subtitle: [
                       context.l10n.skipSilenceDescription,
-                      if (!settings.media3Engine)
+                      if (!engine)
                         context.l10n.skipSilenceNeedsEngine
                       else if (settings.autoMix)
                         context.l10n.skipSilenceAutoMix,
                     ].join('\n\n'),
                     value: settings.skipSilence,
-                    enabled: settings.media3Engine,
+                    enabled: engine,
                     onChanged: (value) => ref
                         .read(settingsProvider.notifier)
                         .setSkipSilence(value),

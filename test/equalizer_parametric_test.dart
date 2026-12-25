@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/equalizer_filter_text.dart';
 import 'package:mornye/models/equalizer_settings.dart';
@@ -339,6 +340,10 @@ void main() {
     });
 
     testWidgets('the page edits filters (Mornye=$mornye)', (tester) async {
+      // About the old engine, whatever the define says.
+      final engine = playbackFFaudioEngine.value;
+      playbackFFaudioEngine.value = false;
+      addTearDown(() => playbackFFaudioEngine.value = engine);
       tester.view.physicalSize = const Size(420, 2600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);

@@ -1,5 +1,15 @@
 part of 'music_player_service.dart';
 
+/// The song after the current one, as a transition brings it in.
+typedef _NextSong = ({
+  PlayableMedia media,
+  int index,
+  String? path,
+  Duration? duration,
+  double volume,
+  bool isCopy,
+});
+
 /// Gapless playback: queues the next song on a continuous output, or loads it
 /// on a second deck shortly before the current one ends and starts it the
 /// moment the current one completes,
@@ -79,6 +89,20 @@ class _MusicGapless {
             _songLead(lead) + _songTime(const Duration(seconds: 1)) &&
         _attempt !=
             '${handler._playRequestGeneration}:${handler._sessionQueueRevision}';
+  }
+
+  /// Takes back a queued song the queue no longer has next: the engine starts
+  /// it without waiting for a position tick.
+  void revalidate() {
+    if (_queuedDeck == null) return;
+    final generation = _generation;
+    scheduleMicrotask(() {
+      if (_queuedDeck != null &&
+          generation == _generation &&
+          !_current(generation)) {
+        unawaited(cancel());
+      }
+    });
   }
 
   void onPosition(Duration position) {
@@ -163,9 +187,13 @@ class _MusicGapless {
         displayName: lease?.displayName,
       );
       if (!_current(generation)) return;
-      // A native queue starts the next file at its beginning.
-      if (_canQueue && nextCue == null) {
-        final output = handler._player;
+      // A native queue starts the next file at its beginning; a mixing deck
+      // also ends a CUE track that starts there.
+      final output = handler._player;
+      final mixes = output is ClipPlaybackDeck && output.mixer != null;
+      final currentEnd = mixes ? output.activeClip?.end : null;
+      if ((_canQueue || currentEnd != null) &&
+          (nextCue == null || (mixes && nextCue.clip.start == Duration.zero))) {
         _rememberSourceFormat(output, path, audio);
         _queuedDeck = output;
         final queuedRead = Object();
@@ -177,22 +205,43 @@ class _MusicGapless {
         _nextDuration = next.duration;
         _nextVolume = volume;
         _nextIsCopy = isCopy;
+        final song = _song(next);
+        final playGeneration = _playGeneration;
         var accepted = false;
+        void started() {
+          if (mixes) {
+            _engineStarted(
+              generation,
+              playGeneration,
+              output,
+              song,
+              read: queuedRead,
+              leased: lease == null ? null : audio.source,
+            );
+          } else if (generation == _generation &&
+              identical(_queuedDeck, output)) {
+            unawaited(
+              handoff(sourceStarted: true).catchError((Object error) {
+                _log.w('Gapless source handoff failed: $error');
+                return false;
+              }),
+            );
+          }
+        }
+
         try {
-          final queued = await (output as QueuedPlaybackDeck).queueNextSource(
-            path,
-            volume: volume,
-            onStarted: () {
-              if (generation == _generation && identical(_queuedDeck, output)) {
-                unawaited(
-                  handoff(sourceStarted: true).catchError((Object error) {
-                    _log.w('Gapless source handoff failed: $error');
-                    return false;
-                  }),
+          final queued = currentEnd != null || nextCue?.clip.end != null
+              ? await (output as ClipPlaybackDeck).queueMix(
+                  path,
+                  DeckMix(start: currentEnd ?? Duration.zero, volume: volume),
+                  next: nextCue?.clip,
+                  onStarted: started,
+                )
+              : await (output as QueuedPlaybackDeck).queueNextSource(
+                  path,
+                  volume: volume,
+                  onStarted: started,
                 );
-              }
-            },
-          );
           if (queued && _current(generation)) {
             accepted = true;
             _log.d('Gapless queued on the current output');
@@ -302,18 +351,11 @@ class _MusicGapless {
     _nextIsCopy = _nextPath != null;
     _nextDuration = nextCue.clip.lengthIn(file) ?? next.duration;
     _nextVolume = handler._normalizationVolume;
+    final song = _song(next);
+    final playGeneration = _playGeneration;
     final queued = output.queueClip(
       nextCue.clip,
-      onStarted: () {
-        if (generation == _generation && identical(_queuedDeck, output)) {
-          unawaited(
-            handoff(sourceStarted: true).catchError((Object error) {
-              _log.w('Gapless CUE handoff failed: $error');
-              return false;
-            }),
-          );
-        }
-      },
+      onStarted: () => _engineStarted(generation, playGeneration, output, song),
     );
     if (!queued) {
       _queuedDeck = null;
@@ -323,6 +365,54 @@ class _MusicGapless {
     }
     _log.d('Gapless: the next CUE track plays on from the same file');
     return true;
+  }
+
+  _NextSong _song(PlayableMedia next) => (
+    media: next,
+    index: _nextIndex,
+    path: _nextPath,
+    duration: _nextDuration,
+    volume: _nextVolume,
+    isCopy: _nextIsCopy,
+  );
+
+  /// The playing deck went on to [song] by itself, also when it was just being
+  /// taken back. An action that came first goes on with the new song. [leased]
+  /// is the document the engine reads it from, which [read] keeps in place.
+  void _engineStarted(
+    int generation,
+    int playGeneration,
+    ClipPlaybackDeck deck,
+    _NextSong song, {
+    Object? read,
+    String? leased,
+  }) {
+    if (handler._disposed || !identical(handler._player, deck)) return;
+    final taken = generation != _generation;
+    final overtaken = taken || handler._overtook(playGeneration);
+    final index = handler._startedIndex(deck, song.media, song.index);
+    if (index == null) {
+      if (!taken) unawaited(cancel());
+      return;
+    }
+    handler._runtime.personalization.finish();
+    if (read != null) safPlayerLyrics.transfer(read, deck);
+    if (taken && leased != null) {
+      unawaited(safPlayerLyrics.hold(deck, leased));
+    }
+    _queuedRead = null;
+    // The completion that saves the end is skipped.
+    handler._saveProgress(handler._current, Duration.zero, finished: true);
+    _becomeCurrent((
+      media: song.media,
+      index: index,
+      path: song.path,
+      duration: song.duration,
+      volume: song.volume,
+      isCopy: song.isCopy,
+    ), overtaken: overtaken);
+    if (overtaken) handler._dropPreparations();
+    unawaited(handler._cleanupPendingResolvedPaths());
   }
 
   /// Makes the prepared song current as the current one completes. False
@@ -358,7 +448,6 @@ class _MusicGapless {
       return playGeneration != handler._playRequestGeneration;
     }
     final outgoing = handler._player;
-    final path = _nextPath;
     if (_queuedRead case final read?) {
       safPlayerLyrics.transfer(read, incoming);
       _queuedRead = null;
@@ -367,22 +456,36 @@ class _MusicGapless {
     if (queued != null) {
       handler._saveProgress(handler._current, Duration.zero, finished: true);
     }
+    handler._player = incoming;
+    _becomeCurrent(_song(next));
+    if (!identical(outgoing, incoming)) await handler._disposeDeck(outgoing);
+    await handler._cleanupPendingResolvedPaths();
+    return true;
+  }
+
+  /// Shows [song], which already plays, as the current one. With [overtaken]
+  /// an action is under way, which applies to that song.
+  void _becomeCurrent(_NextSong song, {bool overtaken = false}) {
+    final next = song.media;
+    final path = song.path;
     _prepared = null;
     _queuedDeck = null;
     _next = null;
     _pins.clear();
-    handler._player = incoming;
     // An index at or before the current one wraps to a new repeat-all pass.
-    final index = _nextIndex > handler._index
-        ? _nextIndex
-        : handler._beginRepeatPass(_nextIndex);
+    final index = song.index > handler._index
+        ? song.index
+        : handler._beginRepeatPass(song.index);
     handler._index = index;
-    final current = ++handler._playRequestGeneration;
+    if (!overtaken) {
+      handler._playRequestGeneration++;
+      handler._playbackAutomation.cancelPendingActions();
+    }
+    final current = handler._playRequestGeneration;
     handler._serverDiedReloads = 0;
-    handler._playbackAutomation.cancelPendingActions();
     handler._recordPlayHistory(index);
-    handler._normalizationVolume = _nextVolume;
-    handler._activeResolvedPath = _nextIsCopy ? path : null;
+    handler._normalizationVolume = song.volume;
+    handler._activeResolvedPath = song.isCopy ? path : null;
     handler._failures.started(next, path);
     handler._pendingRestorePosition = null;
     if (next.kind.isSong) {
@@ -393,8 +496,8 @@ class _MusicGapless {
     handler._playbackInstance++;
     handler._covers.publish(
       handler
-          ._toMediaItem(next, resolvedSource: _nextIsCopy ? path : null)
-          .copyWith(duration: _nextDuration),
+          ._toMediaItem(next, resolvedSource: song.isCopy ? path : null)
+          .copyWith(duration: song.duration),
     );
     handler._becameCurrent(next);
     handler._covers
@@ -404,7 +507,9 @@ class _MusicGapless {
     handler._lastPositionBroadcastAt = null;
     handler._broadcastPosition(Duration.zero, force: true);
     handler._broadcastState(
-      playerState: queued != null && incoming.state == PlaybackDeckState.paused
+      playerState:
+          handler._player.state == PlaybackDeckState.paused ||
+              overtaken && handler._startsPaused
           ? PlaybackDeckState.paused
           : PlaybackDeckState.playing,
     );
@@ -416,9 +521,6 @@ class _MusicGapless {
     unawaited(handler._ensureDurationKnown(next, current));
     unawaited(handler._autoplay.fill());
     _log.d('Gapless transition');
-    if (!identical(outgoing, incoming)) await handler._disposeDeck(outgoing);
-    await handler._cleanupPendingResolvedPaths();
-    return true;
   }
 
   Future<void> cancel() async {

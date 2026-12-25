@@ -209,6 +209,21 @@
     ],
     "was_non_blocking": true
   },
+  "F-59e7dd2834ce827c": {
+    "accepted_risk": false,
+    "at": "2026-12-25T02:48:16.962441+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "H2/N1: a speed change during a running AutoMix fade does not change the length of that fade.",
+    "evidence": "The mixer fixes the fade in output frames when the mix starts, and the outgoing song ends at a fixed file position. Slower cuts the last part of the outgoing song, faster ends it before it has faded out. Order, titles and position stay right, and a mix that is only queued is planned again. Stated as a known limit in the commit description.",
+    "fix": "A fade that can be resized inside the audio callback, or an owner decision to keep the limit.",
+    "id": "F-59e7dd2834ce827c",
+    "path": "lib/services/ffaudio_playback_deck.dart",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T004"
+    ],
+    "was_non_blocking": true
+  },
   "F-66a022275ecc91a1": {
     "accepted_risk": false,
     "at": "2026-12-22T23:33:33.347782+00:00",
@@ -284,6 +299,21 @@
     ],
     "was_non_blocking": true
   },
+  "F-91b6991e04901734": {
+    "accepted_risk": false,
+    "at": "2026-12-25T02:48:16.962396+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "H3/N8: a queued song removed in the moment the engine starts it can play under the title of the previous song.",
+    "evidence": "Confirmed with a test in a scratch copy and by the Hunter. Remove the last queued song in the few milliseconds in which the engine starts it: the shown song ends, which is right, but ClipPlaybackDeck.finish() only pauses the engine, which still holds the removed song. A seek clears the ended flag and Play then plays the removed song under the old title. Play without a seek is right. Not blocking: very narrow, no data or security effect, and FFAUDIO_ENGINE is off by default.",
+    "fix": "In T005, before the default switch: finish() drops the song of the engine when it is not the shown one, with one test that removes the starting song, then seeks and plays.",
+    "id": "F-91b6991e04901734",
+    "path": "lib/services/playback_clip.dart",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T004"
+    ],
+    "was_non_blocking": true
+  },
   "F-94ef8bb831c1f1bb": {
     "accepted_risk": false,
     "at": "2026-12-23T23:12:29.063711+00:00",
@@ -296,6 +326,21 @@
     "status": "OPEN",
     "tasks": [
       "M002-T003"
+    ],
+    "was_non_blocking": true
+  },
+  "F-a3cd05d877a97603": {
+    "accepted_risk": false,
+    "at": "2026-12-25T02:48:16.962466+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "The old-engine AutoMix check on the phone fails now and then: the two audioplayers decks stay more than 20 ms apart and the app uses the crossfade without tempo matching.",
+    "evidence": "Failed in all three full runs on this diff (d4614f41, 337dd3b8, f72878b0) and also on the code before this ticket. The alignment code is byte-identical to the base. The owner decided not to fix, skip or loosen it.",
+    "fix": "T006 removes the old engine together with this check. Until then the check stays required and unchanged, and its failures stay recorded.",
+    "id": "F-a3cd05d877a97603",
+    "path": "integration_test/automix_analysis_test.dart",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T004"
     ],
     "was_non_blocking": true
   },

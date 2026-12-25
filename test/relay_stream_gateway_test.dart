@@ -144,6 +144,9 @@ void gatewayTests() {
   });
 
   test('a station on https HLS goes to the engine as it is', () async {
+    final engine = playbackFFaudioEngine.value;
+    playbackFFaudioEngine.value = false;
+    addTearDown(() => playbackFFaudioEngine.value = engine);
     final url = await gateway.open(
       media(MediaKind.radio, 'https://hls.example.com/hls/live.m3u8'),
     );

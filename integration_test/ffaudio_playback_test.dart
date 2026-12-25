@@ -75,6 +75,8 @@ Future<HttpServer> _serve(
           await Future<void>.delayed(const Duration(seconds: 1));
         }
       }
+      // Never answered: a decoder waits in its open.
+      if (name == 'hang.wav') return;
       final body = files[name == 'stall.wav' ? 'song.wav' : name];
       if (body == null) {
         response.statusCode = HttpStatus.notFound;
@@ -473,6 +475,27 @@ void main() {
         } finally {
           await PlatformBridge.closeContentUriPlaybackLease(lease.token);
         }
+        // An open the server never answers ends when it is cancelled, also
+        // when it was cancelled before it started.
+        for (final delay in [Duration.zero, const Duration(seconds: 1)]) {
+          final opening = Stopwatch()..start();
+          await expectLater(
+            FFaudioDecoder.open(
+              url('hang.wav'),
+              cancel: Future<void>.delayed(delay),
+            ),
+            throwsA(
+              isA<FFaudioException>().having(
+                (error) => error.cancelled,
+                'cancelled',
+                isTrue,
+              ),
+            ),
+          );
+          final waited = opening.elapsed - delay;
+          expect(waited, lessThan(const Duration(seconds: 2)));
+          _result('PCM cancelled open: ${waited.inMilliseconds} ms');
+        }
         final blocked = await FFaudioDecoder.open(url('stall.wav'));
         final waiting = expectLater(
           count(blocked),
@@ -508,6 +531,64 @@ void main() {
         );
         _result('missing source: error shown');
         await plays('after an error', media('again', file.path));
+
+        // The next song is queued in the engine and follows without a gap.
+        final album = File('${folder.path}/album.wav').path;
+        await handler.setQueueAndPlay([
+          media('first', file.path),
+          media('second', album),
+        ]);
+        await until('the first song', () async => await position() > 0.5);
+        await handler.seek(const Duration(seconds: 24));
+        await wait(2);
+        final missing = engine.output().shortfallFrames;
+        final phases = <AudioProcessingState>{};
+        final watching = handler.playbackState.listen(
+          (state) => phases.add(state.processingState),
+        );
+        await until(
+          'the gapless join',
+          () => handler.mediaItem.value?.id == 'second',
+        );
+        await wait(1);
+        await watching.cancel();
+        expect(phases, {AudioProcessingState.ready});
+        expect(engine.output().shortfallFrames, missing, reason: 'a gap');
+        expect(await position(), inInclusiveRange(0.3, 3));
+        _result('gapless join: no missing frames, ${phases.single.name}');
+
+        // A queued song that can not be opened never cuts the current one.
+        final broken = File('${folder.path}/broken.flac')
+          ..writeAsStringSync('not audio');
+        await handler.setQueueAndPlay([
+          media('whole', file.path),
+          media('broken', broken.path),
+          media('good', album),
+        ]);
+        await until('the whole song', () async => await position() > 0.5);
+        await handler.seek(const Duration(seconds: 24));
+        final unplayable = <UnplayableSong>[];
+        final listening = runtime.unplayableSongs.listen(unplayable.add);
+        var reached = 0.0;
+        await until('the broken song', () async {
+          if (handler.mediaItem.value?.id != 'whole') return true;
+          // The position falls back to 0 when the song completes.
+          reached = math.max(reached, await position());
+          return false;
+        });
+        expect(reached, greaterThan(29.5), reason: 'the song was cut');
+        // Only then is it reported, as when it is played by itself: a file
+        // the engine can not decode gives way to the next song.
+        await until(
+          'the good song',
+          () async =>
+              handler.mediaItem.value?.id == 'good' &&
+              handler.playbackState.value.playing &&
+              await position() > 0.5,
+        );
+        await listening.cancel();
+        expect(unplayable, [(format: 'FLAC', skipped: true)]);
+        _result('broken queued song: whole song heard to $reached s');
 
         // Dispose while playing: nothing reaches the deck afterwards.
         container.dispose();

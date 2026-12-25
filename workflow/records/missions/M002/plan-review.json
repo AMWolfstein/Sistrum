@@ -1,26 +1,26 @@
 {
   "adaptive_review": true,
-  "at": "2026-12-22T20:42:16.316802+00:00",
+  "at": "2026-12-23T23:16:49.155512+00:00",
   "coverage": {
-    "architecture": "find_sample_entry (core/src/media/mp4.rs:353-396) is already separate from the byte search (:400-440), and sample_entry (:346-351) is the only place that joins them, so the marker can use the walk alone. The other callers of read_container_format are safe: tags/file.rs:51-52 rejects the ac4 suffix before the match, and extract_cover (tags.rs:143) then also finds pictures in misnamed files.",
-    "budget": "312 files and 74000 lines fit one more path and about 100 more lines, mostly tests.",
-    "dependencies": "Unchanged. T003 supplies the unsupported-format handling and T005 the AC-3 and E-AC-3 playback.",
-    "granularity": "Unchanged. D11 stays in two steps of T006.",
-    "integration": "Android resolves every sheet before it reads audio (MainActivitySafScan.kt:796-906), so an AC-4 backing file can be kept out of the referenced set. An empty track list can only mean AC-4, since a sheet without tracks is an error (core/src/cue.rs:184). In the Rust scan, sheets and audio share one task loop (scan.rs:612-652), so sheets must be checked before the audio in it is skipped. Old virtual rows go into the existing deleted list. An unchanged AC-4 file without a row is always read again, as the limit says.",
-    "policy": "Read-only planning review. Only this review file was written. Plan, repository and workflow records were not changed.",
-    "requirements": "AR-23 closed: .ac4 names now take their container from the first bytes, where core/src/tags.rs:40-72 does this today only for opus and aac, and the real format is stored, so an unchanged file is skipped on the next scan. AR-24 closed: only the ordered walk proves AC-4 in MP4, with or without ftyp. AR-25 closed: (a) an AC-4 backing file is read normally and loses its own row, also under an unchanged sheet when its row is marked; (b) the Force Full Scan limit now matches library_native_adapter.dart:186-187 and library_cleanup.dart:20-33. All nine owner rules have an acceptance item.",
-    "risk": "Implementation notes, not findings. (1) ADTS named .ac4 needs format set explicitly to aac, because library.rs:41-53 takes it from the name and :231-243 corrects only MP4. (2) An MP4 where only the byte search finds ac-4 still gets the format text ac4 from the quality probe and would be marked again on each scan; when the walk did not prove AC-4, do not store ac4 from the probe. (3) CUE rows take their format from the file name (extensions library.rs:532), so a sheet over AAC named .ac4 stays cue+ac4 and is re-read on each scan. The rows are right and only one sheet is read again; using the detected container for this text avoids it. (4) The changed-once mark is the value -1 and also covers rows with an old scan version, so such a row under an unchanged sheet is refreshed once. No duplicate row results. The notes of round 9 on frame length escapes and recordCheckpoint still apply.",
-    "scope": "JSON comparison of mission-r9.json and mission.json: T001-T005, spec and decisions are identical. Changed are the T006 scope, acceptance 8, 10, 11, 12 and 15 (counted from 0), the files of step 3, the budget and its rationale, plus core/src/media/mp4.rs in the final scope. Nothing was removed. media.rs is not needed, since mp4 is pub(crate) there (media.rs:5) and tags.rs is in the same crate.",
-    "simplicity": "The fixes extend one existing sniffing function and reuse the existing box walk, changed-once mark and deleted list. No second open, FFmpeg call, copy or migration.",
-    "steps": "mp4.rs is in step 3 with the reader change. Reader first and consumers after remains the right order.",
-    "testability": "Each closed finding has its own cases: AAC named .ac4 in MP4 and ADTS with a second scan on both paths, AC-4 in MP4 without ftyp, an unknown codec with ac-4 in its tags, and a backing file with its own row under a changed and an unchanged sheet. The suites named in round 9 exist.",
-    "verification_cost": "plan-check: PASS, 87 invocations, as in round 9. The new cases run in existing checks."
+    "architecture": "No design decision changes. The spec, the plan text and the decisions are identical and do not quote the old titles.",
+    "budget": "File, line, new-file and binary budgets are unchanged for every ticket.",
+    "dependencies": "Ticket IDs, order and depends_on are unchanged. T001-T003 are the committed prefix and equal the approved plan, as amend_mission and the Git history check require.",
+    "granularity": "Still six implementation tickets and the three mandatory closing tasks. No merge, split or cancellation.",
+    "integration": "In memory, the amended registry passes validate, the mission amendment chain, the Git history check and record rendering, alone and together with the T004 reservation. The final ticket contract keeps its acceptance and checks, and its reservation as M002-T009 passes.",
+    "policy": "The lean planning marker stays, the plan passes the lean and detailed ticket rules, no task is active and the application tree is clean. The amendment runs before T004 is reserved. This PASS does not run the amendment or approve any task.",
+    "requirements": "The owner asked for conventional commit titles without the chore fallback. commit_message.title returns feat(audio), feat(audio), refactor(audio) and test(audio) for T004, T005, T006 and the final task, each with its task ID and no chore prefix. The pushed T001-T003 titles stay as they are.",
+    "risk": "Walked failure paths: missing approval or reason, wrong hash, planner as reviewer, a changed committed ticket and an amendment after T004 is reserved are all refused. A T004 task plan that still has the old title is refused at reservation, so task plans must be taken from the amended plan. Cleanup and dead-code titles come from the plan file given to task reserve, not from this plan. A plain title there would bring the chore prefix back.",
+    "scope": "The recursive comparison covers every key and list item of the plan. Scope, acceptance, checks, budgets, risk flags, test removals, spec, plan text and decisions are unchanged.",
+    "simplicity": "Four title strings are the smallest change that meets the owner rule. No workflow code or pushed history is touched.",
+    "steps": "All steps are unchanged. The new titles match them: T004 native transitions and DSP, T005 the parity matrix and the default switch, T006 removal of the old engines and the USB DAC path, final the full checks on the final commit. The AC-4 scan exclusion in T006 is not in its title and belongs in the commit description.",
+    "testability": "All checks and expected results are unchanged. The titles were tested with the real commit_message code instead of by reading alone.",
+    "verification_cost": "No check is added, removed or repeated, so the verification cost is the same as in the approved plan."
   },
   "findings": [],
   "owner_approved": true,
-  "plan_hash": "ee98194fe4588d88f37c1dcaad94e8319c4f9cca3bc8d544f7005d6a10465dab",
+  "plan_hash": "35ff5eb0c3c8614eac94dc560e3ae2f9bf22e43db63b7f67e7d6df64ee04dc50",
   "result": "PASS",
   "reviewer": "Anubis",
-  "session": "anubis-audio-r10-754fe19f",
-  "summary": "The hash matches and plan-check passes on audio f555e00. AR-23, AR-24 and AR-25 are closed against the source, the new wording can be implemented as written, and nothing outside the announced T006 parts and the final scope changed. No open findings. Planning review only. No build, test, device access or approval."
+  "session": "anubis-M002-titles-plan-review-1",
+  "summary": "Titles-only amendment. A field-by-field comparison with the approved plan shows exactly four differences: the titles of T004, T005, T006 and the final ticket. T001-T003 are identical. The amendment, the reservations of all remaining phases and the commit titles were simulated in memory on 2838799 with no blocker. Nothing was saved. Planning review only: no builds, test suites or phone runs. The titles of the cleanup and dead-code tasks are outside this plan and must be conventional in their own task plans."
 }

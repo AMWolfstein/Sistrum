@@ -88,7 +88,7 @@ class _EngineNotice extends ConsumerWidget {
     final engine = ref.watch(
       settingsProvider.select((settings) => settings.media3Engine),
     );
-    if (!needed || engine) {
+    if (!needed || engine || enginePlaysFilters) {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;

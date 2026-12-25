@@ -37,8 +37,75 @@ PlayableMedia _albumSong(String id, int track) => PlayableMedia(
   trackNumber: track,
 );
 
+/// Whether the cases being registered run on the new engine's fake.
+bool _ffaudio = false;
+
+/// A case that holds on both engines.
+// The real declarations, which the shadows inside [_cases] call.
+void _register(String name, dynamic Function() body) => test(name, body);
+
+void _registerTimed(String name, Future<void> Function() body) =>
+    fakeTimeTest(name, body);
+
+// The player's side of either engine.
+String? get _source =>
+    _ffaudio ? engine.sources[engine.heard] : native.sources['music-player'];
+String? get _prepared => _ffaudio
+    ? engine.opened[engine.heard]
+    : native.preparedContents['music-player'];
+List<String> get _resumed => _ffaudio ? engine.resumed : native.resumedSources;
+double? get _speed => _ffaudio ? engine.speed : native.rates['music-player'];
+bool get _audible => _ffaudio
+    ? engine.current != 0 && !engine.paused
+    : native.playing.contains('music-player');
+bool get _onlyMainPlays =>
+    _ffaudio ? _audible : native.playing.length == 1 && _audible;
+bool get _silent =>
+    _ffaudio ? engine.current == 0 || engine.paused : native.playing.isEmpty;
+bool get _opening => _ffaudio
+    ? engine.count('play') > 0
+    : native.calls.any((call) => call.$2 == 'setSourceUrl');
+
+Completer<void> _hold(String source) =>
+    (_ffaudio ? engine.held : native.sourceGates)[source] = Completer<void>();
+
+/// What the file behind the descriptor [source] now holds. The new engine
+/// opens a descriptor by its number, as `fdsource:`.
+void _setContents(String source, String contents) => _ffaudio
+    ? engine.contents['fdsource:${source.split('/').last}'] = contents
+    : native.sourceContents[source] = contents;
+
+Future<void> _complete() async {
+  if (_ffaudio) {
+    engine.end(engine.current);
+  } else {
+    await native.event('music-player', 'audio.onComplete');
+  }
+}
+
 void main() {
-  setUpMusicPlayerHarness();
+  group('on the old engine', () => _cases(ffaudio: false));
+  group('on the new engine', () => _cases(ffaudio: true));
+}
+
+void _cases({required bool ffaudio}) {
+  // A case marked `both` runs on either engine. The others are about the old
+  // engine's players and register only on its run; the new engine's forms of
+  // them are in ffaudio_transitions_test.dart.
+  void test(String name, dynamic Function() body, {bool both = false}) {
+    if (both || !ffaudio) _register(name, body);
+  }
+
+  void fakeTimeTest(
+    String name,
+    Future<void> Function() body, {
+    bool both = false,
+  }) {
+    if (both || !ffaudio) _registerTimed(name, body);
+  }
+
+  setUpMusicPlayerHarness(ffaudio: ffaudio);
+  setUp(() => _ffaudio = ffaudio);
 
   test(
     'USB preference is opt-in and persists with existing DSP preferences',
@@ -98,6 +165,7 @@ void main() {
   );
 
   test(
+    both: true,
     'Autoplay waits for a search queue before choosing suggestions',
     () async {
       var reads = 0;
@@ -127,6 +195,7 @@ void main() {
   );
 
   test(
+    both: true,
     'Autoplay fills a single-track queue and follows its visible order',
     () async {
       setAutoplayEnabled(true);
@@ -138,9 +207,9 @@ void main() {
         planned.skip(1).every((item) => item.extras?['autoplay'] == true),
         isTrue,
       );
-      await native.event('music-player', 'audio.onComplete');
+      await _complete();
       await _until(() => handler.mediaItem.value?.id == planned[1].id);
-      expect(native.sources['music-player'], planned[1].extras?['source']);
+      expect(_source, planned[1].extras?['source']);
       setAutoplayEnabled(false);
       expect(handler.queue.value.map((item) => item.id), [
         'one',
@@ -151,6 +220,7 @@ void main() {
   );
 
   test(
+    both: true,
     'manual additions precede Autoplay and survive disabling or repeat',
     () async {
       setAutoplayEnabled(true);
@@ -193,61 +263,69 @@ void main() {
     'toggle',
     'randomness',
   ]) {
-    test('Autoplay rotates recent suggestions after $refresh', () async {
-      final candidates = [
-        for (var i = 0; i < 12; i++)
-          PlayableMedia(
-            id: 'suggestion-$i',
-            source: '/suggestion-$i.flac',
-            title: 'Suggestion $i',
-            artist: 'Artist $i',
-            genre: i < 6 ? 'Pop; Dance' : 'Rock',
-          ),
-      ];
-      autoplayLoader = (_) async => candidates;
-      setAutoplayEnabled(true);
-      await handler.setQueueAndPlay([
-        const PlayableMedia(
-          id: 'search-pop',
-          source: '/search-pop.flac',
-          title: 'Search Pop',
-          artist: 'Seed',
-          genre: 'Pop',
-        ),
-      ]);
-      await _until(() => handler.queue.value.length == 7);
-      final first = handler.queue.value.skip(1).map((item) => item.id).toSet();
-      expect(first, candidates.take(6).map((item) => item.id).toSet());
-
-      if (refresh == 'new search after shuffle') {
-        await handler.setShuffleMode(AudioServiceShuffleMode.all);
-      }
-      if (refresh == 'toggle') {
-        setAutoplayEnabled(false);
+    test(
+      both: true,
+      'Autoplay rotates recent suggestions after $refresh',
+      () async {
+        final candidates = [
+          for (var i = 0; i < 12; i++)
+            PlayableMedia(
+              id: 'suggestion-$i',
+              source: '/suggestion-$i.flac',
+              title: 'Suggestion $i',
+              artist: 'Artist $i',
+              genre: i < 6 ? 'Pop; Dance' : 'Rock',
+            ),
+        ];
+        autoplayLoader = (_) async => candidates;
         setAutoplayEnabled(true);
-      } else if (refresh == 'randomness') {
-        musicPlayerRuntime.configure(
-          musicPlayerRuntime.settings.copyWith(autoplayRandomness: 1),
-        );
-      } else {
         await handler.setQueueAndPlay([
           const PlayableMedia(
-            id: 'search-dance',
-            source: '/search-dance.flac',
-            title: 'Search Dance',
-            artist: 'Another seed',
-            genre: 'Dance',
+            id: 'search-pop',
+            source: '/search-pop.flac',
+            title: 'Search Pop',
+            artist: 'Seed',
+            genre: 'Pop',
           ),
         ]);
-      }
-      await _until(() => handler.queue.value.length == 7);
-      final next = handler.queue.value.skip(1).map((item) => item.id).toSet();
-      expect(next.intersection(first), isEmpty);
-      expect(next, candidates.skip(6).map((item) => item.id).toSet());
-    });
+        await _until(() => handler.queue.value.length == 7);
+        final first = handler.queue.value
+            .skip(1)
+            .map((item) => item.id)
+            .toSet();
+        expect(first, candidates.take(6).map((item) => item.id).toSet());
+
+        if (refresh == 'new search after shuffle') {
+          await handler.setShuffleMode(AudioServiceShuffleMode.all);
+        }
+        if (refresh == 'toggle') {
+          setAutoplayEnabled(false);
+          setAutoplayEnabled(true);
+        } else if (refresh == 'randomness') {
+          musicPlayerRuntime.configure(
+            musicPlayerRuntime.settings.copyWith(autoplayRandomness: 1),
+          );
+        } else {
+          await handler.setQueueAndPlay([
+            const PlayableMedia(
+              id: 'search-dance',
+              source: '/search-dance.flac',
+              title: 'Search Dance',
+              artist: 'Another seed',
+              genre: 'Dance',
+            ),
+          ]);
+        }
+        await _until(() => handler.queue.value.length == 7);
+        final next = handler.queue.value.skip(1).map((item) => item.id).toSet();
+        expect(next.intersection(first), isEmpty);
+        expect(next, candidates.skip(6).map((item) => item.id).toSet());
+      },
+    );
   }
 
   test(
+    both: true,
     'pending Autoplay is discarded after disabling or replacing the queue',
     () async {
       final pending = Completer<List<PlayableMedia>>();
@@ -259,73 +337,86 @@ void main() {
       pending.complete(_tracks);
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(handler.queue.value.map((item) => item.id), ['three']);
-      expect(native.sources['music-player'], '/three.flac');
+      expect(_source, '/three.flac');
     },
   );
 
-  test('Autoplay looks up songs for the last manually queued track', () async {
-    PlayableMedia song(String id, String genre) => PlayableMedia(
-      id: id,
-      source: '/$id.flac',
-      title: id,
-      artist: id,
-      genre: genre,
-    );
-    final rock = song('rock', 'Rock'), jazz = song('jazz', 'Jazz');
-    final seeds = <String>[];
-    autoplayLoader = (seed) async {
-      seeds.add(seed.id);
-      return [song('more rock', 'Rock'), song('more jazz', 'Jazz')];
-    };
-    await handler.setQueueAndPlay([rock, jazz]);
-    setAutoplayEnabled(true);
-    await _until(() => handler.queue.value.length == 4);
-    expect(seeds, ['jazz']);
-    expect(handler.queue.value.map((item) => item.id), [
-      'rock',
-      'jazz',
-      'more jazz',
-      'more rock',
-    ]);
-  });
-
-  test('Autoplay remembers a manual play from a replaced queue', () async {
-    final played = _tracks.first;
-    await handler.setQueueAndPlay([played]);
-    final fresh = [
-      for (var i = 0; i < 6; i++)
-        PlayableMedia(
-          id: 'fresh-$i',
-          source: '/fresh-$i.flac',
-          title: 'Fresh $i',
-          artist: played.artist,
-        ),
-    ];
-    autoplayLoader = (_) async => [played, ...fresh];
-    await handler.setQueueAndPlay([_tracks.last]);
-    setAutoplayEnabled(true);
-    await _until(() => handler.queue.value.length == 7);
-    expect(
-      handler.queue.value.skip(1).map((item) => item.id).toSet(),
-      fresh.map((item) => item.id).toSet(),
-    );
-  });
-
-  test('pause during an Autoplay refill prevents automatic resume', () async {
-    final pending = Completer<List<PlayableMedia>>();
-    autoplayLoader = (_) => pending.future;
-    setAutoplayEnabled(true);
-    await handler.setQueueAndPlay([_tracks.first]);
-    await native.event('music-player', 'audio.onComplete');
-    await handler.pause();
-    pending.complete(_tracks);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(handler.mediaItem.value?.id, 'one');
-    expect(handler.playbackState.value.playing, isFalse);
-    expect(native.resumedSources, ['/one.flac']);
-  });
+  test(
+    both: true,
+    'Autoplay looks up songs for the last manually queued track',
+    () async {
+      PlayableMedia song(String id, String genre) => PlayableMedia(
+        id: id,
+        source: '/$id.flac',
+        title: id,
+        artist: id,
+        genre: genre,
+      );
+      final rock = song('rock', 'Rock'), jazz = song('jazz', 'Jazz');
+      final seeds = <String>[];
+      autoplayLoader = (seed) async {
+        seeds.add(seed.id);
+        return [song('more rock', 'Rock'), song('more jazz', 'Jazz')];
+      };
+      await handler.setQueueAndPlay([rock, jazz]);
+      setAutoplayEnabled(true);
+      await _until(() => handler.queue.value.length == 4);
+      expect(seeds, ['jazz']);
+      expect(handler.queue.value.map((item) => item.id), [
+        'rock',
+        'jazz',
+        'more jazz',
+        'more rock',
+      ]);
+    },
+  );
 
   test(
+    both: true,
+    'Autoplay remembers a manual play from a replaced queue',
+    () async {
+      final played = _tracks.first;
+      await handler.setQueueAndPlay([played]);
+      final fresh = [
+        for (var i = 0; i < 6; i++)
+          PlayableMedia(
+            id: 'fresh-$i',
+            source: '/fresh-$i.flac',
+            title: 'Fresh $i',
+            artist: played.artist,
+          ),
+      ];
+      autoplayLoader = (_) async => [played, ...fresh];
+      await handler.setQueueAndPlay([_tracks.last]);
+      setAutoplayEnabled(true);
+      await _until(() => handler.queue.value.length == 7);
+      expect(
+        handler.queue.value.skip(1).map((item) => item.id).toSet(),
+        fresh.map((item) => item.id).toSet(),
+      );
+    },
+  );
+
+  test(
+    both: true,
+    'pause during an Autoplay refill prevents automatic resume',
+    () async {
+      final pending = Completer<List<PlayableMedia>>();
+      autoplayLoader = (_) => pending.future;
+      setAutoplayEnabled(true);
+      await handler.setQueueAndPlay([_tracks.first]);
+      await _complete();
+      await handler.pause();
+      pending.complete(_tracks);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(handler.mediaItem.value?.id, 'one');
+      expect(handler.playbackState.value.playing, isFalse);
+      expect(_resumed, ['/one.flac']);
+    },
+  );
+
+  test(
+    both: true,
     'replacing a queue invalidates an in-flight recommendation batch',
     () async {
       final pending = Completer<List<PlayableMedia>>();
@@ -337,19 +428,20 @@ void main() {
       pending.complete(_tracks);
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(handler.queue.value.map((item) => item.id), ['three']);
-      expect(native.sources['music-player'], '/three.flac');
+      expect(_source, '/three.flac');
     },
   );
 
   test(
+    both: true,
     'duplicate completion while recommendations load advances only once',
     () async {
       final pending = Completer<List<PlayableMedia>>();
       autoplayLoader = (_) => pending.future;
       setAutoplayEnabled(true);
       await handler.setQueueAndPlay([_tracks.first]);
-      await native.event('music-player', 'audio.onComplete');
-      await native.event('music-player', 'audio.onComplete');
+      await _complete();
+      await _complete();
       pending.complete(_tracks);
       await _until(() => handler.playbackState.value.queueIndex == 1);
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -359,6 +451,7 @@ void main() {
   );
 
   test(
+    both: true,
     'Autoplay never adds a song dismissed from the current queue again',
     () async {
       setAutoplayEnabled(true);
@@ -372,135 +465,156 @@ void main() {
     },
   );
 
-  test('empty Library ends playback and does not repeatedly refill', () async {
-    var loads = 0;
-    autoplayLoader = (_) async {
-      loads++;
-      return [];
-    };
-    setAutoplayEnabled(true);
-    await handler.setQueueAndPlay([_tracks.first]);
-    await native.event('music-player', 'audio.onComplete');
-    await _until(
-      () =>
-          handler.playbackState.value.processingState ==
-          AudioProcessingState.completed,
-    );
-    expect(handler.queue.value, hasLength(1));
-    expect(loads, 1);
-  });
+  test(
+    both: true,
+    'empty Library ends playback and does not repeatedly refill',
+    () async {
+      var loads = 0;
+      autoplayLoader = (_) async {
+        loads++;
+        return [];
+      };
+      setAutoplayEnabled(true);
+      await handler.setQueueAndPlay([_tracks.first]);
+      await _complete();
+      await _until(
+        () =>
+            handler.playbackState.value.processingState ==
+            AudioProcessingState.completed,
+      );
+      expect(handler.queue.value, hasLength(1));
+      expect(loads, 1);
+    },
+  );
 
   test(
+    both: true,
     'rapid Next keeps the final audible source and displayed title together',
     () async {
-      final gate = Completer<void>();
-      native.sourceGates['/one.flac'] = gate;
+      final gate = _hold('/one.flac');
       final first = handler.setQueueAndPlay(_tracks);
-      await _until(() => native.calls.any((c) => c.$2 == 'setSourceUrl'));
+      await _until(() => _opening);
       final second = handler.skipToNext();
       final third = handler.skipToNext();
       await Future<void>.delayed(const Duration(milliseconds: 30));
       gate.complete();
       await Future.wait([first, second, third]);
       expect(handler.mediaItem.value?.id, 'three');
-      expect(native.sources['music-player'], '/three.flac');
-      expect(native.resumedSources, ['/three.flac']);
+      expect(_source, '/three.flac');
+      expect(_resumed, ['/three.flac']);
     },
   );
 
   for (final shuffle in [false, true]) {
-    test('Previous changes both title and audio (shuffle: $shuffle)', () async {
-      if (shuffle) await handler.setShuffleMode(AudioServiceShuffleMode.all);
-      await handler.setQueueAndPlay(_tracks);
-      final ordered = handler.queue.value.map((item) => item.id).toList();
-      await handler.skipToNext();
-      await handler.skipToNext();
-      expect(native.sources['music-player'], '/${ordered[2]}.flac');
+    test(
+      both: true,
+      'Previous changes both title and audio (shuffle: $shuffle)',
+      () async {
+        if (shuffle) await handler.setShuffleMode(AudioServiceShuffleMode.all);
+        await handler.setQueueAndPlay(_tracks);
+        final ordered = handler.queue.value.map((item) => item.id).toList();
+        await handler.skipToNext();
+        await handler.skipToNext();
+        expect(_source, '/${ordered[2]}.flac');
 
-      // Repeat-one affects automatic completion, not an explicit Previous.
-      await handler.setRepeatMode(AudioServiceRepeatMode.one);
-      for (final id in ordered.take(2).toList().reversed) {
-        await handler.skipToPrevious();
-        expect(handler.mediaItem.value?.id, id);
-        expect(native.preparedContents['music-player'], '/$id.flac');
-        expect(native.resumedSources.last, '/$id.flac');
-        expect(native.playing, {'music-player'});
-      }
-    });
+        // Repeat-one affects automatic completion, not an explicit Previous.
+        await handler.setRepeatMode(AudioServiceRepeatMode.one);
+        for (final id in ordered.take(2).toList().reversed) {
+          await handler.skipToPrevious();
+          expect(handler.mediaItem.value?.id, id);
+          expect(_prepared, '/$id.flac');
+          expect(_resumed.last, '/$id.flac');
+          expect(_onlyMainPlays, isTrue);
+        }
+      },
+    );
   }
 
-  test('rapid Previous discards a later track still preparing', () async {
-    final gate = Completer<void>();
-    native.sourceGates['/three.flac'] = gate;
-    final last = handler.setQueueAndPlay(_tracks, initialIndex: 2);
-    await _until(() => native.calls.any((c) => c.$2 == 'setSourceUrl'));
-    final second = handler.skipToPrevious();
-    final first = handler.skipToPrevious();
-    await Future<void>.delayed(const Duration(milliseconds: 30));
-    gate.complete();
-    await Future.wait([last, second, first]);
-    expect(handler.mediaItem.value?.id, 'one');
-    expect(native.preparedContents['music-player'], '/one.flac');
-    expect(native.resumedSources, ['/one.flac']);
-  });
+  test(
+    both: true,
+    'rapid Previous discards a later track still preparing',
+    () async {
+      final gate = _hold('/three.flac');
+      final last = handler.setQueueAndPlay(_tracks, initialIndex: 2);
+      await _until(() => _opening);
+      final second = handler.skipToPrevious();
+      final first = handler.skipToPrevious();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      gate.complete();
+      await Future.wait([last, second, first]);
+      expect(handler.mediaItem.value?.id, 'one');
+      expect(_prepared, '/one.flac');
+      expect(_resumed, ['/one.flac']);
+    },
+  );
 
-  test('Next and Previous reload a recycled SAF descriptor', () async {
-    const descriptor = '/proc/self/fd/42';
-    native.sourceContents[descriptor] = 'first file';
-    await handler.setQueueAndPlay([
-      const PlayableMedia(
-        id: 'first',
-        source: descriptor,
-        title: 'First',
-        artist: 'Artist',
-      ),
-      const PlayableMedia(
-        id: 'second',
-        source: descriptor,
-        title: 'Second',
-        artist: 'Artist',
-      ),
-    ]);
-    expect(native.preparedContents['music-player'], 'first file');
-    native.sourceContents[descriptor] = 'second file';
-    await handler.skipToNext();
-    expect(handler.mediaItem.value?.title, 'Second');
-    expect(native.preparedContents['music-player'], 'second file');
-    expect(native.playing, contains('music-player'));
+  test(
+    both: true,
+    'Next and Previous reload a recycled SAF descriptor',
+    () async {
+      const descriptor = '/proc/self/fd/42';
+      _setContents(descriptor, 'first file');
+      await handler.setQueueAndPlay([
+        const PlayableMedia(
+          id: 'first',
+          source: descriptor,
+          title: 'First',
+          artist: 'Artist',
+        ),
+        const PlayableMedia(
+          id: 'second',
+          source: descriptor,
+          title: 'Second',
+          artist: 'Artist',
+        ),
+      ]);
+      expect(_prepared, 'first file');
+      _setContents(descriptor, 'second file');
+      await handler.skipToNext();
+      expect(handler.mediaItem.value?.title, 'Second');
+      expect(_prepared, 'second file');
+      expect(_audible, isTrue);
 
-    native.sourceContents[descriptor] = 'first file';
-    await handler.skipToPrevious();
-    expect(handler.mediaItem.value?.title, 'First');
-    expect(native.preparedContents['music-player'], 'first file');
-    expect(native.playing, {'music-player'});
-  });
+      _setContents(descriptor, 'first file');
+      await handler.skipToPrevious();
+      expect(handler.mediaItem.value?.title, 'First');
+      expect(_prepared, 'first file');
+      expect(_onlyMainPlays, isTrue);
+    },
+  );
 
-  test('replacing a queue during preparation drops the old request', () async {
-    final gate = Completer<void>();
-    native.sourceGates['/one.flac'] = gate;
-    final first = handler.setQueueAndPlay(_tracks);
-    await _until(() => native.calls.any((c) => c.$2 == 'setSourceUrl'));
-    final replacement = handler.setQueueAndPlay([_tracks[1]]);
-    gate.complete();
-    await Future.wait([first, replacement]);
-    expect(handler.mediaItem.value?.id, 'two');
-    expect(native.sources['music-player'], '/two.flac');
-    expect(native.resumedSources, ['/two.flac']);
-  });
+  test(
+    both: true,
+    'replacing a queue during preparation drops the old request',
+    () async {
+      final gate = _hold('/one.flac');
+      final first = handler.setQueueAndPlay(_tracks);
+      await _until(() => _opening);
+      final replacement = handler.setQueueAndPlay([_tracks[1]]);
+      gate.complete();
+      await Future.wait([first, replacement]);
+      expect(handler.mediaItem.value?.id, 'two');
+      expect(_source, '/two.flac');
+      expect(_resumed, ['/two.flac']);
+    },
+  );
 
-  test('a song still preparing does not hold up the next one', () async {
-    // A server that never answers keeps the first song preparing.
-    final gate = Completer<void>();
-    native.sourceGates['/one.flac'] = gate;
-    final first = handler.setQueueAndPlay(_tracks);
-    await _until(() => native.calls.any((c) => c.$2 == 'setSourceUrl'));
-    await handler.skipToNext();
-    await first;
-    expect(handler.mediaItem.value?.id, 'two');
-    expect(native.sources['music-player'], '/two.flac');
-    expect(native.resumedSources, ['/two.flac']);
-    gate.complete();
-  });
+  test(
+    both: true,
+    'a song still preparing does not hold up the next one',
+    () async {
+      // A server that never answers keeps the first song preparing.
+      final gate = _hold('/one.flac');
+      final first = handler.setQueueAndPlay(_tracks);
+      await _until(() => _opening);
+      await handler.skipToNext();
+      await first;
+      expect(handler.mediaItem.value?.id, 'two');
+      expect(_source, '/two.flac');
+      expect(_resumed, ['/two.flac']);
+      gate.complete();
+    },
+  );
 
   for (final stop in [false, true]) {
     test(
@@ -522,29 +636,32 @@ void main() {
   }
 
   for (final action in ['pause', 'stop', 'dispose']) {
-    test('$action cancels a source that never finishes preparing', () async {
-      final gate = Completer<void>();
-      native.sourceGates['/one.flac'] = gate;
-      final first = handler.setQueueAndPlay(_tracks);
-      await _until(() => native.calls.any((c) => c.$2 == 'setSourceUrl'));
-      final cancel = switch (action) {
-        'pause' => handler.pause(),
-        'stop' => handler.stop(),
-        _ => handler.dispose(),
-      };
-      try {
-        await cancel.timeout(const Duration(seconds: 1));
-        await first;
-        expect(native.resumedSources, isEmpty);
-        expect(native.playing, isEmpty);
-      } finally {
-        gate.complete();
-        await Future.wait([first, cancel]);
-      }
-    });
+    test(
+      both: true,
+      '$action cancels a source that never finishes preparing',
+      () async {
+        final gate = _hold('/one.flac');
+        final first = handler.setQueueAndPlay(_tracks);
+        await _until(() => _opening);
+        final cancel = switch (action) {
+          'pause' => handler.pause(),
+          'stop' => handler.stop(),
+          _ => handler.dispose(),
+        };
+        try {
+          await cancel.timeout(const Duration(seconds: 1));
+          await first;
+          expect(_resumed, isEmpty);
+          expect(_silent, isTrue);
+        } finally {
+          gate.complete();
+          await Future.wait([first, cancel]);
+        }
+      },
+    );
   }
 
-  test('notification actions survive theme changes', () async {
+  test(both: true, 'notification actions survive theme changes', () async {
     await handler.restoreSession(
       items: _tracks,
       index: 0,
@@ -625,6 +742,7 @@ void main() {
   });
 
   test(
+    both: true,
     'Material notification shuffle toggles queue order without restarting audio',
     () async {
       configurePlaybackNotification(
@@ -632,7 +750,7 @@ void main() {
         toggleFavorite: (_) async => false,
       );
       await handler.setQueueAndPlay(_tracks, initialIndex: 1);
-      final resumed = List.of(native.resumedSources);
+      final resumed = List.of(_resumed);
 
       await handler.customAction(PlaybackNotification.shuffleAction);
       expect(
@@ -669,11 +787,12 @@ void main() {
       );
       expect(handler.playbackState.value.controls.last.label, 'Shuffle off');
       expect(handler.playbackState.value.playing, isTrue);
-      expect(native.resumedSources, resumed);
+      expect(_resumed, resumed);
     },
   );
 
   test(
+    both: true,
     'shuffle plays the published queue and off restores the original order',
     () async {
       final tracks = [
@@ -693,11 +812,11 @@ void main() {
       for (var i = 1; i < planned.length; i++) {
         await handler.skipToNext();
         expect(handler.mediaItem.value?.id, planned[i]);
-        expect(native.sources['music-player'], '/${planned[i]}.flac');
+        expect(_source, '/${planned[i]}.flac');
         expect(handler.queue.value.map((item) => item.id), planned);
       }
       final last = handler.mediaItem.value;
-      final resumes = native.resumedSources.length;
+      final resumes = _resumed.length;
       await handler.setShuffleMode(AudioServiceShuffleMode.none);
       expect(
         handler.queue.value.map((item) => item.id),
@@ -705,7 +824,7 @@ void main() {
       );
       expect(handler.mediaItem.value, last);
       expect(handler.playbackState.value.queueIndex, int.parse(planned.last));
-      expect(native.resumedSources.length, resumes);
+      expect(_resumed.length, resumes);
       await handler.setShuffleMode(AudioServiceShuffleMode.all);
       expect(handler.queue.value.first.id, planned.last);
       expect(handler.mediaItem.value, last);
@@ -713,13 +832,14 @@ void main() {
   );
 
   test(
+    both: true,
     'automatic completion follows shuffle order and respects repeat off',
     () async {
       await handler.setQueueAndPlay(_tracks);
       await handler.setShuffleMode(AudioServiceShuffleMode.all);
       final planned = handler.queue.value.map((item) => item.id).toList();
       for (var i = 1; i < planned.length; i++) {
-        await native.event('music-player', 'audio.onComplete');
+        await _complete();
         await _until(
           () =>
               handler.mediaItem.value?.id == planned[i] &&
@@ -727,7 +847,7 @@ void main() {
                   AudioProcessingState.ready,
         );
       }
-      await native.event('music-player', 'audio.onComplete');
+      await _complete();
       await _until(
         () =>
             handler.playbackState.value.processingState ==
@@ -738,38 +858,45 @@ void main() {
     },
   );
 
-  test('repeat all plays each shuffled pass in a new order', () async {
-    await handler.setQueueAndPlay(_passTracks);
-    await handler.setShuffleMode(AudioServiceShuffleMode.all);
-    await handler.setRepeatMode(AudioServiceRepeatMode.all);
-    final planned = handler.queue.value.map((item) => item.id).toList();
-    bool ready() =>
-        handler.playbackState.value.processingState ==
-        AudioProcessingState.ready;
-    for (var i = 1; i < planned.length; i++) {
-      await native.event('music-player', 'audio.onComplete');
-      await _until(() => handler.mediaItem.value?.id == planned[i] && ready());
-    }
-    await native.event('music-player', 'audio.onComplete');
-    await _until(
-      () =>
-          handler.playbackState.value.queueIndex == 0 &&
-          handler.mediaItem.value?.id != planned.last &&
-          ready(),
-    );
-    final pass = handler.queue.value.map((item) => item.id).toList();
-    expect(handler.mediaItem.value?.id, pass.first);
-    expect(pass.toSet(), planned.toSet());
-    expect(pass, isNot(orderedEquals(planned)));
-    await handler.skipToPrevious();
-    expect(handler.mediaItem.value?.id, planned.last);
-    await handler.setShuffleMode(AudioServiceShuffleMode.none);
-    expect(handler.queue.value.map((item) => item.id), [
-      for (final track in _passTracks) track.id,
-    ]);
-  });
+  test(
+    both: true,
+    'repeat all plays each shuffled pass in a new order',
+    () async {
+      await handler.setQueueAndPlay(_passTracks);
+      await handler.setShuffleMode(AudioServiceShuffleMode.all);
+      await handler.setRepeatMode(AudioServiceRepeatMode.all);
+      final planned = handler.queue.value.map((item) => item.id).toList();
+      bool ready() =>
+          handler.playbackState.value.processingState ==
+          AudioProcessingState.ready;
+      for (var i = 1; i < planned.length; i++) {
+        await _complete();
+        await _until(
+          () => handler.mediaItem.value?.id == planned[i] && ready(),
+        );
+      }
+      await _complete();
+      await _until(
+        () =>
+            handler.playbackState.value.queueIndex == 0 &&
+            handler.mediaItem.value?.id != planned.last &&
+            ready(),
+      );
+      final pass = handler.queue.value.map((item) => item.id).toList();
+      expect(handler.mediaItem.value?.id, pass.first);
+      expect(pass.toSet(), planned.toSet());
+      expect(pass, isNot(orderedEquals(planned)));
+      await handler.skipToPrevious();
+      expect(handler.mediaItem.value?.id, planned.last);
+      await handler.setShuffleMode(AudioServiceShuffleMode.none);
+      expect(handler.queue.value.map((item) => item.id), [
+        for (final track in _passTracks) track.id,
+      ]);
+    },
+  );
 
   test(
+    both: true,
     'shuffle restoration retains duplicate entries and explicit queue edits',
     () async {
       await handler.setQueueAndPlay([
@@ -829,17 +956,21 @@ void main() {
       addTearDown(() => setNoDuplicates(false));
     });
 
-    test('Play next and Add to queue move an upcoming entry', () async {
-      await handler.setQueueAndPlay([..._tracks, four]);
-      await handler.enqueue(four, playNext: true);
-      expect(ids(), ['one', 'four', 'two', 'three']);
-      await handler.enqueue(_tracks[1]);
-      expect(ids(), ['one', 'four', 'three', 'two']);
-      expect(handler.playbackState.value.queueIndex, 0);
-      expect(handler.mediaItem.value?.id, 'one');
-    });
+    test(
+      both: true,
+      'Play next and Add to queue move an upcoming entry',
+      () async {
+        await handler.setQueueAndPlay([..._tracks, four]);
+        await handler.enqueue(four, playNext: true);
+        expect(ids(), ['one', 'four', 'two', 'three']);
+        await handler.enqueue(_tracks[1]);
+        expect(ids(), ['one', 'four', 'three', 'two']);
+        expect(handler.playbackState.value.queueIndex, 0);
+        expect(handler.mediaItem.value?.id, 'one');
+      },
+    );
 
-    test('the current and played songs are queued again', () async {
+    test(both: true, 'the current and played songs are queued again', () async {
       await handler.setQueueAndPlay(_tracks);
       await handler.skipToQueueItem(1);
       await handler.enqueueAll([_tracks[0], _tracks[1]]);
@@ -848,13 +979,17 @@ void main() {
       expect(handler.mediaItem.value?.id, 'two');
     });
 
-    test('adding many keeps each song once, in the order given', () async {
-      await handler.setQueueAndPlay(_tracks);
-      await handler.enqueueAll([four, _tracks[2], four], playNext: true);
-      expect(ids(), ['one', 'four', 'three', 'two']);
-    });
+    test(
+      both: true,
+      'adding many keeps each song once, in the order given',
+      () async {
+        await handler.setQueueAndPlay(_tracks);
+        await handler.enqueueAll([four, _tracks[2], four], playNext: true);
+        expect(ids(), ['one', 'four', 'three', 'two']);
+      },
+    );
 
-    test('a song matches by its source, whatever its id', () async {
+    test(both: true, 'a song matches by its source, whatever its id', () async {
       await handler.setQueueAndPlay(_tracks);
       await handler.enqueue(
         const PlayableMedia(
@@ -868,7 +1003,7 @@ void main() {
       expect(ids(), ['one', 'library-3', 'two']);
     });
 
-    test('shuffle keeps one entry, also once unshuffled', () async {
+    test(both: true, 'shuffle keeps one entry, also once unshuffled', () async {
       await handler.setQueueAndPlay(_tracks);
       await handler.setShuffleMode(AudioServiceShuffleMode.all);
       final current = handler.mediaItem.value!.id;
@@ -884,7 +1019,7 @@ void main() {
       expect(handler.mediaItem.value!.id, current);
     });
 
-    test('off: a second copy is queued', () async {
+    test(both: true, 'off: a second copy is queued', () async {
       setNoDuplicates(false);
       await handler.setQueueAndPlay(_tracks);
       await handler.enqueue(_tracks[1]);
@@ -893,6 +1028,7 @@ void main() {
   });
 
   test(
+    both: true,
     'queue removal preserves duplicates, current audio and unshuffled order',
     () async {
       await handler.setQueueAndPlay([
@@ -914,23 +1050,23 @@ void main() {
         'two',
         'three',
       ]);
-      expect(native.resumedSources, ['/one.flac']);
+      expect(_resumed, ['/one.flac']);
       await handler.skipToNext();
       handler.removeQueuedItem(original[0]);
       expect(handler.playbackState.value.queueIndex, 0);
       expect(handler.mediaItem.value?.id, 'two');
-      expect(native.sources['music-player'], '/two.flac');
+      expect(_source, '/two.flac');
     },
   );
 
   test(
+    both: true,
     'removing an earlier row during preparation preserves duration probing',
     () async {
       native.emitsDuration = false;
-      final gate = Completer<void>();
-      native.sourceGates['/three.flac'] = gate;
+      final gate = _hold('/three.flac');
       final loading = handler.setQueueAndPlay(_tracks, initialIndex: 2);
-      await _until(() => native.calls.any((call) => call.$2 == 'setSourceUrl'));
+      await _until(() => _opening);
       handler.removeQueuedItem(handler.queue.value.first);
       gate.complete();
       await loading;
@@ -939,27 +1075,36 @@ void main() {
       );
       expect(handler.playbackState.value.queueIndex, 1);
       expect(handler.mediaItem.value?.id, 'three');
-      expect(native.resumedSources, ['/three.flac']);
+      expect(_resumed, ['/three.flac']);
     },
   );
 
-  test('restored shuffle can return to the saved original order', () async {
-    await handler.restoreSession(
-      items: [_tracks[1], _tracks[2], _tracks[0]],
-      index: 1,
-      position: const Duration(seconds: 12),
-      shuffle: true,
-      originalOrder: [1, 2, 0],
-    );
-    await handler.setShuffleMode(AudioServiceShuffleMode.none);
-    expect(handler.queue.value.map((item) => item.id), ['one', 'two', 'three']);
-    expect(handler.mediaItem.value?.id, 'three');
-    expect(handler.playbackState.value.queueIndex, 2);
-    expect(handler.playbackState.value.position.inSeconds, 12);
-    expect(native.resumedSources, isEmpty);
-  });
+  test(
+    both: true,
+    'restored shuffle can return to the saved original order',
+    () async {
+      await handler.restoreSession(
+        items: [_tracks[1], _tracks[2], _tracks[0]],
+        index: 1,
+        position: const Duration(seconds: 12),
+        shuffle: true,
+        originalOrder: [1, 2, 0],
+      );
+      await handler.setShuffleMode(AudioServiceShuffleMode.none);
+      expect(handler.queue.value.map((item) => item.id), [
+        'one',
+        'two',
+        'three',
+      ]);
+      expect(handler.mediaItem.value?.id, 'three');
+      expect(handler.playbackState.value.queueIndex, 2);
+      expect(handler.playbackState.value.position.inSeconds, 12);
+      expect(_resumed, isEmpty);
+    },
+  );
 
   test(
+    both: true,
     'notification favorite retains clicked track and ignores double taps',
     () async {
       final save = Completer<void>();
@@ -994,7 +1139,7 @@ void main() {
     },
   );
 
-  test('Material favorites refresh without a UI rebuild', () async {
+  test(both: true, 'Material favorites refresh without a UI rebuild', () async {
     var loved = false;
     configurePlaybackNotification(
       presentation: const PlaybackNotification(
@@ -1029,21 +1174,25 @@ void main() {
       endsWith('ic_notification_star'),
     );
     expect(handler.playbackState.value.controls.first.label, 'Add to Loved');
-    expect(native.resumedSources, isEmpty);
+    expect(_resumed, isEmpty);
   });
 
-  test('failed favorite save leaves the notification icon unchanged', () async {
-    configurePlaybackNotification(
-      presentation: const PlaybackNotification(mornye: true),
-      toggleFavorite: (_) async => throw StateError('Save failed'),
-    );
-    handler.mediaItem.add(_tracks.first.toMediaItem());
-    await handler.customAction(PlaybackNotification.favoriteAction);
-    expect(
-      handler.playbackState.value.controls.first.androidIcon,
-      endsWith('ic_notification_star'),
-    );
-  });
+  test(
+    both: true,
+    'failed favorite save leaves the notification icon unchanged',
+    () async {
+      configurePlaybackNotification(
+        presentation: const PlaybackNotification(mornye: true),
+        toggleFavorite: (_) async => throw StateError('Save failed'),
+      );
+      handler.mediaItem.add(_tracks.first.toMediaItem());
+      await handler.customAction(PlaybackNotification.favoriteAction);
+      expect(
+        handler.playbackState.value.controls.first.androidIcon,
+        endsWith('ic_notification_star'),
+      );
+    },
+  );
 
   Future<void> prepare() async {
     setAutoMixEnabled(true);
@@ -2035,6 +2184,7 @@ void main() {
     });
 
     fakeTimeTest(
+      both: true,
       'the session reports each new speed from where it was',
       () async {
         await handler.setQueueAndPlay(_tracks);
@@ -2048,7 +2198,7 @@ void main() {
         expect(state.speed, 0.5);
         expect(state.updatePosition, greaterThanOrEqualTo(before));
         await Future<void>.delayed(const Duration(milliseconds: 50));
-        expect(native.rates['music-player'], 0.5);
+        expect(_speed, 0.5);
         expect(playbackTempoSupport.value, isNot(PlaybackTempoSupport.none));
       },
     );

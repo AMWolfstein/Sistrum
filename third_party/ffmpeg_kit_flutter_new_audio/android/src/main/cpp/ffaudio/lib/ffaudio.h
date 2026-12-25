@@ -408,9 +408,39 @@ extern "C" {
     // exact to the sample. A position past the end ends the track (or loops it).
     FFAUDIO_API int au_seek(double seconds);
 
+    // Mornye: the level of the current or queued track `handle` alone, 0..4, on top of everything else (the part
+    // above 1 goes to au_set_voice_dsp()): a queued
+    // track set before it starts keeps its own level from its first sample. A change while it plays ramps.
+    FFAUDIO_API int au_set_track_gain(int32_t handle, float gain);
+
+    // Mornye: the caller's own processing of one voice's samples, in place, before that track's level, the fades and
+    // the volume. `slot` 0 is the playing track (a join without a gap stays in it), 1 the one fading out; `moved` says
+    // a crossfade takes slot 0 to slot 1. `boost` is the part of au_set_track_gain() above 1. Set before au_init().
+    typedef void (*AuVoiceProcess)(int slot, float *samples, int frames, int channels, int rate, float boost,
+                                   int32_t handle);
+    FFAUDIO_API void au_set_voice_dsp(AuVoiceProcess process, void (*moved)(void));
+
+    // Mornye: a pitch factor, 0.5..2, on top of au_set_speed(); 1 = none.
+    FFAUDIO_API int au_set_pitch(double factor);
+
+    // Mornye: leave out passages quieter than -30 dBFS that last more than 100 ms. Positions stay in file time.
+    FFAUDIO_API int au_set_skip_silence(bool skip);
+
+    // Mornye: au_seek() for the current or queued track `handle`, so a queued track can enter at a position of its
+    // own. Positions stay in file time, and a queued track returns to it when the output re-opens. A running
+    // crossfade is left alone for a queued track.
+    FFAUDIO_API int au_seek_track(int32_t handle, double seconds);
+
     // Mornye: end the current or queued track `handle` at this position in seconds, as if its file ended there: the
     // queued track follows on that sample, with the configured crossfade before it. 0 = the whole file again.
     FFAUDIO_API int au_set_track_end(int32_t handle, double seconds);
+
+    // Mornye: the tempo of the current or queued track `handle` alone, 0.25..4, multiplied with au_set_speed()
+    // (the product is clamped to the same limits). Like au_set_speed(), it is heard within about half a second.
+    FFAUDIO_API int au_set_track_speed(int32_t handle, double factor);
+
+    // Mornye: end a running crossfade now: the outgoing track stops and the current one has its full level.
+    FFAUDIO_API int au_finish_fade(void);
 
     // Mornye: frames the output asked of a track since au_init() and did not get: out[0] the decoder fell behind,
     // out[1] before the first audio or after a seek, out[2] while waiting for the network.

@@ -52,6 +52,7 @@
 #endif
 
 #include "gain_cache.h"
+#include "globals.h" // Mornye: ff_fd_path_parse()
 #include "once.h"
 #include "numbers.h"
 #include "ffaudio_loudness.h"
@@ -689,7 +690,7 @@ static int append_record(const char *record, const size_t len) {
 
 bool gain_cache_lookup(const char *path, AuReplayGain *out) {
     CHAOS("gain_cache_lookup");
-    if (!path || !path[0]) return false;
+    if (!path || !path[0] || ff_fd_path_parse(path) >= 0) return false; // Mornye: see au_gain_cache_set()
     FfMutex *m = cache_mutex();
     if (!m) return false;
     ffa_mutex_lock(m);
@@ -761,6 +762,8 @@ int au_gain_cache_reload(void) {
 int au_gain_cache_set(const char *path, const AuReplayGain *rg) {
     CHAOS("au_gain_cache_set");
     if (!path || !path[0] || !rg) return AU_ERR_INVALID_ARGUMENT;
+    // Mornye: a descriptor name is reused for other files, so it never names a gain
+    if (ff_fd_path_parse(path) >= 0) return AU_ERR_UNSUPPORTED;
     FfMutex *m = cache_mutex();
     if (!m) return AU_ERR_SDL;
 

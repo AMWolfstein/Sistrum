@@ -41,6 +41,9 @@ void main() {
   });
 
   test('the runtime creates the Android decks', () async {
+    final engine = playbackFFaudioEngine.value;
+    playbackFFaudioEngine.value = false;
+    addTearDown(() => playbackFFaudioEngine.value = engine);
     const dependencies = PlaybackDependencies();
     final created = <PlaybackDeck>[];
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -161,12 +164,14 @@ void main() {
     ];
     final on = List.filled(6, true), off = List.filled(6, false);
 
-    // Off, the default: everything is as saved.
+    // Off: everything is as saved.
+    final engine = playbackFFaudioEngine.value;
+    playbackFFaudioEngine.value = false;
+    addTearDown(() => playbackFFaudioEngine.value = engine);
     expect(playbackFFaudioEngine.value, isFalse);
     expect(output(MusicPlayerRuntime(settings: saved).settings), on);
 
     playbackFFaudioEngine.value = true;
-    addTearDown(() => playbackFFaudioEngine.value = false);
     final runtime = MusicPlayerRuntime(settings: saved);
     expect(output(runtime.settings), off);
     runtime.configure(saved);

@@ -241,8 +241,11 @@ typedef struct TrackState {
     FilterChain user;                   // worker only: user + global filters, may be empty
     FilterChain speed_chain;            // worker only: tempo / rate change, empty at normal speed
     double speed_cur;                   // worker only: speed the speed chain was built for
-    bool speed_keep_pitch_cur;          // worker only
+    bool speed_shifted;                 // Mornye: worker only, the speed chain shifts the pitch
+    int64_t silent_run;                 // Mornye: worker only, frames of silence queued last
     int32_t speed_gen_seen;             // worker only: last applied AudioPlayer.speed_gen
+    double speed_factor;                // Mornye: this track's own tempo on top of the speed (format_mutex)
+    int32_t factor_gen, factor_gen_seen; // Mornye: speed_factor changes (format_mutex); last applied (worker)
     double speed_seg_in;                // worker only: file position where the current speed segment began
     double speed_in_end;                // worker only: file position just past the last frame fed into it
     int64_t speed_seg_out;              // worker only: samples output since then
@@ -309,6 +312,9 @@ typedef struct TrackState {
     double play_speed;                  // speed of the audio being played (file seconds per output second)
     bool started;                       // produced at least one sample
     double end_at;                      // Mornye: play no further than this position (mixer lock); 0 = the whole file
+    bool has_user_gain;                 // Mornye: au_set_track_gain() (mixer lock)
+    float user_gain, user_cur;          // Mornye: its target and the value reached
+    double start_at;                    // Mornye: where a queued track enters (au_seek_track(), mixer lock)
     bool announced;                     // MIX_EV_TRACK_STARTED has been sent
     int32_t loops_heard;                // loops reported so far (compared with loops_started)
     int32_t last_frame_serial;          // serial of last_frame_pts
@@ -426,6 +432,8 @@ typedef enum MsgType {
     CMD_SEEK_PERCENT,
     CMD_SET_LOOP,
     CMD_SET_END,                    // Mornye: au_set_track_end()
+    CMD_SET_TRACK_SPEED, CMD_SET_TRACK_GAIN,            // Mornye: au_set_track_speed()
+    CMD_FINISH_FADE,                // Mornye: au_finish_fade()
     CMD_CONFIGURE_DEVICE,
     CMD_OPEN_DEVICE,
     CMD_SET_CROSSFADE,
@@ -580,6 +588,8 @@ typedef struct AudioPlayer {
     AuReplayGainSettings replaygain;      // guarded by format_mutex
     double speed;                       // guarded by format_mutex, playback speed (1 = normal)
     bool keep_pitch;                    // guarded by format_mutex
+    double pitch;                       // Mornye: au_set_pitch() (format_mutex)
+    FfAtomic skip_silence;              // Mornye: au_set_skip_silence()
     int32_t speed_gen;                  // guarded by format_mutex, bumped on every change
     char *downmix_filters;              // guarded by format_mutex, AU_DOWNMIX_CUSTOM only
     AU_UPMIX upmix;                     // guarded by format_mutex

@@ -39,6 +39,8 @@ struct AuDecodeOptions {
     double start_seconds, length_seconds;
     char *filters;
     char *http_headers;
+    int (*cancelled)(void *); // Mornye
+    void *cancel_opaque;
 };
 
 struct AuDecoder {
@@ -50,6 +52,8 @@ struct AuDecoder {
     AVPacket *pkt;
     AVFrame *frame, *cut, *out, *pending;
     FfAtomic interrupted;
+    int (*cancelled)(void *); // Mornye: asked while opening, see au_decode_options_set_cancel()
+    void *cancel_opaque;
 
     // Output
     char *filters;
@@ -107,6 +111,13 @@ static int set_string(char **field, const char *s) {
     return AU_OK;
 }
 
+int au_decode_options_set_cancel(AuDecodeOptions *o, int (*cancelled)(void *opaque), void *opaque) {
+    if (!o) return AU_ERR_INVALID_ARGUMENT;
+    o->cancelled = cancelled;
+    o->cancel_opaque = opaque;
+    return AU_OK;
+}
+
 int au_decode_options_set_format(AuDecodeOptions *o, const int channels, const int sample_rate) {
     if (!o || channels < 0 || channels > 8 || (sample_rate != 0 && (sample_rate < 8000 || sample_rate > 384000)))
         return AU_ERR_INVALID_ARGUMENT;
@@ -138,7 +149,9 @@ int au_decode_options_set_http_headers(AuDecodeOptions *o, const char *headers) 
 //+-----------------------------------------------------+
 
 static int interrupt_cb(void *opaque) {
-    return ffa_load(&((AuDecoder *)opaque)->interrupted) != 0;
+    AuDecoder *d = opaque;
+    if (d->cancelled && d->cancelled(d->cancel_opaque)) ffa_store(&d->interrupted, 1); // Mornye
+    return ffa_load(&d->interrupted) != 0;
 }
 
 static int fail(AuDecoder *d, const int result) {
@@ -401,6 +414,8 @@ AuDecoder *au_decoder_open(const char *path, const AuDecodeOptions *options, int
     *err = AU_ERR_NO_MEMORY;
     if (!d) return NULL;
     d->stream = -1;
+    d->cancelled = o->cancelled;
+    d->cancel_opaque = o->cancel_opaque;
     if (!(d->path = av_strdup(path)) || (o->filters && !(d->filters = av_strdup(o->filters))) ||
         !(d->pkt = av_packet_alloc()) || !(d->frame = av_frame_alloc()) || !(d->cut = av_frame_alloc()) ||
         !(d->out = av_frame_alloc()) || !(d->pending = av_frame_alloc()))
@@ -479,10 +494,13 @@ AuDecoder *au_decoder_open(const char *path, const AuDecodeOptions *options, int
         }
         // A chained Ogg file can not seek: decoded from the start, the trimmer drops what comes before the range
     }
+    if (interrupt_cb(d)) goto fail; // Mornye: cancelled while it opened
+    d->cancelled = NULL;
     *err = AU_OK;
     return d;
 
 fail:
+    if (interrupt_cb(d)) *err = AU_ERR_CANCELLED; // Mornye
     decoder_free(d);
     return NULL;
 }

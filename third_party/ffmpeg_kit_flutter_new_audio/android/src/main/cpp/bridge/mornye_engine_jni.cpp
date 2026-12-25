@@ -58,7 +58,7 @@ ENGINE(jlongArray, nativeOutput)(JNIEnv *env, jclass) {
     const jlong values[] = {o.open, o.sample_rate, o.channels, o.channel_mask, o.frames_per_burst,
         o.buffer_size, o.buffer_capacity, o.audio_api, o.sharing_mode, o.performance_mode, o.device_id,
         o.underruns, o.latency_ms, o.reopen_count, o.callbacks, o.frames, o.sound_frames,
-        o.shortfall_frames, o.start_frames, o.network_frames};
+        o.shortfall_frames, o.start_frames, o.network_frames, o.spatial};
     constexpr jsize count = sizeof(values) / sizeof(values[0]);
     jlongArray out = env->NewLongArray(count);
     env->SetLongArrayRegion(out, 0, count, values);
@@ -79,5 +79,33 @@ ENGINE(jint, setTrackEnd)(JNIEnv *, jclass, jint handle, jdouble seconds) {
     return me_set_track_end(handle, seconds);
 }
 ENGINE(jint, setCrossfade)(JNIEnv *, jclass, jdouble seconds) { return me_set_crossfade(seconds); }
+ENGINE(jint, nativeQueueMix)(JNIEnv *env, jclass, jbyteArray path, jdouble start, jdouble fade, jboolean limitSum) {
+    return me_queue_mix(text(env, path).c_str(), start, fade, limitSum);
+}
+ENGINE(jint, setTrackGain)(JNIEnv *, jclass, jint handle, jfloat gain) { return me_set_track_gain(handle, gain); }
+ENGINE(jint, setTrackSpeed)(JNIEnv *, jclass, jint handle, jdouble factor) {
+    return me_set_track_speed(handle, factor);
+}
+ENGINE(jint, nativeSetFilters)(JNIEnv *env, jclass, jbyteArray filters) {
+    return me_set_filters(text(env, filters).c_str());
+}
+ENGINE(jint, nativeSetTrackFilters)(JNIEnv *env, jclass, jint handle, jbyteArray filters) {
+    return me_set_track_filters(handle, text(env, filters).c_str());
+}
+ENGINE(jint, nativeSetEqualizer)(JNIEnv *env, jclass, jdoubleArray values) {
+    std::vector<double> copy(env->GetArrayLength(values));
+    env->GetDoubleArrayRegion(values, 0, static_cast<jsize>(copy.size()), copy.data());
+    return me_set_equalizer(copy.data(), static_cast<int>(copy.size()));
+}
+ENGINE(jint, setSpeed)(JNIEnv *, jclass, jdouble factor, jboolean keepPitch) {
+    return me_set_speed(factor, keepPitch);
+}
+ENGINE(jint, setPitch)(JNIEnv *, jclass, jdouble factor) { return me_set_pitch(factor); }
+ENGINE(jint, setSkipSilence)(JNIEnv *, jclass, jboolean skip) { return me_set_skip_silence(skip); }
+ENGINE(jint, setSpatial)(JNIEnv *, jclass, jboolean spatial) { return me_set_spatial(spatial); }
+ENGINE(jint, finishFade)(JNIEnv *, jclass) { return me_finish_fade(); }
+ENGINE(jint, nativeGainCacheKeeps)(JNIEnv *env, jclass, jbyteArray path) {
+    return me_debug_gain_cache_keeps(text(env, path).c_str());
+}
 ENGINE(jlong, nativeDecode)(JNIEnv *env, jclass, jbyteArray path) { return me_decode(text(env, path).c_str()); }
 ENGINE(jint, debugFfmpegLogLevel)(JNIEnv *, jclass) { return me_debug_ffmpeg_log_level(); }

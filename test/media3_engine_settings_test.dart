@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/theme_settings.dart';
@@ -51,6 +52,13 @@ Finder get _switchFinder => find.byWidgetPredicate(
 );
 
 void main() {
+  setUp(() {
+    // The cases here are about the Media3 setting, whatever the define says.
+    final engine = playbackFFaudioEngine.value;
+    playbackFFaudioEngine.value = false;
+    addTearDown(() => playbackFFaudioEngine.value = engine);
+  });
+
   tearDown(() => debugAndroidAudioSettingsOverride = null);
 
   test('the setting defaults to off and round-trips through JSON', () {

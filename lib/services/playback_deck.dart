@@ -135,6 +135,73 @@ abstract interface class QueuedPlaybackDeck implements PlaybackDeck {
   Future<void> clearNextSource();
 }
 
+/// How the next song follows the playing one on a [MixingPlaybackDeck].
+/// Positions and lengths are times of the files.
+@immutable
+class DeckMix {
+  const DeckMix({
+    required this.start,
+    required this.volume,
+    this.duration = Duration.zero,
+    this.incomingStart = Duration.zero,
+    this.rate = 1,
+    this.limitSum = false,
+  });
+
+  /// Where in the playing song the next one comes in.
+  final Duration start;
+
+  /// The crossfade, in time of the playing song, which ends where it does;
+  /// zero joins the two without a gap. [start] plus this is the playing
+  /// song's end, and both zero leave it its whole file.
+  final Duration duration;
+
+  /// Where the next song begins.
+  final Duration incomingStart;
+
+  /// The next song's tempo, on top of [playbackSpeed].
+  final double rate;
+
+  /// The next song's gain, as [PlaybackDeck.setVolume] takes it.
+  final double volume;
+
+  /// Keeps the two gains of a crossfade together at 1 or below.
+  final bool limitSum;
+
+  Duration get end => start + duration;
+}
+
+/// A deck whose engine mixes the queued song in itself, at an exact position
+/// and on its own clock.
+abstract interface class MixingPlaybackDeck implements QueuedPlaybackDeck {
+  /// The length of [source]; throws when it can not be opened.
+  Future<Duration?> probeDuration(String source);
+
+  /// Queues [source] to follow as [mix] says; [onStarted] is called when it
+  /// becomes audible. [clearNextSource] takes it back, unless it is audible by
+  /// then or becomes so before the engine gets to it: [onStarted] is called
+  /// all the same.
+  Future<bool> queueMix(
+    String source,
+    DeckMix mix, {
+    required void Function() onStarted,
+  });
+
+  /// An FFmpeg filter graph over the playing song while a mix is queued; it
+  /// leaves with that song, or with the mix when that is taken back.
+  void setOutgoingFilters(String filters);
+
+  /// The playing song's own tempo, on top of [setPlaybackRate].
+  void setMixRate(double rate);
+
+  /// Ends a crossfade now and drops the playing song's own tempo.
+  void finishMix();
+
+  /// Reports a queued song the engine already plays at once, not with the
+  /// engine's next events.
+  void catchUp();
+}
+
 /// One audio player owned by the music runtime. The main player and each
 /// AutoMix deck are separate instances created through
 /// `PlaybackDependencies.createDeck`.

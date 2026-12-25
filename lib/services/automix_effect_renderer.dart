@@ -46,6 +46,53 @@ String autoMixEffectFilters(
       'alimiter=limit=0.98:level=false:latency=true';
 }
 
+/// The same effects as a live graph over the playing song on the FFaudio
+/// engine: dry until [start], a time of its file, then eased in over the mix
+/// of [duration]. Nothing is cut or padded; the engine ends the song.
+String autoMixLiveFilters(
+  AutoMixOptions options, {
+  required Duration start,
+  required Duration duration,
+  bool bassHandoff = false,
+}) {
+  final seconds = duration.inMicroseconds / 1e6;
+  final from = start.inMicroseconds / 1e6;
+  final pitchRatio = pow(2, options.effectivePitch / 12).toDouble();
+  final speed = options.effectiveSpeed;
+  final ramp = bassHandoff
+      ? max(0.1, seconds * 0.5 - 0.24)
+      : min(1.5, seconds / 3);
+  final progress =
+      'clip((t-${(from + 0.24).toStringAsFixed(6)})/'
+      '${ramp.toStringAsFixed(6)},0,1)';
+  final wet = '($progress*$progress*(3-2*$progress))';
+  final effects = [
+    if (bassHandoff) 'highpass=f=260',
+    if (options.effectivePitch != 0) ...[
+      'asetrate=${(48000 * pitchRatio).toStringAsFixed(6)}',
+      'aresample=48000',
+      // Keeps the branch on the file's clock, which the gains follow.
+      'asetpts=PTS*${pitchRatio.toStringAsFixed(9)}',
+    ],
+    if (speed != 1 || options.effectivePitch != 0) ...[
+      // The tempo changes where the mix starts, not where the graph does.
+      if (speed != 1)
+        "asendcmd=c='${from.toStringAsFixed(6)} atempo@fx tempo "
+            "${(speed / pitchRatio).toStringAsFixed(6)}'",
+      'atempo@fx=${(1 / pitchRatio).toStringAsFixed(6)}',
+    ],
+    if (options.useLowPass) 'lowpass=f=1200',
+    if (options.useEcho) 'aecho=0.6:0.75:180|360:0.3|0.15',
+    "volume='$wet':eval=frame",
+  ].join(',');
+  return 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,'
+      'asplit=2[dry][wet];'
+      '[dry]volume=\'1-$wet\':eval=frame[clean];'
+      '[wet]$effects[effect];'
+      '[clean][effect]amix=inputs=2:normalize=0,'
+      'alimiter=limit=0.98:level=false:latency=true';
+}
+
 class RenderedMixTail {
   RenderedMixTail(this.directory, this.path);
   final Directory directory;

@@ -64,6 +64,32 @@ class FFaudioBindings {
   late final _me_queue = _me_queuePtr
       .asFunction<int Function(ffi.Pointer<ffi.Char>)>();
 
+  /// me_queue() for a planned mix: the track enters at start seconds of its file, fading in with equal power over fade
+  /// seconds of output time while the current one fades out, ending on that one's end (me_set_track_end()). limit_sum
+  /// keeps the two gains' sum at 1 or below. A fade or start that is negative or not finite is refused.
+  int me_queue_mix(
+    ffi.Pointer<ffi.Char> path,
+    double start,
+    double fade,
+    int limit_sum,
+  ) {
+    return _me_queue_mix(path, start, fade, limit_sum);
+  }
+
+  late final _me_queue_mixPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Int32 Function(
+            ffi.Pointer<ffi.Char>,
+            ffi.Double,
+            ffi.Double,
+            ffi.Int,
+          )
+        >
+      >('me_queue_mix');
+  late final _me_queue_mix = _me_queue_mixPtr
+      .asFunction<int Function(ffi.Pointer<ffi.Char>, double, double, int)>();
+
   /// No call here waits for a source to open: play and queue return a handle, and stop, skip, a newer play and
   /// shutdown end an open that waits for a stalled server.
   int me_clear_queue() {
@@ -162,7 +188,125 @@ class FFaudioBindings {
   late final _me_get_output = _me_get_outputPtr
       .asFunction<int Function(ffi.Pointer<me_output_t>)>();
 
+  /// The tempo of the current or queued track alone, 0.25 to 4, on top of me_set_speed(). Positions stay in file time.
+  int me_set_track_speed(int handle, double factor) {
+    return _me_set_track_speed(handle, factor);
+  }
+
+  late final _me_set_track_speedPtr =
+      _lookup<ffi.NativeFunction<ffi.Int Function(ffi.Int32, ffi.Double)>>(
+        'me_set_track_speed',
+      );
+  late final _me_set_track_speed = _me_set_track_speedPtr
+      .asFunction<int Function(int, double)>();
+
+  /// The level of the current or queued track alone, 0 to 4, on top of me_set_volume(). What is above 1 is a boost in
+  /// front of the equalizer, kept within +12 dB together with its input gain and held below full scale by the limiter.
+  int me_set_track_gain(int handle, double gain) {
+    return _me_set_track_gain(handle, gain);
+  }
+
+  late final _me_set_track_gainPtr =
+      _lookup<ffi.NativeFunction<ffi.Int Function(ffi.Int32, ffi.Float)>>(
+        'me_set_track_gain',
+      );
+  late final _me_set_track_gain = _me_set_track_gainPtr
+      .asFunction<int Function(int, double)>();
+
+  /// The equalizer, compressor and limiter of every track: [enabled, inputGain dB, balance, compressor, attack ms,
+  /// release ms, threshold dB, ratio, limiter, parametric, n, n x (type 0 peak | 1 low shelf | 2 high shelf, Hz, dB, q)].
+  /// The graphic equalizer takes 5, 10, 15 or 31 rising bands, the parametric one up to 20 filters. Gains beyond 24 dB
+  /// and values that are not finite are refused; the other values are clamped to their range. me_shutdown() drops it.
+  int me_set_equalizer(ffi.Pointer<ffi.Double> values, int count) {
+    return _me_set_equalizer(values, count);
+  }
+
+  late final _me_set_equalizerPtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Int Function(ffi.Pointer<ffi.Double>, ffi.Int)>
+      >('me_set_equalizer');
+  late final _me_set_equalizer = _me_set_equalizerPtr
+      .asFunction<int Function(ffi.Pointer<ffi.Double>, int)>();
+
+  /// A pitch factor, 0.5 to 2, on top of me_set_speed().
+  int me_set_pitch(double factor) {
+    return _me_set_pitch(factor);
+  }
+
+  late final _me_set_pitchPtr =
+      _lookup<ffi.NativeFunction<ffi.Int Function(ffi.Double)>>('me_set_pitch');
+  late final _me_set_pitch = _me_set_pitchPtr
+      .asFunction<int Function(double)>();
+
+  /// Leaves out passages quieter than -30 dBFS that last more than 100 ms. Positions stay in file time.
+  int me_set_skip_silence(int skip) {
+    return _me_set_skip_silence(skip);
+  }
+
+  late final _me_set_skip_silencePtr =
+      _lookup<ffi.NativeFunction<ffi.Int Function(ffi.Int)>>(
+        'me_set_skip_silence',
+      );
+  late final _me_set_skip_silence = _me_set_skip_silencePtr
+      .asFunction<int Function(int)>();
+
+  /// Whether the system may spatialize the output (the default). A change opens a new stream.
+  int me_set_spatial(int spatial) {
+    return _me_set_spatial(spatial);
+  }
+
+  late final _me_set_spatialPtr =
+      _lookup<ffi.NativeFunction<ffi.Int Function(ffi.Int)>>('me_set_spatial');
+  late final _me_set_spatial = _me_set_spatialPtr
+      .asFunction<int Function(int)>();
+
+  /// An FFmpeg audio filter graph over every track, changed live; NULL or "" removes it.
+  int me_set_filters(ffi.Pointer<ffi.Char> filters) {
+    return _me_set_filters(filters);
+  }
+
+  late final _me_set_filtersPtr =
+      _lookup<ffi.NativeFunction<ffi.Int Function(ffi.Pointer<ffi.Char>)>>(
+        'me_set_filters',
+      );
+  late final _me_set_filters = _me_set_filtersPtr
+      .asFunction<int Function(ffi.Pointer<ffi.Char>)>();
+
+  /// An FFmpeg audio filter graph over the current or queued track alone, before me_set_filters(); "" removes it.
+  int me_set_track_filters(int handle, ffi.Pointer<ffi.Char> filters) {
+    return _me_set_track_filters(handle, filters);
+  }
+
+  late final _me_set_track_filtersPtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Int Function(ffi.Int32, ffi.Pointer<ffi.Char>)>
+      >('me_set_track_filters');
+  late final _me_set_track_filters = _me_set_track_filtersPtr
+      .asFunction<int Function(int, ffi.Pointer<ffi.Char>)>();
+
+  /// Ends a running crossfade now: the outgoing track stops and the current one has its full level.
+  int me_finish_fade() {
+    return _me_finish_fade();
+  }
+
+  late final _me_finish_fadePtr =
+      _lookup<ffi.NativeFunction<ffi.Int Function()>>('me_finish_fade');
+  late final _me_finish_fade = _me_finish_fadePtr.asFunction<int Function()>();
+
+  /// Test hook: 1 when the gain cache keeps a value for this name, 0 when not.
+  int me_debug_gain_cache_keeps(ffi.Pointer<ffi.Char> path) {
+    return _me_debug_gain_cache_keeps(path);
+  }
+
+  late final _me_debug_gain_cache_keepsPtr =
+      _lookup<ffi.NativeFunction<ffi.Int Function(ffi.Pointer<ffi.Char>)>>(
+        'me_debug_gain_cache_keeps',
+      );
+  late final _me_debug_gain_cache_keeps = _me_debug_gain_cache_keepsPtr
+      .asFunction<int Function(ffi.Pointer<ffi.Char>)>();
+
   /// Ends the current or queued track at this position in seconds; 0 = the whole file.
+  /// A handle that names no track is AU_ERR_INVALID_ARGUMENT.
   int me_set_track_end(int handle, double seconds) {
     return _me_set_track_end(handle, seconds);
   }
@@ -187,8 +331,8 @@ class FFaudioBindings {
       .asFunction<int Function(double)>();
 
   /// Decodes a whole file beside playback, on the calling thread. Returns its frames or a negative AU_RESULT.
-  /// me_shutdown() ends a running decode. It does not wait for a decode that is still opening a stalled network
-  /// source: that open ends by its own time-out.
+  /// me_shutdown() ends a running decode, also one still opening a network source, and waits for it. An open blocked
+  /// in a descriptor read is asked to end but not waited for.
   int me_decode(ffi.Pointer<ffi.Char> path) {
     return _me_decode(path);
   }
@@ -233,13 +377,36 @@ class FFaudioBindings {
 
   /// PCM of a file or descriptor path, beside playback and without me_init(): interleaved floats of the source's own
   /// channels, at its own rate or converted to sample_rate (0 = own). Open, read and seek block; one thread at a time.
+  /// A ticket from me_decoder_ticket() lets me_decoder_cancel_open() end the open, from any thread and also before it
+  /// started; the open then fails with AU_ERR_CANCELLED. 0 = no ticket. Each ticket serves one open.
+  int me_decoder_ticket() {
+    return _me_decoder_ticket();
+  }
+
+  late final _me_decoder_ticketPtr =
+      _lookup<ffi.NativeFunction<ffi.Int32 Function()>>('me_decoder_ticket');
+  late final _me_decoder_ticket = _me_decoder_ticketPtr
+      .asFunction<int Function()>();
+
+  void me_decoder_cancel_open(int ticket) {
+    return _me_decoder_cancel_open(ticket);
+  }
+
+  late final _me_decoder_cancel_openPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int32)>>(
+        'me_decoder_cancel_open',
+      );
+  late final _me_decoder_cancel_open = _me_decoder_cancel_openPtr
+      .asFunction<void Function(int)>();
+
   ffi.Pointer<me_decoder_t> me_decoder_open(
     ffi.Pointer<ffi.Char> path,
     int sample_rate,
     ffi.Pointer<me_pcm_format_t> format,
     ffi.Pointer<ffi.Int> error,
+    int ticket,
   ) {
-    return _me_decoder_open(path, sample_rate, format, error);
+    return _me_decoder_open(path, sample_rate, format, error, ticket);
   }
 
   late final _me_decoder_openPtr =
@@ -250,6 +417,7 @@ class FFaudioBindings {
             ffi.Int,
             ffi.Pointer<me_pcm_format_t>,
             ffi.Pointer<ffi.Int>,
+            ffi.Int32,
           )
         >
       >('me_decoder_open');
@@ -260,6 +428,7 @@ class FFaudioBindings {
           int,
           ffi.Pointer<me_pcm_format_t>,
           ffi.Pointer<ffi.Int>,
+          int,
         )
       >();
 
@@ -483,6 +652,10 @@ final class me_output_t extends ffi.Struct {
   /// waiting for the network
   @ffi.Int64()
   external int network_frames;
+
+  /// oboe::SpatializationBehavior of the stream; 0 = not reported (before API 32)
+  @ffi.Int32()
+  external int spatial;
 }
 
 const int ME_CHANNELS_DEVICE = 0;

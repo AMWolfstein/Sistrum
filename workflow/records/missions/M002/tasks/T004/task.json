@@ -1,0 +1,92 @@
+{
+  "audit": {
+    "$workflow_record_ref": "workflow/records/missions/M002/tasks/T004/audit.json.gz",
+    "encoding": "gzip-json"
+  },
+  "summary": {
+    "approval": "OVERRIDE_PASS",
+    "base": "0a6bf1fc998385a23d7423eedf1156e67a6110d9",
+    "changed_file_count": 50,
+    "committed_at": "2026-12-25T02:48:27.514426+00:00",
+    "created": "2026-12-23T23:16:53.288716+00:00",
+    "delivery": {
+      "base": "0a6bf1fc998385a23d7423eedf1156e67a6110d9",
+      "hash": "0da0bb4dc6596a936aae047e027331592945415513664317e29d58b21fdb24dd"
+    },
+    "final_review": {
+      "result": "BLOCKED",
+      "reviewer": "Anubis",
+      "session": "anubis-M002-T004-referee-exception",
+      "summary": "No blocking finding in the code. PASS can not be recorded because two required phone checks failed in the last full run f72878b0: app playback on the new engine (the host helper was not started; the same diff passed it in runs d4614f41 and 337dd3b8 and alone with the helper) and AutoMix on the old engine (legacy alignment fault, also on the code before this ticket). The owner exception for these two failures is approved by this review, for this diff only. See .work/m002-audio/referee-T004-exception.md."
+    },
+    "id": "M002-T004",
+    "phase": "implementation",
+    "review_rounds": 1,
+    "status": "COMMITTED",
+    "ticket": "T004",
+    "title": "feat(audio): gapless playback, AutoMix and DSP on the native mixer",
+    "verification": [
+      {
+        "name": "prepare Flutter SDK",
+        "sha256": "d166424c46a7a7d0a4952e02d6e89dada9deabd08f3c30ed337a9bf0e33204db",
+        "status": "PASS"
+      },
+      {
+        "name": "resolve locked dependencies",
+        "sha256": "03357b15cea52d44ba1cbe1a8c8d647585415db4e8c126e19fe8e64757036118",
+        "status": "PASS"
+      },
+      {
+        "name": "generate localizations",
+        "sha256": "08bf2dcbdfe830a5b81c20acde96507e8b71ed5f26bde1abdbad7fad7a5fb6d5",
+        "status": "PASS"
+      },
+      {
+        "name": "dart format",
+        "sha256": "3c6662ee18061b683b3679b2175e4ff9ef351474ebe7c7be1adedad1ca6a8579",
+        "status": "PASS"
+      },
+      {
+        "name": "flutter analyze",
+        "sha256": "8464d82c0b7bd3faf1d5b31db148920333fc0a594522de20658f367693b6ec2f",
+        "status": "PASS"
+      },
+      {
+        "name": "full Flutter tests with the new engine chosen",
+        "sha256": "97c9bffc1ca5f5df1f13f2bbaf3f006d253d830aabec50745a0d4d2f7cfe5625",
+        "status": "PASS"
+      },
+      {
+        "name": "full Flutter tests with the old engine chosen",
+        "sha256": "ba6b7e4811a38e45a5c62a3cf5ccbecc2b4a78999340771b9a92707565765df5",
+        "status": "PASS"
+      },
+      {
+        "name": "Android debug build and unit tests",
+        "sha256": "3ba191a373d9e7e4f01964c986d7a1c522d5a903b6f751aedd5b71c2a721bc26",
+        "status": "PASS"
+      },
+      {
+        "name": "engine tests on the phone",
+        "sha256": "3dbfe015289fe45c7f98eb3d3f960188af0cf3f66ca42e7089a9c1275a4c928d",
+        "status": "PASS"
+      },
+      {
+        "name": "app playback on the phone with the new engine",
+        "sha256": "16f0ee45c2638256f525a10b159ff9c67b101fc2338b8c2fdb51344b998165dd",
+        "status": "FAIL"
+      },
+      {
+        "name": "AutoMix on the phone with the new engine",
+        "sha256": "42e91f3c299e8db7f90f5e51532bb636b02f668968d17776523fa3ff3937797c",
+        "status": "PASS"
+      },
+      {
+        "name": "AutoMix on the phone with the old engine",
+        "sha256": "693a3ac74897da0b028fe815f4f44dd70232c8e957a4058d40bc097217beef45",
+        "status": "FAIL"
+      }
+    ],
+    "verification_hash": "0f9fc2329f2e1867a8d81489840370e4e4b4435049d433de18482767bbecbe76"
+  }
+}

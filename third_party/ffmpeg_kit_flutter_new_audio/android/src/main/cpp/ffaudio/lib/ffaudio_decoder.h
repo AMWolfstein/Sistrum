@@ -59,6 +59,10 @@ extern "C" {
     // The format of the samples handed out: channels 1..8, sample_rate 8000..384000 Hz; 0 = the file's own. More
     // channels are mixed down with FFmpeg's standard matrix (as AU_DOWNMIX_FULL_LEVEL), fewer are mixed up; other
     // rates are resampled (with soxr when FFmpeg has it).
+    // Mornye: asked while au_decoder_open() waits; non-zero gives the open up with AU_ERR_CANCELLED. Not asked after
+    // au_decoder_open() has returned, so `opaque` only has to live that long. NULL removes it.
+    FFAUDIO_API int au_decode_options_set_cancel(AuDecodeOptions *options, int (*cancelled)(void *opaque),
+                                                 void *opaque);
     FFAUDIO_API int au_decode_options_set_format(AuDecodeOptions *options, int channels, int sample_rate);
 
     // A range of the file, as au_play_options_set_range(): start this far in, decode this long (0 = to the end).

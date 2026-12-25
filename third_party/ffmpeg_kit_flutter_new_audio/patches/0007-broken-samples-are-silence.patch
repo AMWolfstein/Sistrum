@@ -1,0 +1,40 @@
+--- a/lib/track.c
++++ b/lib/track.c
+@@ -1707,6 +1707,28 @@
+     ffa_store(&t->had_error, 1);
+ }
+ 
++// Mornye: a decoded sample that is no number, or louder than any audio (+200 dB), becomes silence. A filter with memory
++// (tempo, the live effects) would keep it and spoil everything after it. Returns < 0 when the frame cannot be changed.
++static int silence_broken(AVFrame *frame) {
++    const enum AVSampleFormat packed = av_get_packed_sample_fmt(frame->format);
++    if (packed != AV_SAMPLE_FMT_FLT && packed != AV_SAMPLE_FMT_DBL) return 0;
++    const int channels = frame->ch_layout.nb_channels;
++    const bool planar = av_sample_fmt_is_planar(frame->format);
++    const int planes = planar ? channels : 1, count = frame->nb_samples * (planar ? 1 : channels);
++    for (int p = 0; p < planes; p++) {
++        for (int i = 0; i < count; i++) {
++            const bool ok = packed == AV_SAMPLE_FMT_FLT ? fabsf(((const float *)frame->extended_data[p])[i]) <= 1e10f
++                                                        : fabs(((const double *)frame->extended_data[p])[i]) <= 1e10;
++            if (ok) continue;
++            const int ret = av_frame_make_writable(frame); // may move the planes
++            if (ret < 0) return ret;
++            if (packed == AV_SAMPLE_FMT_FLT) ((float *)frame->extended_data[p])[i] = 0.0f;
++            else ((double *)frame->extended_data[p])[i] = 0.0;
++        }
++    }
++    return 0;
++}
++
+ static void decode_loop(TrackState *t) {
+     AVFrame *frame = av_frame_alloc();
+     AVFrame *conv = av_frame_alloc();
+@@ -1811,7 +1833,7 @@
+         if (apply_speed(t, spd, tmp, serial) == AVERROR_EXIT)
+             break;
+ 
+-        if (av_buffersrc_add_frame(t->convert.src, frame) < 0) {
++        if (silence_broken(frame) < 0 || av_buffersrc_add_frame(t->convert.src, frame) < 0) {
+             av_frame_unref(frame);
+             continue;
+         }

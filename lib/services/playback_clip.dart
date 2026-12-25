@@ -280,19 +280,73 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
       source,
       volume: volume,
       onStarted: () {
-        if (_disposed || revision != _queueRevision) return;
-        _active = null;
-        _fileDuration = null;
-        _revision++;
-        onStarted();
+        // An engine with a mixer calls this only for a song that is audible.
+        if (mixer == null && revision != _queueRevision) return;
+        _sourceStarted(null, onStarted);
       },
     );
+  }
+
+  /// The engine went on with the next source, of which [clip] plays.
+  void _sourceStarted(PlaybackClip? clip, void Function() onStarted) {
+    if (_disposed) return;
+    _joined = false;
+    _queued = null;
+    _ended = false;
+    _endTimer?.cancel();
+    _active = clip;
+    _fileDuration = null;
+    _revision++;
+    onStarted();
+  }
+
+  /// The engine's own mixer under this deck; null on the other engines.
+  MixingPlaybackDeck? get mixer => switch (inner) {
+    final MixingPlaybackDeck deck => deck,
+    _ => null,
+  };
+
+  /// The engine ends the playing clip itself, as a queued song joins it.
+  bool _joined = false;
+
+  /// Queues [source] on [mixer]; [next] is the part of it that plays. A clip
+  /// with an end only takes a join at that end.
+  Future<bool> queueMix(
+    String source,
+    DeckMix mix, {
+    PlaybackClip? next,
+    required void Function() onStarted,
+  }) async {
+    final deck = mixer;
+    final end = _active?.end;
+    if (_disposed ||
+        _ended ||
+        deck == null ||
+        !deck.canQueueNextSource ||
+        (end != null &&
+            (mix.duration > Duration.zero ||
+                (mix.end - end).abs() > PlaybackClip._join))) {
+      return false;
+    }
+    _queueRevision++;
+    _joined = end != null;
+    if (_joined) _endTimer?.cancel();
+    final queued = await deck.queueMix(
+      source,
+      mix,
+      // The engine calls this only for a song that is audible, also one that
+      // was being taken back.
+      onStarted: () => _sourceStarted(next, onStarted),
+    );
+    if (!queued) _joined = false;
+    return queued;
   }
 
   @override
   Future<void> clearNextSource() async {
     _queueRevision++;
     _queued = null;
+    _joined = false;
     if (_disposed) return;
     if (inner case final QueuedPlaybackDeck deck) await deck.clearNextSource();
   }
@@ -393,6 +447,7 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
     _queueRevision++;
     _endTimer?.cancel();
     _ended = false;
+    _joined = false;
     _queued = null;
   }
 
@@ -487,7 +542,7 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
   void _durationChanged(Duration duration) {
     final clip = _active;
     if (clip == null) {
-      _durations.add(duration);
+      if (!_ended) _durations.add(duration);
       return;
     }
     if (duration > Duration.zero) _fileDuration = duration;
@@ -499,7 +554,7 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
     _remember(file);
     final clip = _active;
     if (clip == null) {
-      _positions.add(file);
+      if (!_ended) _positions.add(file);
       return;
     }
     _positions.add(
@@ -518,7 +573,10 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
 
   void _watchEnd(Duration file) {
     final end = _active?.end;
-    if (end == null || _ended || _disposed) return;
+    if (end == null || _ended || _disposed || _joined) return;
+    // A pause that took hold just past the end: the song ends once it goes on,
+    // or Play would start it over.
+    if (inner.state == PlaybackDeckState.paused) return;
     final remaining = end - file;
     final revision = _revision;
     if (remaining <= _endTolerance) {
@@ -551,7 +609,7 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
   }
 
   Future<void> _reachEnd(int revision) async {
-    if (_disposed || _ended || revision != _revision) return;
+    if (_disposed || _ended || _joined || revision != _revision) return;
     _endTimer?.cancel();
     final queued = _queued;
     final current = _active;
@@ -562,12 +620,19 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
       queued.onStarted();
       return;
     }
+    await finish();
+  }
+
+  /// Ends the song now, as at its end: the deck completes.
+  Future<void> finish() async {
+    if (_disposed || _ended) return;
+    _endTimer?.cancel();
     _ended = true;
     _revision++;
     try {
       await inner.pause();
     } catch (error) {
-      _log.w('Could not pause at the clip end: $error');
+      _log.w('Could not pause at the end of the song: $error');
     }
     if (_disposed || !_ended) return;
     _states.add(PlaybackDeckState.completed);
