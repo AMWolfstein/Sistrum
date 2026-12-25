@@ -63,7 +63,8 @@ def inspect(root,t,snap,rev=None):
     from difflib import SequenceMatcher
     if rev and rev!='INDEX': version=e.git(root,'show',rev+':workflow/VERSION',check=False).decode().strip()
     else: version=(root/'workflow/VERSION').read_text().strip() if (root/'workflow/VERSION').is_file() else ''
-    advisory=version=='1.4.2' and t.get('adaptive_policy')=='adaptive-v1'
+    unified=version=='1.5.0' and t.get('engineering_policy')=='unified-v1'
+    advisory=version in {'1.4.2','1.5.0'} and t.get('adaptive_policy')=='adaptive-v1'
     categories=collections.defaultdict(lambda:{'files':0,'added':0,'deleted':0,'binary_files':0})
     counts={'files':len(snap['paths']),'lines':0,'new_files':0,'binary_files':0,'added':0,'deleted':0}; flags=[]; warnings=[]
     def flag(code,p,detail): flags.append({'code':code,'path':p,'detail':detail})
@@ -107,14 +108,14 @@ def inspect(root,t,snap,rev=None):
             delta=len(BRANCH.findall(b))-len(BRANCH.findall(a))
             if delta>=8: warnings.append({'code':'COMPLEXITY_DELTA','path':p,'detail':f'{delta:+} branch/operator markers (heuristic)'})
     counts['lines']=counts['added']+counts['deleted']; limits=budget(t)
-    for key in sorted(KEYS):
+    for key in sorted(KEYS) if not unified else ():
         if counts[key]>limits[key]:
             if advisory: warnings.append({'code':'CHANGE_ESTIMATE','path':key,'detail':f'{counts[key]} > {limits[key]}; advisory only, review actual complexity and scope'})
             elif t.get('adaptive_policy')=='adaptive-v1': warnings.append({'code':'DIFF_BUDGET','path':key,'detail':f'{counts[key]} > {limits[key]}; estimate exceeded, independent justification required'})
             else: flag('DIFF_BUDGET',key,f'{counts[key]} > {limits[key]}')
     clones=sum(max(0,n-1) for n in new_windows.values())-sum(max(0,n-1) for n in old_windows.values())
     if clones>0: warnings.append({'code':'CLONE_DELTA','path':'changed application files','detail':f'{clones:+} repeated six-line windows (heuristic)'})
-    return {'diff':snap['hash'],'counts':counts,'budget':limits,'blocking':flags,'warnings':warnings,'status':'NEEDS_APPROVAL' if flags else 'PASS',**({'change_categories':dict(categories)} if advisory else {})}
+    return {'diff':snap['hash'],'counts':counts,'budget':None if unified else limits,'blocking':flags,'warnings':warnings,'status':'NEEDS_APPROVAL' if flags else 'PASS',**({'change_categories':dict(categories)} if advisory else {})}
 
 def enforce(root,t,snap,rev=None):
     report=inspect(root,t,snap,rev)

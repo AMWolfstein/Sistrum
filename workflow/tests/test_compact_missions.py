@@ -16,7 +16,7 @@ class CompactLifecycle(RecordsV2Lifecycle):
         with e.transaction(self.root) as s: s['tasks'][i]['graph']={'status':'UNAVAILABLE','output':'offline fixture'}
         self.call('graph','--task',i,'--manual-evidence','Inspected fixture and callers')
     def verdict(self,i,plan,ok=True,**kw):
-        req=self.call('review',i); r={'reviewer':'independent','session':'separate','request':req['request'],'diff_hash':req['diff_hash'],'result':'PASS','summary':'Checked fixture','acceptance':plan['acceptance'],'findings':[],**kw}
+        req=self.call('review',i); r={'reviewer':'independent','session':'separate','request':req['request'],'diff_hash':req['diff_hash'],'result':'PASS','summary':'Checked fixture','role_review':{'hunter':'Inspected fixture diff and callers','skeptic':'Checked fixture test behavior and prior findings','referee':'Verified current evidence and acceptance'},'acceptance':plan['acceptance'],'findings':[],**kw}
         return self.call('review',i,'--record',self.write('review.json',r),ok=ok)
     def commit(self,i):
         self.call('task','complete',i); return self.call('commit',i,'--description','- Record fixture application work.\n- Verify the required behavior independently.')

@@ -8,8 +8,7 @@ KINDS={'feature','removal','rename','move','refactor','behavior','build','docs',
 
 def detailed(ticket):
     e.require(ticket.get('change_kind') in KINDS,'Classify the change_kind')
-    e.require(isinstance(ticket.get('budget_rationale'),str) and ticket['budget_rationale'].strip(),'Explain estimated files/lines/new/binary budget and splitting decision')
-    e.require('change_budget' in ticket,'Explicit task-specific change_budget required')
+    if 'budget_rationale' in ticket: e.require(isinstance(ticket['budget_rationale'],str) and ticket['budget_rationale'].strip(),'Invalid historical estimate rationale')
     from .guard import budget
     budget(ticket)
     checks=ticket.get('checks'); e.require(isinstance(checks,list) and checks and all(isinstance(c,dict) and isinstance(c.get('name'),str) and c['name'].strip() and isinstance(c.get('argv'),list) and c['argv'] and all(isinstance(x,str) and x for x in c['argv']) and type(c.get('required',True)) is bool and not e.protected(c.get('cwd','.')) for c in checks),'Invalid detailed check commands')

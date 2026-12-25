@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sistrum portable workflow v1.4.2 — local CLI; all skills embedded."""
+"""Sistrum portable workflow v1.5.0 — local CLI; all skills embedded."""
 import argparse,json,sys,subprocess,os
 from pathlib import Path
 from core import engine as e
@@ -47,6 +47,7 @@ def parser():
         if n in ['cancel','override']: y.add_argument('--reason',required=True)
         if n in {'override','cancel'}: y.add_argument('--owner-approved',action='store_true')
         if n=='recovery': y.add_argument('--record',required=True); y.add_argument('--stage',choices=['review','verification'],default='review')
+    y=a.add_parser('waive-check'); y.add_argument('id'); y.add_argument('--check',required=True); y.add_argument('--classification',choices=['flaky','preexisting','legacy-only'],required=True); y.add_argument('--reason',required=True); y.add_argument('--evidence',required=True); y.add_argument('--owner-approved',action='store_true')
     for n in ['amend','reassign','restart-verification']:
         y=a.add_parser(n); y.add_argument('id'); y.add_argument('--reason',required=True); y.add_argument('--owner-approved',action='store_true')
         if n=='amend': y.add_argument('--plan',required=True)
@@ -61,9 +62,9 @@ def parser():
     for n in ['baseline','verify','review','resume','commit','push','deadcode-scan']:
         x=add(n); x.add_argument('id')
         if n=='review':
-            group=x.add_mutually_exclusive_group(); group.add_argument('--record'); group.add_argument('--chunk')
+            group=x.add_mutually_exclusive_group(); group.add_argument('--record'); group.add_argument('--chunk'); x.add_argument('--preview',action='store_true',help='Read-only draft code review while verification runs; cannot import a verdict')
         if n=='verify':
-            x.add_argument('--reuse',action='store_true',help='Reuse eligible evidence (automatic for approved v1.4.2 inputs)')
+            x.add_argument('--reuse',action='store_true',help='Reuse eligible evidence (automatic for approved scoped inputs)')
             x.add_argument('--fresh',action='store_true',help='Run every approved check afresh')
             x.add_argument('--only',action='append',help='Diagnostic only: run named approved check; cannot authorize delivery')
         if n=='deadcode-scan': x.add_argument('--full',action='store_true')
@@ -72,6 +73,27 @@ def parser():
     x=add('findings'); a=x.add_subparsers(dest='action',required=True); a.add_parser('list'); y=a.add_parser('defer'); y.add_argument('id'); y.add_argument('--mission',required=True); y.add_argument('--reason',required=True); y=a.add_parser('resolve'); y.add_argument('id'); y.add_argument('--task',required=True)
     x=add('hook'); x.add_argument('name',choices=['commit-msg','pre-commit','pre-push']); x.add_argument('message_file',nargs='?')
     return p
+
+def review_packet(root,s,t,a):
+    from core import review_policy
+    snap=e.current(root,t); chunks=review_policy.bind(root,t,snap) if s['version']==2 else []
+    selected=None
+    if a.chunk:
+        selected=next((x for x in chunks if x['id']==a.chunk),None); e.require(selected is not None,'Unknown chunk for this diff')
+    paths=selected['paths'] if selected else [] if chunks else snap['paths']
+    from core.mission_policy import deadcode_request
+    from core.unified import review_delta, exceptions
+    extra={'deadcode_request':deadcode_request(s,t),'deadcode_scan':t.get('deadcode_scan')} if t.get('phase')=='deadcode' or (t.get('phase')=='final' and t.get('strict_lifecycle') and snap['paths']) else {}
+    result={**extra,'id':a.id,'task':__import__('core.router',fromlist=['task_view']).task_view(t),'guard':__import__('core.guard',fromlist=['inspect']).inspect(root,t,snap),'request':__import__('core.attestation',fromlist=['request']).request(t,a.id,snap),'diff_hash':snap['hash'],'files':paths,'total_files':len(snap['paths']),'chunks':chunks if not selected else [],'chunk':selected,'review_limit':review_policy.limit(t) if s['version']==2 else None,'review_progress':review_policy.status(t) if s['version']==2 else None,'diff':e.git(root,'--literal-pathspecs','diff','HEAD','--',*paths).decode(errors='replace') if paths else '', 'untracked':[p for p in paths if not e.git(root,'--literal-pathspecs','ls-files','--',p)],'context':__import__('core.router',fromlist=['packet']).packet(root,'review',t,a.id),'instruction':'Independent reviewer: read-only session. For chunked tasks use work review ID --chunk Cxxx, inspect every old/deleted/new file and logs, submit exact chunk coverage plus integration review; never infer PASS from the packet alone. Copy exact request into review JSON.'}
+    result['review_delta']=review_delta(root,t,snap)
+    result['check_exceptions']=exceptions(t,t.get('verification') or {})
+    result['verification_ready']=e.verification_ok(t,snap)
+    if a.preview:
+        result.pop('request',None); result['draft_only']=True
+        result['instruction']='Draft code review only. Do not import a verdict until verification finishes; refresh the final review request and confirm identical diff, current evidence and required role results.'
+    e.require(e.current(root,t)==snap,'Diff changed while preparing review packet')
+    return result
+
 
 def dispatch(root,a):
     c=a.cmd
@@ -182,6 +204,11 @@ def dispatch(root,a):
             if c=='status': return index
             return {i:{'title':t['title'],'status':t['status'],'approval':t.get('approval'),'phase':t.get('phase'),'path':task_dir(i,t)+'/task.json'} for i,t in state['tasks'].items() if t['status'] in {'COMMITTED','CANCELLED'}}
         return state if c=='status' else {i:t for i,t in state['tasks'].items() if t['status'] in {'COMMITTED','CANCELLED'}}
+    if c=='review' and a.preview:
+        e.require(not a.record,'A preview cannot import a verdict')
+        state=e.load(root); t=e.task(state,a.id)
+        e.require(t.get('engineering_policy')=='unified-v1','Parallel preview requires a unified task')
+        return review_packet(root,state,t,a)
     if c=='memory' and not a.add: return e.load(root)['memory']
     if c=='findings' and a.action=='list': return e.load(root)['findings']
     with e.transaction(root) as s:
@@ -192,7 +219,7 @@ def dispatch(root,a):
             return promote(root,s,a.candidate,read(a.plan),a.owner_approved)
         if c=='memory': s['memory'].append({'text':a.add,'at':e.now()}); return {'status':'PASS'}
         if c=='mission':
-            if a.action=='new': return {'id':e.mission(s,a.title,adaptive=True,lean=(root/'workflow/VERSION').read_text().strip() in {'1.4.1','1.4.2'})}
+            if a.action=='new': return {'id':e.mission(s,a.title,adaptive=True,lean=(root/'workflow/VERSION').read_text().strip() in {'1.4.1','1.4.2','1.5.0'})}
             m=s['missions'][a.id]
             if a.action in {'amend','merge','cancel','cancel-ticket'}:
                 from core import adaptive
@@ -232,6 +259,9 @@ def dispatch(root,a):
         if c=='push':
             t=s['tasks'][a.id]; e.require(t['status']=='COMMITTED','Task not committed'); e.require(not e.active(s),'Finish active task before retrying push'); r=subprocess.run(['git','-C',str(root),'push'],capture_output=True,text=True); return {'status':'PASS' if r.returncode==0 else 'FAIL','output':r.stdout+r.stderr}
         t=e.task(s,a.id)
+        if c=='task' and a.action=='waive-check':
+            from core.unified import authorize
+            return authorize(root,t,a.check,a.classification,a.reason,a.evidence,a.owner_approved)
         if c=='task' and a.action in {'amend','reassign','restart-verification'}:
             from core import adaptive
             if a.action=='amend': return adaptive.amend_task(root,s,a.id,read(a.plan),a.reason,a.owner_approved)
@@ -249,7 +279,9 @@ def dispatch(root,a):
             v=e.verify(root,s,a.id,a.reuse,a.fresh,a.only)
             if a.only: return {**v,'status':'PASS' if all(r['status']=='PASS' for r in v['results']) else 'FAIL','note':'Diagnostic only; delivery evidence unchanged'}
             from core.incremental import reliability
-            return {**v,'reliability':reliability(t,root),'guard':t['implementation_guard'],'context':__import__('core.router',fromlist=['packet']).packet(root,'verification',t,a.id),'status':'PASS' if e.verification_ok(t,v['diff']) else 'FAIL'}
+            from core.unified import exceptions
+            waived=exceptions(t,v)
+            return {**v,'reliability':reliability(t,root),'check_exceptions':waived,'guard':t['implementation_guard'],'context':__import__('core.router',fromlist=['packet']).packet(root,'verification',t,a.id),'status':('ACCEPTED_EXCEPTION' if waived else 'PASS') if e.verification_ok(t,v['diff']) else 'FAIL'}
         if c=='review':
             from core import review_policy
             if s['version']==2: review_policy.available(t)
@@ -257,14 +289,7 @@ def dispatch(root,a):
                 from core.attestation import import_review
                 snap=e.current(root,t)
                 return e.review(root,s,a.id,import_review(root,a.id,t,snap,a.record))
-            snap=e.current(root,t); chunks=review_policy.bind(root,t,snap) if s['version']==2 else []
-            selected=None
-            if a.chunk:
-                selected=next((x for x in chunks if x['id']==a.chunk),None); e.require(selected is not None,'Unknown chunk for this diff')
-            paths=selected['paths'] if selected else [] if chunks else snap['paths']
-            from core.mission_policy import deadcode_request
-            extra={'deadcode_request':deadcode_request(s,t),'deadcode_scan':t.get('deadcode_scan')} if t.get('phase')=='deadcode' or (t.get('phase')=='final' and t.get('strict_lifecycle') and snap['paths']) else {}
-            return {**extra,'id':a.id,'task':__import__('core.router',fromlist=['task_view']).task_view(t),'guard':__import__('core.guard',fromlist=['inspect']).inspect(root,t,snap),'request':__import__('core.attestation',fromlist=['request']).request(t,a.id,snap),'diff_hash':snap['hash'],'files':paths,'total_files':len(snap['paths']),'chunks':chunks if not selected else [],'chunk':selected,'review_limit':review_policy.limit(t) if s['version']==2 else None,'review_progress':review_policy.status(t) if s['version']==2 else None,'diff':e.git(root,'--literal-pathspecs','diff','HEAD','--',*paths).decode(errors='replace') if paths else '', 'untracked':[p for p in paths if not e.git(root,'--literal-pathspecs','ls-files','--',p)],'context':__import__('core.router',fromlist=['packet']).packet(root,'review',t,a.id),'instruction':'Independent reviewer: read-only session. For chunked tasks use work review ID --chunk Cxxx, inspect every old/deleted/new file and logs, submit exact chunk coverage plus integration review; never infer PASS from the packet alone. Copy exact request into review JSON.'}
+            return review_packet(root,s,t,a)
         if c=='commit':
             body=a.description if a.description is not None else e.safe(root,a.description_file).read_text(encoding='utf-8')
             return e.stage_and_commit(root,s,a.id,body,a.co_author,a.subject)
@@ -291,7 +316,7 @@ def dispatch(root,a):
             r=read(a.record); e.require(all(r.get(k) for k in ['assumption','probe','strategy','verification']),'Incomplete recovery record'); e.require(r['strategy'] not in [x.get('approach') for x in t['reviews']],'Repeated strategy'); t['recovery']={**r,'after_round':len(t['reviews'])}; return t['recovery']
         if a.action=='override':
             from core.mission_policy import zero_required
-            e.require(not zero_required(s,t),'Owner override cannot bypass zero-findings/mandatory closure gate')
+            e.require(not zero_required(s,t) and t.get('engineering_policy')!='unified-v1','Whole-task override unavailable for unified tasks; use a narrow check exception and independent review')
             from core.attestation import owner_authorize
             e.graph_integrity(root); snap=e.current(root,t)
             auth=owner_authorize(root,t,a.id,snap,'override',a.reason,a.owner_approved)

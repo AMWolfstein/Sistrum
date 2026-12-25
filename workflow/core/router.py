@@ -18,6 +18,8 @@ def select(stage,task,planning_kind,role):
         if mission: paths+=['gstack/plan-eng-review/SKILL.md']
         if role=='architecture': paths+=['cursor/harness/pstack/claude-code/skills/architect/SKILL.md']
         return paths
+    if (task or {}).get('engineering_policy')=='unified-v1' and stage in {'implementation','verification','review'}:
+        return ['unified/'+{'implementation':'implementation','verification':'testing','review':'review'}[stage]+'/SKILL.md']
     if stage=='implementation':
         paths=['ponytail/skills/ponytail/SKILL.md','karpathy/skills/karpathy-guidelines/SKILL.md']
         if (task or {}).get('adaptive_policy')!='adaptive-v1' or role=='tdd' or (task or {}).get('change_kind') in {'feature','behavior'}: paths.append('matt-pocock/skills/engineering/tdd/SKILL.md')
@@ -45,10 +47,16 @@ def packet(root,stage,task=None,task_id=None,limit=LIMIT,record=True,reference=N
     if stage in {'implementation','review','verification'}:
         refs.extend('specialist/'+x+'.md' for x in langs if (base/'specialist'/ (x+'.md')).is_file())
     selected=select(stage,task,planning_kind,role)
-    if stage=='implementation' and (role=='architecture' or (task or {}).get('change_kind') in {'feature','refactor','integration','mixed'}):
+    if (task or {}).get('engineering_policy')=='unified-v1' and stage in {'implementation','verification','review'}:
+        refs.extend(selected)
+        main='V1.5.0: use the selected unified local skill as the stage instructions. It supersedes earlier numeric budget, repeated verification and review routing examples. Original references remain optional; existing scope, acceptance, historical records, CGC, recovery and closing gates are binding.'
+    if stage=='implementation' and (role=='architecture' or ((task or {}).get('engineering_policy')!='unified-v1' and (task or {}).get('change_kind') in {'feature','refactor','integration','mixed'})):
         design='matt-pocock/skills/engineering/codebase-design/SKILL.md'
         if (base/design).is_file():
             refs.append(design); selected.append(design)
+    if stage=='implementation' and (task or {}).get('engineering_policy')=='unified-v1':
+        design='matt-pocock/skills/engineering/codebase-design/SKILL.md'
+        if (base/design).is_file(): refs.append(design)
     e.require(all(x in refs for x in selected),'Missing required full skill in stage route')
     if reference:
         reference=reference.removeprefix('workflow/skills/')
@@ -78,7 +86,7 @@ def telemetry(root,task_id=None):
 
 def task_view(t):
     """Avoid injecting every historical review/verification into each new host context."""
-    keys=(*e.TICKET_FIELDS,'test_removals','steps','budget_rationale','change_kind','id','type','implementer','mission','phase','ticket','status','base','resolves','notes','graph','implementation_guard','guard_approval','recovery')
+    keys=(*e.TICKET_FIELDS,'test_removals','steps','budget_rationale','change_kind','engineering_policy','id','type','implementer','mission','phase','ticket','status','base','resolves','notes','graph','implementation_guard','guard_approval','recovery')
     result={k:t[k] for k in keys if k in t}
     if t.get('steps'):
         for key in ('implementation_guard','guard_approval'):
@@ -94,5 +102,8 @@ def task_view(t):
     if t.get('adaptive_policy')=='adaptive-v1':
         from .adaptive import risk,verification_state,all_reviews
         result['prior_findings']=list({fid:{'id':fid,'last_reported_round':n,'finding':f} for n,r in enumerate(all_reviews(t),1) for fid,f in zip(r.get('findings_ids',[]),r.get('findings',[]))}.values()); result['review_level']=risk(t); result['verification_progress']=verification_state(t); result['prior_epoch_review_count']=len(all_reviews(t))-len(t.get('reviews',[])); result['amendments']=[{k:a[k] for k in ('action','reason','at','before_hash','after_hash')} for a in t.get('amendments',[])]
+    if t.get('engineering_policy')=='unified-v1':
+        from .unified import exceptions
+        result['check_exceptions']=exceptions(t,t.get('verification') or {})
     result['review_count']=len(t.get('reviews',[])); result['latest_review']={k:v for k,v in t['reviews'][-1].items() if k not in {'review_payload','signed_review','diff','chunk_reviews'}} if t.get('reviews') else None
     return result

@@ -8,14 +8,21 @@ def contract(t):
     data={'ticket_contract':e.ticket_contract(t),**{k:t.get(k) for k in ('id','type','implementer','mission','phase','ticket','resolves','created')}}
     if t.get("review_policy"): data["review_policy"]=t["review_policy"]
     if t.get("adaptive_policy"): data["adaptive_policy"]=t["adaptive_policy"]
+    if t.get('engineering_policy')=='unified-v1':
+        data['engineering_policy']=t['engineering_policy']
+        for key in ('title','change_budget','budget_rationale','steps'): data['ticket_contract'].pop(key,None)
     return digest(data)
 
 
 def request(t,i,snap):
-    return {'task':i,'base':snap['base'],'diff_hash':snap['hash'],'contract':contract(t),'verification_hash':(t.get('verification') or {}).get('record_hash'),'graph_hash':digest(t.get('graph')),'round':len(t['reviews'])+1}
+    result={'task':i,'base':snap['base'],'diff_hash':snap['hash'],'contract':contract(t),'verification_hash':(t.get('verification') or {}).get('record_hash'),'graph_hash':digest(t.get('graph')),'round':len(t['reviews'])+1}
+    if t.get('engineering_policy')=='unified-v1':
+        from .unified import exceptions
+        result['check_exceptions']=sorted(exceptions(t,t.get('verification') or {}))
+    return result
 
 
-GENERATED={'review_payload','signed_review','review_artifact','deep_evidence','verification_hash','diff','at','findings_ids'}
+GENERATED={'review_payload','signed_review','review_artifact','deep_evidence','verification_hash','diff','at','findings_ids','review_files'}
 
 def check_record(t,i,snap,r):
     raw=base64.b64decode(r.get('review_payload',''),validate=True)
@@ -58,7 +65,12 @@ def import_review(root,i,t,snap,record):
         e.require(data.get('deep_report_sha256')==file_hash(e.safe(root,data.get('deep_report',''))),'Deep report hash mismatch')
     r=preserve_review(root,i,record)
     e.require(r['review_artifact']['sha256']==hashlib.sha256(raw).hexdigest(),'Review changed during import')
-    r['review_payload']=base64.b64encode(raw).decode('ascii'); return r
+    r['review_payload']=base64.b64encode(raw).decode('ascii')
+    if t.get('engineering_policy')=='unified-v1':
+        from .unified import review_files
+        r['review_files']=review_files(root,snap)
+        e.require(e.current(root,t)==snap,'Application changed during review import')
+    return r
 
 def owner_request(t,i,snap,action,reason,report=None):
     payload={'action':action,'task':i,'base':snap['base'],'diff_hash':snap['hash'],'contract':contract(t),'reason':reason}

@@ -90,3 +90,7 @@ See [UPGRADE-v1.4.md](UPGRADE-v1.4.md) for amendments, maintenance, warning-only
 
 ## Lean planning and records (1.4.1)
 See [UPGRADE-v1.4.1.md](UPGRADE-v1.4.1.md). Old missions retain their exact representation.
+
+## V1.5.0 unified execution
+
+For new tasks use [UPGRADE-v1.5.0.md](UPGRADE-v1.5.0.md). Its unified policy supersedes earlier numeric-budget and review-routing examples. Existing historical contracts retain their original semantics. Use the existing CLI and owner-approved contracts; no changes to records are required to install this release.

@@ -21,16 +21,9 @@
     }
   ],
   "sensitive": false,
-  "change_budget": {
-    "files": 20,
-    "lines": 800,
-    "new_files": 5,
-    "binary_files": 2
-  },
   "dependencies_approved": false,
   "test_removals": [],
   "change_kind": "behavior",
-  "budget_rationale": "Replace with inventory-based estimate, risk and decomposition rationale",
   "steps": [
     {
       "action": "Replace with concrete action",

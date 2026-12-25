@@ -18,7 +18,7 @@ class RuntimeTest(unittest.TestCase):
     def git(self,*args): return subprocess.run(['git','-C',str(self.root),*args],capture_output=True,check=True)
     def test_catalog(self):
         catalog=runtime.catalog(self.root)
-        self.assertEqual(len(catalog),70)
+        self.assertEqual(len(catalog),73)
         self.assertTrue({'superpowers-local/systematic-debugging/SKILL.md','recovery-local/agent-introspection/SKILL.md','recovery-local/context-resume/SKILL.md'} <= {x['file'].removeprefix('skills/') for x in catalog})
         self.assertEqual(runtime.status(self.root)['review_analysis'],'READY')
     def test_debt_and_protection(self):

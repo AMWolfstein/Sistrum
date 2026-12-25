@@ -12,7 +12,7 @@ def enabled(t): return t.get('adaptive_policy')==POLICY
 
 def binding(t):
     result={k:t.get(k) for k in CONTRACT_KEYS}
-    for k in ('verification_tools','lean_records'):
+    for k in ('verification_tools','lean_records','engineering_policy'):
         if k in t: result[k]=t[k]
     return result
 
@@ -25,7 +25,7 @@ def authorized(reason,approved):
     e.require(approved is True and isinstance(reason,str) and reason.strip(),'Explicit owner approval and reason required')
 
 def all_reviews(t):
-    return [r for a in t.get('amendments',[]) for r in a['before'].get('reviews',[])]+t.get('reviews',[])
+    return [r for a in t.get('amendments',[]) if a.get('action')!='administrative' for r in a['before'].get('reviews',[])]+t.get('reviews',[])
 
 def original(t): return t.get('amendments',[{}])[0].get('before',t) if t.get('amendments') else t
 
@@ -33,9 +33,10 @@ def _event(t,reason,action,mutate):
     before=copy.deepcopy({k:v for k,v in t.items() if k!='amendments'})
     old=t.get('amendments',[])
     mutate(t)
-    for k in ('approval','delivery','commit_message','committed_at','blocking_resolutions','strict_resolutions','guard_approval','implementation_guard','deadcode_scan','deadcode_history','review_extensions','recovery_history','verification_history','verification_recoveries','verification_restarts'):
-        t.pop(k,None)
-    t.update(status='ACTIVE',reviews=[],verification=None,override=None,recovery=None,graph=None,baseline=None,adaptive_policy=POLICY)
+    if action!='administrative':
+        for k in ('approval','delivery','commit_message','committed_at','blocking_resolutions','strict_resolutions','guard_approval','implementation_guard','deadcode_scan','deadcode_history','review_extensions','recovery_history','verification_history','verification_recoveries','verification_restarts','check_exceptions'):
+            t.pop(k,None)
+        t.update(status='ACTIVE',reviews=[],verification=None,override=None,recovery=None,graph=None,baseline=None,adaptive_policy=POLICY)
     after=binding(t)
     t['amendments']=[*old,{'action':action,'reason':reason,'owner_approved':True,'at':e.now(),'before':before,'before_hash':digest(before),'after':after,'after_hash':digest(after)}]
     return t
@@ -74,7 +75,14 @@ def amend_task(root,s,i,p,reason,approved,action='amend'):
         if not q.get('mission') or q['phase'] not in {'implementation','final'}:
             from .planning_v2 import tor_approval
             q['plan_approval']=tor_approval(p,True)
-    _event(t,reason,action,mutate); return {'status':'PASS','task':i,'amendment':len(t['amendments']),'next':'graph, verify and fresh independent review','retained_review_rounds':len(all_reviews(t))}
+    if action=='amend' and t.get('engineering_policy')=='unified-v1':
+        candidate=copy.deepcopy(t); mutate(candidate)
+        from .attestation import contract
+        # Only display/notes/step hints/legacy estimates may preserve the reviewed epoch.
+        if contract(candidate)==contract(t) and candidate.get('change_kind')==t.get('change_kind'):
+            _event(t,reason,'administrative',mutate)
+            return {'status':'PASS','task':i,'amendment':len(t['amendments']),'next':'continue existing verification/review; no evidence invalidated','retained_review_rounds':len(all_reviews(t))}
+    _event(t,reason,action,mutate); return {'status':'PASS','task':i,'amendment':len(t['amendments']),'next':'refresh graph and review; unchanged approved check inputs may reuse prior executed evidence','retained_review_rounds':len(all_reviews(t))}
 
 def reassign(root,s,i,implementer,reason,approved):
     t=e.task(s,i); p={k:copy.deepcopy(t[k]) for k in PLAN_KEYS if k in t}; p['implementer']=implementer
@@ -85,21 +93,33 @@ def check_amendments(t):
     from .review_policy import check_history
     from .attestation import check_progress_review_history
     prev=None
-    for a in t.get('amendments',[]):
+    epochs=t.get('amendments',[])
+    for idx,a in enumerate(epochs):
         b=a['before']; after=a['after']; authorized(a.get('reason'),a.get('owner_approved'))
-        e.require(a.get('action') in {'amend','reassign','maintenance-rebase'} and a.get('at') and digest(b)==a['before_hash'] and digest(after)==a['after_hash'],'Invalid amendment record')
+        e.require(a.get('action') in {'amend','reassign','maintenance-rebase','administrative'} and a.get('at') and digest(b)==a['before_hash'] and digest(after)==a['after_hash'],'Invalid amendment record')
         e.require('amendments' not in b and b.get('status') in {'ACTIVE','READY','BLOCKED'},'Invalid historical task epoch')
         if prev is not None: e.require(binding(b)==prev,'Task amendment chain broken')
+        if a['action']=='administrative':
+            following=epochs[idx+1]['before'] if idx+1<len(epochs) else t
+            for key in ('reviews','verification_history','check_exceptions','recovery_history','review_extensions','verification_recoveries','verification_restarts'):
+                e.require(following.get(key,[])[:len(b.get(key,[]))]==b.get(key,[]),'Administrative amendment discarded '+key)
         for k in ('id','type','ticket','mission','phase','created','resolves','strict_lifecycle','review_policy'):
             e.require(b.get(k)==after.get(k),'Amendment changed immutable task identity/policy: '+k)
         e.require(after.get('adaptive_policy')==POLICY,'Amendment missing adaptive policy')
+        e.require(b.get('engineering_policy')==after.get('engineering_policy'),'Engineering policy cannot be changed by amendment')
+        if a['action']=='administrative':
+            allowed={'title','steps','budget_rationale','change_budget','plan_approval'}
+            e.require(b.get('engineering_policy')=='unified-v1' and all(binding(b).get(k)==after.get(k) for k in set(binding(b))|set(after) if k not in allowed),'Administrative amendment changed a material contract')
         e.require((a['action']=='maintenance-rebase') or b.get('base')==after.get('base'),'Base may change only by maintenance rebase')
         if a['action']=='maintenance-rebase':
             e.require(all(binding(b)[k]==after[k] for k in CONTRACT_KEYS if k not in {'base','adaptive_policy'}),'Maintenance cannot amend application contract')
         if b.get('steps'):
             check_history(b)
             if b.get('review_policy')=='progress-v1': check_progress_review_history(b)
-        if b.get('adaptive_policy')==POLICY: check_verification_history(b)
+        if b.get('adaptive_policy')==POLICY: check_verification_history({**b,'amendments':epochs[:idx]})
+        if b.get('engineering_policy')=='unified-v1':
+            from .unified import validate_exceptions
+            validate_exceptions(b)
         prev=after
     if prev is not None: e.require(binding(t)==prev,'Latest task contract does not match approved amendment')
 
@@ -109,12 +129,12 @@ def check_task_transition(old,new):
     if len(later)==len(prior):
         e.require(binding(old)==binding(new),'Reserved task contract rewritten')
         if enabled(old):
-            for k in ('reviews','recovery_history','review_extensions','verification_history','verification_recoveries','verification_restarts'):
+            for k in ('reviews','recovery_history','review_extensions','verification_history','verification_recoveries','verification_restarts','check_exceptions'):
                 e.require(new.get(k,[])[:len(old.get(k,[]))]==old.get(k,[]),'Historical '+k+' rewritten')
         return
     first=later[len(prior)]['before']; e.require(binding(first)==binding(old),'Amendment does not start at previous approved contract')
     # Old imported evidence is append-only across recorded amendments.
-    for k in ('reviews','recovery_history','review_extensions','verification_history','verification_recoveries','verification_restarts'):
+    for k in ('reviews','recovery_history','review_extensions','verification_history','verification_recoveries','verification_restarts','check_exceptions'):
         e.require(first.get(k,[])[:len(old.get(k,[]))]==old.get(k,[]),'Prior '+k+' lost during amendment')
     check_amendments(new)
 

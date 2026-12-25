@@ -50,7 +50,9 @@ def verification_record_valid(t,v,snap):
             base=t.get('baseline') or {}
             match=[r for r in base.get('results',[]) if r.get('name')==row['name'] and r.get('status')=='FAIL' and r.get('sha256')==row['sha256'] and r.get('returncode')==row.get('returncode')]
             if not (base.get('diff',{}).get('base')==snap.get('base') and not base.get('diff',{}).get('paths') and base.get('checks_hash')==v.get('checks_hash') and match): return False
-        if row['required'] and row['status']!='PASS' and not (row['status']=='BASELINE_FAILURE' and c.get('allow_baseline_failure') is True): return False
+        if row['required'] and row['status']!='PASS' and not (row['status']=='BASELINE_FAILURE' and c.get('allow_baseline_failure') is True):
+            from .unified import waived
+            if not waived(t,v,c['name']): return False
     return v.get('record_hash')==digest({k:x for k,x in v.items() if k!='record_hash'})
 
 
@@ -112,6 +114,9 @@ def local_approval(root,t,snap):
     if not verify_logs(root,v): return None
     from .incremental import local_valid
     if not local_valid(root,t,v): return None
+    from .unified import local_exception_logs,enabled,review_files
+    if not local_exception_logs(root,t,v): return None
+    if enabled(t) and t['reviews'][-1].get('review_files')!=review_files(root,snap): return None
     try:
         artifact=t['reviews'][-1]['review_artifact']
         p=e.safe(root,artifact['path'])

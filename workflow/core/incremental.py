@@ -132,11 +132,18 @@ def fingerprint(root,c,manifest):
     except (OSError,ValueError,TypeError,KeyError,RuntimeError): return None
 
 
+def archived_records(t):
+    if t.get('engineering_policy')!='unified-v1': return []
+    # Each material amendment retains its old, independently validated epoch.
+    # Administrative epochs retain the same history, so skip their duplicate snapshots.
+    return [v for a in t.get('amendments',[]) if a.get('action')!='administrative'
+            for v in a['before'].get('verification_history',[]) if v.get('diff',{}).get('base')==t.get('base')]
+
+
 def source_records(t):
-    # Only current contract epoch; legacy evidence has no per-check input binding.
-    rows=list(t.get('verification_history',[]))
+    rows=archived_records(t)+list(t.get('verification_history',[]))
     if t.get('verification') and t['verification'] not in rows: rows.append(t['verification'])
-    return rows
+    return list({v['record_hash']:v for v in rows}.values())
 
 
 def cached_row(root,t,c,key):
@@ -145,10 +152,10 @@ def cached_row(root,t,c,key):
     rows=source_records(t)
     if any(r.get('name')==c['name'] and r.get('input_fingerprint')==key and r.get('status')!='PASS' for v in rows+diagnostics(root,t) for r in v.get('results',[])): return None
     for v in reversed(rows):
-        if v.get('incremental_version')!=VERSION or v.get('checks_hash')!=ev.digest(t['checks']): continue
+        if v.get('incremental_version')!=VERSION or (t.get('engineering_policy')!='unified-v1' and v.get('checks_hash')!=ev.digest(t['checks'])): continue
         if v.get('record_hash')!=ev.digest({k:x for k,x in v.items() if k!='record_hash'}): continue
         for row in v.get('results',[]):
-            if row.get('name')!=c['name'] or row.get('argv')!=c['argv'] or row.get('input_fingerprint')!=key: continue
+            if row.get('name')!=c['name'] or row.get('argv')!=c['argv'] or row.get('required')!=c.get('required',True) or row.get('input_fingerprint')!=key: continue
             # A newer failure/unknown result for the same inputs must not be hidden by an older PASS.
             if row.get('status')!='PASS' or row.get('returncode')!=0: return None
             if row.get('execution')!='EXECUTED': continue
@@ -203,7 +210,7 @@ def reliability(t,root=None):
 
 
 def validate_history(t,history):
-    previous={}
+    previous={v['record_hash']:v for v in archived_records(t)}
     for v in history:
         if v.get('incremental_version')==VERSION:
             e.require(not v.get('diagnostic_only'),'Diagnostic evidence cannot authorize delivery')

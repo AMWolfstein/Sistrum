@@ -23,5 +23,11 @@
   "progress_evidence": {},
   "check_progress": {},
   "acceptance_progress": {},
-  "budget_evidence": {}
+  "budget_evidence": {},
+  "role_review": {
+    "hunter": "Replace with concise actual evidence or reference the validated deep role evidence",
+    "skeptic": "Replace with concise actual evidence or reference the validated deep role evidence",
+    "referee": "Replace with concise actual evidence or reference the validated deep role evidence"
+  },
+  "check_exception_evidence": {}
 }

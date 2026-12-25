@@ -81,7 +81,7 @@ def task_summary(t):
     from .adaptive import all_reviews
     reviews=all_reviews(t); latest=t.get('reviews',[])[-1] if t.get('reviews') else {}
     v=t.get('verification') or {}; delivery=t.get('delivery') or {}
-    return {**{k:t[k] for k in ('id','title','status','phase','ticket','approval','base','created','committed_at') if k in t},'review_rounds':len(reviews),'final_review':{k:latest[k] for k in ('reviewer','session','result','summary') if k in latest},'verification':[{k:x[k] for k in ('name','status','sha256') if k in x} for x in v.get('results',[])], 'verification_hash':v.get('record_hash'),'delivery':{k:delivery[k] for k in ('hash','base') if k in delivery},'changed_file_count':len(delivery.get('paths',[]))}
+    return {**{k:t[k] for k in ('id','title','status','phase','ticket','approval','base','created','committed_at') if k in t},**({'check_exceptions':[{k:x[k] for k in ('id','check','classification','reason')} for x in t.get('check_exceptions',[]) if x['verification_hash']==v.get('record_hash')]} if t.get('engineering_policy')=='unified-v1' else {}),'review_rounds':len(reviews),'final_review':{k:latest[k] for k in ('reviewer','session','result','summary') if k in latest},'verification':[{k:x[k] for k in ('name','status','sha256') if k in x} for x in v.get('results',[])], 'verification_hash':v.get('record_hash'),'delivery':{k:delivery[k] for k in ('hash','base') if k in delivery},'changed_file_count':len(delivery.get('paths',[]))}
 
 def render(state,read_existing=None):
     if state.get('version')!=2: raise ValueError('Expected logical version 2')

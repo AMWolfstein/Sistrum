@@ -192,8 +192,9 @@ def new_task(root,s,plan,mid=None,phase='implementation',owner_approved=False):
     if s['version']==2:
         s['tasks'][i]['review_policy']='progress-v1'
         version=(root/'workflow/VERSION').read_text().strip()
-        if version in {'1.4.0','1.4.1','1.4.2'}: s['tasks'][i]['adaptive_policy']='adaptive-v1'
-        if version in {'1.4.1','1.4.2'}:
+        if version=='1.5.0': s['tasks'][i]['engineering_policy']='unified-v1'
+        if version in {'1.4.0','1.4.1','1.4.2','1.5.0'}: s['tasks'][i]['adaptive_policy']='adaptive-v1'
+        if version in {'1.4.1','1.4.2','1.5.0'}:
             from .lean_planning import validate_task
             validate_task(plan,implementation=phase=='implementation' and mid is not None)
             s['tasks'][i]['lean_records']=True
@@ -254,7 +255,7 @@ def verify(root,s,i,reuse=False,fresh=False,only=None):
     report=enforce(root,t,snap)
     if not only: t['implementation_guard']=report
     v=t.get('verification') or {}
-    modern=t.get('adaptive_policy')=='adaptive-v1' and (root/'workflow/VERSION').is_file() and (root/'workflow/VERSION').read_text().strip()=='1.4.2'
+    modern=t.get('adaptive_policy')=='adaptive-v1' and (root/'workflow/VERSION').is_file() and (root/'workflow/VERSION').read_text().strip() in {'1.4.2','1.5.0'}
     if only:
         require(modern and set(only)<={c['name'] for c in t['checks']},'Diagnostic check must be in approved contract')
         return execute_checks(root,t,i,'diagnostic',incremental=True,fresh=True,only=only)
@@ -288,7 +289,9 @@ def review(root,s,i,r):
     require(r['result']!='PASS' or snap['paths'] or no_change_allowed(t),'No application changes'); require(r['result']!='PASS' or (verification_ok(t,snap) and __import__('core.evidence',fromlist=['verify_logs']).verify_logs(root,t.get('verification'))),'Required verification not passed or evidence modified'); require(r['result']!='PASS' or r.get('acceptance')==t['acceptance'],'Reviewer must explicitly attest all acceptance criteria'); require(r['result']!='PASS' or not any(f.get('classification')=='BLOCKING' for f in r.get('findings',[])),'Blocking finding prevents PASS')
     if r['result']=='PASS':
         from .incremental import local_valid
+        from .unified import review_valid, local_exception_logs
         require(local_valid(root,t,t['verification']),'Verification inputs or reused evidence changed; verify again')
+        require(review_valid(t,r,t['verification']) and local_exception_logs(root,t,t['verification']),'Unified review requires all three role summaries and explicit independent evidence/finding for every check exception')
     from .evidence import valid_hash
     artifact=r.get('review_artifact') or {}
     require(valid_hash(artifact.get('sha256')) and artifact.get('path','').startswith(f'.work/evidence/{i}/reviews/'),'Review record must be preserved by the CLI')
@@ -324,9 +327,10 @@ def review(root,s,i,r):
 
 def approval(t,snap):
     from .evidence import valid_hash, deep_record_valid
+    from .unified import enabled,review_valid
     o=t.get('override'); r=t['reviews'][-1] if t['reviews'] else {}
-    if o and o.get('diff')==snap and isinstance(o.get('reason'),str) and o['reason'].strip() and o.get('authorization')=='owner explicit approval': return 'OVERRIDE_PASS'
-    if (r.get('review_payload') and r.get('result')=='PASS' and r.get('diff')==snap and r.get('diff_hash')==snap['hash'] and r.get('acceptance')==t['acceptance'] and r.get('reviewer','').strip() and r['reviewer'].strip().casefold()!=t['implementer'].strip().casefold() and r.get('session','').strip() and r['session'].strip().casefold()!=t['implementer'].strip().casefold() and not any(f.get('classification')=='BLOCKING' for f in r.get('findings',[])) and (snap['paths'] or no_change_allowed(t)) and t.get('graph') and (t['graph'].get('status')=='PASS' or t['graph'].get('manual_evidence')) and valid_hash((r.get('review_artifact') or {}).get('sha256')) and r.get('verification_hash')==(t.get('verification') or {}).get('record_hash') and verification_ok(t,snap) and deep_record_valid(t,r,snap)):
+    if not enabled(t) and o and o.get('diff')==snap and isinstance(o.get('reason'),str) and o['reason'].strip() and o.get('authorization')=='owner explicit approval': return 'OVERRIDE_PASS'
+    if (r.get('review_payload') and r.get('result')=='PASS' and r.get('diff')==snap and r.get('diff_hash')==snap['hash'] and r.get('acceptance')==t['acceptance'] and r.get('reviewer','').strip() and r['reviewer'].strip().casefold()!=t['implementer'].strip().casefold() and r.get('session','').strip() and r['session'].strip().casefold()!=t['implementer'].strip().casefold() and not any(f.get('classification')=='BLOCKING' for f in r.get('findings',[])) and (snap['paths'] or no_change_allowed(t)) and t.get('graph') and (t['graph'].get('status')=='PASS' or t['graph'].get('manual_evidence')) and valid_hash((r.get('review_artifact') or {}).get('sha256')) and r.get('verification_hash')==(t.get('verification') or {}).get('record_hash') and verification_ok(t,snap) and deep_record_valid(t,r,snap) and review_valid(t,r,t.get('verification') or {})):
         return 'PASS'
     return None
 
@@ -380,6 +384,8 @@ def validate(s):
         from .adaptive import original,check_amendments,check_verification_history,enabled
         check_amendments(t)
         if enabled(t): check_verification_history(t)
+        from .unified import validate_exceptions
+        validate_exceptions(t)
         if t.get('mission'):
             require(t['mission'] in s['missions'],'Unknown mission')
             if t.get('phase')=='implementation':

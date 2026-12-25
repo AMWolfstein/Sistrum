@@ -19,15 +19,8 @@
       ],
       "sensitive": false,
       "dependencies_approved": false,
-      "change_budget": {
-        "files": 20,
-        "lines": 800,
-        "new_files": 5,
-        "binary_files": 2
-      },
       "test_removals": [],
       "change_kind": "feature",
-      "budget_rationale": "Replace with inventory-based estimate, risk and decomposition rationale",
       "steps": [
         {
           "action": "Replace with concrete action",
@@ -54,15 +47,8 @@
     ],
     "sensitive": false,
     "dependencies_approved": false,
-    "change_budget": {
-      "files": 20,
-      "lines": 800,
-      "new_files": 5,
-      "binary_files": 2
-    },
     "test_removals": [],
     "change_kind": "integration",
-    "budget_rationale": "Replace with inventory-based estimate, risk and decomposition rationale",
     "steps": [
       {
         "action": "Replace with concrete action",
