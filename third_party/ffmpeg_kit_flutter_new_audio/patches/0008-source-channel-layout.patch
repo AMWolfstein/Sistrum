@@ -1,0 +1,305 @@
+--- a/lib/ffaudio.c
++++ b/lib/ffaudio.c
+@@ -849,7 +849,8 @@ static int reopen_output(AudioPlayer *ap, const bool use_default, const char *na
+         return ret;
+     }
+ 
+-    if (had_device && (old_rate != m->rate || old_channels != m->channels)) {
++    // Mornye: with au_set_source_layout() the tracks' audio does not depend on the output's channels
++    if (had_device && (old_rate != m->rate || (old_channels != m->channels && !mixer_follows_source()))) {
+         // The callback is not running (device just opened, paused): slots can be changed freely
+         cancel_outgoing(ap);
+         if (old_rate > 0 && m->in_fade.active) {
+--- a/lib/ffaudio.h
++++ b/lib/ffaudio.h
+@@ -420,6 +420,16 @@ extern "C" {
+                                    int32_t handle);
+     FFAUDIO_API void au_set_voice_dsp(AuVoiceProcess process, void (*moved)(void));
+ 
++    // Mornye: tracks keep their own channel layout (mono as stereo) instead of being converted to the output's, so a
++    // surround file reaches a surround output as it is. `max_channels` is the most the caller's output takes, 2..8; 0
++    // turns it off (switch it on or off before au_init() only). au_get_source_layout() then says how many channels the
++    // current track wants of the au_render() call: while they differ from the call's, the tracks wait and it gives
++    // silence. A track fading out, and one with more than max_channels, is remixed to the call's channels.
++    // au_set_downmix() and au_set_upmix() do not apply while on.
++    FFAUDIO_API void au_set_source_layout(int max_channels);
++    // As of the last render; 0 while the current track has no audio decoded, or with au_set_source_layout() off.
++    FFAUDIO_API int au_get_source_layout(void);
++
+     // Mornye: a pitch factor, 0.5..2, on top of au_set_speed(); 1 = none.
+     FFAUDIO_API int au_set_pitch(double factor);
+ 
+--- a/lib/filtergraph.c
++++ b/lib/filtergraph.c
+@@ -20,6 +20,7 @@
+ 
+ #include "filtergraph.h"
+ #include "numbers.h"
++#include "output.h"
+ #include <string.h>
+ 
+ // Parse `filtergraph` and link it between source_ctx and sink_ctx (a plain link when empty)
+@@ -315,7 +316,7 @@ int configure_convert_graph(AudioPlayer *ap, TrackState *t) {
+     // Snapshot the output format: the control thread may change it while the device is reconfigured
+     ffa_mutex_lock(ap->format_mutex);
+     const int out_rate = ap->audio_target.freq;
+-    const int out_channels = ap->audio_target.ch_layout.nb_channels;
++    int out_channels = ap->audio_target.ch_layout.nb_channels;
+     const bool ready = ap->output_ready;
+     const AU_DOWNMIX mode = ap->downmix;
+     const AU_UPMIX upmode = ap->upmix;
+@@ -352,6 +353,17 @@ int configure_convert_graph(AudioPlayer *ap, TrackState *t) {
+     // Downmix settings only matter when the file has more channels than the output, upmix settings when it has fewer
+     // than a surround output
+     const int src_channels = t->audio_filter_src.ch_layout.nb_channels;
++    // Mornye: au_set_source_layout(): the track keeps its own channels, mono as two; the mixer remixes to the output's
++    if (mixer_follows_source()) {
++        out_channels = src_channels <= 2 ? 2 : src_channels == 5 ? 6 : src_channels == 7 ? 8 : FFMIN(src_channels, 8);
++        const AVChannelLayout own = output_channel_layout(out_channels);
++        if ((ret = describe_layout(&own, out_layout, sizeof(out_layout))) < 0) {
++            av_free(custom);
++            av_free(up_custom);
++            av_free(source);
++            return ret;
++        }
++    }
+     const bool downmixing = src_channels > out_channels;
+     const bool upmixing = src_channels < out_channels && out_channels > 2;
+     const char *maxval = (downmixing && mode == AU_DOWNMIX_NORMALIZED) ? "1" : "1000";
+--- a/lib/globals.h
++++ b/lib/globals.h
+@@ -400,6 +400,10 @@ typedef struct Mixer {
+     float *mix_buf;
+     float *voice_buf;
+     int32_t buf_frames;
++    // Mornye: au_set_source_layout(): scratch for a track in its own channels, and the remix from each channel count
++    // (index channels - 1) to the output's, rows of 8 inputs per output channel
++    float *remix_buf;
++    float remix[8][8 * 8];
+ 
+     // Callback -> control thread events
+     MixerEvent events[MIXER_EVENT_CAPACITY];
+--- a/lib/mixer.c
++++ b/lib/mixer.c
+@@ -108,6 +108,43 @@ void au_set_voice_dsp(AuVoiceProcess process, void (*moved)(void)) {
+     voice_moved = moved;
+ }
+ 
++// Mornye: au_set_source_layout(): the most channels the output takes (0 = off), and what the current track wants
++static FfAtomic layout_max;
++static FfAtomic layout_wanted;
++
++void au_set_source_layout(const int max_channels) {
++    ffa_store(&layout_max, max_channels <= 0 ? 0 : FFMAX(2, FFMIN(max_channels, 8)));
++    ffa_store(&layout_wanted, 0);
++}
++
++int au_get_source_layout(void) {
++    return ffa_load(&layout_wanted);
++}
++
++bool mixer_follows_source(void) {
++    return ffa_load(&layout_max) > 0;
++}
++
++/* RT-BEGIN */
++// 0 while off, or while none of the current track's audio is decoded. A track fading out does not count: it is remixed.
++static int wanted_layout(const Mixer *m) {
++    const int max = ffa_load(&layout_max);
++    if (!max || !m->current) return 0;
++    return FFMIN(track_channels(m->current), max);
++}
++
++void mixer_remix(const Mixer *m, float *dst, const float *src, const int frames, const int channels) {
++    const float *matrix = m->remix[channels - 1];
++    for (int f = 0; f < frames; f++, src += channels, dst += m->channels) {
++        for (int o = 0; o < m->channels; o++) {
++            float v = 0;
++            for (int i = 0; i < channels; i++) v += matrix[o * 8 + i] * src[i];
++            dst[o] = v;
++        }
++    }
++}
++/* RT-END */
++
+ //+-----------------------------------------------------+
+ //| Transitions                                         |
+ //+-----------------------------------------------------+
+@@ -415,6 +452,8 @@ static int render_current(AudioPlayer *ap, const int frames) {
+                 m->current = m->next;
+                 m->next = NULL;
+             }
++            // Mornye: only a track known to have the same channels goes on in this buffer
++            if (ffa_load(&layout_max) && (!m->current || wanted_layout(m) != m->channels)) break;
+             continue;
+         }
+         if (got < want)
+@@ -607,8 +646,14 @@ int mixer_render(AudioPlayer *ap, uint8_t *stream, const int total, const double
+         if (!m->frozen) {
+             // Start an end-of-track crossfade before rendering, so the outgoing track plays this chunk too
+             maybe_start_end_crossfade(ap);
+-            const int faded = render_outgoing(ap, n);
+-            const int played = render_current(ap, n);
++            // Mornye: au_set_source_layout(): the output does not have the current track's channels yet, so the tracks
++            // wait for it (and fade back in, being cut in the middle)
++            const int wanted = wanted_layout(m);
++            const bool hold = wanted && wanted != m->channels;
++            if (hold && m->current && m->current->started) m->current->stalled = true;
++            if (hold && m->outgoing) m->outgoing->stalled = true;
++            const int faded = hold ? 0 : render_outgoing(ap, n);
++            const int played = hold ? 0 : render_current(ap, n);
+             if (played > 0)
+                 advancing = true;
+             if (played > 0 || faded > 0) audible_end = done + FFMAX(played, faded);
+@@ -622,6 +667,7 @@ int mixer_render(AudioPlayer *ap, uint8_t *stream, const int total, const double
+         done += n;
+     }
+     publish_status(ap, advancing && !m->frozen, total, latency, interpolate);
++    ffa_store(&layout_wanted, wanted_layout(m));
+     // Events are rare (a few per track): only then is the control thread woken, with a semaphore post that never
+     // blocks; otherwise it comes by itself every CONTROL_PLAYING_MS
+     if (m->wake_control) {
+--- a/lib/output.c
++++ b/lib/output.c
+@@ -85,9 +85,25 @@ void output_close(AudioPlayer *ap) {
+ 
+     av_freep(&ap->mixer.mix_buf);
+     av_freep(&ap->mixer.voice_buf);
++    av_freep(&ap->mixer.remix_buf);
+     ap->mixer.buf_frames = 0;
+ }
+ 
++// Mornye: au_set_source_layout(): the remix from each source layout to the output's, as swr converts (LFE left out of a
++// downmix, no normalization)
++static int build_remix(Mixer *m) {
++    const AVChannelLayout out = output_channel_layout(m->channels);
++    for (int channels = 1; channels <= 8; channels++) {
++        const AVChannelLayout in = output_channel_layout(channels);
++        double matrix[8 * 8] = {0};
++        const int ret = swr_build_matrix2(&in, &out, M_SQRT1_2, M_SQRT1_2, 0.0, 1000.0, 1.0, matrix, 8,
++                                          AV_MATRIX_ENCODING_NONE, NULL);
++        if (ret < 0) return ret;
++        for (int i = 0; i < 8 * 8; i++) m->remix[channels - 1][i] = (float)matrix[i];
++    }
++    return 0;
++}
++
+ int output_open(AudioPlayer *ap, const bool use_default, const char *device_name, const int device_index) {
+     CHAOS("output_open");
+     OutputOpened got = {0};
+@@ -112,10 +128,15 @@ int output_open(AudioPlayer *ap, const bool use_default, const char *device_name
+     m->mix_buf = av_malloc_array((size_t)m->buf_frames * m->channels, sizeof(float));
+     m->voice_buf = av_malloc_array((size_t)m->buf_frames * m->channels, sizeof(float));
+     if (!m->dither_state) m->dither_state = 0x9E3779B9u;
+-    if (!m->mix_buf || !m->voice_buf) {
++    // Mornye: also without au_set_source_layout(), which may come later
++    m->remix_buf = av_malloc_array((size_t)m->buf_frames * 8, sizeof(float));
++    const bool remix_ready = m->remix_buf &&
++                             (m->channels > 8 || build_remix(m) >= 0 || !mixer_follows_source());
++    if (!m->mix_buf || !m->voice_buf || !remix_ready) {
+         ap->output->close(ap);
+         av_freep(&m->mix_buf);
+         av_freep(&m->voice_buf);
++        av_freep(&m->remix_buf);
+         av_free(got.name);
+         return AU_ERR_NO_MEMORY;
+     }
+--- a/lib/output.h
++++ b/lib/output.h
+@@ -98,6 +98,12 @@ void output_set_running(AudioPlayer *ap, bool running);
+ // The device's channel order for each channel count (SDL's, the same in SDL2 and SDL3), as an FFmpeg layout
+ AVChannelLayout output_channel_layout(int channels);
+ 
++// Mornye: au_set_source_layout() is on (mixer.c)
++bool mixer_follows_source(void);
++
++// Mornye: `frames` of a track with `channels` channels into the output's (Mixer.remix). Audio callback.
++void mixer_remix(const Mixer *m, float *dst, const float *src, int frames, int channels);
++
+ // The render: fill `out` with `frames` frames in the mixer's format (Mixer.format), with the backend's lock held (the
+ // device callback). The status for the getters says the audio is heard `latency` seconds after this block has played
+ // (< 0: one more block, as a device buffer), interpolated by the wall clock between calls when `interpolate`.
+--- a/lib/track.c
++++ b/lib/track.c
+@@ -1395,12 +1395,10 @@ static int apply_speed(TrackState *t, AVFrame *spd, AVFrame *tmp, const int seri
+     const bool keep_pitch = ap->keep_pitch;
+     const double pitch = (keep_pitch ? 1.0 : speed) * (ap->pitch > 0 ? ap->pitch : 1.0); // Mornye
+     const bool changed = gen != t->speed_gen_seen || factor_gen != t->factor_gen_seen;
+-    int ret = changed ? av_channel_layout_copy(&layout, &ap->audio_target.ch_layout) : 0;
+     ffa_mutex_unlock(ap->format_mutex);
+-    if (!changed || ret < 0) {
+-        av_channel_layout_uninit(&layout);
+-        return 0;
+-    }
++    if (!changed) return 0;
++    int ret;
++    layout = output_channel_layout(t->convert_channels); // Mornye: the output's, or the track's own
+     t->speed_gen_seen = gen;
+     t->factor_gen_seen = factor_gen;
+ 
+@@ -1485,8 +1483,9 @@ static int rebuild_user_graph(TrackState *t, const bool first) {
+     ffa_mutex_lock(ap->format_mutex);
+     if (ap->global_filters) global_filters = av_strdup(ap->global_filters);
+     const int rate = ap->audio_target.freq;
+-    int ret = av_channel_layout_copy(&layout, &ap->audio_target.ch_layout);
+     ffa_mutex_unlock(ap->format_mutex);
++    layout = output_channel_layout(t->convert_channels); // Mornye: the output's, or the track's own
++    int ret = 0;
+ 
+     FilterChain fresh = {0};
+     if (ret >= 0)
+@@ -1900,10 +1899,16 @@ void track_free_stream_meta(StreamMeta *m) {
+ // index arithmetic: the mixer calls it for every slot each period, also while paused, so a seek frees the ring at once.
+ static void drop_stale(TrackState *t, const int serial, const int rate, const int channels) {
+     const RingMarker *m;
+-    while ((m = ring_peek(&t->ring)) && (m->serial != serial || m->rate != rate || m->channels != channels))
++    while ((m = ring_peek(&t->ring)) && (m->serial != serial || m->rate != rate ||
++                                          (m->channels != channels && !mixer_follows_source())))
+         ring_skip(&t->ring);
+ }
+ 
++int track_channels(TrackState *t) {
++    const RingMarker *m = ring_peek(&t->ring);
++    return m && m->serial == packet_queue_serial(&t->audio_queue) ? m->channels : 0;
++}
++
+ void track_drop_stale(TrackState *t, const int rate, const int channels) {
+     CHAOS_RT("track_drop_stale");
+     drop_stale(t, packet_queue_serial(&t->audio_queue), rate, channels);
+@@ -1998,6 +2003,7 @@ int track_pull(TrackState *t, float *dst, const int frames, const int rate, cons
+             }
+         }
+         const double speed = m->speed; // the marker may be reused once ring_read() has finished it
++        const int source = m->channels;
+         // Mornye: the set end ends the track like the end of its file, so the queued one follows on that sample
+         int want = frames - written;
+         bool at_end = false;
+@@ -2008,7 +2014,15 @@ int track_pull(TrackState *t, float *dst, const int frames, const int rate, cons
+                 at_end = true;
+             }
+         }
+-        const int n = want > 0 ? ring_read(&t->ring, dst + (size_t)written * channels, want) : 0;
++        int n = 0;
++        if (want > 0 && source == channels) {
++            n = ring_read(&t->ring, dst + (size_t)written * channels, want);
++        }
++        else if (want > 0) { // Mornye: au_set_source_layout(), the track has its own channels
++            Mixer *mix = &t->ap->mixer;
++            n = ring_read(&t->ring, mix->remix_buf, want);
++            mixer_remix(mix, dst + (size_t)written * channels, mix->remix_buf, n, source);
++        }
+         written += n;
+         t->position += (double)n / rate * speed;
+         t->play_clock += (double)n / rate * speed;
+--- a/lib/track.h
++++ b/lib/track.h
+@@ -75,6 +75,9 @@ bool track_ready(TrackState *t, int rate, int channels);
+ 
+ // audio callback: copy up to `frames` interleaved float frames into dst without blocking.
+ // *eos is set when the track has delivered all of its audio. *looped is set when playback wrapped around.
++// Mornye: the channels of the audio decoded next, 0 = none yet. Audio callback.
++int track_channels(TrackState *t);
++
+ int track_pull(TrackState *t, float *dst, int frames, int rate, int channels, bool *eos, bool *looped);
+ 
+ // audio callback: whether decoded audio is waiting to be played

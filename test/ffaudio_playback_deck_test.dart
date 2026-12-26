@@ -29,7 +29,8 @@ void main() {
     String graph(String ramp, String wet) {
       final progress = 'clip((t-1.240000)/$ramp,0,1)';
       final eased = '($progress*$progress*(3-2*$progress))';
-      return 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,'
+      // No layout: a 5.1 song keeps its channels through the effect.
+      return 'aresample=48000,aformat=sample_fmts=fltp,'
           'asplit=2[dry][wet];'
           "[dry]volume='1-$eased':eval=frame[clean];"
           "[wet]$wet,volume='$eased':eval=frame[effect];"

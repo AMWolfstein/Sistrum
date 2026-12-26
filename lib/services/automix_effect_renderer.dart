@@ -85,7 +85,9 @@ String autoMixLiveFilters(
     if (options.useEcho) 'aecho=0.6:0.75:180|360:0.3|0.15',
     "volume='$wet':eval=frame",
   ].join(',');
-  return 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,'
+  // No channel layout: the graph keeps the track's own, so a 5.1 song keeps
+  // every channel through the effect.
+  return 'aresample=48000,aformat=sample_fmts=fltp,'
       'asplit=2[dry][wet];'
       '[dry]volume=\'1-$wet\':eval=frame[clean];'
       '[wet]$effects[effect];'

@@ -164,6 +164,21 @@
     ],
     "was_non_blocking": true
   },
+  "F-3a5a95d3e0028aba": {
+    "accepted_risk": false,
+    "at": "2026-12-26T08:43:31.785493+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Legacy Media3 custom equalizer tests intermittently miss the playback progress threshold at line 504.",
+    "evidence": "The test requires more than 150 ms progress over 400 ms after playing. Earlier verification and diagnostic runs failed. The investigation identifies WAV then FLAC. The latest app instrumentation passed. No android/ changes, no established root cause or demonstrated default FFaudio regression.",
+    "fix": "Track through removal of the old player. If retained, collect position and timing on failure without relaxing the assertion.",
+    "id": "F-3a5a95d3e0028aba",
+    "path": "android/app/src/androidTest/kotlin/com/zarz/mornye/Media3PlayerPluginTest.kt",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T005"
+    ],
+    "was_non_blocking": true
+  },
   "F-420f69954988fbed": {
     "accepted_risk": false,
     "at": "2026-12-23T23:12:29.063494+00:00",

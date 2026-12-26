@@ -108,6 +108,43 @@ void au_set_voice_dsp(AuVoiceProcess process, void (*moved)(void)) {
     voice_moved = moved;
 }
 
+// Mornye: au_set_source_layout(): the most channels the output takes (0 = off), and what the current track wants
+static FfAtomic layout_max;
+static FfAtomic layout_wanted;
+
+void au_set_source_layout(const int max_channels) {
+    ffa_store(&layout_max, max_channels <= 0 ? 0 : FFMAX(2, FFMIN(max_channels, 8)));
+    ffa_store(&layout_wanted, 0);
+}
+
+int au_get_source_layout(void) {
+    return ffa_load(&layout_wanted);
+}
+
+bool mixer_follows_source(void) {
+    return ffa_load(&layout_max) > 0;
+}
+
+/* RT-BEGIN */
+// 0 while off, or while none of the current track's audio is decoded. A track fading out does not count: it is remixed.
+static int wanted_layout(const Mixer *m) {
+    const int max = ffa_load(&layout_max);
+    if (!max || !m->current) return 0;
+    return FFMIN(track_channels(m->current), max);
+}
+
+void mixer_remix(const Mixer *m, float *dst, const float *src, const int frames, const int channels) {
+    const float *matrix = m->remix[channels - 1];
+    for (int f = 0; f < frames; f++, src += channels, dst += m->channels) {
+        for (int o = 0; o < m->channels; o++) {
+            float v = 0;
+            for (int i = 0; i < channels; i++) v += matrix[o * 8 + i] * src[i];
+            dst[o] = v;
+        }
+    }
+}
+/* RT-END */
+
 //+-----------------------------------------------------+
 //| Transitions                                         |
 //+-----------------------------------------------------+
@@ -415,6 +452,8 @@ static int render_current(AudioPlayer *ap, const int frames) {
                 m->current = m->next;
                 m->next = NULL;
             }
+            // Mornye: only a track known to have the same channels goes on in this buffer
+            if (ffa_load(&layout_max) && (!m->current || wanted_layout(m) != m->channels)) break;
             continue;
         }
         if (got < want)
@@ -607,8 +646,14 @@ int mixer_render(AudioPlayer *ap, uint8_t *stream, const int total, const double
         if (!m->frozen) {
             // Start an end-of-track crossfade before rendering, so the outgoing track plays this chunk too
             maybe_start_end_crossfade(ap);
-            const int faded = render_outgoing(ap, n);
-            const int played = render_current(ap, n);
+            // Mornye: au_set_source_layout(): the output does not have the current track's channels yet, so the tracks
+            // wait for it (and fade back in, being cut in the middle)
+            const int wanted = wanted_layout(m);
+            const bool hold = wanted && wanted != m->channels;
+            if (hold && m->current && m->current->started) m->current->stalled = true;
+            if (hold && m->outgoing) m->outgoing->stalled = true;
+            const int faded = hold ? 0 : render_outgoing(ap, n);
+            const int played = hold ? 0 : render_current(ap, n);
             if (played > 0)
                 advancing = true;
             if (played > 0 || faded > 0) audible_end = done + FFMAX(played, faded);
@@ -622,6 +667,7 @@ int mixer_render(AudioPlayer *ap, uint8_t *stream, const int total, const double
         done += n;
     }
     publish_status(ap, advancing && !m->frozen, total, latency, interpolate);
+    ffa_store(&layout_wanted, wanted_layout(m));
     // Events are rare (a few per track): only then is the control thread woken, with a semaphore post that never
     // blocks; otherwise it comes by itself every CONTROL_PLAYING_MS
     if (m->wake_control) {

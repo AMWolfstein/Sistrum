@@ -30,6 +30,7 @@ extern "C" {
 #include <set>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -38,7 +39,13 @@ constexpr auto kTick = std::chrono::milliseconds(250);
 constexpr int kOpenAttempts = 20;
 // After that many failed opens in a row the output is retried at this rate for as long as the engine runs.
 constexpr auto kSlowRetry = std::chrono::seconds(3);
+// How long the output runs on after it has nothing to play.
+constexpr auto kRestAfter = std::chrono::seconds(2);
+// After an open with more than two channels failed: when the route is asked again, doubling each time.
+constexpr auto kFirstRetry = std::chrono::milliseconds(1000);
+constexpr auto kLastRetry = std::chrono::milliseconds(60000);
 std::atomic<bool> refuseOutput{false};
+std::atomic<int> refuseAbove{0};              // test hook: as a route that takes no more channels
 
 mornye_dsp::Processor dsp;
 
@@ -49,6 +56,9 @@ void voiceProcess(int slot, float *samples, int frames, int channels, int rate, 
 void voiceMoved() { dsp.moved(); }
 
 // Android has no mask with FFaudio's 5 or 7 channel order: render into the 5.1 or 7.1 layout instead.
+// Whether no track is left, or the player is paused: the output has nothing to play.
+bool playerIsQuiet();
+
 int streamChannels(int requested) {
     return requested == 5 ? 6 : requested == 7 ? 8 : requested;
 }
@@ -62,8 +72,9 @@ oboe::ChannelMask channelMask(int channels) {
     switch (channels) {
         case 3: return mask(M::FrontLeft, M::FrontRight, M::LowFrequency);
         case 4: return mask(M::FrontLeft, M::FrontRight, M::BackLeft, M::BackRight);
+        // CHANNEL_OUT_5POINT1, as the old players: FFaudio's side pair goes to the back pair, in the same order.
         case 6: return mask(M::FrontLeft, M::FrontRight, M::FrontCenter, M::LowFrequency,
-                            M::SideLeft, M::SideRight);
+                            M::BackLeft, M::BackRight);
         case 8: return mask(M::FrontLeft, M::FrontRight, M::FrontCenter, M::LowFrequency,
                             M::BackLeft, M::BackRight, M::SideLeft, M::SideRight);
         default: return M::Unspecified;
@@ -73,17 +84,24 @@ oboe::ChannelMask channelMask(int channels) {
 // Owns the Oboe stream. Only the control thread opens and closes it.
 class Output final : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
 public:
-    // Returns once the first stream runs, or false after giving up on it.
+    // Returns once the first stream runs, or false after giving up on it. ME_CHANNELS_DEVICE: stereo, then whatever
+    // the current track has (au_set_source_layout()).
     bool start(int channels) {
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            channels_ = channels;
+            follow_ = channels == ME_CHANNELS_DEVICE;
+            channels_ = follow_ ? 2 : channels;
+            switchTo_ = 0;
+            retiring_ = nullptr;
             quit_ = false;
             lost_ = false;
             disconnect_ = false;
+            woken_ = false;
             started_ = false;
             info_ = {};
         }
+        limit_ = 8;
+        retryWait_ = kFirstRetry;
         callbacks_ = 0;
         frames_ = 0;
         soundFrames_ = 0;
@@ -121,6 +139,15 @@ public:
         changed_.notify_all();
     }
 
+    // A command of the player: a resting stream runs again for it.
+    void wake() {
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            woken_ = true;
+        }
+        changed_.notify_all();
+    }
+
     // Odd while the callback renders and counts, and different after each callback.
     uint32_t renderSequence() const { return sequence_.load(std::memory_order_acquire); }
 
@@ -138,8 +165,18 @@ public:
         const int channels = stream->getChannelCount();
         auto *samples = static_cast<float *>(data);
         sequence_.fetch_add(1, std::memory_order_acq_rel);
-        if (au_render(samples, frames, channels, stream->getSampleRate()) < 0) {
+        // A stream about to be replaced only plays out what it has: the new one renders.
+        if (retiring_.load(std::memory_order_acquire) == stream ||
+            au_render(samples, frames, channels, stream->getSampleRate()) < 0) {
             std::memset(samples, 0, sizeof(float) * frames * channels);
+        } else if (follow_) {
+            const int wanted = au_get_source_layout();
+            if (wanted > 0 && wanted != channels) {
+                mark_.store(stream->getFramesWritten() + frames, std::memory_order_relaxed);
+                retiring_.store(stream, std::memory_order_release);
+                switchTo_.store(wanted, std::memory_order_release);
+                changed_.notify_all();   // without the lock: a missed wake is taken up at the next tick
+            }
         }
         int64_t sound = 0;
         for (int32_t frame = 0; frame < frames; ++frame) {
@@ -169,13 +206,15 @@ public:
 
 private:
     std::shared_ptr<oboe::AudioStream> open(int channels) {
-        if (refuseOutput.load()) return nullptr;
+        const int most = refuseAbove.load();
+        if (refuseOutput.load() || (most > 0 && channels > most)) return nullptr;
         oboe::AudioStreamBuilder builder;
         builder.setDirection(oboe::Direction::Output)
             ->setFormat(oboe::AudioFormat::Float)
             ->setFormatConversionAllowed(true)
             ->setSharingMode(oboe::SharingMode::Shared)
-            ->setPerformanceMode(oboe::PerformanceMode::None)
+            // The deep buffer: the low latency mixer costs far more power, and music does not need it.
+            ->setPerformanceMode(oboe::PerformanceMode::PowerSaving)
             ->setUsage(oboe::Usage::Media)
             ->setContentType(oboe::ContentType::Music)
             ->setSpatializationBehavior(spatial_.load() ? oboe::SpatializationBehavior::Auto
@@ -191,6 +230,12 @@ private:
             __android_log_print(ANDROID_LOG_WARN, "MornyeEngine", "open: %s", oboe::convertToText(result));
             return nullptr;
         }
+        if (follow_ && channels > 0 && stream->getChannelCount() != channels) {
+            stream->close();
+            return nullptr;
+        }
+        // A tenth of a second at most: a pause or the volume is heard late by what is buffered.
+        stream->setBufferSizeInFrames(std::max(stream->getSampleRate() / 10, 2 * stream->getFramesPerBurst()));
         // A multichannel device default has no known order: ask again with the mask of that count.
         if (channels == 0 && stream->getChannelCount() > 2) {
             const int count = std::min(stream->getChannelCount(), 8);
@@ -205,6 +250,43 @@ private:
         stream->stop();
         stream->close();
         stream.reset();
+    }
+
+    // The route did not take more than `channels`: FFaudio mixes down to that. More is tried again later,
+    // since the failure may be a passing one. Control thread.
+    void cap(int channels) {
+        limit_ = std::max(2, channels);
+        au_set_source_layout(limit_);
+        backOff();
+    }
+
+    void backOff() {
+        retryAt_ = std::chrono::steady_clock::now() + retryWait_;
+        retryWait_ = std::min(retryWait_ * 2, kLastRetry);
+    }
+
+    // Opens, without starting, a stream with more channels than the cap; raises the cap if the route takes it.
+    void retryMoreChannels() {
+        for (const int more : {8, 6}) {
+            if (more <= limit_) break;
+            auto probe = open(more);
+            if (!probe) continue;
+            close(probe);
+            au_set_source_layout(limit_ = more);   // the callback asks for the track's layout again
+            break;
+        }
+        backOff();
+    }
+
+    // The old stream plays what it was given, up to `mark`.
+    static void drain(oboe::AudioStream &stream, int64_t mark) {
+        const int rate = std::max(1, stream.getSampleRate());
+        const auto limit = std::chrono::steady_clock::now() +
+            std::chrono::milliseconds(stream.getBufferSizeInFrames() * 1000LL / rate + 200);
+        while (stream.getState() == oboe::StreamState::Started && stream.getFramesRead() < mark &&
+               std::chrono::steady_clock::now() < limit) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
     }
 
     void publish(oboe::AudioStream *stream) {   // mutex_ held
@@ -224,12 +306,17 @@ private:
         info_.spatial = static_cast<int32_t>(stream->getSpatializationBehavior());
         info_.underruns = -1;
         info_.latency_ms = 0;
+        latency_ = 0;
+        latencies_ = 0;
     }
 
     void run() {
         std::shared_ptr<oboe::AudioStream> stream;
         int failures = 0;
         bool first = true;
+        // A paused stream keeps its device and lets it sleep.
+        bool resting = false;
+        auto quietSince = std::chrono::steady_clock::now();
         std::unique_lock<std::mutex> lock(mutex_);
         while (!quit_) {
             if (disconnect_ || lost_) {
@@ -237,15 +324,29 @@ private:
                 publish(nullptr);
                 lock.unlock();
                 close(stream);
+                switchTo_ = 0;
+                retiring_ = nullptr;
+                if (follow_) au_set_source_layout(limit_ = 8);   // another route may take more channels
+                retryWait_ = kFirstRetry;
                 lock.lock();
                 failures = 0;
                 continue;
             }
             if (!stream) {
-                const int channels = channels_;
+                int channels = channels_;
                 lock.unlock();
                 auto opened = open(channels);
+                if (!opened && follow_) {
+                    // Fewer channels, if the route takes those. A failure of the whole output caps nothing.
+                    for (const int fewer : {6, 2}) {
+                        if (fewer < channels && (opened = open(fewer))) {
+                            cap(channels = fewer);
+                            break;
+                        }
+                    }
+                }
                 lock.lock();
+                channels_ = channels;
                 if (opened) {
                     publish(opened.get());   // before the start: an error may come at once
                     lock.unlock();
@@ -253,6 +354,8 @@ private:
                     lock.lock();
                     if (running) {
                         stream = std::move(opened);
+                        resting = false;
+                        quietSince = std::chrono::steady_clock::now();
                         failures = 0;
                         if (!first) ++info_.reopen_count;
                     } else {
@@ -273,20 +376,88 @@ private:
                     if (!stream) break;
                 }
                 if (stream) continue;
-            } else {
+            } else if (int to = switchTo_.exchange(0, std::memory_order_acquire); to > 0) {
+                // The current track has other channels: a stream of its layout, after this one has played out.
                 lock.unlock();
+                auto opened = open(to);
+                // 7.1 on a route that takes 5.1 at most
+                if (!opened && to > 6 && stream->getChannelCount() != 6 && (opened = open(6))) cap(to = 6);
+                if (opened) {
+                    drain(*stream, mark_.load(std::memory_order_relaxed));
+                    lock.lock();
+                    publish(nullptr);
+                    lock.unlock();
+                    close(stream);
+                    retiring_ = nullptr;
+                    lock.lock();
+                    channels_ = to;
+                    publish(opened.get());
+                    lock.unlock();
+                    const bool running = opened->requestStart() == oboe::Result::OK;
+                    lock.lock();
+                    if (running) {
+                        stream = std::move(opened);
+                        resting = false;
+                        quietSince = std::chrono::steady_clock::now();
+                        ++info_.reopen_count;
+                    } else {
+                        publish(nullptr);
+                        lock.unlock();
+                        close(opened);
+                        lock.lock();
+                    }
+                } else if (to > 2 && stream->getChannelCount() < to) {
+                    cap(stream->getChannelCount());   // the old stream plays it mixed down
+                    retiring_ = nullptr;
+                    lock.lock();
+                } else {
+                    close(stream);   // the regular open and its retries
+                    retiring_ = nullptr;
+                    lock.lock();
+                    publish(nullptr);
+                    channels_ = to;
+                }
+                continue;
+            } else {
+                const bool woken = std::exchange(woken_, false);
+                lock.unlock();
+                const auto now = std::chrono::steady_clock::now();
+                if (woken || !playerIsQuiet()) quietSince = now;
+                const bool rest = now - quietSince >= kRestAfter;
+                if (rest != resting) {
+                    const oboe::Result result = rest ? stream->requestPause() : stream->requestStart();
+                    if (result == oboe::Result::OK) {
+                        resting = rest;
+                    } else if (!rest) {
+                        // It does not come back: a new one does.
+                        __android_log_print(ANDROID_LOG_WARN, "MornyeEngine", "resume: %s",
+                                            oboe::convertToText(result));
+                        lock.lock();
+                        lost_ = true;
+                        continue;
+                    }
+                }
+                if (follow_ && limit_ < 8 && !rest && now >= retryAt_) retryMoreChannels();
                 const auto latency = stream->calculateLatencyMillis();
                 const auto underruns = stream->getXRunCount();
                 const int bufferSize = stream->getBufferSizeInFrames();
-                if (latency) au_set_render_latency(std::clamp(latency.value() / 1000.0, 0.0, 10.0));
                 lock.lock();
-                if (latency) info_.latency_ms = static_cast<int32_t>(latency.value());
+                if (latency) {
+                    // One reading swings by a burst or two with its moment between callbacks,
+                    // and the position would swing with it: the mean of the last readings.
+                    latencies_ = std::min(latencies_ + 1, 8);
+                    latency_ += (std::clamp(latency.value(), 0.0, 10000.0) - latency_) / latencies_;
+                    au_set_render_latency(latency_ / 1000.0);
+                    info_.latency_ms = static_cast<int32_t>(latency_);
+                }
                 if (underruns) info_.underruns = underruns.value();
                 info_.buffer_size = bufferSize;
             }
             const std::chrono::milliseconds wait = !stream && failures >= kOpenAttempts
                 ? std::chrono::milliseconds(kSlowRetry) : kTick;
-            changed_.wait_for(lock, wait, [this] { return quit_ || disconnect_ || lost_; });
+            changed_.wait_for(lock, wait, [this, &stream] {
+                return quit_ || disconnect_ || lost_ || ((woken_ || switchTo_) && stream);
+            });
         }
         publish(nullptr);
         started_ = true;
@@ -298,11 +469,21 @@ private:
     std::thread thread_;
     std::mutex mutex_;
     std::condition_variable changed_;
-    bool quit_ = false, lost_ = false, disconnect_ = false, started_ = false;
+    bool quit_ = false, lost_ = false, disconnect_ = false, started_ = false, woken_ = false;
     int channels_ = 0;
+    bool follow_ = false;                          // set before the control thread starts
+    // What the route is asked for at most, and when more is tried again; only the control thread's.
+    int limit_ = 8;
+    std::chrono::milliseconds retryWait_ = kFirstRetry;
+    std::chrono::steady_clock::time_point retryAt_;
+    std::atomic<int> switchTo_{0};                 // channels the callback asks a new stream for
+    std::atomic<oboe::AudioStream *> retiring_{nullptr};
+    std::atomic<int64_t> mark_{0};                 // the last frame of the retiring stream that has audio
     std::atomic<bool> spatial_{true};
     oboe::AudioStream *current_ = nullptr;
     me_output_t info_{};
+    double latency_ = 0;                           // ms, mean of the last latencies_ readings
+    int latencies_ = 0;
     std::atomic<int64_t> callbacks_{0}, frames_{0}, soundFrames_{0};
     std::atomic<uint32_t> sequence_{0};
 };
@@ -355,6 +536,16 @@ AuDecoder *openDecoder(const char *path, int sample_rate, const Cancel &cancel, 
 // Guarded by `api`: the paths of the tracks the player holds.
 std::map<int32_t, std::string> tracks;
 
+bool playerIsQuiet() {
+    // me_shutdown() holds `api` while it waits for the output's thread: never wait for it here.
+    std::unique_lock<std::mutex> lock(api, std::try_to_lock);
+    if (!lock || !initialized || closing) return false;
+    if (tracks.empty()) return true;
+    AuStatus status;
+    au_get_status(&status);
+    return status.paused != 0;
+}
+
 template <typename Play>
 int32_t add(const char *path, Play play) {
     mornye_net_take_lost(path);   // a mark from an earlier try
@@ -384,6 +575,14 @@ int withPlayer(Call call) {
     return initialized && !closing ? call() : AU_ERR_NOT_INITIALIZED;
 }
 
+// A command that changes what is heard: a resting output runs for it.
+template <typename Call>
+int command(Call call) {
+    const int result = withPlayer(call);
+    output().wake();
+    return result;
+}
+
 }  // namespace
 
 int me_init(int channels) {
@@ -394,6 +593,7 @@ int me_init(int channels) {
     int result = au_set_hint(AU_HINT_OUTPUT, "application");
     if (result != AU_OK) return result;
     au_set_voice_dsp(voiceProcess, voiceMoved);
+    au_set_source_layout(channels == ME_CHANNELS_DEVICE ? 8 : 0);
     result = au_init("Mornye", nullptr, nullptr);
     if (result != AU_OK) return result;
     offline = channels == ME_OFFLINE;
@@ -428,11 +628,11 @@ int me_shutdown(void) {
     return result;
 }
 
-int32_t me_play(const char *path) { return withPlayer([&] { return add(path, au_play); }); }
-int32_t me_queue(const char *path) { return withPlayer([&] { return add(path, au_queue); }); }
+int32_t me_play(const char *path) { return command([&] { return add(path, au_play); }); }
+int32_t me_queue(const char *path) { return command([&] { return add(path, au_queue); }); }
 int32_t me_queue_mix(const char *path, double start, double fade, int limit_sum) {
     if (!std::isfinite(start) || start < 0 || !std::isfinite(fade) || fade < 0) return AU_ERR_INVALID_ARGUMENT;
-    return withPlayer([&] {
+    return command([&] {
         AuPlayOptions *options = au_play_options_create();
         if (!options) return static_cast<int32_t>(AU_ERR_NO_MEMORY);
         AuFade curve{};
@@ -453,13 +653,13 @@ int32_t me_queue_mix(const char *path, double start, double fade, int limit_sum)
     });
 }
 
-int me_pause(int paused) { return withPlayer([&] { return au_pause(paused != 0); }); }
-int me_seek(double seconds) { return withPlayer([&] { return au_seek(seconds); }); }
-int me_skip(void) { return withPlayer([] { return au_skip(); }); }
-int me_stop(void) { return withPlayer([] { return au_stop(); }); }
-int me_clear_queue(void) { return withPlayer([] { return au_clear_queue(); }); }
+int me_pause(int paused) { return command([&] { return au_pause(paused != 0); }); }
+int me_seek(double seconds) { return command([&] { return au_seek(seconds); }); }
+int me_skip(void) { return command([] { return au_skip(); }); }
+int me_stop(void) { return command([] { return au_stop(); }); }
+int me_clear_queue(void) { return command([] { return au_clear_queue(); }); }
 int me_set_speed(double speed, int keep_pitch) {
-    return withPlayer([&] { return au_set_speed(speed, keep_pitch != 0); });
+    return command([&] { return au_set_speed(speed, keep_pitch != 0); });
 }
 int me_set_volume(float gain) { return withPlayer([&] { return au_set_volume(gain); }); }
 
@@ -708,6 +908,8 @@ void me_decoder_interrupt(me_decoder_t *decoder) {
 void me_decoder_close(me_decoder_t *decoder) { au_decoder_close(reinterpret_cast<AuDecoder *>(decoder)); }
 
 void me_debug_refuse_output(int refuse) { refuseOutput = refuse != 0; }
+
+void debugRefuseAbove(int channels) { refuseAbove = channels; }
 
 int me_debug_ffmpeg_log_level(void) { return av_log_get_level(); }
 

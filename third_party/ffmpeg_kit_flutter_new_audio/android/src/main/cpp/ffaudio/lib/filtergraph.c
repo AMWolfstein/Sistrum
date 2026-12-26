@@ -20,6 +20,7 @@
 
 #include "filtergraph.h"
 #include "numbers.h"
+#include "output.h"
 #include <string.h>
 
 // Parse `filtergraph` and link it between source_ctx and sink_ctx (a plain link when empty)
@@ -315,7 +316,7 @@ int configure_convert_graph(AudioPlayer *ap, TrackState *t) {
     // Snapshot the output format: the control thread may change it while the device is reconfigured
     ffa_mutex_lock(ap->format_mutex);
     const int out_rate = ap->audio_target.freq;
-    const int out_channels = ap->audio_target.ch_layout.nb_channels;
+    int out_channels = ap->audio_target.ch_layout.nb_channels;
     const bool ready = ap->output_ready;
     const AU_DOWNMIX mode = ap->downmix;
     const AU_UPMIX upmode = ap->upmix;
@@ -352,6 +353,17 @@ int configure_convert_graph(AudioPlayer *ap, TrackState *t) {
     // Downmix settings only matter when the file has more channels than the output, upmix settings when it has fewer
     // than a surround output
     const int src_channels = t->audio_filter_src.ch_layout.nb_channels;
+    // Mornye: au_set_source_layout(): the track keeps its own channels, mono as two; the mixer remixes to the output's
+    if (mixer_follows_source()) {
+        out_channels = src_channels <= 2 ? 2 : src_channels == 5 ? 6 : src_channels == 7 ? 8 : FFMIN(src_channels, 8);
+        const AVChannelLayout own = output_channel_layout(out_channels);
+        if ((ret = describe_layout(&own, out_layout, sizeof(out_layout))) < 0) {
+            av_free(custom);
+            av_free(up_custom);
+            av_free(source);
+            return ret;
+        }
+    }
     const bool downmixing = src_channels > out_channels;
     const bool upmixing = src_channels < out_channels && out_channels > 2;
     const char *maxval = (downmixing && mode == AU_DOWNMIX_NORMALIZED) ? "1" : "1000";

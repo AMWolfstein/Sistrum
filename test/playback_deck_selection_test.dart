@@ -40,6 +40,14 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  // First: the other tests change the value.
+  test('FFaudio is the engine unless the build turns it off', () {
+    expect(
+      playbackFFaudioEngine.value,
+      const String.fromEnvironment('FFAUDIO_ENGINE') != 'false',
+    );
+  });
+
   test('the runtime creates the Android decks', () async {
     final engine = playbackFFaudioEngine.value;
     playbackFFaudioEngine.value = false;

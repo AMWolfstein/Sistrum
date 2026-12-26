@@ -27,10 +27,10 @@ Stream<double> playbackOutputVolumeChanges() =>
 final playbackMedia3Engine = ValueNotifier<bool>(false);
 
 /// Android: every deck plays through the FFaudio engine
-/// (`FFaudioPlaybackDeck`) instead of audioplayers and media3. Its start value
-/// is `--dart-define=FFAUDIO_ENGINE=true`; decks read it as they are made.
+/// (`FFaudioPlaybackDeck`) instead of audioplayers and media3. On unless built
+/// with `--dart-define=FFAUDIO_ENGINE=false`; decks read it as they are made.
 final playbackFFaudioEngine = ValueNotifier<bool>(
-  const bool.fromEnvironment('FFAUDIO_ENGINE'),
+  const bool.fromEnvironment('FFAUDIO_ENGINE', defaultValue: true),
 );
 
 /// The settings as they apply to the chosen engine. The FFaudio engine has no

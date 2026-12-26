@@ -1552,6 +1552,19 @@ void main() {
             expect(_isPlaying, isTrue);
           });
 
+          fakeTimeTest('the removal of that song, the last one', () async {
+            await queue(testTracks.sublist(0, 2));
+            final two = handler.queue.value[1];
+            await meet(timing, () async => handler.removeQueuedItem(two));
+            await handler.seek(const Duration(seconds: 9));
+            await _within(handler.play());
+            await _wait(const Duration(milliseconds: 100));
+            // The song heard is the one shown, also where it was removed.
+            expect(_playing, '/$_title.flac');
+            expect(_isPlaying, isTrue);
+            expect(engine.paused, isFalse);
+          });
+
           fakeTimeTest('repeat one', () async {
             await queue();
             await meet(

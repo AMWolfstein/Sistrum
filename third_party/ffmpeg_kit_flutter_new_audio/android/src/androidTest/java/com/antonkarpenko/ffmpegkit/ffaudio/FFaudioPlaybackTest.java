@@ -33,6 +33,7 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -59,6 +60,7 @@ public class FFaudioPlaybackTest {
     @After
     public void cleanUp() {
         FFaudioEngine.debugRefuseOutput(false);
+        FFaudioEngine.debugRefuseAbove(0);
         FFaudioEngine.shutdown();
         delete();
     }
@@ -728,6 +730,51 @@ public class FFaudioPlaybackTest {
                             deaf ? FFaudioEngine.END_ERROR : FFaudioEngine.END_FINISHED, 80);
                     assertTrue("repeated " + heard, heard < 12.3);
                     if (!deaf) assertEquals(cut[1], 12, heard, 0.3);
+                    assertTrue("never cut", server.cut == null);
+                }
+            }
+        }
+    }
+
+    /** What the app's relay answers when a server without byte ranges states no length. */
+    @Test
+    public void aSegmentIsGoneOnWithAPartThatStatesNoLength() throws IOException {
+        File plain = extensionless("part", 12);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        try (Server server = new Server(plain)) {
+            server.noAcceptRanges = true;
+            server.partsWithoutLength = true;
+            server.cut = "part1";
+            assertEquals(12, heard(server, plain.getName(), FFaudioEngine.END_FINISHED, 60), 0.3);
+            assertTrue("never cut", server.cut == null);
+            assertTrue("never asked for the rest: " + server.ranges,
+                    server.ranges.stream().anyMatch(from -> from > 0));
+        }
+    }
+
+    @Test
+    public void aSegmentWithoutALengthIsNoStationWhateverItsHeadersSay() throws IOException {
+        File playlist = extensionless("open", 12);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        for (boolean chunked : new boolean[] {true, false}) {
+            for (boolean icy : new boolean[] {false, true}) {
+                String kind = (chunked ? "chunked" : "closed") + (icy ? " with Icy headers" : "");
+                try (Server server = new Server(playlist)) {
+                    server.segmentsWithoutLength = true;
+                    server.chunked = chunked;
+                    server.station = icy;
+                    assertEquals(kind, 12,
+                            heard(server, "open.m3u8", FFaudioEngine.END_FINISHED, 40), 0.3);
+                }
+                // FFmpeg reports every end of such a body alike: a cut is not known, but
+                // nothing may be asked for again and heard twice.
+                try (Server server = new Server(playlist)) {
+                    server.segmentsWithoutLength = true;
+                    server.chunked = chunked;
+                    server.station = icy;
+                    server.cut = "open1";
+                    double heard = heard(server, "open.m3u8", FFaudioEngine.END_FINISHED, 40);
+                    assertTrue(kind + " cut, heard " + heard, heard < 12.3);
                     assertTrue("never cut", server.cut == null);
                 }
             }
@@ -1442,6 +1489,357 @@ public class FFaudioPlaybackTest {
         return one.length / channels;
     }
 
+    /** A deep buffer wakes the phone's mixer far less often; its size bounds how late a pause or volume is heard. */
+    @Test
+    public void theOutputPlaysFromADeepBufferOfAtMostATenthOfASecond() throws IOException {
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        int handle = play(tone("deep.wav", 10));
+        awaitStarted(handle);
+        sleep(2000);
+        FFaudioEngine.Output output = FFaudioEngine.output();
+        Log.i(TAG, "deep buffer " + output);
+        assertEquals("power saving", 11, output.performanceMode); // AAUDIO_PERFORMANCE_MODE_POWER_SAVING
+        assertTrue("buffer " + output.bufferSize, output.bufferSize <= output.sampleRate / 10);
+        assertTrue("latency " + output.latencyMs, output.latencyMs > 0 && output.latencyMs < 300);
+        assertEquals("underruns", 0, output.underruns);
+        // The position is what has been heard: it keeps up with the clock, less the output's latency,
+        // and lyrics that follow it neither stutter nor step back.
+        double first = FFaudioEngine.status().position;
+        double last = first, back = 0, early = 0, late = 0;
+        long began = System.nanoTime();
+        for (int i = 0; i < 200; i++) {
+            sleep(25);
+            double position = FFaudioEngine.status().position;
+            double error = position - first - since(began);
+            early = Math.max(early, error);
+            late = Math.min(late, error);
+            back = Math.max(back, last - position);
+            last = position;
+        }
+        String drift = "position error " + late + " to " + early + ", stepped back " + back;
+        Log.i(TAG, drift);
+        // Callbacks come in clumps, so it moves in small steps: within one buffer of the clock.
+        assertTrue(drift, early - late < 0.1 && back < 0.02);
+        assertEquals(0, FFaudioEngine.pause(true));
+        sleep(300);
+        double paused = FFaudioEngine.status().position;
+        sleep(500);
+        assertEquals("paused within 0.3 s", paused, FFaudioEngine.status().position, 0.001);
+    }
+
+    // ---- source layouts ----
+
+    /** Android gets the channels of the song, as the old players did: it downmixes or spatializes. */
+    @Test
+    public void aSurroundSongOpensASurroundStreamAndAStereoSongAStereoOne() throws IOException {
+        File one = wave("one.wav", RATE, 2, 2, 1000, 0.25);
+        File two = wave("surround.wav", RATE, 6, 2, 500, 0.25);
+        File three = wave("three.wav", RATE, 2, 2, 700, 0.25);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        int first = play(one);
+        int second = FFaudioEngine.queue(two.getPath());
+        assertTrue("queued: " + second, second > 0);
+        awaitStarted(first);
+        assertEquals("stereo", 2, FFaudioEngine.output().channels);
+        awaitEnded(first, 8);
+        long ended = System.nanoTime();
+        awaitStarted(second);
+        Log.i(TAG, "silence while the stream changes: " + since(ended) + " s");
+        await("a 5.1 stream", 3, () -> FFaudioEngine.output().open
+                && FFaudioEngine.output().channels == 6);
+        // CHANNEL_OUT_5POINT1 (front, centre, LFE, back), the mask the old players used.
+        assertEquals("5.1 mask", 0x3F, FFaudioEngine.output().channelMask);
+        Log.i(TAG, "5.1 song " + FFaudioEngine.output());
+        int third = FFaudioEngine.queue(three.getPath());
+        assertTrue("queued: " + third, third > 0);
+        awaitStarted(third);
+        await("a stereo stream", 3, () -> FFaudioEngine.output().open
+                && FFaudioEngine.output().channels == 2);
+        Log.i(TAG, "stereo song " + FFaudioEngine.output());
+        for (int handle : new int[] {first, second, third}) {
+            assertEquals(FFaudioEngine.END_FINISHED, awaitEnded(handle, 8).reason);
+        }
+        assertEquals("underruns", 0, FFaudioEngine.output().shortfallFrames);
+    }
+
+    @Test
+    public void aCrossfadeIntoAnotherLayoutSwitchesAsItStarts() throws IOException {
+        File stereo = wave("stereo.wav", RATE, 2, 4, 1700, 0.25);
+        File surround = surround("surround.wav", 4);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        int first = play(stereo);
+        int second = FFaudioEngine.queueMix(surround.getPath(), 0, 1.5, false);
+        assertTrue("queued: " + second, second > 0);
+        awaitStarted(first);
+        awaitStarted(second);
+        assertTrue("still fading in", FFaudioEngine.status().position < 1);
+        assertEquals("5.1 from the start of the mix", 6, FFaudioEngine.output().channels);
+        assertEquals(FFaudioEngine.END_FINISHED, awaitEnded(first, 8).reason);
+        int third = FFaudioEngine.queueMix(stereo.getPath(), 0, 1.5, false);
+        assertTrue("queued: " + third, third > 0);
+        awaitStarted(third);
+        assertTrue("still fading in", FFaudioEngine.status().position < 1);
+        assertEquals("stereo from the start of the mix", 2, FFaudioEngine.output().channels);
+        assertEquals(FFaudioEngine.END_FINISHED, awaitEnded(second, 8).reason);
+        assertEquals(FFaudioEngine.END_FINISHED, awaitEnded(third, 8).reason);
+        assertEquals("underruns", 0, FFaudioEngine.output().shortfallFrames);
+    }
+
+    @Test
+    public void aLostDeviceInASurroundSongComesBackInSurround() throws IOException {
+        File surround = surround("surround.wav", 4);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        int handle = play(surround);
+        awaitStarted(handle);
+        await("a 5.1 stream", 3, () -> FFaudioEngine.output().open
+                && FFaudioEngine.output().channels == 6);
+        await("playing", 3, () -> FFaudioEngine.status().position > 0.5);
+        int reopens = FFaudioEngine.output().reopenCount;
+        assertEquals(0, FFaudioEngine.debugDisconnect());
+        await("reopened", 3, () -> FFaudioEngine.output().reopenCount > reopens
+                && FFaudioEngine.output().open);
+        double position = FFaudioEngine.status().position;
+        await("playing on", 2, () -> FFaudioEngine.status().position > position + 0.3);
+        assertEquals("5.1", 6, FFaudioEngine.output().channels);
+        assertEquals(FFaudioEngine.END_FINISHED, awaitEnded(handle, 8).reason);
+    }
+
+    @Test
+    public void aRouteThatTakesStereoOnlyStillPlaysSurround() throws IOException {
+        File surround = surround("surround.wav", 9);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        FFaudioEngine.debugRefuseAbove(2);
+        long began = System.nanoTime();
+        int handle = play(surround);
+        awaitStarted(handle);
+        assertEquals("stereo", 2, FFaudioEngine.output().channels);
+        int reopens = FFaudioEngine.output().reopenCount;
+        assertEquals(FFaudioEngine.END_FINISHED, awaitEnded(handle, 15).reason);
+        assertTrue("in time: " + since(began), since(began) < 11);
+        FFaudioEngine.Output output = FFaudioEngine.output();
+        assertEquals("underruns", 0, output.shortfallFrames);
+        assertEquals("the stream stays", reopens, output.reopenCount);
+        assertTrue("sound " + output.soundFrames, output.soundFrames > RATE * 17 / 2);
+    }
+
+    @Test
+    public void aSurroundOpenThatFailsForAWhileIsTriedAgain() throws IOException {
+        File surround = surround("surround.wav", 20);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        FFaudioEngine.debugRefuseAbove(2);
+        int handle = play(surround);
+        awaitStarted(handle);
+        assertEquals("stereo while refused", 2, FFaudioEngine.output().channels);
+        sleep(1500);
+        FFaudioEngine.debugRefuseAbove(0);
+        await("5.1 again", 10, () -> FFaudioEngine.output().open
+                && FFaudioEngine.output().channels == 6);
+        double position = FFaudioEngine.status().position;
+        await("playing on", 2, () -> FFaudioEngine.status().position > position + 0.3);
+        assertEquals("underruns", 0, FFaudioEngine.output().shortfallFrames);
+    }
+
+    @Test
+    public void aSurroundSongAfterAFailedSwitchGetsSurroundAgain() throws IOException {
+        File stereo = wave("stereo.wav", RATE, 2, 2, 1000, 0.25);
+        File surround = surround("surround.wav", 20);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        int first = play(stereo);
+        awaitStarted(first);
+        FFaudioEngine.debugRefuseAbove(2);
+        int second = FFaudioEngine.queue(surround.getPath());
+        assertTrue("queued: " + second, second > 0);
+        awaitStarted(second);
+        await("playing downmixed", 3, () -> FFaudioEngine.status().position > 0.5);
+        assertEquals("stereo while refused", 2, FFaudioEngine.output().channels);
+        FFaudioEngine.debugRefuseAbove(0);
+        await("5.1 again", 10, () -> FFaudioEngine.output().open
+                && FFaudioEngine.output().channels == 6);
+    }
+
+    @Test
+    public void aDeviceThatRefusesEverythingForAWhileComesBackInSurround() throws IOException {
+        File surround = surround("surround.wav", 20);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        int handle = play(surround);
+        awaitStarted(handle);
+        await("a 5.1 stream", 3, () -> FFaudioEngine.output().open
+                && FFaudioEngine.output().channels == 6);
+        FFaudioEngine.debugRefuseOutput(true);
+        assertEquals(0, FFaudioEngine.debugDisconnect());
+        await("output closed", 3, () -> !FFaudioEngine.output().open);
+        sleep(1500);
+        FFaudioEngine.debugRefuseOutput(false);
+        await("opened again", 5, () -> FFaudioEngine.output().open);
+        assertEquals("5.1", 6, FFaudioEngine.output().channels);
+        double position = FFaudioEngine.status().position;
+        await("playing on", 3, () -> FFaudioEngine.status().position > position + 0.3);
+    }
+
+    @Test
+    public void aSevenPointOneSongOnASixChannelRouteGetsSixChannels() throws IOException {
+        File seven = wave("seven.wav", RATE, 8, 4, 500, 0.1);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        FFaudioEngine.debugRefuseAbove(6);
+        int handle = play(seven);
+        awaitStarted(handle);
+        await("a 5.1 stream", 3, () -> FFaudioEngine.output().open
+                && FFaudioEngine.output().channels == 6);
+        assertEquals(FFaudioEngine.END_FINISHED, awaitEnded(handle, 10).reason);
+        assertEquals("underruns", 0, FFaudioEngine.output().shortfallFrames);
+    }
+
+    @Test
+    public void aSurroundSongLoadedWhilePausedPlaysInSurround() throws IOException {
+        File stereo = wave("stereo.wav", RATE, 2, 2, 1000, 0.25);
+        File surround = surround("surround.wav", 2);
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        int first = play(stereo);
+        awaitStarted(first);
+        assertEquals(0, FFaudioEngine.pause(true));
+        sleep(2500); // past the time the paused output takes to rest
+        int second = play(surround);
+        assertEquals(0, FFaudioEngine.pause(true));
+        sleep(500);
+        assertEquals(0, FFaudioEngine.pause(false));
+        awaitStarted(second);
+        await("a 5.1 stream", 3, () -> FFaudioEngine.output().open
+                && FFaudioEngine.output().channels == 6);
+        assertEquals(FFaudioEngine.END_FINISHED, awaitEnded(second, 8).reason);
+    }
+
+    /** Offline, following the sources: a join of two layouts loses nothing and sounds as each alone. */
+    @Test
+    public void aJoinOfTwoLayoutsKeepsEverySampleOfBoth() throws IOException {
+        File surround = surround("surround.wav", 0.5);
+        File stereo = wave("stereo.wav", RATE, 2, 0.5, 700, 0.25);
+        start(FFaudioEngine.OFFLINE);
+        float[] alone = render(surround, 6, RATE);
+        float[] after = render(stereo, 2, RATE);
+        FFaudioEngine.debugFollowSource(8);
+        int first = play(surround);
+        int second = FFaudioEngine.queue(stereo.getPath());
+        assertTrue("queued: " + second, second > 0);
+        float[][] mixes = renderFollowing(second);
+        assertArrayEquals("5.1", alone, mixes[6], 0f);
+        assertArrayEquals("stereo", after, mixes[2], 0f);
+        assertEquals(FFaudioEngine.END_FINISHED,
+                event(FFaudioEngine.EVENT_TRACK_ENDED, first).reason);
+    }
+
+    @Test
+    public void aStereoOnlyRouteGetsTheUsualDownmix() throws IOException {
+        File surround = surround("surround.wav", 0.5);
+        start(FFaudioEngine.OFFLINE);
+        float[] usual = render(surround, 2, RATE);
+        FFaudioEngine.debugFollowSource(2);
+        float[] followed = renderFollowing(play(surround))[2];
+        assertArrayEquals(usual, followed, 1e-4f);
+    }
+
+    @Test
+    public void aStereoSongFadingIntoSurroundStaysInFront() throws IOException {
+        File stereo = wave("stereo.wav", RATE, 2, 2, 1700, 0.25);
+        File surround = surround("surround.wav", 2);
+        start(FFaudioEngine.OFFLINE);
+        FFaudioEngine.debugFollowSource(8);
+        play(stereo);
+        int second = FFaudioEngine.queueMix(surround.getPath(), 1, 1, false);
+        assertTrue("queued: " + second, second > 0);
+        float[][] mixes = renderFollowing(second);
+        // The first second is stereo alone; the 5.1 blocks start with the mix.
+        float[] mix = Arrays.copyOfRange(mixes[6], 0, RATE * 6);
+        for (int channel = 0; channel < 6; channel++) {
+            double heard = level(mix, 6, channel, 1700);
+            assertTrue("stereo song in channel " + channel + ": " + heard,
+                    channel < 2 ? heard > 0.01 : heard < 0.001);
+        }
+    }
+
+    @Test
+    public void theEqualizerAndTheTrackGainReachEveryChannel() throws IOException {
+        File surround = surround("surround.wav", 2);
+        start(FFaudioEngine.OFFLINE);
+        FFaudioEngine.debugFollowSource(8);
+        // -6 dB input gain, balance half to the right: only the front left is turned down further.
+        assertEquals(0, FFaudioEngine.setEqualizer(eq(-6, 0.5, false, false, true)));
+        int handle = play(surround);
+        assertEquals(0, FFaudioEngine.setTrackGain(handle, 0.5f));
+        float[] mix = renderFollowing(handle)[6];
+        for (int channel = 0; channel < 6; channel++) {
+            double expected = 0.1 * Math.pow(10, -6 / 20.0) * 0.5 * (channel == 0 ? 0.5 : 1);
+            assertEquals("channel " + channel, expected,
+                    level(mix, 6, channel, 500 * (channel + 1)), expected * 0.02);
+        }
+    }
+
+    @Test
+    public void aLiveMixEffectOnASurroundSongKeepsEveryChannel() throws IOException {
+        File surround = surround("surround.wav", 4);
+        for (String[] effect : new String[][] {{"0.260000", "highpass=f=260"},
+                {"0.333333", "lowpass=f=1200"}, {"0.333333", "aecho=0.6:0.75:180|360:0.3|0.15"}}) {
+            start(FFaudioEngine.OFFLINE);
+            FFaudioEngine.debugFollowSource(8);
+            int handle = play(surround);
+            assertEquals(0, FFaudioEngine.setTrackFilters(handle,
+                    FFaudioLifecycleTest.liveEffect(effect[0], effect[1])));
+            float[] mix = renderFollowing(handle)[6];
+            for (int channel = 0; channel < 6; channel++) {
+                double heard = level(mix, 6, channel, 500 * (channel + 1));
+                assertTrue(effect[1] + " channel " + channel + ": " + heard, heard > 0.008);
+            }
+            FFaudioEngine.shutdown();
+        }
+    }
+
+    /** 5.1 with channel c at 500 (c + 1) Hz, amplitude 0.1. */
+    private File surround(String name, double seconds) throws IOException {
+        int frames = (int) (RATE * seconds);
+        int[] samples = new int[frames * 6];
+        for (int i = 0; i < frames; i++) {
+            for (int c = 0; c < 6; c++) {
+                samples[i * 6 + c] = (int) Math.round(
+                        0.1 * 32767 * Math.sin(2 * Math.PI * 500 * (c + 1) * i / RATE));
+            }
+        }
+        return Fixtures.wav(dir, name, RATE, 6, 16, samples);
+    }
+
+    /**
+     * Offline with debugFollowSource(): renders until {@code last} ends, each block in the channels the current track
+     * wants, and returns the audio by channel count. A block the tracks were held in (other channels) is dropped.
+     */
+    private float[][] renderFollowing(int last) {
+        final int frames = 480;
+        List<List<float[]>> blocks = new ArrayList<>();
+        for (int i = 0; i <= 8; i++) blocks.add(new ArrayList<>());
+        long deadline = System.nanoTime() + 60_000_000_000L;
+        while (event(FFaudioEngine.EVENT_TRACK_ENDED, last) == null) {
+            assertTrue("offline render stalled", System.nanoTime() < deadline);
+            int wanted = FFaudioEngine.debugSourceChannels();
+            int channels = wanted > 0 ? wanted : 2;
+            float[] buffer = new float[frames * channels];
+            int got = FFaudioEngine.renderOffline(buffer, channels, RATE);
+            assertTrue("render: " + got, got >= 0);
+            int next = FFaudioEngine.debugSourceChannels();
+            if (next != 0 && next != channels) continue;
+            if (got > 0) blocks.get(channels).add(Arrays.copyOf(buffer, got * channels));
+            else sleep(5);
+        }
+        float[][] mixes = new float[9][];
+        for (int channels = 0; channels <= 8; channels++) {
+            int total = 0;
+            for (float[] block : blocks.get(channels)) total += block.length;
+            mixes[channels] = new float[total];
+            int at = 0;
+            for (float[] block : blocks.get(channels)) {
+                System.arraycopy(block, 0, mixes[channels], at, block.length);
+                at += block.length;
+            }
+        }
+        return mixes;
+    }
+
     // ---- equalizer, gain, channels, speed ----
 
     private static final int[][] GRAPHIC = {
@@ -2036,6 +2434,8 @@ public class FFaudioPlaybackTest {
         volatile boolean goneAfterDrop, dropped;
         // Responses that do not say how long they are; a station says what it is.
         volatile boolean chunked, noLength, station;
+        /** Only what is not a playlist does not say how long it is. */
+        volatile boolean segmentsWithoutLength;
         static final int CLOSED = -1;
         /** After the drop: an HTTP status to answer with, or CLOSED to refuse connections. */
         volatile int afterDrop;
@@ -2059,6 +2459,8 @@ public class FFaudioPlaybackTest {
         volatile boolean noRanges;
         /** No response says Accept-Ranges; and every request is answered from the start. */
         volatile boolean noAcceptRanges, ignoreRange;
+        /** A part that is asked for comes without its length, as the app's relay sends one. */
+        volatile boolean partsWithoutLength;
         /** Bytes of a file that are never sent. */
         volatile long holeFrom = -1, holeTo = -1;
         private volatile ServerSocket listening;
@@ -2150,11 +2552,25 @@ public class FFaudioPlaybackTest {
                     resized = null;
                     body = java.util.Arrays.copyOf(body, resizedTo);
                 }
-                if (chunked || noLength) {
+                if (partsWithoutLength && from > 0 && from < body.length) {
+                    out.write(("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes " + from
+                            + "/*\r\nConnection: close\r\n\r\n").getBytes());
+                    out.write(body, (int) from, body.length - (int) from);
+                    client.close();
+                    return;
+                }
+                boolean segment = !file.getName().endsWith(".m3u8");
+                if (segmentsWithoutLength ? segment : chunked || noLength) {
                     out.write(("HTTP/1.1 200 OK\r\n" + (station ? "icy-name: Test\r\n" : "")
                             + (chunked ? "Transfer-Encoding: chunked\r\n" : "")
                             + "Connection: close\r\n\r\n").getBytes());
                     if (chunked) out.write((Integer.toHexString(body.length) + "\r\n").getBytes());
+                    if (file.getName().equals(cut)) {
+                        cut = null;
+                        out.write(body, 0, body.length / 2);
+                        client.close();
+                        return;
+                    }
                     if (silentFor > 0) {
                         out.write(body, 0, (int) silentAfter);
                         out.flush();

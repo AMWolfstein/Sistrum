@@ -98,6 +98,12 @@ void output_set_running(AudioPlayer *ap, bool running);
 // The device's channel order for each channel count (SDL's, the same in SDL2 and SDL3), as an FFmpeg layout
 AVChannelLayout output_channel_layout(int channels);
 
+// Mornye: au_set_source_layout() is on (mixer.c)
+bool mixer_follows_source(void);
+
+// Mornye: `frames` of a track with `channels` channels into the output's (Mixer.remix). Audio callback.
+void mixer_remix(const Mixer *m, float *dst, const float *src, int frames, int channels);
+
 // The render: fill `out` with `frames` frames in the mixer's format (Mixer.format), with the backend's lock held (the
 // device callback). The status for the getters says the audio is heard `latency` seconds after this block has played
 // (< 0: one more block, as a device buffer), interpolated by the wall clock between calls when `interpolate`.

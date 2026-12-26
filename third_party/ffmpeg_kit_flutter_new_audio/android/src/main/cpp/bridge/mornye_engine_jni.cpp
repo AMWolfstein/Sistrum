@@ -10,6 +10,8 @@
 #define ENGINE(type, name) \
     extern "C" JNIEXPORT type JNICALL Java_com_antonkarpenko_ffmpegkit_ffaudio_FFaudioEngine_##name
 
+void debugRefuseAbove(int channels);   // mornye_engine.cpp
+
 namespace {
 // Java sends paths as UTF-8 bytes: JNI strings are not UTF-8 outside the basic plane.
 std::string text(JNIEnv *env, jbyteArray bytes) {
@@ -31,6 +33,9 @@ ENGINE(jint, stop)(JNIEnv *, jclass) { return me_stop(); }
 ENGINE(jint, setVolume)(JNIEnv *, jclass, jfloat gain) { return me_set_volume(gain); }
 ENGINE(void, debugRefuseOutput)(JNIEnv *, jclass, jboolean refuse) { me_debug_refuse_output(refuse); }
 ENGINE(jint, debugDisconnect)(JNIEnv *, jclass) { return me_debug_disconnect(); }
+ENGINE(void, debugRefuseAbove)(JNIEnv *, jclass, jint channels) { debugRefuseAbove(channels); }
+ENGINE(void, debugFollowSource)(JNIEnv *, jclass, jint max) { au_set_source_layout(max); }
+ENGINE(jint, debugSourceChannels)(JNIEnv *, jclass) { return au_get_source_layout(); }
 
 ENGINE(jdoubleArray, nativeStatus)(JNIEnv *env, jclass) {
     me_status_t status;

@@ -623,16 +623,17 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
     await finish();
   }
 
-  /// Ends the song now, as at its end: the deck completes.
-  Future<void> finish() async {
+  /// Ends the song now, as at its end: the deck completes. With [drop] the
+  /// engine already plays another song, which is not to stay loaded.
+  Future<void> finish({bool drop = false}) async {
     if (_disposed || _ended) return;
     _endTimer?.cancel();
     _ended = true;
     _revision++;
     try {
-      await inner.pause();
+      await (drop ? inner.stop() : inner.pause());
     } catch (error) {
-      _log.w('Could not pause at the end of the song: $error');
+      _log.w('Could not end the song: $error');
     }
     if (_disposed || !_ended) return;
     _states.add(PlaybackDeckState.completed);

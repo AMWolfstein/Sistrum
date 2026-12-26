@@ -424,8 +424,11 @@ static int open_source(AVFormatContext *ic, AVIOContext **pb, const char *url, i
         }
     }
     if (result >= 0) progressed(deadline);
-    /* FFmpeg asks for a range from the start, so a body without a length is from a server that has none. */
-    if (result >= 0 && ends_with_its_body(*pb)) {
+    /*
+     * FFmpeg asks for a range from the start, so a body without a length is from a server that has none.
+     * A segment is never a station, whatever its headers say.
+     */
+    if (result >= 0 && (piece ? avio_size(*pb) < 0 : ends_with_its_body(*pb))) {
         av_opt_set(*pb, "reconnect", "0", AV_OPT_SEARCH_CHILDREN);
         av_opt_set(*pb, "reconnect_streamed", "0", AV_OPT_SEARCH_CHILDREN);
     }

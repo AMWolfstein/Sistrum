@@ -41,8 +41,8 @@ native build. Apache-2.0, shipped in `assets/licenses/oboe.txt`.
 
 `android/src/main/cpp/ffaudio/` holds upstream plus the patches in `patches/`, already applied.
 `android/src/main/cpp/SHA256SUMS` lists the upstream checksums: all files match except the patched
-`lib/ffaudio.c`, `ffaudio.h`, `filtergraph.c`, `decoder.c`, `ffaudio_decoder.h`, `gain_cache.c`, `globals.h`, `input.c`, `mixer.c`, `threads_posix.c` and
-`track.c`, which match after reversing the patches from the last to the first.
+`lib/ffaudio.c`, `ffaudio.h`, `filtergraph.c`, `decoder.c`, `ffaudio_decoder.h`, `gain_cache.c`, `globals.h`, `input.c`, `mixer.c`, `output.c`, `output.h`, `threads_posix.c`,
+`track.c` and `track.h`, which match after reversing the patches from the last to the first.
 
 1. `0001-resample-with-swr.patch`: the player and the separate decoder use swresample, never libsoxr.
    libsoxr in this AAR crashes under concurrent resampling: with FFaudio 24 of 40 runs crashed with
@@ -82,6 +82,10 @@ native build. Apache-2.0, shipped in `assets/licenses/oboe.txt`.
    +200 dB becomes silence before any filter sees it. Tempo and live filters keep such a value and would
    spoil the rest of the song. The app's own voice processing (`bridge/mornye_dsp.h`) does the same check
    for whatever a filter makes.
+8. `0008-source-channel-layout.patch`: with `au_set_source_layout()` the application output follows the
+   current track's channel layout, up to the count the route takes, instead of mixing everything to the
+   layout it was opened with. The mix holds while the application opens the new output. A track of another
+   layout (the outgoing one of a crossfade) is remixed with swresample's matrix.
 
 `bridge/mornye_net.c` is linked into `libffaudio.so` with `-Wl,--wrap` on `av_read_frame` and on
 `avformat_open_input`, `_find_stream_info`, `_seek_file` and `_close_input`. The vendored sources are not

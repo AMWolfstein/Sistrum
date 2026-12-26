@@ -131,7 +131,12 @@ class RelayStreamGateway implements StreamGateway {
             await _relay.close(media.id);
             return stream.finalUrl.toString();
           }
-          return (await _relay.openHls(media.id, stream.finalUrl)).toString();
+          final url = await _relay.openHls(
+            media.id,
+            stream.finalUrl,
+            holdSegments: playbackFFaudioEngine.value,
+          );
+          return url.toString();
         }
         return (await _relay.openLive(media.id, stream)).toString();
       case MediaKind.episode:

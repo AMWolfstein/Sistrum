@@ -75,6 +75,9 @@ bool track_ready(TrackState *t, int rate, int channels);
 
 // audio callback: copy up to `frames` interleaved float frames into dst without blocking.
 // *eos is set when the track has delivered all of its audio. *looped is set when playback wrapped around.
+// Mornye: the channels of the audio decoded next, 0 = none yet. Audio callback.
+int track_channels(TrackState *t);
+
 int track_pull(TrackState *t, float *dst, int frames, int rate, int channels, bool *eos, bool *looped);
 
 // audio callback: whether decoded audio is waiting to be played

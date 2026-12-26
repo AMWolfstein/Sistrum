@@ -1009,7 +1009,7 @@ class MusicPlayerHandler extends BaseAudioHandler
           : _media.indexWhere((media) => identical(media, next));
       if (at(first) && first != _index) return first;
     }
-    unawaited(player.finish());
+    unawaited(player.finish(drop: true));
     return null;
   }
 

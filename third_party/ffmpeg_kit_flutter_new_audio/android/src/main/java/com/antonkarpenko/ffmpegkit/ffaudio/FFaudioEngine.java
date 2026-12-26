@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
  * module drive it. The app uses it from Dart (lib/ffaudio.dart). Methods returning int give 0 or a negative result code.
  */
 public final class FFaudioEngine {
-    /** Channel counts for {@link #init} besides 1..8. */
+    /** Channel counts for {@link #init} besides 1..8: DEVICE_CHANNELS opens the current track's layout. */
     public static final int DEVICE_CHANNELS = 0;
     /** No device stream; {@link #renderOffline} takes the sample-exact mix. */
     public static final int OFFLINE = -1;
@@ -215,6 +215,15 @@ public final class FFaudioEngine {
 
     /** Test hook: while set, every output open is refused. */
     public static native void debugRefuseOutput(boolean refuse);
+
+    /** Test hook: streams of more than {@code channels} channels are refused; 0 = none. */
+    public static native void debugRefuseAbove(int channels);
+
+    /** Test hook: au_set_source_layout(); offline, after init. */
+    public static native void debugFollowSource(int maxChannels);
+
+    /** Test hook: au_get_source_layout(), the channels the next render should have. */
+    public static native int debugSourceChannels();
 
     /** Test hook: closes the stream as a lost device would. */
     public static native int debugDisconnect();

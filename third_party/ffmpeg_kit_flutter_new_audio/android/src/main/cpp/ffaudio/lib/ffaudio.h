@@ -420,6 +420,16 @@ extern "C" {
                                    int32_t handle);
     FFAUDIO_API void au_set_voice_dsp(AuVoiceProcess process, void (*moved)(void));
 
+    // Mornye: tracks keep their own channel layout (mono as stereo) instead of being converted to the output's, so a
+    // surround file reaches a surround output as it is. `max_channels` is the most the caller's output takes, 2..8; 0
+    // turns it off (switch it on or off before au_init() only). au_get_source_layout() then says how many channels the
+    // current track wants of the au_render() call: while they differ from the call's, the tracks wait and it gives
+    // silence. A track fading out, and one with more than max_channels, is remixed to the call's channels.
+    // au_set_downmix() and au_set_upmix() do not apply while on.
+    FFAUDIO_API void au_set_source_layout(int max_channels);
+    // As of the last render; 0 while the current track has no audio decoded, or with au_set_source_layout() off.
+    FFAUDIO_API int au_get_source_layout(void);
+
     // Mornye: a pitch factor, 0.5..2, on top of au_set_speed(); 1 = none.
     FFAUDIO_API int au_set_pitch(double factor);
 

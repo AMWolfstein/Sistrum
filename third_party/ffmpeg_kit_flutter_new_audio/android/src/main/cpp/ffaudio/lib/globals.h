@@ -400,6 +400,10 @@ typedef struct Mixer {
     float *mix_buf;
     float *voice_buf;
     int32_t buf_frames;
+    // Mornye: au_set_source_layout(): scratch for a track in its own channels, and the remix from each channel count
+    // (index channels - 1) to the output's, rows of 8 inputs per output channel
+    float *remix_buf;
+    float remix[8][8 * 8];
 
     // Callback -> control thread events
     MixerEvent events[MIXER_EVENT_CAPACITY];

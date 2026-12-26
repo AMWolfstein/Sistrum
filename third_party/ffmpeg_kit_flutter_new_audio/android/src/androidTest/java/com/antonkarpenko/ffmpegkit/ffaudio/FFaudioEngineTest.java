@@ -28,6 +28,7 @@ import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -184,6 +185,129 @@ public class FFaudioEngineTest {
             }
         }
         assertEquals(36, cases);
+    }
+
+    /** The rest of the app's formats; DSD is in FFaudioPlaybackTest. */
+    @Test
+    public void playsSurroundHighLowAndOlderFormatsInFull() {
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        // File name, rate, channels, encoder.
+        String[][] formats = {
+                {"24.wav", "48000", "2", "pcm_s24le"},
+                {"32.wav", "48000", "2", "pcm_s32le"},
+                {"float.wav", "48000", "2", "pcm_f32le"},
+                {"16.aiff", "44100", "2", "pcm_s16be"},
+                {"24.aiff", "96000", "2", "pcm_s24be"},
+                {"wma", "44100", "2", "wmav2"},
+                {"ac3", "48000", "1", "ac3"},
+                {"ac3", "48000", "2", "ac3"},
+                {"eac3", "48000", "1", "eac3"},
+                {"eac3", "48000", "2", "eac3"},
+                {"surround.wav", "48000", "6", "pcm_s16le"},
+                {"surround.flac", "48000", "6", "flac"},
+                {"surround.m4a", "48000", "6", "aac"},
+                {"surround.opus", "48000", "6", "libopus"},
+                {"low.mp3", "8000", "1", "libmp3lame"},
+                {"low.wav", "8000", "1", "pcm_s16le"},
+                {"low.m4a", "11025", "2", "aac"},
+                {"high.flac", "192000", "2", "flac"},
+                {"high.wav", "176400", "2", "pcm_s24le"},
+                {"high.m4a", "96000", "2", "alac"},
+                {"high.wv", "192000", "2", "wavpack"},
+        };
+        for (String[] format : formats) {
+            String name = format[1] + "-" + format[2] + "." + format[0];
+            playsInFull(Fixtures.sine(dir, name, Integer.parseInt(format[1]),
+                    Integer.parseInt(format[2]), 1, "-c:a", format[3]), 1);
+        }
+    }
+
+    @Test
+    public void anHourLongFileKnowsItsLengthAndPlaysToItsEndAfterASeek() {
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        int handle = play(Fixtures.sine(dir, "long.flac", 44100, 2, 3600, "-c:a", "flac"));
+        await("the duration", 3, () -> FFaudioEngine.status().duration > 0);
+        assertEquals(3600, FFaudioEngine.status().duration, 0.1);
+        assertEquals(0, FFaudioEngine.seek(3596));
+        await("the seek", 3, () -> FFaudioEngine.status().position >= 3596);
+        awaitEnd(handle, 10, FFaudioEngine.END_FINISHED);
+    }
+
+    /** FFmpeg has no AC-4 decoder; no decoder is needed to refuse it, so only the entry says it. */
+    @Test
+    public void anAc4FileIsRefusedAsUnsupported() throws IOException {
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        File file = Fixtures.sine(dir, "ac4.m4a", 48000, 2, 1, "-c:a", "aac");
+        try (RandomAccessFile bytes = new RandomAccessFile(file, "rw")) {
+            byte[] all = new byte[(int) bytes.length()];
+            bytes.readFully(all);
+            String text = new String(all, StandardCharsets.ISO_8859_1);
+            // The AAC header inside the entry would name the codec again.
+            for (String[] box : new String[][] {{"mp4a", "ac-4"}, {"esds", "free"}}) {
+                int at = text.indexOf(box[0]);
+                assertTrue(box[0], at > 0);
+                bytes.seek(at);
+                bytes.write(box[1].getBytes(StandardCharsets.ISO_8859_1));
+            }
+        }
+        int handle = FFaudioEngine.play(file.getPath());
+        assertTrue(handle > 0);
+        FFaudioEngine.Event ended = awaitEvent(FFaudioEngine.EVENT_TRACK_ENDED, handle, 8);
+        assertEquals(FFaudioEngine.END_ERROR, ended.reason);
+        assertEquals("unsupported", -11, ended.error);
+    }
+
+    /** Whether no callback runs for half a second. */
+    private static boolean resting() {
+        long callbacks = FFaudioEngine.output().callbacks;
+        sleep(500);
+        return FFaudioEngine.output().callbacks == callbacks;
+    }
+
+    @Test
+    public void theOutputRestsWhileNothingPlaysAndComesBackForACommand() {
+        start(FFaudioEngine.DEVICE_CHANNELS);
+        File song = Fixtures.sine(dir, "rest.wav", 48000, 2, 8, "-c:a", "pcm_s16le");
+        await("rests before the first song", 5, FFaudioEngineTest::resting);
+
+        int handle = play(song);
+        awaitStarted(handle);
+        await("position advances", 3, () -> FFaudioEngine.status().position > 0.3);
+
+        assertEquals(0, FFaudioEngine.pause(true));
+        await("rests while paused", 5, FFaudioEngineTest::resting);
+        assertTrue(FFaudioEngine.output().open);
+        double paused = FFaudioEngine.status().position;
+
+        // The output rests again after a seek; the position follows once it plays.
+        assertEquals(0, FFaudioEngine.seek(5));
+        await("rests after the seek", 5, FFaudioEngineTest::resting);
+
+        long sound = FFaudioEngine.output().soundFrames;
+        assertEquals(0, FFaudioEngine.pause(false));
+        await("sound again", 1, () -> FFaudioEngine.output().soundFrames > sound);
+        await("plays on from the seek", 3, () -> FFaudioEngine.status().position > 5.3);
+        assertTrue("was at " + paused, paused < 4);
+
+        assertEquals(0, FFaudioEngine.stop());
+        awaitEvent(FFaudioEngine.EVENT_TRACK_ENDED, handle, 3);
+        await("rests after stop", 5, FFaudioEngineTest::resting);
+
+        long before = FFaudioEngine.output().soundFrames;
+        int again = play(song);
+        await("the next song is heard", 2,
+                () -> FFaudioEngine.output().soundFrames > before);
+        awaitStarted(again);
+        // A stream that is lost while it rests is opened anew for the next command.
+        assertEquals(0, FFaudioEngine.pause(true));
+        await("rests again", 5, FFaudioEngineTest::resting);
+        int reopened = FFaudioEngine.output().reopenCount;
+        assertEquals(0, FFaudioEngine.debugDisconnect());
+        await("opened anew", 5, () -> FFaudioEngine.output().reopenCount > reopened);
+        long silent = FFaudioEngine.output().soundFrames;
+        assertEquals(0, FFaudioEngine.pause(false));
+        await("sound on the new stream", 2,
+                () -> FFaudioEngine.output().soundFrames > silent);
     }
 
     @Test

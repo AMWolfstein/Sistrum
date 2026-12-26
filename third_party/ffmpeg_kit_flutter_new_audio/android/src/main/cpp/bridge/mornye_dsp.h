@@ -132,7 +132,7 @@ struct Chain {
 
 struct Voice {
     Chain chain[2]; // chain[live] plays; the other one fades out after a change
-    int live = 0, rate = 0, fade = 0, fadeFrames = 0, handle = 0;
+    int live = 0, rate = 0, channels = 0, fade = 0, fadeFrames = 0, handle = 0;
     uint32_t version = 0;
     double boost = 1, reduction = 0, envelope = 0, limit = 1;
 };
@@ -206,6 +206,12 @@ public:
         const bool fresh = v.rate != rate;
         // A change still fading in finishes first, so that no change steps
         if (fresh || (v.version != activeVersion_ && !v.fade)) retune(v, rate, channels, fresh);
+        // Channels the stream did not have so far (au_set_source_layout()) start with silent filters
+        if (channels > v.channels)
+            for (Chain &chain : v.chain)
+                for (auto &band : chain.z)
+                    for (int ch = v.channels; ch < channels; ch++) band[ch][0] = band[ch][1] = 0;
+        v.channels = channels;
 
         // A boost stays within +12 dB together with the input gain
         double want = std::max(1.0f, boost);

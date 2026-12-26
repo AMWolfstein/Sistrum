@@ -28,6 +28,7 @@ class StreamRelay {
     this.steadyBytes = 64 << 10,
     this.maxHlsResources = 1 << 16,
     this.maxBufferedSegment = 32 << 20,
+    this.segmentHold = const Duration(seconds: 6),
   }) : _http = http ?? OpenHttp();
 
   final OpenHttp _http;
@@ -50,6 +51,10 @@ class StreamRelay {
   /// The largest HLS segment without a stated length that is read whole
   /// before the engine gets it.
   final int maxBufferedSegment;
+
+  /// The longest the engine waits for such a segment to be read whole, which
+  /// stays within the time it gives a server to answer.
+  final Duration segmentHold;
 
   Future<HttpServer>? _server;
   final _sessions = <String, _Session>{};
@@ -90,10 +95,20 @@ class StreamRelay {
 
   /// Starts an HLS session for [playlist]: its playlists are served with
   /// every address rewritten to the relay, its segments passed through.
-  Future<Uri> openHls(String mediaId, Uri playlist) async {
+  /// [holdSegments] is for the FFaudio engine, which can not tell a segment
+  /// without a stated length from one that broke off.
+  Future<Uri> openHls(
+    String mediaId,
+    Uri playlist, {
+    bool holdSegments = true,
+  }) async {
     await close(mediaId);
-    final session = _HlsSession(mediaId, _token(), maxHlsResources)
-      ..register(playlist, true);
+    final session = _HlsSession(
+      mediaId,
+      _token(),
+      maxHlsResources,
+      holdSegments,
+    )..register(playlist, true);
     _add(session);
     return _local(session, '0.m3u8');
   }
@@ -278,6 +293,17 @@ class StreamRelay {
     engine.destroy();
   }
 
+  /// The first and last byte of a `Range` that asks for less than everything.
+  static (int, int?)? _rangeAsked(String? header) {
+    final match = RegExp(r'^bytes=(\d+)-(\d*)$').firstMatch(header ?? '');
+    if (match == null) return null;
+    final from = int.tryParse(match[1]!);
+    final last = int.tryParse(match[2]!);
+    if (from == null || (from == 0 && last == null)) return null;
+    if (last != null && last < from) return null;
+    return (from, last);
+  }
+
   _Pipe _attach(_Session session) {
     final pipe = _Pipe();
     session.pipes.add(pipe);
@@ -370,12 +396,26 @@ class StreamRelay {
   /// Passes one request through to [url]: `Range` goes up, and the status,
   /// length and range headers come back as the server sent them.
   ///
-  /// An HLS segment from a server that states no length is read whole first,
-  /// so that a connection that breaks off is asked again and never passed on
-  /// as the whole segment: the engine could not tell the two apart.
+  /// A held HLS segment from a server that states no length is read whole
+  /// first, so that a connection that breaks off is asked again and never
+  /// passed on as the whole segment: the engine could not tell the two apart.
+  /// One that takes longer than [segmentHold] goes on as it arrives. If it then
+  /// breaks off, it is asked again and continued where it stopped. The engine
+  /// can not be told that the second answer broke off too.
+  ///
+  /// The engine asks for part of a segment to go on after a drop. From a server
+  /// that answers with all of it, the part is cut out here. While no length is
+  /// known, the answer names no last byte and `*` for the length, as
+  /// `bytes 50/*`: FFmpeg refuses `*` in place of the last byte.
   Future<void> _pass(HttpRequest request, _Session session, Uri url) async {
     final out = request.response;
     final pipe = _attach(session);
+    final held = session is _HlsSession && session.holdSegments;
+    final expired = Completer<bool>();
+    final part = held
+        ? _rangeAsked(request.headers.value(HttpHeaders.rangeHeader))
+        : null;
+    final hold = Timer(segmentHold, () => expired.complete(false));
     Socket? engine;
     try {
       final headers = {'Accept-Encoding': 'identity'};
@@ -392,13 +432,15 @@ class StreamRelay {
             timeout: upstreamTimeout,
           );
         } on OpenHttpException {
-          out.statusCode = HttpStatus.badGateway;
           return null;
         }
       }
 
       final first = await send();
-      if (first == null) return;
+      if (first == null) {
+        out.statusCode = HttpStatus.badGateway;
+        return;
+      }
       var upstream = first;
       pipe.upstream = upstream;
       if (pipe.ended) return;
@@ -406,9 +448,11 @@ class StreamRelay {
       var head = const <int>[];
       var broken = false;
       var whole = false;
+      // A read that was still under way when the segment was let go.
+      Future<bool>? next;
       for (
         var attempt = 0;
-        session is _HlsSession &&
+        held &&
             request.method == 'GET' &&
             upstream.isSuccess &&
             upstream.contentLength == null;
@@ -416,24 +460,39 @@ class StreamRelay {
       ) {
         final segment = BytesBuilder(copy: false);
         try {
-          while (segment.length <= maxBufferedSegment &&
-              await body.moveNext()) {
+          while (segment.length <= maxBufferedSegment) {
+            final read = next = body.moveNext();
+            final arrived = await Future.any([
+              read.then((_) => true),
+              expired.future,
+            ]);
+            if (!arrived) break;
+            next = null;
+            if (!await read) {
+              whole = true;
+              break;
+            }
             segment.add(body.current);
           }
           head = segment.takeBytes();
-          whole = head.length <= maxBufferedSegment;
           break;
         } catch (_) {
+          // The failed read belongs to the answer that is given up.
+          next = null;
           await upstream.close();
           if (pipe.ended) return;
           if (attempt > 0) {
             out.statusCode = HttpStatus.badGateway;
             return;
           }
-          final next = await send();
-          if (next == null) return;
-          upstream = next;
+          final again = await send();
+          if (again == null) {
+            out.statusCode = HttpStatus.badGateway;
+            return;
+          }
+          upstream = again;
           pipe.upstream = upstream;
+          if (pipe.ended) return;
           body = StreamIterator(upstream.body);
         }
       }
@@ -471,18 +530,79 @@ class StreamRelay {
         final value = upstream.headers[name];
         if (value != null) out.headers.set(name, value);
       }
-      final length = whole ? head.length : upstream.contentLength;
+      var length = whole ? head.length : upstream.contentLength;
+      // What of the upstream body is not for the engine.
+      var skip = 0;
+      int? wanted;
+      var sent = 0;
+      List<int> cut(List<int> chunk) {
+        if (skip >= chunk.length) {
+          skip -= chunk.length;
+          return const [];
+        }
+        var unsent = skip == 0 ? chunk : chunk.sublist(skip);
+        skip = 0;
+        if (wanted != null && unsent.length > wanted - sent) {
+          unsent = unsent.sublist(0, wanted - sent);
+        }
+        return unsent;
+      }
+
+      if (part != null && upstream.statusCode == HttpStatus.ok) {
+        final (from, last) = part;
+        if (length != null && from >= length) {
+          out.statusCode = HttpStatus.requestedRangeNotSatisfiable;
+          out.headers.set(HttpHeaders.contentRangeHeader, 'bytes */$length');
+          out.contentLength = 0;
+          return;
+        }
+        final to = length == null ? last : min(last ?? length, length - 1);
+        out.statusCode = HttpStatus.partialContent;
+        out.headers.set(
+          HttpHeaders.contentRangeHeader,
+          'bytes $from${to == null ? '' : '-$to'}/${length ?? '*'}',
+        );
+        skip = from;
+        if (to != null) wanted = to - from + 1;
+        if (length != null) length = wanted;
+      }
       if (length != null) out.contentLength = length;
       if (request.method == 'HEAD') return;
       final target = engine = await _detach(out, pipe);
       if (target == null) return;
+      head = cut(head);
       if (head.isNotEmpty && !await _send(target, pipe, head)) return;
-      while (!broken && await body.moveNext()) {
-        if (!await _send(target, pipe, body.current)) break;
+      sent = head.length;
+      // A body with a length the engine asks for again itself.
+      var resumable = held && length == null && upstream.isSuccess;
+      while (!broken && sent != wanted) {
+        try {
+          if (!await (next ?? body.moveNext())) break;
+          next = null;
+          final unsent = cut(body.current);
+          if (unsent.isEmpty) continue;
+          if (!await _send(target, pipe, unsent)) break;
+          sent += unsent.length;
+        } catch (_) {
+          if (!resumable || pipe.ended) rethrow;
+          resumable = false;
+          next = null;
+          await upstream.close();
+          final again = await send();
+          if (again == null) return;
+          upstream = again;
+          pipe.upstream = upstream;
+          if (pipe.ended || !upstream.isSuccess) return;
+          body = StreamIterator(upstream.body);
+          // A server without ranges answers with the whole segment again.
+          final from = upstream.statusCode == HttpStatus.ok ? part?.$1 : null;
+          skip = sent + (from ?? 0);
+        }
       }
     } catch (_) {
       // The upstream broke off; the engine sees a short body.
     } finally {
+      hold.cancel();
       session.pipes.remove(pipe);
       if (engine != null) {
         await _finishEngine(engine);
@@ -515,7 +635,8 @@ class StreamRelay {
   _HlsSession _asHls(_FileSession file) {
     final current = _sessions[file.token];
     if (current is _HlsSession) return current;
-    final session = _HlsSession(file.mediaId, file.token, maxHlsResources)
+    // Only the FFaudio engine's sessions look for a playlist.
+    final session = _HlsSession(file.mediaId, file.token, maxHlsResources, true)
       ..register(file.url, true);
     if (identical(current, file)) _add(session);
     return session;
@@ -707,9 +828,10 @@ class _FileSession extends _Session {
 }
 
 class _HlsSession extends _Session {
-  _HlsSession(super.mediaId, super.token, this.limit);
+  _HlsSession(super.mediaId, super.token, this.limit, this.holdSegments);
 
   final int limit;
+  final bool holdSegments;
   final resources = <int, Uri>{};
   final playlists = <int>{};
   final _ids = <Uri, int>{};

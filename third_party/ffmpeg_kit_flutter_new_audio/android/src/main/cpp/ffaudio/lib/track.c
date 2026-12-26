@@ -1395,12 +1395,10 @@ static int apply_speed(TrackState *t, AVFrame *spd, AVFrame *tmp, const int seri
     const bool keep_pitch = ap->keep_pitch;
     const double pitch = (keep_pitch ? 1.0 : speed) * (ap->pitch > 0 ? ap->pitch : 1.0); // Mornye
     const bool changed = gen != t->speed_gen_seen || factor_gen != t->factor_gen_seen;
-    int ret = changed ? av_channel_layout_copy(&layout, &ap->audio_target.ch_layout) : 0;
     ffa_mutex_unlock(ap->format_mutex);
-    if (!changed || ret < 0) {
-        av_channel_layout_uninit(&layout);
-        return 0;
-    }
+    if (!changed) return 0;
+    int ret;
+    layout = output_channel_layout(t->convert_channels); // Mornye: the output's, or the track's own
     t->speed_gen_seen = gen;
     t->factor_gen_seen = factor_gen;
 
@@ -1485,8 +1483,9 @@ static int rebuild_user_graph(TrackState *t, const bool first) {
     ffa_mutex_lock(ap->format_mutex);
     if (ap->global_filters) global_filters = av_strdup(ap->global_filters);
     const int rate = ap->audio_target.freq;
-    int ret = av_channel_layout_copy(&layout, &ap->audio_target.ch_layout);
     ffa_mutex_unlock(ap->format_mutex);
+    layout = output_channel_layout(t->convert_channels); // Mornye: the output's, or the track's own
+    int ret = 0;
 
     FilterChain fresh = {0};
     if (ret >= 0)
@@ -1900,8 +1899,14 @@ void track_free_stream_meta(StreamMeta *m) {
 // index arithmetic: the mixer calls it for every slot each period, also while paused, so a seek frees the ring at once.
 static void drop_stale(TrackState *t, const int serial, const int rate, const int channels) {
     const RingMarker *m;
-    while ((m = ring_peek(&t->ring)) && (m->serial != serial || m->rate != rate || m->channels != channels))
+    while ((m = ring_peek(&t->ring)) && (m->serial != serial || m->rate != rate ||
+                                          (m->channels != channels && !mixer_follows_source())))
         ring_skip(&t->ring);
+}
+
+int track_channels(TrackState *t) {
+    const RingMarker *m = ring_peek(&t->ring);
+    return m && m->serial == packet_queue_serial(&t->audio_queue) ? m->channels : 0;
 }
 
 void track_drop_stale(TrackState *t, const int rate, const int channels) {
@@ -1998,6 +2003,7 @@ int track_pull(TrackState *t, float *dst, const int frames, const int rate, cons
             }
         }
         const double speed = m->speed; // the marker may be reused once ring_read() has finished it
+        const int source = m->channels;
         // Mornye: the set end ends the track like the end of its file, so the queued one follows on that sample
         int want = frames - written;
         bool at_end = false;
@@ -2008,7 +2014,15 @@ int track_pull(TrackState *t, float *dst, const int frames, const int rate, cons
                 at_end = true;
             }
         }
-        const int n = want > 0 ? ring_read(&t->ring, dst + (size_t)written * channels, want) : 0;
+        int n = 0;
+        if (want > 0 && source == channels) {
+            n = ring_read(&t->ring, dst + (size_t)written * channels, want);
+        }
+        else if (want > 0) { // Mornye: au_set_source_layout(), the track has its own channels
+            Mixer *mix = &t->ap->mixer;
+            n = ring_read(&t->ring, mix->remix_buf, want);
+            mixer_remix(mix, dst + (size_t)written * channels, mix->remix_buf, n, source);
+        }
         written += n;
         t->position += (double)n / rate * speed;
         t->play_clock += (double)n / rate * speed;

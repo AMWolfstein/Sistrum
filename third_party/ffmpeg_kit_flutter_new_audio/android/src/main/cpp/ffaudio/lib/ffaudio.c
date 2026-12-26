@@ -849,7 +849,8 @@ static int reopen_output(AudioPlayer *ap, const bool use_default, const char *na
         return ret;
     }
 
-    if (had_device && (old_rate != m->rate || old_channels != m->channels)) {
+    // Mornye: with au_set_source_layout() the tracks' audio does not depend on the output's channels
+    if (had_device && (old_rate != m->rate || (old_channels != m->channels && !mixer_follows_source()))) {
         // The callback is not running (device just opened, paused): slots can be changed freely
         cancel_outgoing(ap);
         if (old_rate > 0 && m->in_fade.active) {

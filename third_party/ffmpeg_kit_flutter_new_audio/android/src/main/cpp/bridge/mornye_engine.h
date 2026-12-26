@@ -68,7 +68,8 @@ typedef struct {
 } me_output_t;
 
 /* Returns 0 or a negative AU_RESULT. Messages and events never carry paths. */
-/* channels: 0 = device default, ME_OFFLINE, or 1 to 8. 5 and 7 open the stream as 5.1 and 7.1. */
+/* channels: 0 = the current track's layout (stereo for mono, downmixed where the route refuses it), ME_OFFLINE, or 1
+ * to 8. 5 and 7 open the stream as 5.1 and 7.1. */
 ME_API int me_init(int channels);
 /*
  * In this order: no new renders or decodes; the stream stops and its callback has returned; running renders and

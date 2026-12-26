@@ -85,7 +85,23 @@ void output_close(AudioPlayer *ap) {
 
     av_freep(&ap->mixer.mix_buf);
     av_freep(&ap->mixer.voice_buf);
+    av_freep(&ap->mixer.remix_buf);
     ap->mixer.buf_frames = 0;
+}
+
+// Mornye: au_set_source_layout(): the remix from each source layout to the output's, as swr converts (LFE left out of a
+// downmix, no normalization)
+static int build_remix(Mixer *m) {
+    const AVChannelLayout out = output_channel_layout(m->channels);
+    for (int channels = 1; channels <= 8; channels++) {
+        const AVChannelLayout in = output_channel_layout(channels);
+        double matrix[8 * 8] = {0};
+        const int ret = swr_build_matrix2(&in, &out, M_SQRT1_2, M_SQRT1_2, 0.0, 1000.0, 1.0, matrix, 8,
+                                          AV_MATRIX_ENCODING_NONE, NULL);
+        if (ret < 0) return ret;
+        for (int i = 0; i < 8 * 8; i++) m->remix[channels - 1][i] = (float)matrix[i];
+    }
+    return 0;
 }
 
 int output_open(AudioPlayer *ap, const bool use_default, const char *device_name, const int device_index) {
@@ -112,10 +128,15 @@ int output_open(AudioPlayer *ap, const bool use_default, const char *device_name
     m->mix_buf = av_malloc_array((size_t)m->buf_frames * m->channels, sizeof(float));
     m->voice_buf = av_malloc_array((size_t)m->buf_frames * m->channels, sizeof(float));
     if (!m->dither_state) m->dither_state = 0x9E3779B9u;
-    if (!m->mix_buf || !m->voice_buf) {
+    // Mornye: also without au_set_source_layout(), which may come later
+    m->remix_buf = av_malloc_array((size_t)m->buf_frames * 8, sizeof(float));
+    const bool remix_ready = m->remix_buf &&
+                             (m->channels > 8 || build_remix(m) >= 0 || !mixer_follows_source());
+    if (!m->mix_buf || !m->voice_buf || !remix_ready) {
         ap->output->close(ap);
         av_freep(&m->mix_buf);
         av_freep(&m->voice_buf);
+        av_freep(&m->remix_buf);
         av_free(got.name);
         return AU_ERR_NO_MEMORY;
     }

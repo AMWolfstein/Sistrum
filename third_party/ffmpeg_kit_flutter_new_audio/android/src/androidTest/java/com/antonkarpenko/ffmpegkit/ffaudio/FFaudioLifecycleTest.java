@@ -711,7 +711,7 @@ public class FFaudioLifecycleTest {
     static String liveEffect(String ramp, String wet) {
         String progress = "clip((t-1.240000)/" + ramp + ",0,1)";
         String eased = "(" + progress + "*" + progress + "*(3-2*" + progress + "))";
-        return "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[dry][wet];"
+        return "aresample=48000,aformat=sample_fmts=fltp,asplit=2[dry][wet];"
                 + "[dry]volume='1-" + eased + "':eval=frame[clean];"
                 + "[wet]" + wet + ",volume='" + eased + "':eval=frame[effect];"
                 + "[clean][effect]amix=inputs=2:normalize=0,"
