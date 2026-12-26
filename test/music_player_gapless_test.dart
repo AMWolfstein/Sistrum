@@ -2,9 +2,10 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/models/settings.dart';
-import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/services/playable_media.dart';
+import 'package:mornye/services/ffaudio_playback_deck.dart';
+import 'package:mornye/services/music_player_service.dart';
 
+import 'support/ffaudio_engine_fake.dart';
 import 'support/music_player_automix_harness.dart';
 
 const _tracks = testTracks;
@@ -12,6 +13,23 @@ const _until = waitUntil;
 
 Iterable<String> get _gaplessDecks =>
     native.live.where((id) => id.startsWith('music-gapless-'));
+
+/// Puts a player on the FFaudio decks in place of the harness's: the engine
+/// takes the next song into its own queue.
+Future<void> _playOnTheEngine() async {
+  await handler.dispose();
+  engine = FFaudioEngineFake()..duration = const Duration(minutes: 1);
+  FFaudioPlaybackDeck.debugEngine = engine;
+  addTearDown(() => FFaudioPlaybackDeck.debugEngine = null);
+  PlaybackDependencies.debugDeck = null;
+  handler = MusicPlayerHandler(
+    autoMixAnalyzer: analyzer,
+    autoMixEffectRenderer: effectRenderer,
+    autoplayLibraryLoader: autoplayLoader,
+    hapticsAnalyzer: hapticsAnalyzer,
+    hapticPulse: (_, _) async {},
+  );
+}
 
 /// Plays [_tracks] from 45 of 60 seconds, inside the preparation lead.
 Future<void> _playNearTheEnd() async {
@@ -24,7 +42,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpMusicPlayerHarness();
-  tearDown(() => AudioplayersPlaybackDeck.debugChainsPlayers = null);
 
   test('Gapless playback is on by default and persists when turned off', () {
     expect(const AppSettings().gaplessPlayback, isTrue);
@@ -51,20 +68,6 @@ void main() {
     expect(handler.queue.value.map((item) => item.id), ['one', 'two', 'three']);
   });
 
-  test('chained players hand over natively', () async {
-    AudioplayersPlaybackDeck.debugChainsPlayers = true;
-    setGaplessEnabled(true);
-    await _playNearTheEnd();
-    await _until(() => native.nextPlayers['music-player'] != null);
-    final next = native.nextPlayers['music-player']!;
-    expect(native.playing, {'music-player'});
-
-    await native.complete('music-player');
-    await _until(() => handler.mediaItem.value?.id == 'two');
-    expect(native.playing, {next});
-    expect(native.live, {next});
-  });
-
   test('repeat all joins the last song to the first', () async {
     setGaplessEnabled(true);
     await handler.setRepeatMode(AudioServiceRepeatMode.all);
@@ -81,27 +84,21 @@ void main() {
   });
 
   test('a queue change drops the prepared song and its link', () async {
-    AudioplayersPlaybackDeck.debugChainsPlayers = true;
+    await _playOnTheEngine();
     setGaplessEnabled(true);
     await _playNearTheEnd();
-    await _until(() => native.nextPlayers['music-player'] != null);
-    final next = native.nextPlayers['music-player']!;
+    await _until(() => engine.queued != 0);
 
     await handler.setRepeatMode(AudioServiceRepeatMode.one);
-    await _until(() => !native.live.contains(next));
-    expect(native.nextPlayers, isEmpty);
+    await _until(() => engine.queued == 0);
 
     // Repeat one keeps the ordinary transition.
-    await native.complete('music-player');
-    await _until(
-      () =>
-          native.resumedSources
-              .where((source) => source == '/one.flac')
-              .length ==
-          2,
-    );
+    engine.end(engine.current);
+    await _until(() => engine.count('play') == 2);
     expect(handler.mediaItem.value?.id, 'one');
-    expect(_gaplessDecks, isEmpty);
+    expect(engine.sources[engine.heard], '/one.flac');
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(engine.queued, 0);
   });
 
   test('turning gapless off drops the prepared song', () async {
@@ -134,53 +131,56 @@ void main() {
       trackNumber: track,
     );
 
+    String? queued() => engine.sources[engine.queued];
+
+    /// AutoMix mixes on the engine only, so these songs play on it.
     Future<void> playNearTheEnd(List<PlayableMedia> songs) async {
       await handler.setQueueAndPlay(songs);
       await _until(() => handler.mediaItem.value?.duration != null);
       await handler.seek(const Duration(seconds: 45));
+      await _until(() => engine.queued != 0);
     }
 
-    setUp(() {
+    setUp(() async {
+      await _playOnTheEngine();
       setGaplessEnabled(true);
       setAutoMixEnabled(true);
     });
 
     test('the next track of the album plays gapless, unmixed', () async {
       await playNearTheEnd([albumSong('a1', 1), albumSong('a2', 2)]);
-      await _until(() => _gaplessDecks.length == 1);
-      final next = _gaplessDecks.single;
-      await _until(() => native.sources[next] == '/a2.flac');
+      expect(queued(), '/a2.flac');
+      expect(engine.mix, isNull);
       expect(analyzer.calls, isEmpty);
 
-      await native.complete('music-player');
+      engine.startQueued();
       await _until(() => handler.mediaItem.value?.id == 'a2');
-      expect(native.playing, {next});
-      expect(native.live, {next});
+      expect(engine.count('play'), 1);
       expect(analyzer.calls, isEmpty);
     });
 
     test('a song out of album order is left to AutoMix', () async {
       await playNearTheEnd([albumSong('a1', 1), albumSong('a3', 3)]);
-      await _until(() => analyzer.calls.length >= 2);
-      expect(_gaplessDecks, isEmpty);
+      expect(analyzer.calls, hasLength(2));
+      expect(engine.mix!.fade, greaterThan(Duration.zero));
     });
 
     test('turned off, AutoMix mixes the album as before', () async {
       setAutoMixAlbumsStraight(false);
       await playNearTheEnd([albumSong('a1', 1), albumSong('a2', 2)]);
-      await _until(() => analyzer.calls.length >= 2);
-      expect(_gaplessDecks, isEmpty);
+      expect(analyzer.calls, hasLength(2));
+      expect(engine.mix!.fade, greaterThan(Duration.zero));
     });
 
     test('turning it on drops a prepared mix for gapless playback', () async {
       setAutoMixAlbumsStraight(false);
       await playNearTheEnd([albumSong('a1', 1), albumSong('a2', 2)]);
-      await _until(() => native.live.any((id) => id.startsWith('music-mix-')));
-
+      final mix = engine.queued;
       setAutoMixAlbumsStraight(true);
-      await _until(() => !native.live.any((id) => id.startsWith('music-mix-')));
-      await _until(() => _gaplessDecks.length == 1);
-      expect(native.playing, {'music-player'});
+      await _until(() => engine.queued != mix && engine.queued != 0);
+      expect(queued(), '/a2.flac');
+      // The playing song plays to its own end, as a join does.
+      expect(engine.trackEnds[engine.current] ?? Duration.zero, Duration.zero);
       expect(handler.mediaItem.value?.id, 'a1');
     });
 
@@ -197,18 +197,12 @@ void main() {
           trackNumber: 3,
         ),
       ]);
-      await _until(() => _gaplessDecks.length == 1);
-      await native.complete('music-player');
+      engine.open(engine.queued);
+      engine.startQueued();
       await _until(() => handler.mediaItem.value?.id == 'a2');
-      // A 60 s song is inside AutoMix's lead from its start.
-      await _until(() => analyzer.calls.length >= 2);
-      expect(analyzer.calls.take(2), ['/a2.flac', '/other.flac']);
-      // The playing deck and the mix standby; no gapless deck is prepared.
-      expect(native.live, hasLength(2));
-      expect(
-        native.live.where((id) => !native.playing.contains(id)).single,
-        startsWith('music-mix-'),
-      );
+      await _until(() => queued() == '/other.flac');
+      expect(analyzer.calls, ['/a2.flac', '/other.flac']);
+      expect(engine.mix!.fade, greaterThan(Duration.zero));
     });
   });
 

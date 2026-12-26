@@ -1,13 +1,12 @@
 [workspace]
 members = ["crates/core", "crates/network", "crates/providers", "crates/extensions", "crates/mobile", "crates/cast", "crates/bindgen"]
-exclude = ["vendor/rustix-1.1.6", "vendor/libusb1-sys-0.7.0"]
+exclude = ["vendor/rustix-1.1.6"]
 resolver = "3"
 
 [patch.crates-io]
 # Android < 30 may kill processes that probe statx directly (SIGSYS).
 # Keep all direct and transitive users on the same compatibility fix.
 rustix = { path = "vendor/rustix-1.1.6" }
-libusb1-sys = { path = "vendor/libusb1-sys-0.7.0" }
 
 [workspace.package]
 version = "0.1.0"
@@ -91,8 +90,7 @@ opt-level = "s"
 lto = "fat"
 codegen-units = 1
 
-# Audio and image work is CPU bound and keeps the speed level: the Direct USB
-# resampler runs six times slower at "s". Costs about 0.4 MB on Android.
+# Audio and image work is CPU bound and keeps the speed level.
 [profile.release.package.mornye-mobile]
 opt-level = 3
 

@@ -38,8 +38,6 @@ mod network_tags;
 mod progress;
 mod repository;
 mod tags;
-#[cfg(feature = "uniffi")]
-mod usb_audio;
 
 #[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();

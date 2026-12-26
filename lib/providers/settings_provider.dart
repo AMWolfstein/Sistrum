@@ -875,32 +875,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setCompactPlayer(bool enabled) =>
       _commit(state.copyWith(compactPlayer: enabled));
 
-  void setUsbBitPerfect(bool enabled) =>
-      _commit(state.copyWith(usbBitPerfect: enabled));
-
-  void setUsbDirect(bool enabled) => _commit(
-    state.copyWith(usbDirect: enabled, dapExclusive: enabled ? false : null),
-  );
-
-  void setUsbDsdOverPcm(bool enabled) =>
-      _commit(state.copyWith(usbDsdOverPcm: enabled));
-
-  void setUsbAllowFixedVolume(bool enabled) =>
-      _commit(state.copyWith(usbAllowFixedVolume: enabled));
-
-  void setUsbMaxSampleRate(int rate) =>
-      _commit(state.copyWith(usbMaxSampleRate: rate));
-
-  void setUsbDitherHighPass(bool enabled) =>
-      _commit(state.copyWith(usbDitherHighPass: enabled));
-
-  void setDapExclusive(bool enabled) => _commit(
-    state.copyWith(dapExclusive: enabled, usbDirect: enabled ? false : null),
-  );
-
-  void setMedia3Engine(bool enabled) =>
-      _commit(state.copyWith(media3Engine: enabled));
-
   void setSkipSilence(bool enabled) =>
       _commit(state.copyWith(skipSilence: enabled));
 

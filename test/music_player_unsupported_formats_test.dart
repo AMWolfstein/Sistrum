@@ -13,7 +13,6 @@ import 'package:mornye/services/ffaudio_playback_deck.dart';
 import 'package:mornye/services/file_access_check.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/stream_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -255,8 +254,6 @@ void main() {
 
   test('with the FFaudio engine an unsupported song gives way to the next, '
       'with a message and no other engine', () async {
-    playbackFFaudioEngine.value = true;
-    addTearDown(() => playbackFFaudioEngine.value = false);
     final refused = await song('atmos.m4a', format: 'ac4');
     final next = await song('next.flac');
     final engine = FFaudioEngineFake()..failures[refused.source] = -11;
@@ -268,7 +265,7 @@ void main() {
 
     expect(p.notices, [(format: 'AC4', skipped: true)]);
     expect(engine.sources.values, [refused.source, next.source]);
-    // Neither audioplayers nor media3 was asked to play anything.
+    // No other player was asked to play anything.
     expect(native.resumedSources, isEmpty);
     expect(native.sources, isEmpty);
     expect(p.missing, isEmpty);
@@ -278,8 +275,6 @@ void main() {
   // was known.
   test('a station that fails as unsupported connects again and keeps its '
       'place', () async {
-    playbackFFaudioEngine.value = true;
-    addTearDown(() => playbackFFaudioEngine.value = false);
     const station = PlayableMedia(
       id: 'radio:custom:0123456789abcdef',
       kind: MediaKind.radio,

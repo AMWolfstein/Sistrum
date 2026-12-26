@@ -3,20 +3,17 @@
 // ignore_for_file: experimental_member_use
 
 import 'package:audio_session/audio_session.dart';
-import 'package:flutter/foundation.dart' show setEquals;
 import 'package:mornye/services/autoplay_personalization.dart'
     show AutoplayOutput;
 
 /// The kind of output music plays on. Another device playing comes first,
-/// then a DAC the player holds, then the connected [devices] (null where
-/// the platform cannot list them). Two possible routes leave it unknown.
+/// then the connected [devices] (null where the platform cannot list them).
+/// Two possible routes leave it unknown.
 AutoplayOutput playbackOutputKind({
   Set<AudioDevice>? devices,
-  bool dac = false,
   bool elsewhere = false,
 }) {
   if (elsewhere) return AutoplayOutput.remote;
-  if (dac) return AutoplayOutput.dac;
   if (devices == null) return AutoplayOutput.unknown;
   final routes = <AutoplayOutput>{};
   var speaker = false;
@@ -154,7 +151,6 @@ class PlaybackAutomation {
     required Future<void> Function() play,
     required void Function(Object) onError,
     void Function()? onMutedPause,
-    bool Function()? usbHandover,
     void Function(String message)? log,
     DateTime Function()? now,
   }) : _isPlaying = isPlaying,
@@ -163,11 +159,8 @@ class PlaybackAutomation {
        _play = play,
        _onError = onError,
        _onMutedPause = onMutedPause,
-       _usbHandover = usbHandover ?? _never,
        _log = log,
        _now = now ?? DateTime.now;
-
-  static bool _never() => false;
 
   final bool Function() _isPlaying;
   final bool Function() _canResume;
@@ -175,10 +168,6 @@ class PlaybackAutomation {
   final Future<void> Function() _play;
   final void Function(Object) _onError;
   final void Function()? _onMutedPause;
-
-  /// Whether the player's own Direct USB output is taking or handing back
-  /// a DAC, so a USB output leaving or arriving is not a plug.
-  final bool Function() _usbHandover;
   final void Function(String message)? _log;
   final DateTime Function() _now;
   bool _pauseOnMute = false;
@@ -190,7 +179,6 @@ class PlaybackAutomation {
   bool _disposed = false;
   int _intentRevision = 0;
   Set<String>? _headphones;
-  Set<String> _usbOutputs = const {};
 
   /// When playing music was paused because its output route went away.
   /// Kept in memory only, so a pause from before the app was killed is
@@ -282,30 +270,11 @@ class PlaybackAutomation {
   Future<void> devicesChanged(Set<AudioDevice> devices) {
     final outputs = devices.where(_isHeadphoneOutput).toList();
     final headphones = {for (final device in outputs) device.id};
-    final usbOutputs = {
-      for (final device in outputs)
-        if (device.type == AudioDeviceType.usbAudio) device.id,
-    };
-    final previous = _headphones;
-    final previousUsb = _usbOutputs;
+    final before = _headphones;
     _headphones = headphones;
-    _usbOutputs = usbOutputs;
     // The initial device inventory is not a connection gesture.
-    if (previous == null || !_watchesDevices) return _tail;
-    var before = previous;
-    var after = headphones;
-    if ((previousUsb.isNotEmpty || usbOutputs.isNotEmpty) && _usbHandover()) {
-      // The DAC counts as connected on both sides while Direct USB moves it.
-      const heldDac = '\u0000direct-usb';
-      before = {...previous.difference(previousUsb), heldDac};
-      after = {...headphones.difference(usbOutputs), heldDac};
-      if (!setEquals(previousUsb, usbOutputs)) {
-        _log?.call(
-          'USB output change ignored: Direct USB takes or hands back the DAC',
-        );
-      }
-    }
-    if (before.isNotEmpty && after.isEmpty) {
+    if (before == null || !_watchesDevices) return _tail;
+    if (before.isNotEmpty && headphones.isEmpty) {
       if (!_playOnHeadphonesConnected) return _tail;
       // The route-loss pause stays resumable; this pause is the same one.
       _cancelQueued();
@@ -315,7 +284,7 @@ class PlaybackAutomation {
         await _pause();
       });
     }
-    final added = after.difference(before);
+    final added = headphones.difference(before);
     if (added.isEmpty) return _tail;
     final types = {
       for (final device in outputs)

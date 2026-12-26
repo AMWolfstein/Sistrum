@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/library_cleanup.dart';
 import 'package:mornye/services/platform_bridge.dart';
@@ -390,9 +391,14 @@ class LibraryNativeAdapter {
         await sqlite.transactionWithBusyRetry(database, (txn) async {
           await _checkSource(txn, sourceId, sourcePath);
           _check(isCancelled);
+          // The native writer marks a row below the scan version as changed
+          // once, so a left-out format is staged that way.
+          final leftOut = libraryLeftOutFormats.map((f) => "'$f'").join(',');
           await txn.execute(
             'CREATE TABLE $alias.library AS SELECT id, source_id, file_path, '
-            'file_mod_time, audio_metadata_scan_version, sort_added '
+            'file_mod_time, CASE WHEN LOWER(format) IN ($leftOut) THEN 0 '
+            'ELSE audio_metadata_scan_version END '
+            'AS audio_metadata_scan_version, sort_added '
             'FROM main.library WHERE source_id = ?',
             [sourceId],
           );

@@ -63,6 +63,8 @@ class CueSplitLibraryService {
       if (metadata == null ||
           metadata['error'] != null ||
           metadata['metadataFromFilename'] == true ||
+          // AC-4 is left out of the Library.
+          metadata['isAc4'] == true ||
           (metadata['id'] as String? ?? '').isEmpty) {
         throw StateError('CUE split output could not be indexed');
       }

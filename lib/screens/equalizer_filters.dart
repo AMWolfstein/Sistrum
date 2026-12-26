@@ -76,35 +76,6 @@ class _ModePicker extends ConsumerWidget {
   }
 }
 
-/// Android plays the filters through its media3 engine alone.
-class _EngineNotice extends ConsumerWidget {
-  const _EngineNotice();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final needed = ref.watch(
-      equalizerProvider.select((state) => state.settings.parametric),
-    );
-    final engine = ref.watch(
-      settingsProvider.select((settings) => settings.media3Engine),
-    );
-    if (!needed || engine || enginePlaysFilters) {
-      return const SizedBox.shrink();
-    }
-    final l10n = context.l10n;
-    return SettingsInfoCard(
-      message: l10n.equalizerNeedsEngine,
-      icon: Icons.info_outline,
-      action: ExpressiveButton(
-        tonal: true,
-        onPressed: () =>
-            ref.read(settingsProvider.notifier).setMedia3Engine(true),
-        child: Text(l10n.equalizerNeedsEngineAction),
-      ),
-    );
-  }
-}
-
 class _FilterList extends ConsumerWidget {
   const _FilterList();
 

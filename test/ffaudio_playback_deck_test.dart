@@ -127,7 +127,6 @@ void main() {
     expect(await deck.getDuration(), const Duration(minutes: 3));
     expect(await deck.getCurrentPosition(), Duration.zero);
     expect(deck.canQueueNextSource, isTrue);
-    expect(deck.isDirect, isFalse);
     expect(deck.tempoSupport, PlaybackTempoSupport.full);
     expect(deck.needsSourceReload, isFalse);
   });
@@ -160,7 +159,7 @@ void main() {
   });
 
   test('a DSD file loads like any other, since it plays as PCM', () async {
-    await deck.setFileSource('/song.dsf', requiresDsd: true);
+    await deck.setFileSource('/song.dsf');
     expect(engine.sources.values, ['/song.dsf']);
   });
 
@@ -269,6 +268,19 @@ void main() {
     // A boost goes to the track; the output itself stays at or below full.
     expect(engine.level(), 2);
     expect(engine.volume, 1);
+  });
+
+  test('ALAC loads locally, from the network and queued', () async {
+    await deck.setFileSource('/track.alac');
+    expect(engine.sources[engine.current], '/track.alac');
+    const stream = 'http://127.0.0.1/songs/123';
+    await deck.setNetworkSource(stream);
+    expect(engine.sources[engine.current], stream);
+    expect(
+      await deck.queueNextSource('/next.alac', volume: 1, onStarted: () {}),
+      isTrue,
+    );
+    expect(engine.sources[engine.queued], '/next.alac');
   });
 
   test('speed and pitch reach the engine before and during a song', () async {

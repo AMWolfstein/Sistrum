@@ -255,32 +255,41 @@ private fun Context.readMetadataFromUri(
     )
 }
 
+/** Whether a scan takes a read as final. A file marked AC-4 is left out
+ * whatever its tags, so it is neither an error nor read again. */
+internal fun acceptScanMetadata(metadata: JSONObject): Boolean {
+    if (metadata.optBoolean("isAc4")) return true
+    if (metadata.optBoolean("metadataFromFilename", false)) {
+        val detail = metadata.optString("metadataReadError", "").trim()
+        throw IOException(if (detail.isEmpty()) {
+            "Audio tags unreadable; only filename-derived metadata available"
+        } else {
+            "Audio metadata read failed: $detail"
+        })
+    }
+    return true
+}
+
+/** A video, or an AC-4 song: a scan gives neither a Library row. */
+internal fun isLeftOutOfLibrary(metadata: JSONObject): Boolean =
+    metadata.optBoolean("isVideo") || metadata.optBoolean("isAc4")
+
 internal fun Context.readAudioMetadataFromUri(
     coreBackend: CoreBackend,
     uri: Uri,
     displayNameHint: String? = null,
     fallbackExt: String? = null,
     coverCacheKey: String = "",
+    forScan: Boolean = false,
     onFailure: (String) -> Unit = {},
 ): JSONObject? = readMetadataFromUri(
     coreBackend, uri, displayNameHint, fallbackExt,
-    acceptRead = {
-        val fromFilename = it.optBoolean("metadataFromFilename", false)
-        if (fromFilename) {
-            val detail = it.optString("metadataReadError", "").trim()
-            throw IOException(if (detail.isEmpty()) {
-                "Audio tags unreadable; only filename-derived metadata available"
-            } else {
-                "Audio metadata read failed: $detail"
-            })
-        }
-        !fromFilename
-    },
+    acceptRead = ::acceptScanMetadata,
     retryDirectOnFailure = true,
     onFailure = onFailure,
 ) { path, name ->
     if (name.endsWith(".dsf", true) || name.endsWith(".dff", true) || name.endsWith(".wv", true)) {
-        DsdSource.open(path)?.use { source ->
+        DsdInfo.read(path)?.let { info ->
             return@readMetadataFromUri JSONObject().apply {
                 put("trackName", name.substringBeforeLast('.'))
                 put("artistName", "Unknown Artist")
@@ -290,14 +299,14 @@ internal fun Context.readAudioMetadataFromUri(
                 // requires the same scan time on this platform row.
                 put("scannedAt", Instant.now().toString())
                 put("format", name.substringAfterLast('.').lowercase(Locale.ROOT))
-                put("sampleRate", source.rate)
+                put("sampleRate", info.rate)
                 put("bitDepth", 1)
-                put("duration", source.durationUs / 1000000)
+                put("duration", info.durationUs / 1000000)
                 put("hasLyrics", false)
             }
         }
     }
-    readAudioMetadataForScan(coreBackend, path, name, coverCacheKey)
+    readAudioMetadataForScan(coreBackend, path, name, coverCacheKey, forScan)
 }
 
 internal fun readAudioMetadataForScan(
@@ -305,8 +314,9 @@ internal fun readAudioMetadataForScan(
     path: String,
     name: String,
     coverCacheKey: String,
+    forScan: Boolean = false,
 ): JSONObject {
-    val obj = coreBackend.readAudioMetadataObject(path, name, coverCacheKey)
+    val obj = coreBackend.readAudioMetadataObject(path, name, coverCacheKey, forScan)
     if (obj.has("error")) throw IOException(obj.optString("error", "Audio metadata read failed"))
     return obj
 }

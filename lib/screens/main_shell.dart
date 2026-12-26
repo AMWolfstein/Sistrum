@@ -34,7 +34,6 @@ import 'package:mornye/screens/settings/settings_tab.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/services/share_intent_service.dart';
-import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/listening_statistics.dart';
 import 'package:mornye/services/notification_service.dart';
 import 'package:mornye/services/app_remote_config_service.dart';
@@ -139,7 +138,6 @@ class _MainShellState extends ConsumerState<MainShell>
   bool _hasCheckedAppAnnouncement = false;
   bool _initialSafRepairComplete = false;
   bool _safRepairDialogVisible = false;
-  bool _usbVolumeWarningShown = false;
   StreamSubscription<String>? _shareSubscription;
   StreamSubscription<List<OpenAudioFile>>? _audioOpenSubscription;
   DateTime? _lastBackPress;
@@ -282,7 +280,6 @@ class _MainShellState extends ConsumerState<MainShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addObserver(_backSwipe);
-    usbAudioStatus.addListener(_onUsbAudioStatusChanged);
     _homePreviewStopObserver = _PreviewStopNavigatorObserver(
       () => ref.read(previewPlayerProvider.notifier).stop(),
     );
@@ -397,27 +394,6 @@ class _MainShellState extends ConsumerState<MainShell>
     } catch (_) {}
     if (!mounted) return;
     await ref.read(autoBackupRunnerProvider).check();
-  }
-
-  void _onUsbAudioStatusChanged() {
-    if (usbAudioStatus.value.reason == 'active') {
-      _usbVolumeWarningShown = false;
-    }
-    if (usbAudioStatus.value.reason != 'volume_unavailable' ||
-        _usbVolumeWarningShown) {
-      return;
-    }
-    _usbVolumeWarningShown = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || usbAudioStatus.value.reason != 'volume_unavailable') {
-        return;
-      }
-      showAppSnackBar(
-        context,
-        content: Text(context.l10n.usbVolumeUnavailable),
-        duration: const Duration(seconds: 8),
-      );
-    });
   }
 
   @override
@@ -538,7 +514,6 @@ class _MainShellState extends ConsumerState<MainShell>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     WidgetsBinding.instance.removeObserver(_backSwipe);
-    usbAudioStatus.removeListener(_onUsbAudioStatusChanged);
     ShellNavigationService.unregisterTabSelectionHandler(this);
     _shareSubscription?.cancel();
     _audioOpenSubscription?.cancel();

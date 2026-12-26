@@ -56,6 +56,26 @@ pub(crate) fn has_video_track(file: &mut (impl Read + Seek), is_m4a: bool) -> Re
     Ok(has_visual_track && !has_audio)
 }
 
+/// Whether walking the movie's boxes reaches AC-4 as its audio track. The
+/// byte search `probe` falls back to would also find the name in a tag.
+pub(crate) fn has_ac4_audio(file: &mut (impl Read + Seek)) -> bool {
+    let Ok(size) = file.seek(SeekFrom::End(0)) else {
+        return false;
+    };
+    let mut reader = Reader {
+        file,
+        size,
+        check: &|| Ok(()),
+    };
+    let Ok(Some(moov)) = reader.find(0, size, b"moov") else {
+        return false;
+    };
+    matches!(
+        reader.find_sample_entry(moov.payload, moov.end, 0),
+        Ok(Some((_, kind))) if &kind == b"ac-4"
+    )
+}
+
 pub(super) fn probe(
     file: &mut (impl Read + Seek),
     check: &dyn Fn() -> Result<(), String>,

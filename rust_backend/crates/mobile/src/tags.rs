@@ -94,7 +94,18 @@ impl ExtensionManager {
         let directory = "/proc/self/fd";
         let audio_path = format!("{directory}/{descriptor}");
         let mut file = open_audio_file(&audio_path).map_err(ExtensionManagerError::Operation)?;
-        let format = tags::library_extension(&audio_path, &hint);
+        let named = tags::library_extension(&audio_path, &hint);
+        // A sheet over AC-4 has no tracks.
+        if tags::is_ac4(&mut file, &named) {
+            return Ok("[]".into());
+        }
+        let format = tags::library_audio_format(&mut file, &named);
+        // The rows take their format from the hint.
+        let hint = if format == named {
+            hint
+        } else {
+            format!("audio.{format}")
+        };
         let mut metadata = serde_json::json!({"coverPath":cover_path});
         if format == "flac" {
             if let Ok(quality) = mornye_core::media::probe_quality(&mut file, &check) {
@@ -362,4 +373,55 @@ pub(crate) fn open_audio_file(path: &str) -> Result<File, String> {
         return Err("audio tags require a regular file".into());
     }
     Ok(file)
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::os::fd::AsRawFd;
+
+    #[test]
+    fn a_cue_sheet_over_a_descriptor_takes_its_format_from_the_audio() {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("data");
+        let manager = ExtensionManager::new(
+            root.path().join("sources").to_string_lossy().into_owned(),
+            data.to_string_lossy().into_owned(),
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=".into(),
+            "1".into(),
+            5_000,
+        )
+        .unwrap();
+        let sheet = data.join("album.cue");
+        std::fs::write(
+            &sheet,
+            "FILE \"album.ac4\" WAVE\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n",
+        )
+        .unwrap();
+        let scan = |audio: &[u8]| -> serde_json::Value {
+            let path = data.join("album.ac4");
+            std::fs::write(&path, audio).unwrap();
+            let file = File::open(&path).unwrap();
+            let rows = manager
+                .scan_cue_file_for_library_from_descriptor(
+                    sheet.to_string_lossy().into_owned(),
+                    file.as_raw_fd(),
+                    "album.ac4".into(),
+                    "content://cue".into(),
+                    1,
+                    String::new(),
+                    "scan".into(),
+                    None,
+                )
+                .unwrap();
+            serde_json::from_str(&rows).unwrap()
+        };
+        // One raw AC-4 frame that ends where the file ends.
+        assert_eq!(scan(&[0xac, 0x40, 0, 4, 0, 0, 0, 0]), serde_json::json!([]));
+        // Supported audio under the same name stores what it holds.
+        assert_eq!(
+            scan(b"\0\0\0\x14ftypM4A \0\0\0\0M4A ")[0]["format"],
+            "cue+m4a"
+        );
+    }
 }

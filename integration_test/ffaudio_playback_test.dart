@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:ffmpeg_kit_flutter_new_audio/ffaudio.dart';
 import 'package:ffmpeg_kit_flutter_new_audio/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_audio/return_code.dart';
@@ -120,18 +119,17 @@ void _tellHost(String text) {
 }
 
 /// Production playback on the FFaudio engine, on a phone:
-/// `flutter test --dart-define=FFAUDIO_ENGINE=true
-/// integration_test/ffaudio_playback_test.dart -d DEVICE`.
+/// `flutter test integration_test/ffaudio_playback_test.dart -d DEVICE`.
 ///
-/// At MEDIA_KEYS the host must send MEDIA_PAUSE then MEDIA_PLAY, and at
-/// SCREEN_OFF turn the screen off and on again, or the test fails.
+/// At MEDIA_KEYS the host must send MEDIA_PAUSE then MEDIA_PLAY, at SCREEN_OFF
+/// turn the screen off and on again, and at TAKE_FOCUS let another app take the
+/// audio focus for a while, or the test fails. See README.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
     'the app plays every kind of source on the FFaudio engine',
     (tester) async {
-      expect(playbackFFaudioEngine.value, isTrue, reason: 'FFAUDIO_ENGINE');
       await tester.pumpWidget(const SizedBox.shrink());
       final cache = await getTemporaryDirectory();
       final folder = await cache.createTemp('ffaudio-app-');
@@ -298,36 +296,24 @@ void main() {
           () => binding.lifecycleState == AppLifecycleState.resumed,
         );
 
-        // Another player takes the audio focus for a while, then gives it
-        // back: the music pauses and returns by itself.
+        // Another app takes the audio focus for a while, then gives it back:
+        // the music pauses and returns by itself. It must be another app, as
+        // audio_session holds one focus request for the whole process.
         await handler.seek(const Duration(seconds: 3));
         await wait(1);
-        final other = AudioPlayer();
-        try {
-          await other.setAudioContext(
-            AudioContext(
-              android: const AudioContextAndroid(
-                audioFocus: AndroidAudioFocus.gainTransient,
-              ),
-            ),
-          );
-          await other.play(DeviceFileSource(file.path), volume: 0);
-          await until('focus loss', () => !handler.playbackState.value.playing);
-          await wait(0.5);
-          final held = await position();
-          await wait(1.5);
-          expect(await position(), closeTo(held, 0.05));
-          await other.stop();
-          await until(
-            'focus return',
-            () async =>
-                handler.playbackState.value.playing &&
-                await position() > held + 0.5,
-          );
-          _result('focus: paused at $held s, playing again by itself');
-        } finally {
-          await other.dispose();
-        }
+        _tellHost('TAKE_FOCUS');
+        await until('focus loss', () => !handler.playbackState.value.playing);
+        await wait(0.5);
+        final held = await position();
+        await wait(1.5);
+        expect(await position(), closeTo(held, 0.05));
+        await until(
+          'focus return',
+          () async =>
+              handler.playbackState.value.playing &&
+              await position() > held + 0.5,
+        );
+        _result('focus: paused at $held s, playing again by itself');
 
         // A preview takes the engine; the song is loaded again where it was.
         container = ProviderContainer(
@@ -616,7 +602,6 @@ void main() {
   testWidgets(
     'a killed app restores its session on the FFaudio engine',
     (tester) async {
-      expect(playbackFFaudioEngine.value, isTrue, reason: 'FFAUDIO_ENGINE');
       await tester.pumpWidget(const SizedBox.shrink());
       final folder = await getApplicationSupportDirectory();
       final file = File('${folder.path}/ffaudio-kill-restore.wav');

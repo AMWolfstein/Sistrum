@@ -159,6 +159,23 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('About says that AC-4 is left out (Mornye: $mornye)', (
+      tester,
+    ) async {
+      await _mount(
+        tester,
+        mornye: mornye,
+        library: _Library(LocalLibraryState(), () async => 0),
+        history: _History(0, () async => 0),
+      );
+      final about = find.textContaining(
+        'AC-4 audio is not supported and is left out of scans.',
+      );
+      await tester.scrollUntilVisible(about, 300);
+      expect(about, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('failed load shows saved folder and offers retry ($mornye)', (
       tester,
     ) async {

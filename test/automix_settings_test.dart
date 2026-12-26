@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/automix_options.dart';
 import 'package:mornye/models/settings.dart';
@@ -19,10 +18,6 @@ void main() {
   testWidgets(
     'manual duration saves at end of drag and USB disables DSP controls',
     (tester) async {
-      // About the old engine, whatever the define says.
-      final engine = playbackFFaudioEngine.value;
-      playbackFFaudioEngine.value = false;
-      addTearDown(() => playbackFFaudioEngine.value = engine);
       SharedPreferences.setMockInitialValues({});
       final container = ProviderContainer(
         overrides: [
@@ -56,16 +51,6 @@ void main() {
       slider.onChangeEnd!(45);
       await tester.pump();
       expect(container.read(settingsProvider).autoMixDuration, 45);
-      container.read(settingsProvider.notifier).setUsbBitPerfect(true);
-      await tester.pump();
-      for (final slider in tester.widgetList<AppSlider>(
-        find.byType(AppSlider),
-      )) {
-        expect(slider.onChanged, isNull);
-      }
-      await tester.tap(find.text('Transition effect'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -118,10 +103,6 @@ void main() {
   testWidgets('albums play straight through by default and can mix', (
     tester,
   ) async {
-    // About the old engine, whatever the define says.
-    final engine = playbackFFaudioEngine.value;
-    playbackFFaudioEngine.value = false;
-    addTearDown(() => playbackFFaudioEngine.value = engine);
     SharedPreferences.setMockInitialValues({});
     expect(const AppSettings().autoMixAlbumsStraight, isTrue);
     expect(AppSettings.fromJson({}).autoMixAlbumsStraight, isTrue);
@@ -161,9 +142,6 @@ void main() {
       isFalse,
     );
     expect(item().value, isFalse);
-    container.read(settingsProvider.notifier).setUsbBitPerfect(true);
-    await tester.pump();
-    expect(item().enabled, isFalse);
   });
 
   for (final mornye in [false, true]) {

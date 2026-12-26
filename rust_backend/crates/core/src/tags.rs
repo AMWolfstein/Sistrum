@@ -36,17 +36,22 @@ pub struct CoverArt {
 
 /// The container behind an extension that names more than one: Opus is also
 /// carried in MP4 under a .opus name, and .aac names both MP4 and raw ADTS
-/// streams, the latter often behind an ID3v2 tag. ADTS reports "adts".
+/// streams, the latter often behind an ID3v2 tag. ADTS reports "adts". A .ac4
+/// name says nothing about the container, and a raw AC-3 or E-AC-3 stream
+/// under a Dolby name reports "raw_ac3" or "raw_eac3".
 fn read_container_format<'a>(
     reader: &mut (impl Read + Seek),
     format: &'a str,
 ) -> Result<&'a str, String> {
-    if !matches!(format, "opus" | "aac") {
+    let dolby = matches!(format, "ac3" | "ec3" | "eac3" | "ac4");
+    if !dolby && !matches!(format, "opus" | "aac") {
         return Ok(format);
     }
     let mut header = [0; 10];
     let length = read_prefix(reader, 0, &mut header)?;
-    let container = if length >= 8 && &header[4..8] == b"ftyp" {
+    let container = if dolby {
+        dolby_named_container(reader, &header[..length], format)?
+    } else if length >= 8 && &header[4..8] == b"ftyp" {
         if format == "opus" { "m4a" } else { format }
     } else if format == "aac" {
         let mut sync = [0; 2];
@@ -69,6 +74,109 @@ fn read_container_format<'a>(
         .seek(SeekFrom::Start(0))
         .map_err(|error| error.to_string())?;
     Ok(container)
+}
+
+/// What a file under a Dolby name holds, told by its first bytes; the name
+/// itself when nothing can be told.
+fn dolby_named_container<'a>(
+    reader: &mut (impl Read + Seek),
+    header: &[u8],
+    format: &'a str,
+) -> Result<&'a str, String> {
+    if format == "ac4"
+        && header.len() >= 8
+        && matches!(
+            &header[4..8],
+            b"ftyp" | b"moov" | b"mdat" | b"free" | b"skip" | b"wide"
+        )
+    {
+        return Ok("m4a");
+    }
+    let mut start = [0; 6];
+    let offset = id3::v2_tag_length(header).unwrap_or(0);
+    let length = read_prefix(reader, offset, &mut start)?;
+    let start = &start[..length];
+    // The stream version (bsid) tells AC-3 from E-AC-3.
+    if length == 6 && start.starts_with(&[0x0b, 0x77]) {
+        match start[5] >> 3 {
+            0..=10 => return Ok("raw_ac3"),
+            11..=16 => return Ok("raw_eac3"),
+            _ => {}
+        }
+    }
+    if format != "ac4" {
+        return Ok(format);
+    }
+    Ok(if start.starts_with(b"fLaC") {
+        "flac"
+    } else if crate::media::is_adts_frame(start) {
+        "adts"
+    } else if length >= 2 && start[0] == 0xff && start[1] & 0xe6 == 0xe2 {
+        "mp3"
+    } else {
+        format
+    })
+}
+
+/// The format a Library row stores for a file named with `extension`. A .ac4
+/// name takes the format of what the file holds, so a supported file is never
+/// stored as AC-4.
+pub fn library_audio_format(reader: &mut (impl Read + Seek), extension: &str) -> String {
+    if extension != "ac4" {
+        return extension.into();
+    }
+    match read_container_format(reader, extension) {
+        Ok("adts") => "aac",
+        Ok(container) => container.strip_prefix("raw_").unwrap_or(container),
+        Err(_) => extension,
+    }
+    .into()
+}
+
+/// Whether an open file holds AC-4 audio, whatever its name: a movie whose
+/// boxes lead to an `ac-4` sample entry, or a raw stream of AC-4 sync frames.
+/// The codec name found anywhere else, as in a tag, proves nothing.
+pub fn is_ac4(reader: &mut (impl Read + Seek), extension: &str) -> bool {
+    let mut header = [0; 8];
+    let Ok(length) = read_prefix(reader, 0, &mut header) else {
+        return false;
+    };
+    if length >= 4 && header[0] == 0xac && matches!(header[1], 0x40 | 0x41) {
+        return raw_ac4_frame_holds(reader, &header[..length]);
+    }
+    let movie = (length == 8 && &header[4..8] == b"ftyp")
+        || matches!(
+            read_container_format(reader, extension),
+            Ok("m4a" | "mp4" | "aac")
+        );
+    movie && crate::media::mp4::has_ac4_audio(reader)
+}
+
+/// Whether the first AC-4 frame's length leads to the next sync word or to
+/// the end of the file, so a chance match or a cut-off file does not count.
+fn raw_ac4_frame_holds(reader: &mut (impl Read + Seek), header: &[u8]) -> bool {
+    let mut size = u64::from(u16::from_be_bytes([header[2], header[3]]));
+    let mut length = 4;
+    if size == 0xffff {
+        let Some(wide) = header.get(4..7) else {
+            return false;
+        };
+        size = u64::from(u32::from_be_bytes([0, wide[0], wide[1], wide[2]]));
+        length = 7;
+    }
+    // An AC41 frame ends with a CRC word.
+    let next = length + size + if header[1] == 0x41 { 2 } else { 0 };
+    let Ok(end) = reader.seek(SeekFrom::End(0)) else {
+        return false;
+    };
+    if size == 0 || next > end {
+        return false;
+    }
+    let mut sync = [0; 2];
+    next == end
+        || (read_prefix(reader, next, &mut sync) == Ok(2)
+            && sync[0] == 0xac
+            && matches!(sync[1], 0x40 | 0x41))
 }
 
 /// The container a file's bytes begin with, for names that cannot be trusted:
@@ -298,7 +406,7 @@ fn read_tags_with_quality(
             None => id3::read(&mut reader),
         },
         // ADTS has no tag format of its own; taggers use ID3 or APEv2.
-        "adts" => match cover {
+        "adts" | "raw_ac3" | "raw_eac3" => match cover {
             Some(cover) => {
                 id3::read_with_cover(&mut reader, cover).or_else(|_| containers::ape(&mut reader))
             }

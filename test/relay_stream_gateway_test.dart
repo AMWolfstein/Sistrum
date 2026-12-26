@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/playable_media.dart';
-import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/streaming/open_http.dart';
 import 'package:mornye/services/streaming/relay_stream_gateway.dart';
 import 'package:mornye/services/streaming/stream_playlist.dart';
@@ -143,20 +142,7 @@ void gatewayTests() {
     expect(gateway.live.value, isNull);
   });
 
-  test('a station on https HLS goes to the engine as it is', () async {
-    final engine = playbackFFaudioEngine.value;
-    playbackFFaudioEngine.value = false;
-    addTearDown(() => playbackFFaudioEngine.value = engine);
-    final url = await gateway.open(
-      media(MediaKind.radio, 'https://hls.example.com/hls/live.m3u8'),
-    );
-    expect(url, 'https://hls.example.com/hls/live.m3u8');
-  });
-
   test('the FFaudio engine gets https addresses through the relay', () async {
-    playbackFFaudioEngine.value = true;
-    addTearDown(() => playbackFFaudioEngine.value = false);
-
     final station = Uri.parse(
       await gateway.open(
         media(MediaKind.radio, 'https://hls.example.com/hls/live.m3u8'),
@@ -183,8 +169,6 @@ void gatewayTests() {
   });
 
   test('the FFaudio engine gets an HLS episode or song as HLS', () async {
-    playbackFFaudioEngine.value = true;
-    addTearDown(() => playbackFFaudioEngine.value = false);
     const playlist = 'https://hls.example.com/hls/live.m3u8';
 
     for (final url in [
@@ -212,12 +196,14 @@ void gatewayTests() {
     );
   });
 
-  test('an http episode that redirects to https opens directly', () async {
+  test('an http episode that redirects to https plays through the '
+      'relay', () async {
     final url = await gateway.open(
       media(MediaKind.episode, local('/ep/redirect').toString()),
     );
-    expect(url, 'https://cdn.example.com/ep.mp3');
+    expect(Uri.parse(url).host, '127.0.0.1');
     expect(hosts, contains('127.0.0.1 HEAD /ep/redirect'));
+    expect(await readAll(await fetch(url)), episode);
   });
 
   test('a plain http episode plays through a file session', () async {

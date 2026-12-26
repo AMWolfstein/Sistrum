@@ -7,8 +7,8 @@ use cap_std::fs::OpenOptions;
 use chrono::{SecondsFormat, Utc};
 use mornye_core::cue::{self, CueSheet};
 use mornye_core::tags::{
-    extract_cover, library_extension, library_id, library_metadata, read_library_metadata,
-    read_library_metadata_with_cover,
+    extract_cover, is_ac4, library_audio_format, library_extension, library_id, library_metadata,
+    read_library_metadata, read_library_metadata_with_cover,
 };
 use serde_json::{Value, json};
 use std::cell::RefCell;
@@ -121,7 +121,12 @@ impl Backend {
             .lock()
             .expect("library cover directory lock")
             .clone();
-        let cover = if directory.is_empty() {
+        // A scan leaves AC-4 out, so it caches no picture for it.
+        let left_out = covers.is_some()
+            && file
+                .as_mut()
+                .is_some_and(|file| is_ac4(file, &library_extension(path, hint)));
+        let cover = if directory.is_empty() || left_out {
             None
         } else {
             self.save_cover_to_cache_for_scan(
@@ -180,7 +185,7 @@ impl Backend {
                 None => library_metadata(path, hint, scan_time, mod_time),
             },
         };
-        if result["isVideo"] == true {
+        if result["isVideo"] == true || left_out {
             return Ok(result);
         }
         if let Some(cover) = cover.filter(|cover| !cover.is_empty()) {
@@ -414,6 +419,14 @@ impl Backend {
         )
     }
 
+    fn cue_audio_is_ac4(&self, audio: &str) -> Result<bool, String> {
+        let input = self.environment().native_files()?.resolve_legacy(audio)?;
+        input.native_display()?;
+        Ok(input
+            .open(OpenOptions::new().read(true))
+            .is_ok_and(|mut file| is_ac4(&mut file, &library_extension(audio, ""))))
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn scan_cue_sheet(
         &self,
@@ -431,11 +444,16 @@ impl Backend {
         let files = self.environment().native_files()?;
         let input = files.resolve_legacy(audio)?;
         input.native_display()?;
-        let format = library_extension(audio, "");
+        let mut format = library_extension(audio, "");
         let mut depth = 0;
         let mut rate = 0;
         let mut duration = 0.0;
         if let Ok(mut file) = input.open(OpenOptions::new().read(true)) {
+            // A sheet over AC-4 has no tracks.
+            if is_ac4(&mut file, &format) {
+                return Ok(json!([]));
+            }
+            format = library_audio_format(&mut file, &format);
             if format == "flac" {
                 if let Ok(quality) = mornye_core::media::probe_quality(&mut file, check) {
                     depth = quality.bit_depth;

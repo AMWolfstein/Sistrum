@@ -591,9 +591,17 @@ impl Backend {
                 && let Ok(audio) =
                     self.resolve_cue_audio(&file.path, &file_name, "", Some(&paths), &check)
             {
-                referenced.insert(audio.clone());
                 if let Some(sheet) = sheet {
+                    referenced.insert(audio.clone());
                     parsed.insert(file.path.as_str(), (sheet, audio));
+                } else if existing.and_then(|existing| existing.get(&audio)) == Some(&-1)
+                    && self.cue_audio_is_ac4(&audio)?
+                {
+                    // An unchanged sheet's audio is opened only when its own
+                    // row is marked as changed once. No sheet owns AC-4.
+                    deleted.extend(cue_rows(existing, &file.path));
+                } else {
+                    referenced.insert(audio);
                 }
             }
         }
@@ -606,6 +614,7 @@ impl Backend {
         let mut results: BTreeMap<usize, Vec<Value>> = BTreeMap::new();
         let mut audio = Vec::new();
         let mut completed = skipped;
+        // Sheets first: one over AC-4 returns no tracks and gives up its audio.
         for (index, file) in tasks.iter().enumerate() {
             check()?;
             if library_extension(&file.path, "") == "cue" {
@@ -637,7 +646,12 @@ impl Backend {
                 completed += 1;
                 update(&run, completed, &file.path, result.as_ref().err());
                 if let Ok(tracks) = result {
-                    if ordered {
+                    if tracks.is_empty() {
+                        if let Some((_, audio)) = parsed.get(file.path.as_str()) {
+                            referenced.remove(audio);
+                        }
+                        deleted.extend(cue_rows(existing, &file.path));
+                    } else if ordered {
                         results.insert(index, tracks);
                     } else {
                         for value in tracks {
@@ -645,7 +659,14 @@ impl Backend {
                         }
                     }
                 }
-            } else if referenced.contains(&file.path) {
+            }
+        }
+        for (index, file) in tasks.iter().enumerate() {
+            check()?;
+            if library_extension(&file.path, "") == "cue" {
+                continue;
+            }
+            if referenced.contains(&file.path) {
                 completed += 1;
                 update(&run, completed, &file.path, None);
             } else {
@@ -710,7 +731,7 @@ impl Backend {
                 if failure.is_none() {
                     let emit = check().and_then(|()| {
                         if let Ok(value) = result {
-                            if value["isVideo"] == true {
+                            if value["isVideo"] == true || value["isAc4"] == true {
                                 if existing.is_some_and(|rows| rows.contains_key(path)) {
                                     deleted.push(path.to_owned());
                                 }
@@ -789,6 +810,18 @@ fn folder_image(
         modified: modified_time(&metadata),
         artwork: Default::default(),
     }))
+}
+
+/// The rows an earlier scan made from the CUE sheet at `sheet`.
+fn cue_rows<'a>(
+    existing: Option<&'a BTreeMap<String, i64>>,
+    sheet: &'a str,
+) -> impl Iterator<Item = String> + 'a {
+    existing
+        .into_iter()
+        .flat_map(BTreeMap::keys)
+        .filter(move |path| cue_base(path) == Some(sheet))
+        .cloned()
 }
 
 fn cue_base(path: &str) -> Option<&str> {
@@ -1801,5 +1834,265 @@ mod tests {
             .scan_library_folder_incremental(&folder, "{}", &|| Ok(()))
             .unwrap();
         assert_eq!(result["totalFiles"], 3);
+    }
+
+    fn mp4_atom(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
+        [
+            &((payload.len() + 8) as u32).to_be_bytes()[..],
+            kind,
+            payload,
+        ]
+        .concat()
+    }
+
+    /// An M4A with one audio track of `codec` and `picture` as its cover.
+    fn movie(codec: &[u8; 4], picture: &[u8]) -> Vec<u8> {
+        let stsd = mp4_atom(
+            b"stsd",
+            &[&b"\0\0\0\0\0\0\0\x01"[..], &mp4_atom(codec, &[0; 28])].concat(),
+        );
+        let media = [
+            mp4_atom(b"hdlr", b"\0\0\0\0\0\0\0\0soun"),
+            mp4_atom(b"minf", &mp4_atom(b"stbl", &stsd)),
+        ]
+        .concat();
+        let data = [&b"\0\0\0\x0d\0\0\0\0"[..], picture].concat();
+        let tags = mp4_atom(b"ilst", &mp4_atom(b"covr", &mp4_atom(b"data", &data)));
+        let meta = mp4_atom(b"meta", &[&[0; 4][..], &tags].concat());
+        let movie = [
+            mp4_atom(b"trak", &mp4_atom(b"mdia", &media)),
+            mp4_atom(b"udta", &meta),
+        ]
+        .concat();
+        [
+            mp4_atom(b"ftyp", b"M4A \0\0\0\0"),
+            mp4_atom(b"moov", &movie),
+            mp4_atom(b"mdat", &[0; 16]),
+        ]
+        .concat()
+    }
+
+    fn raw_ac4() -> Vec<u8> {
+        let mut frame = vec![0xac, 0x40, 0, 100];
+        frame.extend([0x11; 100]);
+        frame.repeat(3)
+    }
+
+    /// The rows of one incremental scan by path below `library`, and the
+    /// paths below it that the scan reports as gone.
+    fn rescan(
+        backend: &Backend,
+        library: &Path,
+        snapshot: &[(&str, i64)],
+    ) -> (BTreeMap<String, Value>, Vec<String>) {
+        let below = |path: &Value| {
+            path.as_str()
+                .unwrap()
+                .strip_prefix(&format!("{}/", library.to_string_lossy()))
+                .unwrap()
+                .to_owned()
+        };
+        let snapshot: serde_json::Map<String, Value> = snapshot
+            .iter()
+            .map(|(name, time)| {
+                (
+                    library.join(name).to_string_lossy().into_owned(),
+                    (*time).into(),
+                )
+            })
+            .collect();
+        let result = backend
+            .scan_library_folder_incremental(
+                &library.to_string_lossy(),
+                &Value::Object(snapshot).to_string(),
+                &|| Ok(()),
+            )
+            .unwrap();
+        let progress = backend.get_library_scan_progress().unwrap();
+        assert_eq!(progress["error_count"], 0, "{progress}");
+        let rows = result["scanned"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| (below(&row["filePath"]), row.clone()))
+            .collect();
+        let deleted = result["deletedPaths"]
+            .as_array()
+            .map(|paths| paths.iter().map(below).collect())
+            .unwrap_or_default();
+        (rows, deleted)
+    }
+
+    fn covered_backend(root: &Path, library: &Path) -> (Backend, PathBuf) {
+        let backend = backend(root, library);
+        let covers = root.join("data/library_covers");
+        backend
+            .set_library_cover_cache_directory(&covers.to_string_lossy())
+            .unwrap();
+        (backend, covers)
+    }
+
+    fn thumbnail_bytes(covers: &Path) -> Vec<Vec<u8>> {
+        let mut files: Vec<_> = if covers.exists() {
+            thumbnails(covers)
+                .into_iter()
+                .map(|(_, data)| data)
+                .collect()
+        } else {
+            Vec::new()
+        };
+        files.sort();
+        files
+    }
+
+    #[test]
+    fn scans_leave_ac4_out_and_remove_its_old_rows() {
+        let root = tempfile::tempdir().unwrap();
+        let library = fs::canonicalize(root.path()).unwrap().join("library");
+        fs::create_dir_all(library.join("Only")).unwrap();
+        let ac4_art = artwork(9_600, 400);
+        let flac_art = artwork(9_602, 400);
+        let adts = {
+            let mut frame = vec![0; 371];
+            frame[..7].copy_from_slice(&[0xff, 0xf1, 0x50, 0x80, 0x2e, 0x7f, 0xfc]);
+            frame.repeat(20)
+        };
+        let mut dolby = vec![0; 768];
+        dolby[..6].copy_from_slice(&[0x0b, 0x77, 0, 0, 0x1c, 8 << 3]);
+        let excluded = [
+            ("movie.m4a", movie(b"ac-4", &ac4_art)),
+            ("raw.ac4", raw_ac4()),
+            ("raw.flac", raw_ac4()),
+            // Its folder image must not be cached for it either.
+            ("Only/only.ac4", movie(b"ac-4", b"")),
+        ];
+        for (name, data) in &excluded {
+            fs::write(library.join(name), data).unwrap();
+        }
+        fs::write(library.join("Only/cover.jpg"), artwork(9_603, 400)).unwrap();
+        fs::write(library.join("aac.ac4"), movie(b"mp4a", b"")).unwrap();
+        fs::write(library.join("adts.ac4"), adts).unwrap();
+        fs::write(library.join("dolby.ac3"), dolby).unwrap();
+        fs::write(library.join("song.flac"), flac_with_picture(&flac_art)).unwrap();
+        let (backend, covers) = covered_backend(root.path(), &library);
+        let kept = ["aac.ac4", "adts.ac4", "dolby.ac3", "song.flac"];
+
+        let output = root.path().join("data/scan.ndjson");
+        assert_eq!(
+            backend
+                .scan_library_folder_to_ndjson_file(
+                    &library.to_string_lossy(),
+                    &output.to_string_lossy(),
+                    &|| Ok(()),
+                )
+                .unwrap(),
+            4
+        );
+        let (rows, deleted) = rescan(&backend, &library, &[]);
+        assert_eq!(rows.keys().collect::<Vec<_>>(), kept);
+        assert!(deleted.is_empty());
+        assert_eq!(rows["aac.ac4"]["format"], "m4a");
+        assert_eq!(rows["adts.ac4"]["format"], "aac");
+        assert_eq!(rows["dolby.ac3"]["format"], "ac3");
+        let expected = vec![thumbnail(&flac_art)];
+        assert_eq!(thumbnail_bytes(&covers), expected);
+
+        // Supported songs are skipped as unchanged; excluded files are read
+        // again and stay out.
+        let times: Vec<_> = kept
+            .iter()
+            .map(|name| (*name, modified_millis(&library.join(name))))
+            .collect();
+        let (rows, deleted) = rescan(&backend, &library, &times);
+        assert!(rows.is_empty(), "{rows:?}");
+        assert!(deleted.is_empty());
+
+        // An old build's row carries the changed-once mark; a file that became
+        // AC-4 has a new time.
+        let mut old = times.clone();
+        old.extend([("movie.m4a", -1), ("raw.ac4", -1), ("raw.flac", 5)]);
+        let (rows, deleted) = rescan(&backend, &library, &old);
+        assert!(rows.is_empty(), "{rows:?}");
+        assert_eq!(deleted, ["movie.m4a", "raw.ac4", "raw.flac"]);
+        assert_eq!(thumbnail_bytes(&covers), expected);
+        for (name, data) in &excluded {
+            assert_eq!(&fs::read(library.join(name)).unwrap(), data, "{name}");
+        }
+
+        // The info screen reads the same file and still shows its picture.
+        let path = library.join("movie.m4a");
+        let info = backend
+            .read_audio_metadata(&path.to_string_lossy(), "", "", &|| Ok(()))
+            .unwrap();
+        assert_eq!(info["isAc4"], true);
+        assert!(info["coverPath"].as_str().is_some(), "{info}");
+    }
+
+    #[test]
+    fn cue_sheets_follow_the_audio_they_point_to() {
+        let root = tempfile::tempdir().unwrap();
+        let library = fs::canonicalize(root.path()).unwrap().join("library");
+        fs::create_dir_all(&library).unwrap();
+        let art = artwork(9_610, 400);
+        let excluded = [("a.m4a", movie(b"ac-4", &art)), ("b.ac4", raw_ac4())];
+        for (name, data) in &excluded {
+            fs::write(library.join(name), data).unwrap();
+        }
+        fs::write(library.join("c.ac4"), movie(b"mp4a", &art)).unwrap();
+        fs::write(library.join("cover.jpg"), artwork(9_611, 400)).unwrap();
+        for (sheet, audio) in [("a", "a.m4a"), ("b", "b.ac4"), ("c", "c.ac4")] {
+            fs::write(
+                library.join(format!("{sheet}.cue")),
+                format!("FILE \"{audio}\" WAVE\nTRACK 01 AUDIO\nINDEX 01 00:00:00\n"),
+            )
+            .unwrap();
+        }
+        let (backend, covers) = covered_backend(root.path(), &library);
+
+        let (rows, deleted) = rescan(&backend, &library, &[]);
+        assert_eq!(rows.keys().collect::<Vec<_>>(), ["c.cue#track01"]);
+        assert_eq!(rows["c.cue#track01"]["format"], "cue+m4a");
+        assert!(deleted.is_empty());
+        // Only the folder image of the supported sheet is cached.
+        assert_eq!(thumbnail_bytes(&covers).len(), 1);
+        let sheet = library.join("a.cue");
+        assert_eq!(
+            backend
+                .scan_cue_file_for_library(&sheet.to_string_lossy(), "", "", 0, "", "scan", &|| Ok(
+                    ()
+                ),)
+                .unwrap(),
+            json!([])
+        );
+        assert_eq!(thumbnail_bytes(&covers).len(), 1);
+
+        // Sheets read again lose the rows an earlier scan made, and their
+        // AC-4 audio loses a row of its own.
+        let supported = ("c.cue#track01", modified_millis(&library.join("c.cue")));
+        let (rows, deleted) = rescan(
+            &backend,
+            &library,
+            &[
+                supported,
+                ("a.cue#track01", 5),
+                ("a.cue#track02", 5),
+                ("b.cue#track01", -1),
+                ("a.m4a", -1),
+            ],
+        );
+        assert!(rows.is_empty(), "{rows:?}");
+        assert_eq!(
+            deleted,
+            ["a.cue#track01", "a.cue#track02", "a.m4a", "b.cue#track01"]
+        );
+
+        // An unchanged sheet does not hide audio whose own row is marked.
+        let unchanged = ("a.cue#track01", modified_millis(&sheet));
+        let (rows, deleted) = rescan(&backend, &library, &[supported, unchanged, ("a.m4a", -1)]);
+        assert!(rows.is_empty(), "{rows:?}");
+        assert_eq!(deleted, ["a.cue#track01", "a.m4a"]);
+        for (name, data) in &excluded {
+            assert_eq!(&fs::read(library.join(name)).unwrap(), data, "{name}");
+        }
     }
 }

@@ -243,8 +243,6 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
   PlaybackDeckState get state =>
       _ended ? PlaybackDeckState.completed : inner.state;
   @override
-  bool get isDirect => inner.isDirect;
-  @override
   PlaybackTempoSupport get tempoSupport => inner.tempoSupport;
   @override
   bool get needsSourceReload => inner.needsSourceReload;
@@ -401,29 +399,8 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
       _load(() => inner.setNetworkSource(url, arriving: arriving));
 
   @override
-  Future<void> setFileSource(
-    String path, {
-    bool preferBitPerfect = false,
-    bool directUsb = false,
-    bool allowDop = false,
-    bool requiresDsd = false,
-    bool allowFixedVolume = false,
-    bool dapExclusive = false,
-    int usbMaxSampleRate = 0,
-    bool usbDitherHighPass = false,
-  }) => _load(
-    () => inner.setFileSource(
-      path,
-      preferBitPerfect: preferBitPerfect,
-      directUsb: directUsb,
-      allowDop: allowDop,
-      requiresDsd: requiresDsd,
-      allowFixedVolume: allowFixedVolume,
-      dapExclusive: dapExclusive,
-      usbMaxSampleRate: usbMaxSampleRate,
-      usbDitherHighPass: usbDitherHighPass,
-    ),
-  );
+  Future<void> setFileSource(String path) =>
+      _load(() => inner.setFileSource(path));
 
   Future<void> _load(Future<void> Function() load) async {
     _restart();

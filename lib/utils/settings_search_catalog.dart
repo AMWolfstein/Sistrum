@@ -757,36 +757,10 @@ class SettingsSearchCatalog {
            ),
            if (androidAudio) ...[
              SettingsSearchEntry(
-               icon: Icons.play_circle_outline,
-               title: l10n.newPlaybackEngine,
-               subtitle: l10n.newPlaybackEngineDescription,
-               keywords: const [
-                 'engine',
-                 'beta',
-                 'crackle',
-                 'static',
-                 'distortion',
-                 'media player',
-               ],
-             ),
-             SettingsSearchEntry(
                icon: Icons.fast_forward_outlined,
                title: l10n.skipSilence,
                subtitle: l10n.skipSilenceDescription,
                keywords: const ['silence', 'quiet', 'gap', 'skip', 'hening'],
-             ),
-             SettingsSearchEntry(
-               icon: Icons.usb,
-               title: l10n.usbBitPerfect,
-               subtitle: l10n.usbBitPerfectDescription,
-               keywords: const ['usb', 'dac', 'dsd', 'dop', 'hardware volume'],
-             ),
-             SettingsSearchEntry(
-               icon: Icons.headphones,
-               title: l10n.dapExclusive,
-               subtitle: l10n.dapExclusiveDescription,
-               keywords: const ['oboe', 'aaudio', 'exclusive', 'hi-res'],
-               targetLabel: l10n.usbBitPerfect,
              ),
            ],
            // Windows and Linux leave spatial audio to the system.

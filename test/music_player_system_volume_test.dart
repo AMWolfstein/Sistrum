@@ -139,14 +139,5 @@ void main() {
         expect(native.playing, isEmpty);
       },
     );
-
-    test('USB output bypasses system mute automation', () async {
-      await enable();
-      setUsbBitPerfectEnabled(true);
-      await _until(() => volumeCalls.contains('cancel'));
-      await volume(0);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(handler.playbackState.value.playing, isTrue);
-    });
   });
 }

@@ -192,8 +192,13 @@ internal interface CoreBackend {
     fun readFileMetadata(path: String, hint: String): String
     fun checkHiResAuthenticity(path: String, optionsJson: String): String
     fun readAudioMetadata(path: String, hint: String, cacheKey: String): String
-    fun readAudioMetadataObject(path: String, hint: String, cacheKey: String): JSONObject =
-        JSONObject(readAudioMetadata(path, hint, cacheKey))
+    /** A scan caches no picture of AC-4, which it leaves out. */
+    fun readAudioMetadataObject(
+        path: String,
+        hint: String,
+        cacheKey: String,
+        forScan: Boolean = false,
+    ): JSONObject = JSONObject(readAudioMetadata(path, hint, cacheKey))
     fun setLibraryCoverCacheDirectory(path: String)
     /** Stores the Library thumbnail of the folder image open at the
      * `/proc/self/fd` [path]. Null without a Library cover directory. */

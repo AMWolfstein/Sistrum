@@ -56,7 +56,6 @@ class _MusicFailures {
         resolved,
         generation,
         startPaused: startPaused,
-        sourceFailed: error is! UsbOutputUnavailable,
       )) {
         return;
       }

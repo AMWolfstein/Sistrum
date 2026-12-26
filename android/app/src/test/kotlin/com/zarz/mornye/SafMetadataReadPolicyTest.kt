@@ -1,9 +1,11 @@
 package com.zarz.mornye
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.File
 
@@ -64,6 +66,28 @@ class SafMetadataReadPolicyTest {
                 read = { it },
             ))
         }
+    }
+
+    @Test fun aMarkedAc4ReadIsTakenBeforeTheUnreadableTagsCheck() {
+        val raw = JSONObject().put("isAc4", true).put("metadataFromFilename", true)
+        var reads = 0
+        assertEquals(raw, readSafMetadataWithFallback(
+            directRead = { reads++; raw },
+            fallbackRead = { error("A marked file is not copied") },
+            accept = ::acceptScanMetadata,
+            retryDirectOnFailure = true,
+        ))
+        assertEquals(1, reads)
+        assertThrows(java.io.IOException::class.java) {
+            acceptScanMetadata(JSONObject().put("metadataFromFilename", true))
+        }
+    }
+
+    @Test fun scansLeaveOutVideosAndMarkedAc4Only() {
+        assertTrue(isLeftOutOfLibrary(JSONObject().put("isAc4", true).put("trackName", "Song")))
+        assertTrue(isLeftOutOfLibrary(JSONObject().put("isVideo", true)))
+        // The text field format decides nothing.
+        assertFalse(isLeftOutOfLibrary(JSONObject().put("format", "ac4")))
     }
 
     @Test fun exhaustedReadsReportTheFailureOnce() {

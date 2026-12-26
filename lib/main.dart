@@ -126,10 +126,6 @@ void main() {
         ], await rootBundle.loadString('LICENSE'));
         if (Platform.isAndroid) {
           yield LicenseEntryWithLineBreaks(const [
-            'libusb',
-            'libusb1-sys',
-          ], await rootBundle.loadString('assets/licenses/usb.txt'));
-          yield LicenseEntryWithLineBreaks(const [
             'Oboe',
           ], await rootBundle.loadString('assets/licenses/oboe.txt'));
           yield LicenseEntryWithLineBreaks(
@@ -137,12 +133,6 @@ void main() {
             '${await rootBundle.loadString('assets/licenses/ffaudio.txt')}\n'
             '${await rootBundle.loadString('third_party/ffmpeg_kit_flutter_new_audio/LICENSES/LGPL-2.1.txt')}',
           );
-          yield LicenseEntryWithLineBreaks(const [
-            'WavPack',
-          ], await rootBundle.loadString('assets/licenses/wavpack.txt'));
-          yield LicenseEntryWithLineBreaks(const [
-            'libFLAC',
-          ], await rootBundle.loadString('assets/licenses/flac.txt'));
         }
       });
       _startupBenchmark?.observeFirstFrame();

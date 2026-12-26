@@ -13,7 +13,6 @@ import 'package:mornye/widgets/app_slider.dart';
 import 'package:mornye/widgets/mornye_player_slider.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/loud_volume_guard.dart';
-import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/playback_output_volume.dart';
 import 'package:mornye/widgets/playback_route_label.dart'
@@ -21,7 +20,7 @@ import 'package:mornye/widgets/playback_route_label.dart'
 
 export 'package:mornye/providers/system_volume_provider.dart';
 
-/// System (or USB hardware) volume slider for the player and USB settings.
+/// System volume slider for the player.
 /// Mornye draws its glass slider between speaker glyphs; Material draws the
 /// expressive slider between volume icons.
 class PlayerVolumeControl extends ConsumerStatefulWidget {
@@ -65,9 +64,7 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
   Object? _gestureRoute;
 
   Object get _route => (
-    usbHardwareVolume.value?.token,
     useFineVolume,
-    usbAudioStatus.value.device,
     CastOutput.instance.deviceId,
     fineVolumeAvailable ? ref.read(wirelessOutputNameProvider).value : null,
   );
@@ -82,10 +79,7 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
   /// level stops there and asks.
   void _request(double value) {
     if (_gestureRoute != null && _gestureRoute != _route) return;
-    final usb = usbHardwareVolume.value;
-    if (usb != null) {
-      value = usb.snap(value);
-    } else if (useFineVolume) {
+    if (useFineVolume) {
       value = (value * 100).round() / 100;
     }
     final settings = ref.read(settingsProvider);
@@ -97,11 +91,7 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
       to: value,
       level: level,
     );
-    final intervals = usbHardwareVolume.value?.intervals;
-    final limited = step.value < value && intervals != null
-        ? (step.value * intervals).floor() / intervals
-        : step.value;
-    _setVolume(limited);
+    _setVolume(step.value);
     if (step.ask) unawaited(_confirmLoud(level!));
   }
 
@@ -170,37 +160,24 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
   @override
   Widget build(BuildContext context) {
     if (fineVolumeAvailable) ref.watch(wirelessOutputNameProvider);
-    final usb = ref.watch(usbVolumeProvider).value ?? usbHardwareVolume.value;
-    final fine = usb == null && fineVolumeAvailable
+    final fine = fineVolumeAvailable
         ? ref.watch(fineVolumeProvider).value
         : null;
     final volume = fine != null
         ? fine / 100
-        : usb == null
-        ? ref.watch(systemVolumeProvider).value
-        : usb.available
-        ? usb.fraction
-        : null;
+        : ref.watch(systemVolumeProvider).value;
     _volume = volume;
     final value =
         ((_gestureRoute == null || _gestureRoute == _route ? _preview : null) ??
                 volume ??
                 0)
             .clamp(0.0, 1.0);
-    final delta = usb?.intervals != null
-        ? 1 / usb!.intervals!
-        : fine != null
-        ? 0.01
-        : 0.05;
-    String percentage(double volume) => usb == null
-        ? '${(volume * 100).round()}%'
-        : '${(usb.minDb + usb.snap(volume) * (usb.maxDb - usb.minDb)).toStringAsFixed(2)} dB';
+    final delta = fine != null ? 0.01 : 0.05;
+    String percentage(double volume) => '${(volume * 100).round()}%';
     final control = Semantics(
-      label: usb == null
-          ? fine == null
-                ? context.l10n.nowPlayingVolume
-                : context.l10n.precisePlayerVolume
-          : context.l10n.usbHardwareVolume,
+      label: fine == null
+          ? context.l10n.nowPlayingVolume
+          : context.l10n.precisePlayerVolume,
       slider: true,
       enabled: volume != null,
       excludeSemantics: true,
@@ -245,7 +222,7 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
                 // An 8 pt white track with no knob, as the reference app's
                 // player bar pill; muted, the whole track is dim.
                 child: MornyePlayerSlider(
-                  label: fine != null || usb != null ? percentage(value) : null,
+                  label: fine != null ? percentage(value) : null,
                   value: value,
                   height: 24,
                   inset: 0,
@@ -276,9 +253,7 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
                           // Compact: the capsule's 35 pt, a 6 pt track and a
                           // 24 by 13 pt white knob, as the reference app's.
                           child: MornyePlayerSlider(
-                            label: fine != null || usb != null
-                                ? percentage(value)
-                                : null,
+                            label: fine != null ? percentage(value) : null,
                             value: value,
                             height: widget.compact ? 35 : 44,
                             inset: widget.compact

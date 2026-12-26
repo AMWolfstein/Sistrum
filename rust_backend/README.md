@@ -60,8 +60,7 @@ download backend. Its main types are `ExtensionRuntime` and
 is the only backend and routes the app. It is built as
 `lib` and `cdylib` (Android `libmornye_mobile.so`).
 It adds native data jobs, the native library, cache, collections, playlists
-and backup, lyrics, ID3 and network tags, `rusqlite`, and USB audio
-(`libusb1-sys`, Android only).
+and backup, lyrics, ID3 and network tags, and `rusqlite`.
 
 **bindgen.** The UniFFI bindgen command line (`uniffi_bindgen_main`), used
 only to generate the Kotlin bindings. It enables the `cli` and
@@ -70,11 +69,10 @@ in a separate cargo call so those features do not reach the shipped library.
 
 ### Vendored Patches
 
-`Cargo.toml` patches two crates.io packages with copies in
-`rust_backend/vendor/`: `rustix` 1.1.5 (Android `statx` fallback) and
-`libusb1-sys` 0.7.0 (libusb 1.0.30 sources). The reasons and the upgrade
-checks are in `rust_backend/vendor/README.md`. Third-party notices are in
-`rust_backend/NOTICE`.
+`Cargo.toml` patches one crates.io package with a copy in
+`rust_backend/vendor/`: `rustix` 1.1.5 (Android `statx` fallback). The reason
+and the upgrade checks are in `rust_backend/vendor/README.md`. Third-party
+notices are in `rust_backend/NOTICE`.
 
 ## Building
 

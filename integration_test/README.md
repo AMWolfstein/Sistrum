@@ -64,7 +64,6 @@ MORNYE_PERFORMANCE_REPORT=build/perf/mornye.json \
 | Define | Suite | Effect |
 | --- | --- | --- |
 | `REPLAYGAIN_COMPLETION_BASELINE` | `album_replaygain_completion_test.dart` | Records a baseline run and skips the album-gain assertions |
-| `FFAUDIO_ENGINE` | `ffaudio_playback_test.dart` | Must be `true`: plays through the FFaudio engine |
 | `FFAUDIO_KILL_RESTORE` | `ffaudio_playback_test.dart` | Runs only the killed-process restore, see below |
 | `GLASS_PREVIEW` | `mornye_liquid_glass_test.dart` | Holds the Home screen for 25 s for manual viewing |
 | `MORNYE_GLASS_FOCUS` | `mornye_rendering_performance_test.dart` | Measures the default 75% and 100% clarity |
@@ -86,11 +85,19 @@ MORNYE_PERFORMANCE_REPORT=build/perf/mornye.json \
   `KEYCODE_MEDIA_PLAY` two seconds later.
 - `RESULT SCREEN_OFF`: `adb shell input keyevent KEYCODE_SLEEP`, then
   `KEYCODE_WAKEUP` and `adb shell wm dismiss-keyguard` seven seconds later.
+- `RESULT TAKE_FOCUS`: run the engine's focus holder, which is another app
+  and keeps the audio focus for five seconds:
+  `adb shell am instrument -w -e holdFocus true -e class
+  com.antonkarpenko.ffmpegkit.ffaudio.FFaudioLifecycleTest#holdsTheAudioFocusForTheHost
+  com.antonkarpenko.ffmpegkit.test/androidx.test.runner.AndroidJUnitRunner`.
+  Install its APK first: `gradle -p android
+  :ffmpeg_kit_flutter_new_audio:assembleDebugAndroidTest`, then `adb install -r
+  build/ffmpeg_kit_flutter_new_audio/outputs/apk/androidTest/debug/ffmpeg_kit_flutter_new_audio-debug-androidTest.apk`.
 
 The killed-process restore needs one installed app launched twice, which
 `flutter test` cannot do. Build with
 `flutter build apk --debug -t integration_test/ffaudio_playback_test.dart
---dart-define=FFAUDIO_ENGINE=true --dart-define=FFAUDIO_KILL_RESTORE=true`,
+--dart-define=FFAUDIO_KILL_RESTORE=true`,
 install it, start it, and at `RESULT KILL_ME` run
 `adb shell am force-stop com.zarz.mornye.debug`. Start it again: it logs
 `RESULT restored after a killed process` and `All tests passed`.

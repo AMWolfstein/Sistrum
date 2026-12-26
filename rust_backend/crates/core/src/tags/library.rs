@@ -1,7 +1,8 @@
 //! Library scan DTOs composed from the existing tag and quality readers.
 
 use super::{
-    AudioMetadata, CoverArt, file::ObservedReader, read_container_format, read_tags_with_quality,
+    AudioMetadata, CoverArt, file::ObservedReader, is_ac4, library_audio_format,
+    read_container_format, read_tags_with_quality,
 };
 use crate::lyrics::lrc::has_usable_content;
 use crate::media::{
@@ -146,12 +147,20 @@ fn read(
     let mut result = library_metadata(path, hint, scan_time, mod_time);
     let extension = library_extension(path, hint);
     let format = read_container_format(file, &extension)?;
+    if extension == "ac4" {
+        result["format"] = library_audio_format(file, &extension).into();
+    }
     // A malformed container keeps the existing tag and filename recovery paths.
     // ObservedReader still propagates I/O failures and cancellation.
     if matches!(format, "mp4" | "m4a" | "aac")
         && crate::media::mp4::has_video_track(file, extension == "m4a").unwrap_or(false)
     {
         return Ok(json!({"isVideo": true}));
+    }
+    // Scans leave a marked file out; other readers still get its tags.
+    let ac4 = is_ac4(file, &extension);
+    if ac4 {
+        result["isAc4"] = true.into();
     }
     let mut parsed_quality = None;
     let metadata = read_tags_with_quality(
@@ -172,6 +181,14 @@ fn read(
         apply_tags(&mut result, metadata, format, path, hint)?;
     } else if let Err(error) = metadata {
         result["metadataReadError"] = error.into();
+    }
+    // A raw Dolby Digital stream reads like untagged AAC, without a duration.
+    if let Some(codec) = format.strip_prefix("raw_") {
+        if !tagged {
+            apply_tags(&mut result, AudioMetadata::default(), codec, path, hint)?;
+        }
+        result["format"] = codec.into();
+        return Ok(result);
     }
     // Missing ID3 or MP4 tags do not mean the audio stream is unreadable.
     if !tagged
@@ -234,7 +251,8 @@ fn read(
                     "alac" => "alac",
                     "eac3" | "ec-3" => "eac3",
                     "ac3" | "ac-3" => "ac3",
-                    "ac4" | "ac-4" => "ac4",
+                    // The codec search can find the name in a tag.
+                    "ac4" | "ac-4" if ac4 => "ac4",
                     "opus" => "opus",
                     "aac" | "mp4a" => "m4a",
                     _ => "",

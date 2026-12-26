@@ -3,9 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/providers/library_counts_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/connectivity_monitor.dart';
-import 'package:mornye/services/music_playback_deck.dart';
+import 'package:mornye/services/lyrics_output.dart';
 
 /// The Library's own Hi-Res quality filter: 24-bit and up.
 const homeHiResQuality = 'hires';
@@ -38,37 +37,13 @@ LibraryCountsRequest homeHiResCountsRequest({required bool includeLocal}) =>
       localLibraryEnabled: includeLocal,
     );
 
-/// Direct USB reasons that mean the DAC is no longer the output. Others
-/// (preparing, a song the DAC refused) leave it as it was.
-const _usbOutputLost = {
-  'route_changed',
-  'no_usb',
-  'unsupported',
-  'permission_denied',
-  'permission_declined',
-  'dac_unsupported',
-  'dac_open_failed',
-  'android_version',
-  'exclusive_unavailable',
-};
+/// The output music plays on, as the Home screen follows it.
+final homeOutputWatcherProvider = Provider<LyricsOutputWatcher>(
+  (ref) => LyricsOutputWatcher.instance,
+);
 
-/// Whether the Android direct output (a USB DAC, or a player's own DAC in
-/// exclusive mode) is still the output after [status], given [previous].
-/// A song change passes through idle and preparing without ending it.
-@visibleForTesting
-bool homeUsbHiResOutput(
-  bool previous,
-  UsbAudioStatus status, {
-  required bool enabled,
-}) {
-  if (!enabled) return false;
-  if (status.reason == 'active') return true;
-  if (_usbOutputLost.contains(status.reason)) return false;
-  return previous;
-}
-
-/// Whether a DAC is the player's output: the Android direct USB output, since
-/// it last opened. Nothing is known before the first song plays through it.
+/// Whether Android plays through a USB audio device. Nothing is known before
+/// the first answer, and other platforms never say so.
 final homeHiResOutputProvider = NotifierProvider<HomeHiResOutput, bool>(
   HomeHiResOutput.new,
 );
@@ -76,21 +51,13 @@ final homeHiResOutputProvider = NotifierProvider<HomeHiResOutput, bool>(
 class HomeHiResOutput extends Notifier<bool> {
   @override
   bool build() {
-    final usbEnabled = ref.watch(
-      settingsProvider.select((s) => s.usbBitPerfect),
-    );
-
-    var usb = false;
-    bool read() {
-      usb = homeUsbHiResOutput(usb, usbAudioStatus.value, enabled: usbEnabled);
-      return usb;
-    }
+    final output = ref.watch(homeOutputWatcherProvider)..start();
+    bool read() =>
+        const {'usb', 'usb_headset'}.contains(output.current.value?.type);
 
     void changed() => state = read();
-    usbAudioStatus.addListener(changed);
-    ref.onDispose(() {
-      usbAudioStatus.removeListener(changed);
-    });
+    output.current.addListener(changed);
+    ref.onDispose(() => output.current.removeListener(changed));
     return read();
   }
 }

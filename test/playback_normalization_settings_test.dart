@@ -9,10 +9,7 @@ import 'package:mornye/widgets/app_slider.dart';
 import 'package:mornye/widgets/playback_normalization_settings.dart';
 
 void main() {
-  Future<ProviderContainer> pump(
-    WidgetTester tester, {
-    bool enabled = true,
-  }) async {
+  Future<ProviderContainer> pump(WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
     final container = ProviderContainer(
       overrides: [
@@ -30,7 +27,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
-              child: PlaybackNormalizationSettings(enabled: enabled),
+              child: PlaybackNormalizationSettings(enabled: true),
             ),
           ),
         ),
@@ -60,11 +57,6 @@ void main() {
     await tester.tap(find.text('Album').first);
     await tester.pump();
     expect(container.read(settingsProvider).playbackNormalizationMode, 'album');
-  });
-
-  testWidgets('bit-perfect output disables the controls', (tester) async {
-    await pump(tester, enabled: false);
-    expect(tester.widget<AppSlider>(find.byType(AppSlider)).onChanged, isNull);
   });
 
   testWidgets('the never clips promise goes once quiet songs rise', (

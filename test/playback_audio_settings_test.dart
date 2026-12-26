@@ -11,7 +11,6 @@ import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/settings/playback_settings_page.dart';
 import 'package:mornye/services/music_player_runtime.dart';
-import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
@@ -21,22 +20,18 @@ import 'package:mornye/widgets/automix_settings.dart';
 import 'package:mornye/widgets/playback_normalization_settings.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
-/// Stored settings of the USB and DAP outputs, which the FFaudio engine lacks.
-const _stored = AppSettings(
-  usbBitPerfect: true,
-  usbDirect: true,
-  dapExclusive: true,
+const _controls = AppSettings(
   playbackNormalization: true,
   playbackNormalizationBoost: true,
   autoMix: true,
   autoMixEffect: AutoMixEffect.custom,
 );
 
-void _engine(bool ffaudio) {
-  final defined = playbackFFaudioEngine.value;
-  playbackFFaudioEngine.value = ffaudio;
-  addTearDown(() => playbackFFaudioEngine.value = defined);
-}
+/// [_controls] as saved by a version with the Media3 engine turned off.
+final _stored = AppSettings.fromJson({
+  ..._controls.toJson(),
+  'media3Engine': false,
+});
 
 Future<ProviderContainer> _pumpPage(
   WidgetTester tester, {
@@ -97,7 +92,6 @@ void main() {
   testWidgets('settings search lists skip silence on Android only', (
     tester,
   ) async {
-    _engine(true);
     await tester.pumpWidget(
       const MaterialApp(
         locale: Locale('en'),
@@ -119,12 +113,10 @@ void main() {
     testWidgets('skip silence works with the engine alone ($mornye)', (
       tester,
     ) async {
-      _engine(true);
       final container = await _pumpPage(tester, mornye: mornye);
       final item = await _switch(tester, 'Skip silence');
       expect((item.value, item.enabled), (false, true));
       expect(item.subtitle, startsWith('Jumps over silent parts of songs.'));
-      expect(item.subtitle, isNot(contains('new playback engine')));
       await tester.tap(find.text('Skip silence'));
       await tester.pumpAndSettle();
       expect(container.read(settingsProvider).skipSilence, isTrue);
@@ -133,7 +125,6 @@ void main() {
   }
 
   testWidgets('skip silence says AutoMix suspends it', (tester) async {
-    _engine(true);
     await _pumpPage(
       tester,
       settings: const AppSettings(autoMix: true, skipSilence: true),
@@ -142,154 +133,127 @@ void main() {
     expect(item.subtitle, endsWith('Off while AutoMix is on.'));
   });
 
-  testWidgets('with the old engine skip silence needs the new one', (
-    tester,
-  ) async {
-    _engine(false);
-    await _pumpPage(tester);
-    final item = await _switch(tester, 'Skip silence');
-    expect(item.enabled, isFalse);
-    expect(item.subtitle, contains('Turn on the new playback engine'));
-  });
-
   testWidgets('the compact player says why it is greyed', (tester) async {
-    _engine(true);
     await _pumpPage(tester, mornye: true, settings: _stored);
     final compact = await _switch(tester, 'Compact player');
     expect(compact.enabled, isFalse);
     expect(compact.subtitle, endsWith('\n\nNot used by the Mornye style.'));
   });
 
-  for (final ffaudio in [true, false]) {
-    testWidgets('stored USB and DAP settings and the controls '
-        '(new engine: $ffaudio)', (tester) async {
-      _engine(ffaudio);
-      await _pumpPage(tester, settings: _stored);
-      for (final title in [
-        'Volume normalization',
-        'Volume boost',
-        'Gapless playback',
-        'AutoMix',
-        'Pause when muted',
-      ]) {
-        final finder = find.byWidgetPredicate(
-          (widget) =>
-              widget is SettingsSwitchItem &&
-              widget.title ==
-                  (title == 'Volume boost'
-                      ? AppLocalizations.of(
-                          tester.element(find.byType(PlaybackSettingsPage)),
-                        ).playbackNormalizationBoost
-                      : title),
-        );
-        await tester.scrollUntilVisible(
-          finder,
-          300,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.pumpAndSettle();
-        final row = tester.widget<SettingsSwitchItem>(finder);
-        // Gapless has no say while AutoMix mixes every boundary.
-        final gapless =
-            title == 'Gapless playback' && !_stored.autoMixAlbumsStraight;
-        expect(row.enabled, ffaudio && !gapless, reason: title);
-        expect(
-          row.subtitle!.contains('Off while bit-perfect output is on.'),
-          !ffaudio,
-          reason: title,
-        );
-      }
-    });
-
-    testWidgets('stored USB and DAP settings and the AutoMix options and '
-        'normalization (new engine: $ffaudio)', (tester) async {
-      _engine(ffaudio);
-      await _pumpPage(tester, settings: _stored);
-      expect(
-        tester
-            .widget<PlaybackNormalizationSettings>(
-              find.byType(PlaybackNormalizationSettings),
-            )
-            .enabled,
-        ffaudio,
+  testWidgets('stored old settings and the controls', (tester) async {
+    await _pumpPage(tester, settings: _stored);
+    for (final title in [
+      'Volume normalization',
+      'Volume boost',
+      'Gapless playback',
+      'AutoMix',
+      'Pause when muted',
+    ]) {
+      final finder = find.byWidgetPredicate(
+        (widget) =>
+            widget is SettingsSwitchItem &&
+            widget.title ==
+                (title == 'Volume boost'
+                    ? AppLocalizations.of(
+                        tester.element(find.byType(PlaybackSettingsPage)),
+                      ).playbackNormalizationBoost
+                    : title),
       );
       await tester.scrollUntilVisible(
-        find.text('Transition effect'),
+        finder,
         300,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      final sliders = tester.widgetList<AppSlider>(
-        find.descendant(
-          of: find.byType(AutoMixSettings),
-          matching: find.byType(AppSlider),
-        ),
-      );
-      expect(sliders, isNotEmpty);
-      expect(sliders.every((slider) => slider.onChanged != null), ffaudio);
-      // Albums played straight through.
-      final albums = find.byWidgetPredicate(
-        (widget) =>
-            widget is SettingsSwitchItem &&
-            widget.title ==
-                AppLocalizations.of(
-                  tester.element(find.byType(PlaybackSettingsPage)),
-                ).autoMixAlbumsStraight,
-      );
-      await tester.scrollUntilVisible(
-        albums,
-        -200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      expect(tester.widget<SettingsSwitchItem>(albums).enabled, ffaudio);
-    });
+      final row = tester.widget<SettingsSwitchItem>(finder);
+      // Gapless has no say while AutoMix mixes every boundary.
+      final gapless =
+          title == 'Gapless playback' && !_stored.autoMixAlbumsStraight;
+      expect(row.enabled, !gapless, reason: title);
+    }
+  });
 
-    testWidgets('stored USB and DAP settings and the audio info sheet '
-        '(new engine: $ffaudio)', (tester) async {
-      _engine(ffaudio);
-      final before = musicPlayerRuntime.settings;
-      musicPlayerRuntime.configure(_stored);
-      addTearDown(() => musicPlayerRuntime.configure(before));
-      final metadata = PlayerMetadataController(
-        readMetadata: (_) async => const {'format': 'flac'},
-      );
-      addTearDown(metadata.dispose);
-      await metadata.load(
-        const MediaItem(
-          id: 'track',
-          title: 'Track',
-          extras: {'source': 'https://example.test/song.flac'},
-        ),
-      );
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Builder(
-              builder: (context) => TextButton(
-                onPressed: () =>
-                    showAudioInfoSheet(context, metadata: metadata),
-                child: const Text('open'),
-              ),
+  testWidgets('stored old settings and the AutoMix options and '
+      'normalization', (tester) async {
+    await _pumpPage(tester, settings: _stored);
+    expect(
+      tester
+          .widget<PlaybackNormalizationSettings>(
+            find.byType(PlaybackNormalizationSettings),
+          )
+          .enabled,
+      isTrue,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Transition effect'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final sliders = tester.widgetList<AppSlider>(
+      find.descendant(
+        of: find.byType(AutoMixSettings),
+        matching: find.byType(AppSlider),
+      ),
+    );
+    expect(sliders, isNotEmpty);
+    expect(sliders.every((slider) => slider.onChanged != null), isTrue);
+    // Albums played straight through.
+    final albums = find.byWidgetPredicate(
+      (widget) =>
+          widget is SettingsSwitchItem &&
+          widget.title ==
+              AppLocalizations.of(
+                tester.element(find.byType(PlaybackSettingsPage)),
+              ).autoMixAlbumsStraight,
+    );
+    await tester.scrollUntilVisible(
+      albums,
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<SettingsSwitchItem>(albums).enabled, isTrue);
+  });
+
+  testWidgets('stored old settings and the audio info sheet '
+      '', (tester) async {
+    final before = musicPlayerRuntime.settings;
+    musicPlayerRuntime.configure(_stored);
+    addTearDown(() => musicPlayerRuntime.configure(before));
+    final metadata = PlayerMetadataController(
+      readMetadata: (_) async => const {'format': 'flac'},
+    );
+    addTearDown(metadata.dispose);
+    await metadata.load(
+      const MediaItem(
+        id: 'track',
+        title: 'Track',
+        extras: {'source': 'https://example.test/song.flac'},
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showAudioInfoSheet(context, metadata: metadata),
+              child: const Text('open'),
             ),
           ),
         ),
-      );
-      final l10n = AppLocalizations.of(tester.element(find.text('open')));
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text(l10n.libraryPlaybackNormalization),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      expect(
-        find.text(l10n.audioInfoBypassed),
-        ffaudio ? findsNothing : findsOneWidget,
-      );
-      expect(find.text(l10n.usbBitPerfect), findsNWidgets(ffaudio ? 0 : 1));
-    });
-  }
+      ),
+    );
+    final l10n = AppLocalizations.of(tester.element(find.text('open')));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text(l10n.libraryPlaybackNormalization),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text(l10n.audioInfoBypassed), findsNothing);
+  });
 }

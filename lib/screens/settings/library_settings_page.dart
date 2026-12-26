@@ -1010,7 +1010,9 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
               glass: true,
               icon: Icons.info_outline,
               title: context.l10n.libraryAbout,
-              message: context.l10n.libraryAboutDescription,
+              message:
+                  '${context.l10n.libraryAboutDescription} '
+                  '${context.l10n.libraryAboutAc4}',
               margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             ),
           ),

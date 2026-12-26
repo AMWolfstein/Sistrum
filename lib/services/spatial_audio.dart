@@ -4,7 +4,6 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('SpatialAudio');
@@ -78,12 +77,6 @@ class SpatialAudioState {
 
 /// What the system does with songs while the Spatial audio setting is on.
 enum SpatialAudioStatus {
-  /// Android: the direct USB path bypasses the platform mixer.
-  directUsb,
-
-  /// Android: AAudio exclusive bypasses the platform mixer.
-  directAAudio,
-
   systemOff,
   unavailable,
   stereo,
@@ -96,18 +89,12 @@ SpatialAudioStatus? spatialAudioStatus({
   required bool enabled,
   required SpatialAudioPlatform platform,
   SpatialAudioState? state,
-  UsbAudioStatus? usb,
 }) {
   if (!enabled) return null;
   switch (platform) {
     case SpatialAudioPlatform.none:
       return null;
     case SpatialAudioPlatform.android:
-      if (usb?.reason == 'active') {
-        return usb?.driver == 'aaudio_exclusive'
-            ? SpatialAudioStatus.directAAudio
-            : SpatialAudioStatus.directUsb;
-      }
       if (state == null) return null;
       if (state.available != true) return SpatialAudioStatus.unavailable;
       if (state.enabled == false) return SpatialAudioStatus.systemOff;
@@ -127,8 +114,6 @@ String spatialAudioStatusLabel(
   AppLocalizations l10n,
   SpatialAudioStatus status,
 ) => switch (status) {
-  SpatialAudioStatus.directUsb => l10n.spatialAudioDirectUsb,
-  SpatialAudioStatus.directAAudio => l10n.spatialAudioDirectAAudio,
   SpatialAudioStatus.systemOff => l10n.spatialAudioSystemOff,
   SpatialAudioStatus.unavailable => l10n.spatialAudioUnavailable,
   SpatialAudioStatus.stereo => l10n.spatialAudioStereo,

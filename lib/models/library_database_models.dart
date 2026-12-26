@@ -6,15 +6,22 @@ import 'package:mornye/utils/string_utils.dart';
 const libraryAudioMetadataScanVersion = 4;
 const libraryLyricsMetadataScanVersion = 3;
 
+/// Stored formats of rows an older build indexed from AC-4, which scans now
+/// leave out. A snapshot of known files marks them as changed once, so the next
+/// scan reads them again and drops them.
+const libraryLeftOutFormats = {'ac4', 'cue+ac4'};
+
 typedef LibraryFilePathRow = ({String id, String sourceId, String filePath});
 
 int libraryIncrementalSnapshotModTime({
   required int storedModTime,
   required int storedScanVersion,
+  String? storedFormat,
 }) {
-  return storedScanVersion >= libraryAudioMetadataScanVersion
-      ? storedModTime
-      : -1;
+  final current =
+      storedScanVersion >= libraryAudioMetadataScanVersion &&
+      !libraryLeftOutFormats.contains(storedFormat?.toLowerCase());
+  return current ? storedModTime : -1;
 }
 
 class LocalLibraryItem {

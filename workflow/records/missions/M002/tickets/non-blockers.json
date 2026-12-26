@@ -74,6 +74,21 @@
     ],
     "was_non_blocking": true
   },
+  "F-200ae2c6c851aa71": {
+    "accepted_risk": false,
+    "at": "2026-12-26T15:00:33.968526+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Cast handoff lacks direct coverage with AutoMix enabled.",
+    "evidence": "The handoff case near line 1239 uses default AutoMix off. music_player_automix.dart:94-95 excludes active Cast. Existing tests would not directly catch removal of that condition.",
+    "fix": "Exercise two songs with AutoMix enabled through Cast handoff, advance through the fade window and assert ordinary receiver playback with no local mix.",
+    "id": "F-200ae2c6c851aa71",
+    "path": "test/music_player_runtime_test.dart",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T006"
+    ],
+    "was_non_blocking": true
+  },
   "F-24808ab4f9c00cff": {
     "accepted_risk": false,
     "at": "2026-12-23T23:12:29.063667+00:00",
@@ -284,6 +299,21 @@
     ],
     "was_non_blocking": true
   },
+  "F-72045ff8c24c882e": {
+    "accepted_risk": false,
+    "at": "2026-12-26T15:00:33.968502+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Background pause check intermittently exceeds the 100 ms absolute position tolerance.",
+    "evidence": "Confirmed intermittent assertion failure, cause undetermined. background-fail1.log:420-425 shows 195.517 ms absolute drift over the 5 s interval in android_background_playback_test.dart:109-116. Direction and audible output were not measured. Deck pause and mixer ramp are unchanged. Two later focused passes were reported and I verified the final background log passed. Preserve the earlier failure. No current exception or established playback regression.",
+    "fix": "Record timestamped position, pause and output state around the command in T007. Diagnose the mismatch without weakening the 100 ms bound.",
+    "id": "F-72045ff8c24c882e",
+    "path": "integration_test/android_background_playback_test.dart",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T006"
+    ],
+    "was_non_blocking": true
+  },
   "F-839113b99227d78e": {
     "accepted_risk": false,
     "at": "2026-12-23T23:12:29.063520+00:00",
@@ -479,6 +509,21 @@
     ],
     "was_non_blocking": true
   },
+  "F-d2b8caa521f713b3": {
+    "accepted_risk": false,
+    "at": "2026-12-26T15:00:33.968546+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "A stray ac-4 box outside stsd can cause a false AC-4 exclusion.",
+    "evidence": "has_ac4_audio at lines 61-76 uses find_sample_entry, which accepts recognized box types at any visited depth, including immediately under moov before a supported track. No byte-search fallback is involved. No ordinary affected file observed.",
+    "fix": "Restrict the exclusion proof to a sample entry in the audio track stsd. Add a supported track preceded by a stray ac-4 box as a negative control.",
+    "id": "F-d2b8caa521f713b3",
+    "path": "rust_backend/crates/core/src/media/mp4.rs",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T006"
+    ],
+    "was_non_blocking": true
+  },
   "F-d8c9491aede1e529": {
     "accepted_risk": false,
     "at": "2026-12-22T23:33:33.347808+00:00",
@@ -566,6 +611,21 @@
     "status": "OPEN",
     "tasks": [
       "M002-T002"
+    ],
+    "was_non_blocking": true
+  },
+  "F-f88e2a7ef23a09d1": {
+    "accepted_risk": false,
+    "at": "2026-12-26T15:00:33.968460+00:00",
+    "classification": "NON_BLOCKING",
+    "description": "Scan accepts supported content with Dolby suffixes that the full metadata probe and some tag saves reject.",
+    "evidence": "Confirmed for full reads and some saves. tags/library.rs:148-152,185-192 admits supported content under Dolby suffixes. mobile/src/tags.rs:317 and tags/file.rs:165-177 reject those path or display-name suffixes before parsing. PlayerMetadataController falls back. A non-MP4 FLAC named .ac4 lacks a native suffix match and the fallback codec in metadata_persistence_service.dart:154-165,190-200. backend/tags.rs:108-117,157-163 can still write an MP4 recognized by ftyp. No demonstrated regression in existing AC-4 repair or native MP4 tagging. Low priority for T007.",
+    "fix": "Use validated container information for supported probes and writes. Check direct and descriptor reads, mismatched names, sidecars and safe refusal for unsupported raw writes.",
+    "id": "F-f88e2a7ef23a09d1",
+    "path": "rust_backend/crates/core/src/tags/library.rs",
+    "status": "OPEN",
+    "tasks": [
+      "M002-T006"
     ],
     "was_non_blocking": true
   }

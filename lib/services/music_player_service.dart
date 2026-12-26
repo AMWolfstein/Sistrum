@@ -26,7 +26,6 @@ import 'package:mornye/services/playback_automation.dart';
 import 'package:mornye/services/playback_session_writer.dart';
 import 'package:mornye/services/content_uri_playback_cache.dart';
 import 'package:mornye/services/player_lyrics_persistence.dart';
-import 'package:mornye/services/direct_usb_handover.dart';
 import 'package:mornye/services/file_access_check.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/cast_playback_deck.dart'
@@ -34,16 +33,11 @@ import 'package:mornye/services/cast_playback_deck.dart'
 import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/ffaudio_playback_deck.dart';
-import 'package:mornye/services/media3_playback_deck.dart'
-    show Media3EngineDeck, Media3PlaybackDeck;
-import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/services/queue_dedup.dart';
-import 'package:mornye/services/switching_playback_deck.dart';
 import 'package:mornye/services/automix_analysis.dart';
 import 'package:ffmpeg_kit_flutter_new_audio/ffaudio.dart';
-import 'package:mornye/services/automix_phase_lock.dart';
 import 'package:mornye/services/autoplay_personalization.dart';
 import 'package:mornye/services/autoplay_history.dart';
 import 'package:mornye/services/autoplay_signal.dart';
@@ -88,25 +82,10 @@ typedef PlaybackQueueLoader =
       Future<void> cancelled,
     );
 
-void _rememberSourceFormat(
-  PlaybackDeck deck,
-  String path,
-  PlayableMedia media,
-) {
-  final engine = deck is ClipPlaybackDeck ? deck.inner : deck;
-  if (engine is Media3EngineDeck) {
-    engine.rememberSourceFormat(
-      path,
-      media.format ?? fileExtension(media.source),
-    );
-  }
-}
-
 /// Gain and rate the player applies to the current track.
 class PlaybackProcessing {
   const PlaybackProcessing({
     required this.normalizationGain,
-    required this.direct,
     required this.autoMixRate,
     this.equalizerActive = false,
     this.normalizationBypassed = false,
@@ -115,9 +94,6 @@ class PlaybackProcessing {
 
   /// Linear volume from ReplayGain normalization; 1 when none applies.
   final double normalizationGain;
-
-  /// A verified native direct path that bypasses the system mixer and DSP.
-  final bool direct;
 
   /// AutoMix tempo matching; 1 outside a transition.
   final double autoMixRate;
@@ -300,8 +276,6 @@ class MusicPlayerHandler extends BaseAudioHandler
 
   bool _pausedByInterruption = false;
   bool _interruptionActive = false;
-  int _usbFocusCheck = 0;
-  int _usbNoisyCheck = 0;
   int _callWait = 0;
   int _deniedFocusRetries = 0;
   bool _userPaused = false;
@@ -388,13 +362,8 @@ class MusicPlayerHandler extends BaseAudioHandler
             settings.playbackNormalizationBoost) {
       reapplyNormalization();
     }
-    // A prepared or queued next song must not keep the engine it was
-    // prepared on; it prepares again on the new one.
-    final engineChanged = previous.media3Engine != settings.media3Engine;
     if (previous.autoMix != settings.autoMix ||
-        previous.autoMixOptions != settings.autoMixOptions ||
-        previous.usbBitPerfect != settings.usbBitPerfect ||
-        engineChanged) {
+        previous.autoMixOptions != settings.autoMixOptions) {
       unawaited(_autoMix.cancel());
     } else if (previous.autoMixAlbumsStraight !=
             settings.autoMixAlbumsStraight &&
@@ -404,9 +373,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     }
     if (previous.gaplessPlayback != settings.gaplessPlayback ||
         previous.autoMix != settings.autoMix ||
-        previous.autoMixAlbumsStraight != settings.autoMixAlbumsStraight ||
-        previous.usbBitPerfect != settings.usbBitPerfect ||
-        engineChanged) {
+        previous.autoMixAlbumsStraight != settings.autoMixAlbumsStraight) {
       unawaited(_gapless.cancel());
     }
     if (previous.playbackSpeed != settings.playbackSpeed ||
@@ -414,19 +381,10 @@ class MusicPlayerHandler extends BaseAudioHandler
         previous.playbackPitch != settings.playbackPitch) {
       _dropMismatchedTransitions();
     }
-    // Turning the Direct USB driver on asks for USB access again after the
-    // user declined it.
-    if (settings.usbBitPerfect &&
-        settings.usbDirect &&
-        !(previous.usbBitPerfect && previous.usbDirect)) {
-      unawaited(AudioplayersPlaybackDeck.forgetUsbPermissionDenial());
-    }
-    // USB changes apply at the next source boundary, without raising volume.
     if ((previous.playerMode == 'internal') !=
             (settings.playerMode == 'internal') ||
         previous.pauseOnMute != settings.pauseOnMute ||
-        previous.headphoneResume != settings.headphoneResume ||
-        previous.usbBitPerfect != settings.usbBitPerfect) {
+        previous.headphoneResume != settings.headphoneResume) {
       _refreshPlaybackAutomation();
     }
     if (previous.musicHaptics != settings.musicHaptics ||
@@ -498,14 +456,10 @@ class MusicPlayerHandler extends BaseAudioHandler
       play: play,
       onError: (error) => _log.w('Automatic playback failed: $error'),
       onMutedPause: _runtime.notifyMutedPlayback,
-      usbHandover: () => directUsbHandover.active,
       log: _log.i,
     );
-    _autoMix = _MusicAutoMix(
-      this,
-      autoMixAnalyzer ?? AutoMixAnalyzer(),
-      autoMixEffectRenderer ?? AutoMixEffectRenderer(),
-    );
+    // `autoMixEffectRenderer` is not used: the engine mixes by itself.
+    _autoMix = _MusicAutoMix(this, autoMixAnalyzer ?? AutoMixAnalyzer());
     _autoplay = _MusicAutoplay(
       this,
       autoplayLibraryLoader ?? (seed) => loadAutoplayLibrary(seed, _runtime),
@@ -645,13 +599,9 @@ class MusicPlayerHandler extends BaseAudioHandler
     playbackTempoSupportRevision.addListener(_tempoChanged);
     _dependencies.songTempoStore.addListener(_songTemposChanged);
     unawaited(_dependencies.songTempoStore.load());
-    usbAudioStatus.addListener(refreshPlaybackOutput);
     _watchGateway(_dependencies.streamGateway);
 
     _listenToPlayer(_player);
-    if (_dependencies.isAndroid) {
-      usbHardwareVolume.addListener(_updateAndroidVolume);
-    }
     _updateAndroidVolume();
     _cast.initialize();
   }
@@ -772,13 +722,8 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// never a device's name or address.
   void refreshPlaybackOutput() {
     if (_disposed) return;
-    final usb = usbAudioStatus.value;
     _runtime.personalization.output = playbackOutputKind(
       devices: _outputDevices,
-      dac:
-          _settings.usbBitPerfect &&
-          usb.driver == 'usb_direct' &&
-          usb.reason == 'active',
       elsewhere: _cast.active,
     );
   }
@@ -1052,11 +997,6 @@ class MusicPlayerHandler extends BaseAudioHandler
             // Some calls in other apps take focus for good and never give it
             // back, so only their end can resume the music.
             final permanent = event.type == AudioInterruptionType.unknown;
-            if (_holdsUsbDac) {
-              unawaited(_keepPlayingOnUsbDac(permanent: permanent));
-              return;
-            }
-
             _interruptionActive = true;
             _pausedByInterruption =
                 _player.state == PlaybackDeckState.playing ||
@@ -1086,21 +1026,10 @@ class MusicPlayerHandler extends BaseAudioHandler
       _subscriptions.add(
         session.becomingNoisyEventStream.listen((_) {
           if (_cast.active) return;
-          // Direct USB took the DAC from Android, which some phones report
-          // as an unplug. A DAC that really left stops its own output.
-          if (_holdsUsbDac) {
-            _log.i('Becoming noisy ignored: Direct USB holds the DAC');
-            return;
-          }
           // Headphones unplugged / output route lost.
           final wasPlaying =
               _player.state == PlaybackDeckState.playing ||
               playbackState.value.playing;
-          // The same report can arrive while a song load takes the DAC.
-          if (directUsbHandover.holds) {
-            unawaited(_noisyWhileUsbOpens(wasPlaying: wasPlaying));
-            return;
-          }
           _pausedByInterruption = false;
           unawaited(
             _pauseForFocusLoss(reason: 'becoming noisy', noisy: wasPlaying),
@@ -1120,8 +1049,7 @@ class MusicPlayerHandler extends BaseAudioHandler
         !_cast.active &&
         true &&
         _settings.playerMode == 'internal' &&
-        _settings.pauseOnMute &&
-        !_settings.usbBitPerfect;
+        _settings.pauseOnMute;
     // Android and iOS: phones and tablets pair Bluetooth or USB headphones
     // too.
     final headphoneResume = !_cast.active && _settings.playerMode == 'internal'
@@ -1192,57 +1120,6 @@ class MusicPlayerHandler extends BaseAudioHandler
       _interruptionActive ||
       _userPaused ||
       _playbackError != null;
-
-  /// Direct USB playing on a DAC that Android's mixer no longer reaches.
-  /// Another app cannot sound through it, so its focus does not pause.
-  bool get _holdsUsbDac =>
-      _player.isDirect &&
-      _player.state == PlaybackDeckState.playing &&
-      usbAudioStatus.value.driver == 'usb_direct' &&
-      usbAudioStatus.value.reason == 'active';
-
-  /// An unplug report while a Direct USB load takes the DAC counts only if
-  /// the load ends without Direct USB holding it (the DAC really left).
-  Future<void> _noisyWhileUsbOpens({required bool wasPlaying}) async {
-    final generation = _playRequestGeneration;
-    final check = ++_usbNoisyCheck;
-    _log.i('Becoming noisy deferred: Direct USB is taking the DAC');
-    // Two minutes covers the minute a load can wait for USB access.
-    for (var tick = 0; tick < 1200; tick++) {
-      if (!directUsbHandover.holds) break;
-      if (_player.isDirect) {
-        _log.i('Becoming noisy ignored: Direct USB took the DAC');
-        return;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      if (_disposed ||
-          check != _usbNoisyCheck ||
-          generation != _playRequestGeneration) {
-        return;
-      }
-    }
-    if (directUsbHandover.holds) return;
-    _pausedByInterruption = false;
-    await _pauseForFocusLoss(reason: 'becoming noisy', noisy: wasPlaying);
-  }
-
-  /// Keeps playing through a lost focus, unless a call takes it. A call can
-  /// set its mode just after taking focus, so it is asked again a second on.
-  Future<void> _keepPlayingOnUsbDac({required bool permanent}) async {
-    final check = ++_usbFocusCheck;
-    _log.i('Audio interruption ignored: Direct USB holds the DAC');
-    for (final wait in const [Duration.zero, Duration(seconds: 1)]) {
-      if (wait > Duration.zero) await Future<void>.delayed(wait);
-      if (_disposed || check != _usbFocusCheck || !_holdsUsbDac) return;
-      if (!await _dependencies.callActive()) continue;
-      if (_disposed || check != _usbFocusCheck || !_holdsUsbDac) return;
-      _interruptionActive = true;
-      _pausedByInterruption = true;
-      await _pauseForFocusLoss(reason: 'a call');
-      if (permanent) _playWhenCallEnds(_playRequestGeneration);
-      return;
-    }
-  }
 
   /// Resumes music a call paused for good once the call ends. A call can
   /// set its mode just after taking focus, so it is asked again a second on.
@@ -1793,9 +1670,7 @@ class MusicPlayerHandler extends BaseAudioHandler
           'https',
         }.contains(Uri.tryParse(path)?.scheme) ||
         // A network song keeps its loudness whether or not it is cached.
-        !_settings.playbackNormalization ||
-        _settings.usbBitPerfect ||
-        _player.isDirect) {
+        !_settings.playbackNormalization) {
       return 1.0;
     }
     return _normalizationCache.volumeFor(
@@ -1812,54 +1687,24 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// audio information sheet.
   PlaybackProcessing get processing {
     final player = _activeDeck;
-    final appliedGain = switch (player) {
-      AudioplayersPlaybackDeck() => min(
-        _normalizationVolume,
-        player.maximumAppliedGain,
-      ),
-      Media3PlaybackDeck() => min(
-        _normalizationVolume,
-        player.maximumAppliedGain,
-      ),
-      FFaudioPlaybackDeck() => min(
-        _normalizationVolume,
-        player.maximumAppliedGain,
-      ),
-      _ => _normalizationVolume,
-    };
     return PlaybackProcessing(
-      normalizationGain: appliedGain,
-      direct: _player.isDirect,
+      normalizationGain: player is FFaudioPlaybackDeck
+          ? min(_normalizationVolume, player.maximumAppliedGain)
+          : _normalizationVolume,
       autoMixRate: _autoMix.rate,
       equalizerActive:
           _sourceReady &&
-          switch (player) {
-            AudioplayersPlaybackDeck() => player.appliesEqualizer,
-            Media3PlaybackDeck() => equalizerApplied(player.playerId),
-            FFaudioPlaybackDeck() => equalizerApplied(player.playerId),
-            _ => false,
-          },
+          player is FFaudioPlaybackDeck &&
+          equalizerApplied(player.playerId),
       castDevice: _cast.active ? _cast.output?.deviceName ?? '' : null,
-      normalizationBypassed:
-          _cast.active ||
-          _player.isDirect ||
-          _settings.usbBitPerfect ||
-          _current?.isNetwork == true,
+      normalizationBypassed: _cast.active || _current?.isNetwork == true,
     );
   }
 
   PlaybackDeck get _activeDeck => switch (_player) {
-    ClipPlaybackDeck(inner: SwitchingPlaybackDeck(:final activeDeck)) =>
-      activeDeck,
     ClipPlaybackDeck(:final inner) => inner,
-    SwitchingPlaybackDeck(:final activeDeck) => activeDeck,
     final deck => deck,
   };
-
-  Future<void> refreshOutputStatus() async {
-    final player = _activeDeck;
-    if (player is AudioplayersPlaybackDeck) await player.refreshNativeStatus();
-  }
 
   /// Re-applies normalization to the playing track when the setting flips.
   void reapplyNormalization() {
@@ -2303,10 +2148,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     final current = _current;
     if (current == null) return;
     final mixed = _autoMix._next;
-    if (mixed != null &&
-        !_autoMix._starting &&
-        !_autoMix.crossfading &&
-        !_sameTempo(current, mixed)) {
+    if (mixed != null && !_autoMix.crossfading && !_sameTempo(current, mixed)) {
       unawaited(_autoMix.cancel());
     }
     final gapless = _gapless._next;
@@ -2862,15 +2704,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     return operation;
   }
 
-  /// Whether only a DSD output can play [media]. The FFaudio engine decodes
-  /// DSD to PCM, so with it every song loads alike.
-  static bool _requiresDsd(PlayableMedia media) =>
-      !playbackFFaudioEngine.value &&
-      (media.bitDepth == 1 ||
-          const ['dsf', 'dff'].contains(media.format?.toLowerCase()) ||
-          media.source.toLowerCase().endsWith('.dsf') ||
-          media.source.toLowerCase().endsWith('.dff'));
-
   /// Starts [path] and returns what plays: [path], or a FLAC copy when
   /// AVPlayer cannot open it. A CUE track passes its [audio] file and [clip].
   Future<String> _startResolvedSource(
@@ -2882,46 +2715,23 @@ class MusicPlayerHandler extends BaseAudioHandler
     PlayableMedia? audio,
     PlaybackClip? clip,
   }) async {
-    final file = audio ?? media;
-    _rememberSourceFormat(_player, path, file);
     if (_player case final ClipPlaybackDeck deck) deck.clip = clip;
-    // AudioPlayer.play combines prepare/seek/resume without a cancellation
-    // boundary. A late prepare from an old request could resume the wrong
-    // source. Serialize preparation and recheck before making it audible.
+    // Preparing, seeking and resuming have no cancellation boundary. A late
+    // prepare from an old request could resume the wrong source. Serialize
+    // preparation and recheck before making it audible.
     // Link may resolve a network song to its completed local copy.
     // A file still arriving resolves to its HTTP stream instead.
     final streams = const {
       'http',
       'https',
     }.contains(Uri.tryParse(path)?.scheme);
-    if (_settings.usbBitPerfect && _dependencies.isAndroid) {
-      // The USB output plays whole local files only: a song that streams
-      // goes through Android's mixer, at the level the DAC was left on.
-      final scheme = Uri.tryParse(media.source)?.scheme ?? '';
-      final kind = scheme.isEmpty ? 'file' : scheme;
-      _log.i(
-        streams
-            ? 'USB output not used: this song streams ($kind source)'
-            : 'USB output requested ($kind source)',
-      );
-    }
     if (streams) {
       await _player.setNetworkSource(
         path,
         arriving: _runtime.streamsArrivingFile(path),
       );
     } else {
-      await _player.setFileSource(
-        path,
-        preferBitPerfect: _settings.usbBitPerfect,
-        directUsb: _settings.usbDirect,
-        allowFixedVolume: _settings.usbAllowFixedVolume,
-        dapExclusive: _settings.dapExclusive,
-        allowDop: _settings.usbDsdOverPcm,
-        usbMaxSampleRate: _settings.usbMaxSampleRate,
-        usbDitherHighPass: _settings.usbDitherHighPass,
-        requiresDsd: _requiresDsd(file),
-      );
+      await _player.setFileSource(path);
     }
     if (!_isCurrentPlayRequest(generation, media)) return path;
     if (position != null) {
@@ -3177,9 +2987,8 @@ class MusicPlayerHandler extends BaseAudioHandler
           playbackLease = null;
         }
       } catch (directError) {
-        if (directError is UsbOutputUnavailable ||
-            // A copy would need the same decoder.
-            (directError is FFaudioException && directError.unsupported) ||
+        // A copy would need the same decoder.
+        if ((directError is FFaudioException && directError.unsupported) ||
             playbackLease == null ||
             !_isCurrentPlayRequest(generation, media)) {
           rethrow;
@@ -3251,7 +3060,7 @@ class MusicPlayerHandler extends BaseAudioHandler
         resolved,
         generation,
         startPaused: startPaused,
-        sourceFailed: openingSource && e is! UsbOutputUnavailable,
+        sourceFailed: openingSource,
       )) {
         return;
       }
@@ -3858,11 +3667,6 @@ class MusicPlayerHandler extends BaseAudioHandler
       if (generation != _playRequestGeneration || _disposed) return;
       _saveProgress(_current, position);
     }
-    if (_dependencies.isAndroid &&
-        _settings.usbBitPerfect &&
-        _settings.usbDirect) {
-      await AudioplayersPlaybackDeck.endUsbSession();
-    }
     await _player.stop();
     safPlayerLyrics.release(_player);
     if (generation != _playRequestGeneration || _disposed) return;
@@ -4286,41 +4090,28 @@ class MusicPlayerHandler extends BaseAudioHandler
   void _updateAndroidVolume() {
     if (_disposed) return;
     final cast = _cast.active ? _cast.output : null;
-    final usb = _dependencies.isAndroid && cast == null
-        ? usbHardwareVolume.value
-        : null;
-    final level = cast != null && cast.hasVolume ? cast.volume : usb?.fraction;
-    final maxVolume = usb?.intervals ?? 100;
-    final info = level == null
-        ? LocalAndroidPlaybackInfo()
-        : RemoteAndroidPlaybackInfo(
-            volumeControlType: usb?.available == false
-                ? AndroidVolumeControlType.fixed
-                : AndroidVolumeControlType.absolute,
-            maxVolume: maxVolume,
-            volume: (level.clamp(0.0, 1.0) * maxVolume).round(),
-          );
+    final info = cast != null && cast.hasVolume
+        ? RemoteAndroidPlaybackInfo(
+            volumeControlType: AndroidVolumeControlType.absolute,
+            maxVolume: 100,
+            volume: (cast.volume.clamp(0.0, 1.0) * 100).round(),
+          )
+        : LocalAndroidPlaybackInfo();
     if (androidPlaybackInfo.valueOrNull != info) androidPlaybackInfo.add(info);
   }
 
   @override
   Future<void> androidSetRemoteVolume(int volumeIndex) async {
-    if (_disposed) return;
-    if (_cast.active) return _cast.setVolume(volumeIndex);
-    if (_dependencies.isAndroid) {
-      await setUsbHardwareVolume(
-        volumeIndex / (usbHardwareVolume.value?.intervals ?? 100),
-      );
-    }
+    if (_disposed || !_cast.active) return;
+    await _cast.setVolume(volumeIndex);
   }
 
   @override
   Future<void> androidAdjustRemoteVolume(
     AndroidVolumeDirection direction,
   ) async {
-    if (_disposed) return;
-    if (_cast.active) return _cast.adjustVolume(direction);
-    if (_dependencies.isAndroid) await adjustUsbHardwareVolume(direction.index);
+    if (_disposed || !_cast.active) return;
+    await _cast.adjustVolume(direction);
   }
 
   Future<void> _dispose() async {
@@ -4331,10 +4122,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     playbackSpeed.removeListener(_tempoChanged);
     playbackTempoSupportRevision.removeListener(_tempoChanged);
     _dependencies.songTempoStore.removeListener(_songTemposChanged);
-    usbAudioStatus.removeListener(refreshPlaybackOutput);
-    if (_dependencies.isAndroid) {
-      usbHardwareVolume.removeListener(_updateAndroidVolume);
-    }
     _watchedGateway?.live.removeListener(_liveInfoChanged);
     _watchedGateway = null;
     _liveRetryTimer?.cancel();

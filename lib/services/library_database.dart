@@ -1188,7 +1188,7 @@ class LibraryDatabase {
     final db = await database;
     final rows = await db.rawQuery(
       'SELECT file_path, COALESCE(file_mod_time, 0) AS file_mod_time, '
-      'audio_metadata_scan_version FROM library '
+      'audio_metadata_scan_version, format FROM library '
       '${sourceId == null ? '' : 'WHERE source_id = ?'}',
       sourceId == null ? const [] : [sourceId],
     );
@@ -1199,10 +1199,11 @@ class LibraryDatabase {
       final scanVersion =
           (row['audio_metadata_scan_version'] as num?)?.toInt() ?? 0;
       // A sentinel timestamp keeps the path in deletion/dedup checks while
-      // making the incremental scanner treat a legacy row as changed once.
+      // making the incremental scanner treat an outdated row as changed once.
       result[path] = libraryIncrementalSnapshotModTime(
         storedModTime: modTime,
         storedScanVersion: scanVersion,
+        storedFormat: row['format'] as String?,
       );
     }
     return result;

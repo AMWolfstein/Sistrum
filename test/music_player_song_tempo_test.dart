@@ -27,13 +27,14 @@ Future<void> _playNearTheEnd() async {
 }
 
 void main() {
-  setUpMusicPlayerHarness();
   tearDown(() {
     playbackSpeed.value = 1;
     playbackPitch.value = PlaybackPitch.none;
   });
 
   group('gapless', () {
+    setUpMusicPlayerHarness();
+
     fakeTimeTest('a next song at another speed starts at its own', () async {
       await _remember(_tracks[1], const SongTempo(speed: 1.5));
       setGaplessEnabled(true);
@@ -85,7 +86,10 @@ void main() {
     });
   });
 
+  // Only the engine plays two songs at once, so these run on it.
   group('AutoMix', () {
+    setUpMusicPlayerHarness(ffaudio: true);
+
     fakeTimeTest(
       'leaves a song at another pitch to the ordinary transition',
       () async {
@@ -94,9 +98,9 @@ void main() {
         await handler.setQueueAndPlay(_tracks);
         await Future<void>.delayed(const Duration(seconds: 1));
         expect(analyzer.calls, isEmpty);
-        expect(native.live, {'music-player'});
+        expect(engine.queued, 0);
 
-        await native.complete('music-player');
+        engine.end(engine.current);
         await _until(() => handler.mediaItem.value?.id == 'two');
         expect(playbackPitch.value, const PlaybackPitch(semitones: -2));
       },
@@ -106,11 +110,12 @@ void main() {
       setAutoMixEnabled(true);
       await handler.setQueueAndPlay(_tracks);
       await _until(() => analyzer.calls.length >= 2);
-      await _until(() => native.live.length == 2);
+      await _until(() => engine.queued != 0);
+      expect(engine.sources[engine.queued], '/two.flac');
 
       await _remember(_tracks[1], const SongTempo(speed: 1.5));
-      await _until(() => native.live.length == 1);
-      expect(native.live, {'music-player'});
+      await _until(() => engine.queued == 0);
+      expect(engine.sources[engine.current], '/one.flac');
     });
   });
 }

@@ -1,34 +1,7 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 import 'package:mornye/models/equalizer_settings.dart';
-import 'package:mornye/services/playback_deck.dart';
 
-/// The part of a deck volume above 1, in dB, that a deck raises through its
-/// equalizer's input gain. Half-decibel steps keep a fade across it from
-/// rewriting the equalizer on every step.
-double normalizationBoostDb(double volume) =>
-    volume <= 1 ? 0 : (40 * log(volume) / ln10 - 1e-9).ceil() / 2;
-
-/// [settings] with up to [boostDb] more input gain, and the boost that fits
-/// the input range. A switched off equalizer turns flat with its limiter on.
-({EqualizerSettings settings, double boostDb}) boostEqualizer(
-  EqualizerSettings settings,
-  double boostDb,
-) {
-  final base = settings.enabled
-      ? settings
-      : const EqualizerSettings(enabled: true);
-  final fits = min(boostDb, 12 - base.inputGain);
-  if (fits <= 0) return (settings: settings, boostDb: 0);
-  return (settings: base.copyWith(preamp: base.preamp + fits), boostDb: fits);
-}
-
-/// The FFaudio engine has the parametric filters itself; the older engines
-/// need the Media3 one.
-bool get enginePlaysFilters => playbackFFaudioEngine.value;
-
-/// Shared by every playback deck, including AutoMix's incoming/outgoing decks.
+/// Shared by every playback deck.
 final playbackEqualizer = ValueNotifier<EqualizerSettings>(
   const EqualizerSettings(),
 );

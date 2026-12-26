@@ -1,14 +1,11 @@
-{
-  "folderPlaylistMissing": "{count} unavailable",
+{"folderPlaylistMissing": "{count} unavailable",
   "@folderPlaylistMissing": {"placeholders": {"count": {"type": "int"}}},
   "folderPlaylistAmbiguous": "{count} with multiple matches",
   "@folderPlaylistAmbiguous": {"placeholders": {"count": {"type": "int"}}},
   "folderPlaylistReadFailed": "Could not read this playlist from its Library folder.",
   "precisePlayerVolume": "Fine player volume",
-  "precisePlayerVolumeHint": "Adjust app volume in 1% steps. Your phone buttons still control system volume. Direct USB uses the DAC's volume control.",
+  "precisePlayerVolumeHint": "Adjust app volume in 1% steps. Your phone buttons still control system volume.",
   "precisePlayerVolumeReset": "Turning this off restores app volume to 100%. Your system volume stays at its current level.",
-  "usbVolumeResolution": "{step} dB per step",
-  "@usbVolumeResolution": {"placeholders": {"step": {"type": "String"}}},
   "audioInfoUnityGain": "No gain adjustment (0 dB)",
   "libraryLyricsSearchDescription": "Search lyrics saved in your songs. The first search may take a while; you can switch filters to stop it.",
   "libraryLyricsIndexing": "Preparing lyrics search: {count} songs checked",
@@ -48,23 +45,11 @@
   "sectionPlayer": "Player",
   "sectionVolumeAndTransitions": "Volume and transitions",
   "sectionAudioOutput": "Audio output",
-  "newPlaybackEngine": "New playback engine",
-  "@newPlaybackEngine": {
-    "description": "Android Playback setting, marked Beta, that plays music through the app's own audio engine instead of the system media player"
-  },
-  "newPlaybackEngineDescription": "Plays through the app's own engine instead of the phone's media player. Turn it off if songs fail to play or sound wrong. Applies from the next song.",
-  "@newPlaybackEngineDescription": {
-    "description": "Subtitle of the New playback engine switch. 'Crackle' means short clicks or static in the sound"
-  },
   "skipSilence": "Skip silence",
   "@skipSilence": {
     "description": "Android Playback setting that jumps over silent passages in songs"
   },
   "skipSilenceDescription": "Jumps over silent parts of songs. While on, songs are decoded at 16-bit.",
-  "skipSilenceNeedsEngine": "Turn on the new playback engine to use this.",
-  "@skipSilenceNeedsEngine": {
-    "description": "Added to the Skip silence subtitle while the New playback engine is off, which disables the switch"
-  },
   "skipSilenceAutoMix": "Off while AutoMix is on.",
   "@skipSilenceAutoMix": {
     "description": "Added to the Skip silence subtitle while AutoMix is on, which suspends silence skipping"
@@ -74,10 +59,6 @@
     "description": "Playback setting (Android) that lets the system's own spatial audio process songs"
   },
   "spatialAudioDescription": "Lets the system spatialize songs on headphones and speakers that support it. Off plays every song without it.",
-  "spatialAudioNextSong": "With the old playback engine, a change applies from the next song.",
-  "@spatialAudioNextSong": {
-    "description": "Added to the Spatial audio subtitle on Android while the New playback engine is off"
-  },
   "spatialAudioSystemOff": "Spatial audio is off in system settings.",
   "@spatialAudioSystemOff": {
     "description": "Spatial audio status: the setting is on in the app, but the phone's own spatial audio setting is off"
@@ -92,11 +73,6 @@
   "@spatialAudioMultichannelOnly": {
     "description": "Spatial audio status: the device spatializes only songs with more than two channels, not ordinary stereo music"
   },
-  "spatialAudioDirectUsb": "Not used with direct USB output.",
-  "@spatialAudioDirectUsb": {
-    "description": "Spatial audio status while the hi-res direct USB output plays, which bypasses the system's spatial audio"
-  },
-  "spatialAudioDirectAAudio": "Not used with AAudio exclusive output.",
   "playbackTempoTitle": "Speed and pitch",
   "@playbackTempoTitle": {
     "description": "Now Playing menu item, Playback settings row and sheet title for the playback speed and pitch controls"
@@ -150,7 +126,7 @@
   "@playbackTempoReset": {
     "description": "Button in the Speed and pitch sheet that returns to normal speed, the pitch kept and the original key"
   },
-  "playbackTempoUnavailable": "The audio doesn't pass through the app on this output, for example while casting or with direct USB output, so speed and pitch can't change.",
+  "playbackTempoUnavailable": "The audio doesn't pass through the app on this output, for example while casting, so speed and pitch can't change.",
   "@playbackTempoUnavailable": {
     "description": "Note in the Speed and pitch sheet while every control is disabled because the current output plays the audio outside the app"
   },
@@ -214,84 +190,9 @@
     "description": "Menu item of a song in the Up Next panel on a computer that takes it out of the queue"
   },
   "queueLockDescription": "Stops songs in the queue from being dragged or swiped away. Adding songs still works. The queue has the same switch.",
-  "usbBitPerfect": "Hi-res and bit-perfect audio",
-  "usbBitPerfectDescription": "Preserve source precision on compatible outputs. Choose direct USB or AAudio exclusive below; otherwise Android USB output requires Android 14 or later. Applies from the next track, without AutoMix or normalization. System volume may not control direct USB.",
-  "usbHardwareVolume": "DAC hardware volume",
-  "usbVolumeWarningTitle": "Check your listening volume",
-  "usbVolumeWarning": "Direct USB audio can be much louder than normal playback, and phone volume buttons may not control it. Lower your DAC or amplifier volume before starting. When supported, Mornye sets the DAC to at most −40 dB on connection; this does not guarantee a safe listening level on every amplifier or headphone.",
-  "usbVolumeAccept": "I understand",
-  "usbVolumeUnavailable": "Playback is paused because this DAC has no verified hardware volume control. Lower the DAC or amplifier volume, then enable fixed-volume output if needed and select the track again.",
-  "usbFixedVolume": "Allow fixed-volume USB output",
-  "usbFixedVolumeDescription": "For DACs without a volume control accessible to the app. Keep off for USB headsets without their own volume control. Applies from the next track.",
-  "usbFixedVolumeWarning": "The app cannot lower the volume on this output. Audio may start at full level, and the phone volume slider will not help. Only continue after lowering the volume on your DAC or external amplifier. Do not enable this for a headset without its own volume control.",
-  "dapExclusive": "DAP hi-res (AAudio exclusive)",
-  "dapExclusiveDescription": "Use Oboe/AAudio at the track's original rate and precision for FLAC/WAV PCM. Requires Android 8.1 or later and compatible hardware. Exclusive access is checked; unavailable formats use normal playback. DSD requires the direct USB driver. Applies from the next track.",
-  "dapExclusiveUnavailable": "AAudio exclusive access is unavailable for this track and current output. Using normal playback. For a USB DAC, try the direct USB driver.",
   "exclusiveOutputPending": "Takes the device when a track plays.",
-  "exclusiveOutputActive": "Playing in exclusive mode.",
   "exclusiveOutputDevice": "Output device",
   "exclusiveOutputDeviceFirst": "First sound card",
-  "windowsDolbyEngine": "Dolby Atmos through Windows",
-  "@windowsDolbyEngine": {
-    "description": "Title of the Windows switch that plays Dolby songs (E-AC-3, AC-4) through Windows' own media engine so Dolby Atmos is kept"
-  },
-  "windowsDolbyLoudness": "Dolby loudness",
-  "@windowsDolbyLoudness": {
-    "description": "Title of the Windows choice of how loud the Dolby decoders play Dolby songs"
-  },
-  "usbDirect": "Direct USB driver",
-  "usbDirectDescription": "Use exclusive USB audio with Android USB permission. FLAC, WAV, ALAC, DSF/DFF and WavPack DSD stay bit-perfect; AAC, MP3, Opus and Vorbis are decoded by the phone and sent directly. Native DSD requires a recognized compatible DAC. Applies from the next track.",
-  "usbDsdOverPcm": "DSD over PCM (DoP)",
-  "usbDsdOverPcmDescription": "Enable only if your DAC explicitly supports DoP. Sends DSF/DFF and WavPack DSD inside a PCM carrier when native DSD is unavailable. An incompatible device may play noise; leave off for ordinary USB headsets.",
-  "usbMaxSampleRate": "Highest sample rate",
-  "usbMaxSampleRateDescription": "Songs above this rate are converted down to it. Set it when a DAC stays silent on high-resolution songs. Applies from the next track.",
-  "usbMaxSampleRateAuto": "Automatic",
-  "usbDitherType": "Dither type",
-  "@usbDitherType": {
-    "description": "Label of the choice between plain TPDF and high-pass TPDF for songs the Direct USB driver converts for a 16-bit output"
-  },
-  "usbDitherPlainDescription": "Used when a song's sample rate is converted for a 16-bit output. Plain TPDF spreads the added noise evenly across all frequencies. Applies from the next track.",
-  "usbDitherHighPassDescription": "Used when a song's sample rate is converted for a 16-bit output. High-pass TPDF moves the added noise to high frequencies where it is harder to hear. Applies from the next track.",
-  "usbDsdUnsupported":"This DSD format or connected DAC is not supported. Playback stopped.",
-  "usbPermissionDenied": "USB permission was not granted. Using normal playback.",
-  "usbPermissionDeclined": "USB access was declined. Turn the Direct USB driver off and on, or plug the DAC in again, to be asked again. Using normal playback.",
-  "usbBitPerfectPending": "Waiting for the next track and a compatible USB output.",
-  "usbOutputReady": "USB output is ready. Start playback to activate it.",
-  "usbOutputPreparing": "Preparing USB audio output...",
-  "usbOutputCancelled": "USB preparation was cancelled. Select a track to try again.",
-  "usbBitPerfectNoDevice": "No USB DAC connected. Using normal audio output.",
-  "usbBitPerfectFallback": "This device or audio format does not support bit-perfect output. Using normal playback.",
-  "usbBitPerfectRouteChanged": "The USB audio route changed. Playback paused; select a track to reconnect.",
-  "usbFormatUnsupported": "This song's format ({format}) cannot be sent directly to the DAC yet. Using normal playback.",
-  "@usbFormatUnsupported": {
-    "description": "Format is a codec with an optional bit depth, such as ALAC 24-bit",
-    "placeholders": {"format": {"type": "String"}}
-  },
-  "usbFormatUnsupportedGeneric": "This song's format cannot be sent directly to the DAC yet. Using normal playback.",
-  "usbDecoderUnavailable": "This phone has no {codec} decoder for direct DAC output. Using normal playback.",
-  "@usbDecoderUnavailable": {"placeholders": {"codec": {"type": "String"}}},
-  "usbChannelsUnsupported": "This song has {channels} channels. Direct DAC output plays mono and stereo only. Using normal playback.",
-  "@usbChannelsUnsupported": {"placeholders": {"channels": {"type": "int"}}},
-  "usbDacFormatRejected": "The DAC refused {format}. Using normal playback.",
-  "@usbDacFormatRejected": {
-    "description": "Format is a bit depth and sample rate, such as 32-bit 384 kHz",
-    "placeholders": {"format": {"type": "String"}}
-  },
-  "usbDacFormatRejectedGeneric": "The DAC refused this song's format. Using normal playback.",
-  "usbFormatMono": "mono {format}",
-  "@usbFormatMono": {"placeholders": {"format": {"type": "String"}}},
-  "usbDacUnsupported": "This DAC does not work with the direct USB driver yet. Using normal playback.",
-  "usbDacOpenFailed": "Could not open the DAC. Another app may be using it. Using normal playback.",
-  "usbPrepareTimeout": "The song took too long to start on the DAC. Using normal playback.",
-  "usbDecodeFailed": "This song stopped decoding during direct playback. Playback paused; select a track to continue.",
-  "usbAndroidVersion": "Bit-perfect USB output needs Android 14 or later. Try the direct USB driver. Using normal playback.",
-  "usbOutputLossySource": "{codec}, lossy source",
-  "@usbOutputLossySource": {"placeholders": {"codec": {"type": "String"}}},
-  "usbOutputResampled": "{rate}, resampled to {output}",
-  "@usbOutputResampled": {
-    "description": "USB output status: the DAC refused the song's sample rate, so the song is converted. Both values are rates such as 96.0 kHz",
-    "placeholders": {"rate": {"type": "String"}, "output": {"type": "String"}}
-  },
   "upgradeIntroContinue": "Continue",
   "cacheMotionArtwork": "Offline motion covers",
   "cacheMotionArtworkDesc": "Album videos saved with downloads. Removing them keeps your music files and static covers.",
@@ -4104,6 +4005,10 @@
   "@libraryAboutDescription": {
     "description": "Description of local library feature"
   },
+  "libraryAboutAc4": "AC-4 audio is not supported and is left out of scans.",
+  "@libraryAboutAc4": {
+    "description": "Second sentence of the local library description"
+  },
   "libraryTracksUnit": "{count, plural, =1{track} other{tracks}}",
   "@libraryTracksUnit": {
     "description": "Unit label for tracks count (without the number itself)",
@@ -4872,10 +4777,6 @@
   "logNoFilterMatches": "No entries match this filter",
   "@logNoFilterMatches": {
     "description": "Logs page empty state when a level or search filter hides every entry"
-  },
-  "playbackOffWhileBitPerfect": "Off while bit-perfect output is on.",
-  "@playbackOffWhileBitPerfect": {
-    "description": "Playback setting subtitle line: why a switch is greyed out while Hi-res and bit-perfect audio is on"
   },
   "playbackNotUsedByMornyeStyle": "Not used by the Mornye style.",
   "@playbackNotUsedByMornyeStyle": {
@@ -11460,7 +11361,7 @@
   },
   "homeHiResInYourLibrary": "Hi-Res in your Library",
   "@homeHiResInYourLibrary": {
-    "description": "Home section header, shown while a DAC or an exclusive hi-res output plays, for the user's own albums above CD quality"
+    "description": "Home section header, shown while a USB audio device plays, for the user's own albums above CD quality"
   },
   "homeRecentlyPlayed": "Recently Played",
   "@homeRecentlyPlayed": {
@@ -12284,7 +12185,7 @@
   "@homeSectionAboutPins": {
     "description": "Edit Home: what the Pinned section shows"
   },
-  "homeSectionAboutHiRes": "Your Hi-Res albums, while a DAC or exclusive output plays",
+  "homeSectionAboutHiRes": "Your Hi-Res albums, while a USB audio device plays",
   "@homeSectionAboutHiRes": {
     "description": "Edit Home: what the Hi-Res in your Library section shows"
   },
@@ -12647,7 +12548,7 @@
   "equalizerSaved": "Preset saved",
   "equalizerResetTitle": "Reset equalizer?",
   "equalizerResetDescription": "Restore a flat curve, default tone and dynamics settings. Saved presets are kept.",
-  "equalizerBypass": "Bit-perfect, Direct USB and exclusive Hi-Res outputs bypass EQ. Disable bit-perfect output to use EQ. External players manage their own effects.",
+  "equalizerBypass": "External players manage their own effects.",
   "equalizerCurve": "EQ curve (estimated)",
   "equalizerCurveDescription": "The curve shows band gains; the exact response depends on the output engine.",
   "equalizerEffectivePreamp": "Input gain after headroom",
@@ -12686,8 +12587,6 @@
     "description": "The quality factor (width) of a parametric equalizer filter; keep the letter Q"
   },
   "equalizerFilterTypeValue": "Type the value",
-  "equalizerNeedsEngine": "Parametric filters play through the new playback engine. Turn it on to hear them. Applies from the next song.",
-  "equalizerNeedsEngineAction": "Turn on",
   "equalizerExportFilters": "Share filter list",
   "equalizerImportSkipped": "{count, plural, =1{Imported. 1 filter of an unsupported kind was left out.} other{Imported. {count} filters of an unsupported kind were left out.}}",
   "@equalizerImportSkipped": {
@@ -12833,8 +12732,6 @@
   "audioInfoPlayerValue": "Mornye built-in player",
   "audioInfoSignalPath": "Signal path",
   "audioInfoPathSystem": "System mixer",
-  "audioInfoPathDirect": "Direct USB, bypasses the system mixer",
-  "audioInfoPathExclusive": "Exclusive output, bypasses the system mixer",
   "audioInfoDecoder": "Decoder",
   "audioInfoHardware": "Hardware",
   "audioInfoSoftware": "Software",
@@ -12849,16 +12746,6 @@
   "audioInfoTempo": "Tempo",
   "audioInfoResampling": "Resampling",
   "audioInfoResamplingNone": "None, rates match",
-  "audioInfoBitPerfect": "Bit-perfect",
-  "audioInfoBitPerfectActive": "Yes, unaltered samples",
-  "audioInfoBitPerfectNo": "No, mixed by the system",
-  "audioInfoBitPerfectUnverified": "Not verified",
-  "audioInfoBitPerfectProcessed": "No, audio processing is active",
-  "audioInfoBitPerfectLossy": "No, decoded from a lossy source",
-  "audioInfoBitPerfectResampled": "No, resampled to a rate the DAC accepts",
-  "@audioInfoBitPerfectResampled": {
-    "description": "Audio info sheet, Bit-perfect row: the USB DAC refused the song's sample rate, so the app converts the song to another rate"
-  },
   "audioInfoDevice": "Device",
   "audioInfoDeviceType": "{type, select, speaker{Phone speaker} earpiece{Earpiece} wired_headphones{Wired headphones} wired_headset{Wired headset} line{Line out} bluetooth{Bluetooth} bluetooth_le{Bluetooth LE Audio} usb{USB audio} usb_headset{USB headset} hdmi{HDMI} dock{Dock} cast{Cast} hearing_aid{Hearing aid} airplay{AirPlay} car{Car audio} other{Other}}",
   "@audioInfoDeviceType": {

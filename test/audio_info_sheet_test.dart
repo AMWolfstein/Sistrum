@@ -9,7 +9,6 @@ import 'package:mornye/controllers/player_metadata_controller.dart';
 import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/models/equalizer_settings.dart';
 import 'package:mornye/services/audio_route_info.dart';
-import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/services/saf_siblings.dart';
@@ -22,7 +21,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   tearDown(() {
-    usbAudioStatus.value = const UsbAudioStatus();
     playbackOutputVolume.value = 1;
     playbackEqualizer.value = const EqualizerSettings();
     // A listing cached by an earlier test belongs to its finished fake zone.
@@ -38,7 +36,7 @@ void main() {
       'device': {
         'type': 'usb',
         'sampleRates': [48000, 44100, 0],
-        'mixer': {'sampleRate': 96000, 'bitPerfect': true},
+        'mixer': {'sampleRate': 96000},
       },
       'spatializer': {'available': false},
     });
@@ -46,34 +44,8 @@ void main() {
     expect(info.bufferMs, 4);
     expect(info.device?.sampleRates, [48000, 44100]);
     expect(info.device?.mixerSampleRate, 96000);
-    expect(info.device?.mixerBitPerfect, isTrue);
     expect(info.spatialAvailable, isFalse);
     expect(info.stream, isNull);
-  });
-
-  test('verified native direct output bypasses software processing', () {
-    expect(
-      audioBitPerfectStatus(directActive: true),
-      AudioBitPerfectStatus.verified,
-    );
-    expect(
-      audioBitPerfectStatus(directActive: false),
-      AudioBitPerfectStatus.systemMixed,
-    );
-  });
-
-  test('a direct path fed by a lossy decoder is not called bit-perfect', () {
-    expect(
-      audioBitPerfectStatus(directActive: true, lossySource: true),
-      AudioBitPerfectStatus.lossySource,
-    );
-  });
-
-  test('a direct path resampled for the DAC is not called bit-perfect', () {
-    expect(
-      audioBitPerfectStatus(directActive: true, resampled: true),
-      AudioBitPerfectStatus.resampled,
-    );
   });
 
   test('Android Bluetooth PCM properties do not report codec transport', () {
@@ -260,8 +232,8 @@ void main() {
             'device': {
               'type': 'usb',
               'name': 'Example DAC',
-              // A leftover preference must not claim bit-perfect playback.
-              'mixer': {'sampleRate': 48000, 'bitPerfect': true},
+              // A leftover preference must not claim resampling.
+              'mixer': {'sampleRate': 48000},
             },
           },
         );
@@ -352,11 +324,13 @@ void main() {
           ),
         ),
       );
+      // The open sheet re-reads the route while the app is in front.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       final before = reads;
       device = 'Second DAC';
-      usbAudioStatus.value = const UsbAudioStatus(reason: 'route_changed');
+      await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(reads, greaterThan(before));
       await tester.scrollUntilVisible(find.text('USB audio · Second DAC'), 200);

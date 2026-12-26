@@ -272,7 +272,12 @@ internal object RustCoreBackend : CoreBackend {
         }
     }
 
-    override fun readAudioMetadataObject(path: String, hint: String, cacheKey: String): JSONObject {
+    override fun readAudioMetadataObject(
+        path: String,
+        hint: String,
+        cacheKey: String,
+        forScan: Boolean,
+    ): JSONObject {
         val descriptor = path.removePrefix("/proc/self/fd/").toIntOrNull()
         if (path.startsWith("/proc/self/fd/") && descriptor != null) {
             val directory = libraryCoverDirectory
@@ -287,6 +292,8 @@ internal object RustCoreBackend : CoreBackend {
                 slot != null && cached == null, null,
             )
             val metadata = JSONObject(result.metadataJson)
+            // A scan leaves AC-4 out, so it keeps no picture of it.
+            if (forScan && metadata.optBoolean("isAc4")) return metadata
             var cover = cached
             if (directory != null && slot != null) {
                 try {
@@ -297,6 +304,13 @@ internal object RustCoreBackend : CoreBackend {
             }
             cover?.let { metadata.put("coverPath", it.path) }
             return metadata
+        }
+        // A scan reads a staged copy through a descriptor too, so the same
+        // rule covers the pictures of providers without seekable files.
+        if (forScan) {
+            return android.os.ParcelFileDescriptor.open(
+                File(path), android.os.ParcelFileDescriptor.MODE_READ_ONLY,
+            ).use { readAudioMetadataObject("/proc/self/fd/${it.fd}", hint, cacheKey, true) }
         }
         return JSONObject(readAudioMetadata(path, hint, cacheKey))
     }
@@ -396,7 +410,8 @@ internal object RustCoreBackend : CoreBackend {
             // Artwork remains optional, as in the filesystem CUE scanner.
             // A cover extraction failure must not discard valid CUE rows.
             val coverPath = try {
-                readAudioMetadataObject("/proc/self/fd/$descriptor", audioName, cacheKey).optString("coverPath", "")
+                readAudioMetadataObject("/proc/self/fd/$descriptor", audioName, cacheKey, true)
+                    .optString("coverPath", "")
             } catch (error: Exception) {
                 if (error is java.util.concurrent.CancellationException) throw error
                 android.util.Log.w("Mornye", "Could not read CUE artwork", error)

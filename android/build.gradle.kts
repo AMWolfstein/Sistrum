@@ -5,9 +5,9 @@ allprojects {
     }
 }
 
-// Media3 modules must all be one version. The app's playback engine and
-// video_player_android (exoplayer plus its HLS, DASH, RTSP and
-// SmoothStreaming modules) each ask for their own, so pin the whole group.
+// Media3 modules must all be one version. video_player_android asks for
+// exoplayer and its HLS, DASH, RTSP and SmoothStreaming modules, so pin the
+// whole group.
 extra["media3Version"] = "1.11.1"
 subprojects {
     configurations.configureEach {

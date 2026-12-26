@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/app_state_database.dart';
+import 'package:mornye/services/audio_route_info.dart' show readCallActive;
 import 'package:mornye/services/ffaudio_playback_deck.dart';
 import 'package:mornye/services/file_access_check.dart';
 import 'package:mornye/services/ffmpeg_support.dart' show FFmpegExecution;
@@ -26,14 +27,12 @@ import 'package:mornye/services/lastfm/lastfm_service.dart';
 import 'package:mornye/services/listenbrainz/listenbrainz_service.dart';
 import 'package:mornye/services/lock_screen_lyrics.dart';
 import 'package:mornye/services/lyrics_output.dart';
-import 'package:mornye/services/media3_playback_deck.dart';
 import 'package:mornye/services/media_chapters.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_library_browser.dart';
 import 'package:mornye/services/media_progress.dart';
 import 'package:mornye/services/media_session_art_cache.dart';
 import 'package:mornye/services/media_session_filter.dart';
-import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_deck.dart';
@@ -82,7 +81,7 @@ class PlaybackDependencies {
     this.createSuggestionOutcomes = SuggestionOutcomes.new,
     this.createSongAnalysis = _createSongAnalysis,
     this.convertAudio = _convertAudio,
-    this.callActive = AudioplayersPlaybackDeck.callActive,
+    this.callActive = readCallActive,
     this.playbackCopies,
     StreamGateway? streamGateway,
     MediaProgressStore? progressStore,
@@ -213,43 +212,28 @@ class PlaybackDependencies {
       _volumeChanges ?? SystemVolumeService.instance.changes;
   bool get isAndroid => _isAndroid ?? Platform.isAndroid;
 
-  static int _media3Decks = 0;
+  /// Stands in for the FFaudio decks of dependencies that name no deck of
+  /// their own.
+  @visibleForTesting
+  static PlaybackDeck Function(String playerId)? debugDeck;
 
-  // Android moves ordinary sources to media3 while its beta engine is on.
-  static PlaybackDeck _createDeck(String playerId) {
-    if (playbackFFaudioEngine.value) {
-      return FFaudioPlaybackDeck(
+  static PlaybackDeck _createDeck(String playerId) =>
+      debugDeck?.call(playerId) ??
+      FFaudioPlaybackDeck(
         playerId: playerId,
         relay: _relayHttps,
-        // Gapless and AutoMix decks must not take the engine from the song.
+        // Gapless decks must not take the engine from the song.
         secondary: !playerId.startsWith('music-player'),
       );
-    }
-    final shared = AudioplayersPlaybackDeck(playerId: playerId);
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return Media3EngineDeck(
-        audioplayers: shared,
-        // A fresh native id each time, so a player still being released
-        // never shares one with its successor.
-        createMedia3: () =>
-            Media3PlaybackDeck(playerId: '$playerId-media3-${_media3Decks++}'),
-      );
-    }
-    return shared;
-  }
 
   static PlaybackDeck _createCastDeck(
     CastOutput output,
     MediaItem? Function() metadata,
   ) => CastPlaybackDeck(output: output, metadata: metadata);
 
-  // Previews keep playing without the equalizer, and through audioplayers
-  // whichever engine the music player uses: they are short streamed clips,
-  // and a second media3 player would only add one more output to manage.
   static PlaybackDeck _createPreviewDeck(String playerId) =>
-      playbackFFaudioEngine.value
-      ? FFaudioPlaybackDeck(playerId: playerId, relay: _relayHttps)
-      : AudioplayersPlaybackDeck(playerId: playerId, equalizerAvailable: false);
+      debugDeck?.call(playerId) ??
+      FFaudioPlaybackDeck(playerId: playerId, relay: _relayHttps);
 
   static Future<Uri> _relayHttps(String slot, Uri url) async {
     final gateway = appStreamGateway;
@@ -333,7 +317,7 @@ class MusicPlayerRuntime {
   MusicPlayerRuntime({
     AppSettings settings = const AppSettings(),
     this.dependencies = const PlaybackDependencies(),
-  }) : _settings = settingsInForce(settings);
+  }) : _settings = settings;
 
   final PlaybackDependencies dependencies;
   LastfmService? _lastfm, _librefm;
@@ -510,19 +494,13 @@ class MusicPlayerRuntime {
 
   void configure(AppSettings requested) {
     _requested = requested;
-    final settings = settingsInForce(_override?.call(requested) ?? requested);
+    final settings = _override?.call(requested) ?? requested;
     final previous = _settings;
     _settings = settings;
-    // The decks read it as each song loads.
-    playbackMedia3Engine.value =
-        settings.media3Engine && dependencies.isAndroid;
     // AutoMix times its fades and beat matching on the clock, which silence
     // skipping would outrun.
     playbackSkipSilence.value =
-        settings.skipSilence &&
-        (settings.media3Engine || playbackFFaudioEngine.value) &&
-        !settings.autoMix &&
-        dependencies.isAndroid;
+        settings.skipSilence && !settings.autoMix && dependencies.isAndroid;
     playbackSpatialAudio.value = settings.spatialAudio;
     playbackSpeed.value = _speedFor(settings);
     playbackPitch.value = _pitchFor(settings);

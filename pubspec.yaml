@@ -89,7 +89,6 @@ dependencies:
 
   # Notifications
   flutter_local_notifications: ^23.2.0
-  audioplayers: ^6.8.1
   audio_service:
     path: third_party/audio_service
   audio_session: ^0.2.4
@@ -97,9 +96,6 @@ dependencies:
   audio_service_platform_interface: ^0.1.3
 
 dependency_overrides:
-  # Preserve Android proxy descriptors supplied by network document providers.
-  audioplayers_android:
-    path: third_party/audioplayers_android
   ffmpeg_kit_flutter_new_audio:
     path: third_party/ffmpeg_kit_flutter_new_audio
 
@@ -160,12 +156,9 @@ flutter:
     - assets/brand/logo/png/mornye-lockup-horizontal-white@1x.png
     - assets/fonts/Inter-LICENSE.txt
     - assets/fonts/GoogleSansFlex-LICENSE.txt
-    - assets/licenses/usb.txt
     - assets/licenses/oboe.txt
     - assets/licenses/ffaudio.txt
     - third_party/ffmpeg_kit_flutter_new_audio/LICENSES/LGPL-2.1.txt
-    - assets/licenses/wavpack.txt
-    - assets/licenses/flac.txt
     - assets/licenses/ffmpeg.txt
     - assets/licenses/native_palette.txt
     - assets/licenses/native_data_jobs.txt

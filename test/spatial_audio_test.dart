@@ -8,7 +8,6 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/spatial_audio.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -99,7 +98,6 @@ void main() {
   tearDown(() {
     debugAndroidAudioSettingsOverride = null;
     debugSpatialAudioPlatformOverride = null;
-    usbAudioStatus.value = const UsbAudioStatus();
   });
 
   test('the setting defaults to on and round-trips through JSON', () {
@@ -155,12 +153,10 @@ void main() {
     SpatialAudioStatus? android(
       Map<String, Object?> map, {
       bool enabled = true,
-      UsbAudioStatus? usb,
     }) => spatialAudioStatus(
       enabled: enabled,
       platform: SpatialAudioPlatform.android,
       state: SpatialAudioState.fromMap(map),
-      usb: usb,
     );
 
     test('Android maps the spatializer to what it does', () {
@@ -182,36 +178,6 @@ void main() {
         SpatialAudioStatus.multichannelOnly,
       );
       expect(android(_android()), SpatialAudioStatus.unavailable);
-    });
-
-    test('the direct Android outputs never reach the spatializer', () {
-      final state = _android(stereo: true);
-      expect(
-        android(
-          state,
-          usb: const UsbAudioStatus(reason: 'active', driver: 'usb_direct'),
-        ),
-        SpatialAudioStatus.directUsb,
-      );
-      expect(
-        android(state, usb: const UsbAudioStatus(reason: 'active')),
-        SpatialAudioStatus.directUsb,
-      );
-      expect(
-        android(
-          state,
-          usb: const UsbAudioStatus(
-            reason: 'active',
-            driver: 'aaudio_exclusive',
-          ),
-        ),
-        SpatialAudioStatus.directAAudio,
-      );
-      // Only a playing direct path counts.
-      expect(
-        android(state, usb: const UsbAudioStatus(reason: 'unsupported')),
-        SpatialAudioStatus.stereo,
-      );
     });
 
     test('no status while the setting is off or nothing is known', () {
@@ -236,9 +202,6 @@ void main() {
             status: spatialAudioStatusLabel(_l10n, status),
         },
         {
-          SpatialAudioStatus.directUsb: 'Not used with direct USB output.',
-          SpatialAudioStatus.directAAudio:
-              'Not used with AAudio exclusive output.',
           SpatialAudioStatus.systemOff:
               'Spatial audio is off in system settings.',
           SpatialAudioStatus.unavailable:
@@ -252,28 +215,6 @@ void main() {
         },
       );
     });
-  });
-
-  testWidgets('the old Android engine applies it from the next song', (
-    tester,
-  ) async {
-    debugAndroidAudioSettingsOverride = true;
-    _mockState(_android(enabled: false, stereo: true));
-    await _pumpPage(
-      tester,
-      mornye: false,
-      settings: const AppSettings(media3Engine: false),
-    );
-    final item = await _scrollToRow(tester);
-    expect(item.enabled, isTrue);
-    expect(
-      item.subtitle,
-      [
-        _l10n.spatialAudioDescription,
-        _l10n.spatialAudioNextSong,
-        'Spatial audio is off in system settings.',
-      ].join('\n\n'),
-    );
   });
 
   testWidgets('a state change updates the status line', (tester) async {
@@ -304,12 +245,7 @@ void main() {
     ) async {
       debugAndroidAudioSettingsOverride = true;
       _mockState(_android(stereo: true, headTracking: true));
-      // The media3 engine applies the switch live, so no next-song note.
-      final container = await _pumpPage(
-        tester,
-        mornye: mornye,
-        settings: const AppSettings(media3Engine: true),
-      );
+      final container = await _pumpPage(tester, mornye: mornye);
       var item = await _scrollToRow(tester);
       expect(item.value, isTrue);
       expect(item.subtitle, startsWith(_l10n.spatialAudioDescription));
@@ -317,15 +253,6 @@ void main() {
         item.subtitle,
         endsWith('Stereo music is spatialized, with head tracking available.'),
       );
-      expect(item.subtitle, isNot(contains(_l10n.spatialAudioNextSong)));
-
-      usbAudioStatus.value = const UsbAudioStatus(
-        reason: 'active',
-        driver: 'usb_direct',
-      );
-      await tester.pump();
-      item = tester.widget<SettingsSwitchItem>(_row);
-      expect(item.subtitle, endsWith('Not used with direct USB output.'));
 
       await tester.tap(find.text(_title));
       await tester.pumpAndSettle();

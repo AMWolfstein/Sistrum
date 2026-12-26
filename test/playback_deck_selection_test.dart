@@ -1,85 +1,35 @@
+import 'package:ffmpeg_kit_flutter_new_audio/ffaudio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/ffaudio_playback_deck.dart';
-import 'package:mornye/services/media3_playback_deck.dart';
-import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/music_player_runtime.dart';
-import 'package:mornye/services/playback_deck.dart';
 
 import 'support/ffaudio_engine_fake.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-
-  setUp(() {
-    for (final name in [
-      'xyz.luan/audioplayers',
-      'xyz.luan/audioplayers.global',
-      'xyz.luan/audioplayers.global/events',
-    ]) {
-      messenger.setMockMethodCallHandler(MethodChannel(name), (call) async {
-        final arguments = call.arguments;
-        if (call.method == 'create' && arguments is Map) {
-          messenger.setMockMethodCallHandler(
-            MethodChannel(
-              'xyz.luan/audioplayers/events/${arguments['playerId']}',
-            ),
-            (_) async => null,
-          );
-        }
-        return null;
-      });
-    }
-  });
 
   tearDown(() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  // First: the other tests change the value.
-  test('FFaudio is the engine unless the build turns it off', () {
-    expect(
-      playbackFFaudioEngine.value,
-      const String.fromEnvironment('FFAUDIO_ENGINE') != 'false',
-    );
-  });
-
   test('the runtime creates the Android decks', () async {
-    final engine = playbackFFaudioEngine.value;
-    playbackFFaudioEngine.value = false;
-    addTearDown(() => playbackFFaudioEngine.value = engine);
-    const dependencies = PlaybackDependencies();
-    final created = <PlaybackDeck>[];
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    try {
-      // The main deck plays through media3 with audioplayers as its first
-      // engine. Previews stay on audioplayers.
-      created
-        ..add(dependencies.createDeck('main'))
-        ..add(dependencies.createPreviewDeck('preview'));
-      expect(
-        created.first,
-        isA<Media3EngineDeck>().having(
-          (deck) => deck.activeDeck,
-          'activeDeck',
-          isA<AudioplayersPlaybackDeck>(),
-        ),
-      );
-      expect(created.last, isA<AudioplayersPlaybackDeck>());
-    } finally {
-      for (final deck in created) {
+    const dependencies = PlaybackDependencies();
+    final decks = [
+      dependencies.createDeck('main'),
+      dependencies.createPreviewDeck('preview'),
+    ];
+    addTearDown(() async {
+      for (final deck in decks) {
         await deck.dispose();
       }
-    }
+    });
+    expect(decks, everyElement(isA<FFaudioPlaybackDeck>()));
   });
 
   test('with the FFaudio engine every deck is an FFaudio deck', () async {
-    playbackFFaudioEngine.value = true;
-    addTearDown(() => playbackFFaudioEngine.value = false);
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     const dependencies = PlaybackDependencies();
     final decks = [
@@ -99,8 +49,8 @@ void main() {
     );
   });
 
-  // With the FFaudio engine there is no routing by source: every one that
-  // went to media3 or audioplayers reaches the one engine.
+  // There is no routing by source: every one that the removed engines took
+  // reaches the one engine.
   group('with the FFaudio engine each source reaches the engine', () {
     const token = '0123456789abcdef0123456789abcdef';
     final cases = {
@@ -153,40 +103,47 @@ void main() {
     });
   });
 
-  test('the FFaudio engine puts no USB, DoP or DAP setting in force', () {
-    final saved = const AppSettings().copyWith(
-      usbBitPerfect: true,
-      usbDirect: true,
-      usbDsdOverPcm: true,
-      usbAllowFixedVolume: true,
-      usbDitherHighPass: true,
-      dapExclusive: true,
+  test('an AC-4 song is refused as unsupported', () async {
+    final engine = FFaudioEngineFake()..failures['/track.ac4'] = -11;
+    final deck = FFaudioPlaybackDeck(playerId: 'music-player', engine: engine);
+    addTearDown(deck.dispose);
+    await expectLater(
+      deck.setFileSource('/track.ac4'),
+      throwsA(
+        isA<FFaudioException>().having(
+          (error) => error.unsupported,
+          'unsupported',
+          isTrue,
+        ),
+      ),
     );
-    List<bool> output(AppSettings settings) => [
-      settings.usbBitPerfect,
-      settings.usbDirect,
-      settings.usbDsdOverPcm,
-      settings.usbAllowFixedVolume,
-      settings.usbDitherHighPass,
-      settings.dapExclusive,
-    ];
-    final on = List.filled(6, true), off = List.filled(6, false);
+  });
 
-    // Off: everything is as saved.
-    final engine = playbackFFaudioEngine.value;
-    playbackFFaudioEngine.value = false;
-    addTearDown(() => playbackFFaudioEngine.value = engine);
-    expect(playbackFFaudioEngine.value, isFalse);
-    expect(output(MusicPlayerRuntime(settings: saved).settings), on);
+  test('a newer source during a switch wins', () async {
+    final engine = FFaudioEngineFake()..opens = false;
+    final deck = FFaudioPlaybackDeck(playerId: 'music-player', engine: engine);
+    addTearDown(deck.dispose);
+    final first = deck.setFileSource('/one.flac');
+    engine.opens = true;
+    final second = deck.setFileSource('/two.flac');
+    await Future.wait([first, second]);
+    await deck.resume();
+    expect(engine.sources[engine.current], '/two.flac');
+  });
 
-    playbackFFaudioEngine.value = true;
-    final runtime = MusicPlayerRuntime(settings: saved);
-    expect(output(runtime.settings), off);
-    runtime.configure(saved);
-    expect(output(runtime.settings), off);
-    runtime.overrideSettings((settings) => settings);
-    expect(output(runtime.settings), off);
-    // What was saved is untouched.
-    expect(output(saved), on);
+  test('saved settings of removed features load without an error', () {
+    final saved = {
+      ...const AppSettings().toJson(),
+      'media3Engine': true,
+      'windowsDolbyEngine': false,
+      'windowsDolbyLoudness': 'homeTheater',
+      'skipSilence': true,
+    };
+    final loaded = AppSettings.fromJson(saved);
+    // The settings that stay keep their saved values.
+    expect(loaded.skipSilence, isTrue);
+    expect(loaded.toJson().keys, isNot(contains('media3Engine')));
+    expect(loaded.toJson().keys, isNot(contains('windowsDolbyEngine')));
+    expect(loaded.toJson().keys, isNot(contains('windowsDolbyLoudness')));
   });
 }

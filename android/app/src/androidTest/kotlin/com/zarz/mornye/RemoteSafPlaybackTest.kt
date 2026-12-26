@@ -1,7 +1,6 @@
 package com.zarz.mornye
 
 import android.graphics.Bitmap
-import android.media.MediaPlayer
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
@@ -14,9 +13,7 @@ import com.mornye.backend.readLibraryMetadataFromDescriptor
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.File
-import java.io.FileInputStream
 import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -25,7 +22,6 @@ import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import xyz.luan.audioplayers.source.UrlSource
 
 /** AppFuse has the same single-open restriction as rclone's SAF provider. */
 @RunWith(AndroidJUnit4::class)
@@ -54,36 +50,6 @@ class RemoteSafPlaybackTest {
                     }
                 }, Handler(thread.looper)).use { block(it, reads) }
         } finally { released.await(2, TimeUnit.SECONDS); thread.quitSafely() }
-    }
-
-    @Test fun proxyPlaybackUsesDescriptorWithoutReopeningOrCopying() {
-        val dataSize = 44100 * 2
-        val wav = ByteBuffer.allocate(44 + dataSize).order(ByteOrder.LITTLE_ENDIAN).apply {
-            put("RIFF".toByteArray()); putInt(36 + dataSize); put("WAVEfmt ".toByteArray())
-            putInt(16); putShort(1); putShort(1); putInt(44100); putInt(88200)
-            putShort(2); putShort(16); put("data".toByteArray()); putInt(dataSize)
-        }.array()
-        withProxy(wav) { fd, _ ->
-            val path = "/proc/self/fd/${fd.fd}"
-            assertTrue(runCatching { FileInputStream(path).use { it.read() } }.isFailure)
-            val prepared = CountDownLatch(1)
-            val failed = AtomicLong()
-            lateinit var player: MediaPlayer
-            val instrumentation = InstrumentationRegistry.getInstrumentation()
-            instrumentation.runOnMainSync {
-                player = MediaPlayer().apply {
-                    setOnPreparedListener { prepared.countDown() }
-                    setOnErrorListener { _, _, _ -> failed.incrementAndGet(); prepared.countDown(); true }
-                    UrlSource(path, true).setForMediaPlayer(this)
-                    prepareAsync()
-                }
-            }
-            try {
-                assertTrue("Proxy must prepare without a full file copy", prepared.await(10, TimeUnit.SECONDS))
-                assertEquals(0L, failed.get())
-                instrumentation.runOnMainSync { assertTrue(player.duration > 0) }
-            } finally { instrumentation.runOnMainSync { player.release() } }
-        }
     }
 
     @Test fun proxyMetadataAndCoverReadOnlyTagsAndKeepOriginalLeaseOpen() {

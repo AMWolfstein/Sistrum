@@ -3,26 +3,6 @@ import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('AudioRoute');
 
-enum AudioBitPerfectStatus { verified, systemMixed, lossySource, resampled }
-
-/// Only an active verified direct path proves unchanged PCM samples. A direct
-/// path fed by a decoded lossy source has no lossless original to preserve,
-/// and one [resampled] for a DAC that refused the song's rate changed every
-/// sample.
-AudioBitPerfectStatus audioBitPerfectStatus({
-  required bool directActive,
-  bool lossySource = false,
-  bool resampled = false,
-}) {
-  if (directActive) {
-    if (lossySource) return AudioBitPerfectStatus.lossySource;
-    return resampled
-        ? AudioBitPerfectStatus.resampled
-        : AudioBitPerfectStatus.verified;
-  }
-  return AudioBitPerfectStatus.systemMixed;
-}
-
 /// Output route and platform stream facts for the audio information sheet.
 /// Every field is optional: platforms and releases expose different subsets.
 class AudioRouteInfo {
@@ -118,7 +98,6 @@ class AudioRouteDevice {
     this.floatOutput = false,
     this.mixerSampleRate,
     this.mixerBitDepth,
-    this.mixerBitPerfect,
   });
 
   factory AudioRouteDevice.fromMap(Map<dynamic, dynamic> map) {
@@ -131,7 +110,6 @@ class AudioRouteDevice {
       floatOutput: map['float'] == true,
       mixerSampleRate: mixer is Map ? _int(mixer['sampleRate']) : null,
       mixerBitDepth: mixer is Map ? _int(mixer['bitDepth']) : null,
-      mixerBitPerfect: mixer is Map ? mixer['bitPerfect'] as bool? : null,
     );
   }
 
@@ -148,7 +126,6 @@ class AudioRouteDevice {
   final bool floatOutput;
   final int? mixerSampleRate;
   final int? mixerBitDepth;
-  final bool? mixerBitPerfect;
 }
 
 class AudioRouteStream {
@@ -212,5 +189,17 @@ Future<AudioRouteInfo?> readAudioRouteInfo({String? path}) async {
   } catch (error) {
     _log.w('Failed to read audio route: $error');
     return null;
+  }
+}
+
+/// Whether the phone rings or a call is under way, in any app. False when the
+/// platform cannot say.
+Future<bool> readCallActive() async {
+  try {
+    return await _channel.invokeMethod<bool>('callActive') ?? false;
+  } on PlatformException catch (_) {
+    return false;
+  } on MissingPluginException catch (_) {
+    return false;
   }
 }

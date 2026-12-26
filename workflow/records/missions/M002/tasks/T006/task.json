@@ -1,0 +1,123 @@
+{
+  "audit": {
+    "$workflow_record_ref": "workflow/records/missions/M002/tasks/T006/audit.json.gz",
+    "encoding": "gzip-json"
+  },
+  "summary": {
+    "approval": "PASS",
+    "base": "d83cbd2e76836ea5ce3e343dbf0f7d75f19f88da",
+    "changed_file_count": 315,
+    "check_exceptions": [],
+    "committed_at": "2026-12-26T15:01:31.724651+00:00",
+    "created": "2026-12-26T08:44:40.668539+00:00",
+    "delivery": {
+      "base": "d83cbd2e76836ea5ce3e343dbf0f7d75f19f88da",
+      "hash": "42945921251b713d08fbe23b910c9f15b9350b2f986469e1261d85e195139c06"
+    },
+    "final_review": {
+      "result": "PASS",
+      "reviewer": "Anubis",
+      "session": "Anubis-6929aa99-ef0c-480b-9c81-706f93fb8dca",
+      "summary": "PASS for the reviewed candidate. All 18 checks passed with matching logs and no exceptions. Four non-blocking items for T007. The proxy regression test was added after deletion of the old cases. Final coverage is present, but the requested order was missed."
+    },
+    "id": "M002-T006",
+    "phase": "implementation",
+    "review_rounds": 1,
+    "status": "COMMITTED",
+    "ticket": "T006",
+    "title": "refactor(audio): remove the replaced audio engines and the dedicated USB DAC support",
+    "verification": [
+      {
+        "name": "prepare Flutter SDK",
+        "sha256": "d166424c46a7a7d0a4952e02d6e89dada9deabd08f3c30ed337a9bf0e33204db",
+        "status": "PASS"
+      },
+      {
+        "name": "resolve locked dependencies",
+        "sha256": "60b4d773f160c8bceb49b17952c34ef9f7454d0ab258411c9c709b2a53150525",
+        "status": "PASS"
+      },
+      {
+        "name": "generate localizations",
+        "sha256": "c794ae2e965bd8de4ad7f33968b4bb300dbbef7040e7cf8b0f2f3d948dbb2890",
+        "status": "PASS"
+      },
+      {
+        "name": "dart format",
+        "sha256": "3b66c2e8c54b977aab1ed1c50432f7de2b076ea2d55f76744947408e4a120c01",
+        "status": "PASS"
+      },
+      {
+        "name": "flutter analyze",
+        "sha256": "19d01d12be30e89db4d87a85f3d42505e88c823e6872aa5a624dba4c92969dcf",
+        "status": "PASS"
+      },
+      {
+        "name": "full Flutter tests",
+        "sha256": "1ac310fcfa52048acbe5d64601ee44f2a775a9c63376265ed7d12363e918baa1",
+        "status": "PASS"
+      },
+      {
+        "name": "Android debug build and unit tests",
+        "sha256": "01ec7634591c4ec91e245aa76cc79d7151be44487fe34d8680c5f562099f2cad",
+        "status": "PASS"
+      },
+      {
+        "name": "engine tests on the phone",
+        "sha256": "6b0b3c30ac1777982d9cd8204ea42ba8e568c05a1b3b3991867c4a928d677911",
+        "status": "PASS"
+      },
+      {
+        "name": "app playback on the phone after removal",
+        "sha256": "8239f99079dac45f1da8fcabac664d7e573fc3da6a8068c01d782a49e9281899",
+        "status": "PASS"
+      },
+      {
+        "name": "background playback on the phone",
+        "sha256": "57e4bdcf387ae3c16a5184336a24935868113aefa24ae2b72c0f56c29e666d64",
+        "status": "PASS"
+      },
+      {
+        "name": "AutoMix analysis and mix on the phone",
+        "sha256": "72d7124347913f1440651f43ac8df96031449ee6e859d5affa4baa684e7c9b70",
+        "status": "PASS"
+      },
+      {
+        "name": "app instrumented tests on the phone",
+        "sha256": "09c3d8823de8e245d648922dfc9e8011945fe74ebe0289cb45d6370beb05f763",
+        "status": "PASS"
+      },
+      {
+        "name": "release APK build",
+        "sha256": "2b17cb5ce305ffc7a7c2c38494d02ca41955689ea5b42d7b15fbae4b21a52021",
+        "status": "PASS"
+      },
+      {
+        "name": "APK library list",
+        "sha256": "026dc7b3d21f813edf62385813797dff55964b6835deb1cd9a07b59f1a9d0964",
+        "status": "PASS"
+      },
+      {
+        "name": "APK 16 KB ZIP alignment",
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "status": "PASS"
+      },
+      {
+        "name": "no USB driver term in the source",
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "status": "PASS"
+      },
+      {
+        "name": "no USB driver in the release APK",
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "status": "PASS"
+      },
+      {
+        "name": "Rust format, lints and tests",
+        "sha256": "831da5fa50b79e0b3713e1e449d9ab5f6cd5c2b9456e002d71fa2fa8e4b2a417",
+        "status": "PASS"
+      }
+    ],
+    "verification_hash": "75ffa43a3ff665b4dbf0a108208e2f00f236067b3bddcf6aa25768c744692fba"
+  }
+}

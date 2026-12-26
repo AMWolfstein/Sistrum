@@ -4,11 +4,16 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.app.Activity;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Debug;
 import android.os.Handler;
@@ -434,6 +439,35 @@ public class FFaudioLifecycleTest {
                 <= quiet.underruns - start.underruns);
     }
 
+    // ---- audio focus ----
+
+    /**
+     * Not a check: the app playback test's host runs it, so that another app takes the audio focus
+     * for a while, see integration_test/README.md.
+     */
+    @Test
+    public void holdsTheAudioFocusForTheHost() throws Exception {
+        Assume.assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && "true".equals(
+                InstrumentationRegistry.getArguments().getString("holdFocus")));
+        AudioManager audio = context.getSystemService(AudioManager.class);
+        AudioFocusRequest request =
+                new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).build();
+        // Android 15 refuses the request unless this app is in front.
+        Activity front = InstrumentationRegistry.getInstrumentation().startActivitySync(
+                new Intent(Intent.ACTION_MAIN)
+                        .setClassName(context,
+                                "androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        try {
+            await("audio focus", 5, () -> audio.requestAudioFocus(request)
+                    == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+            sleep(5000);
+        } finally {
+            audio.abandonAudioFocusRequest(request);
+            front.finish();
+        }
+    }
+
     // ---- descriptors ----
 
     @Test
@@ -484,6 +518,38 @@ public class FFaudioLifecycleTest {
             }
             assertTrue("released", one.released.await(5, TimeUnit.SECONDS));
             assertTrue("released", two.released.await(5, TimeUnit.SECONDS));
+        }
+        // A seek back while it plays, on a 24 bit FLAC behind a closed descriptor
+        int[] fine = new int[RATE * 3 * 2];
+        for (int i = 0; i < fine.length; i++) fine[i] = i * 6007 % 16_000_000 - 8_000_000;
+        File wav = Fixtures.wav(dir, "fine.wav", RATE, 2, 24, fine);
+        File flac = new File(dir, "fine.flac");
+        Fixtures.ffmpeg("-y", "-i", wav.getPath(), "-c:a", "flac", flac.getPath());
+        start(FFaudioEngine.OFFLINE);
+        try (Proxy four = new Proxy(Files.readAllBytes(flac.toPath()), Long.MAX_VALUE)) {
+            int handle = FFaudioEngine.play(FFaudioEngine.descriptorPath(four.fd.getFd()));
+            assertTrue(handle > 0);
+            four.fd.close();
+            float[] buffer = new float[997 * 2];
+            long deadline = System.nanoTime() + 20_000_000_000L;
+            for (int frames = 0; frames < RATE; ) {
+                assertTrue("offline render stalled", System.nanoTime() < deadline);
+                int got = FFaudioEngine.renderOffline(buffer, 2, RATE);
+                assertTrue("render: " + got, got >= 0);
+                for (int i = 0; i < got * 2; i++) {
+                    assertEquals(fine[frames * 2 + i] / 8388608f, buffer[i], 0f);
+                }
+                frames += got;
+                if (got == 0) sleep(5);
+            }
+            assertEquals(0, FFaudioEngine.seek(0.25));
+            float[] mix = renderUntilEnded(handle);
+            assertEquals(RATE * 3 - RATE / 4, mix.length / 2);
+            for (int i = 0; i < mix.length; i++) {
+                assertEquals("sample " + i, fine[RATE / 4 * 2 + i] / 8388608f, mix[i], 0f);
+            }
+            assertEquals(0, FFaudioEngine.shutdown());
+            assertTrue("released", four.released.await(5, TimeUnit.SECONDS));
         }
         start(FFaudioEngine.OFFLINE);
         try (Proxy decoded = new Proxy(a, Long.MAX_VALUE)) {

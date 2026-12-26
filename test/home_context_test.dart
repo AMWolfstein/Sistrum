@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:audio_service/audio_service.dart' show MediaItem;
+import 'package:audio_session/audio_session.dart' show AudioDevice;
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,11 +25,12 @@ import 'package:mornye/providers/recent_access_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/weekly_releases_provider.dart';
 import 'package:mornye/screens/home_tab.dart';
+import 'package:mornye/services/audio_route_info.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/library_row_mapper.dart';
 import 'package:mornye/services/library_mixes.dart';
-import 'package:mornye/services/music_playback_deck.dart';
+import 'package:mornye/services/lyrics_output.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
 import 'package:mornye/services/suggestion_outcomes.dart';
@@ -170,67 +173,74 @@ Future<void> _addScanned(
 }
 
 void main() {
-  group('a DAC as the output', () {
-    test('starts with direct USB playback and lasts through song changes', () {
-      var on = false;
-      for (final (reason, expected) in [
-        ('preparing', false),
-        ('active', true),
-        ('idle', true),
-        ('preparing', true),
-        ('ready', true),
-        ('format_unsupported', true),
-        ('active', true),
-        ('route_changed', false),
-        ('ready', false),
-      ]) {
-        on = homeUsbHiResOutput(
-          on,
-          UsbAudioStatus(reason: reason),
-          enabled: true,
-        );
-        expect(on, expected, reason: reason);
-      }
-      expect(
-        homeUsbHiResOutput(
-          true,
-          const UsbAudioStatus(reason: 'active'),
-          enabled: false,
-        ),
-        isFalse,
-      );
-      expect(
-        homeUsbHiResOutput(
-          true,
-          const UsbAudioStatus(reason: 'no_usb'),
-          enabled: true,
-        ),
-        isFalse,
-      );
-    });
+  group('a USB audio device as the output', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
 
-    test('follows the player\'s USB status', () {
-      addTearDown(() => usbAudioStatus.value = const UsbAudioStatus());
-      final container = ProviderContainer(
-        overrides: [
-          settingsProvider.overrideWith(
-            () => FixedSettingsNotifier(const AppSettings(usbBitPerfect: true)),
+    for (final type in ['usb', 'usb_headset']) {
+      testWidgets('$type appears, stays through song changes and ends on '
+          'unplug', (tester) async {
+        final devices = StreamController<Set<AudioDevice>>();
+        addTearDown(devices.close);
+        var route = 'speaker';
+        final watcher = LyricsOutputWatcher(
+          supported: true,
+          readRoute: () async => AudioRouteInfo(
+            device: AudioRouteDevice(type: route, name: 'Output'),
           ),
-        ],
-      );
-      addTearDown(container.dispose);
+          devices: () => devices.stream,
+        );
+        addTearDown(watcher.stop);
+        final container = ProviderContainer(
+          overrides: [homeOutputWatcherProvider.overrideWithValue(watcher)],
+        );
+        addTearDown(container.dispose);
+        final seen = <bool>[];
+        container.listen(
+          homeHiResOutputProvider,
+          (_, next) => seen.add(next),
+          fireImmediately: true,
+        );
+        Future<void> becomes(String next) async {
+          route = next;
+          devices.add(const {});
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 2));
+        }
 
-      expect(container.read(homeHiResOutputProvider), isFalse);
-      usbAudioStatus.value = const UsbAudioStatus(
-        reason: 'active',
-        driver: 'usb_direct',
-      );
-      expect(container.read(homeHiResOutputProvider), isTrue);
-      usbAudioStatus.value = const UsbAudioStatus();
-      expect(container.read(homeHiResOutputProvider), isTrue);
-      usbAudioStatus.value = const UsbAudioStatus(reason: 'route_changed');
-      expect(container.read(homeHiResOutputProvider), isFalse);
-    });
+        await becomes('speaker');
+        expect(container.read(homeHiResOutputProvider), isFalse);
+        await becomes(type);
+        expect(container.read(homeHiResOutputProvider), isTrue);
+        // A song change leaves the output, and so the shelf, as it was.
+        await becomes(type);
+        expect(seen, [false, true]);
+        await becomes('speaker');
+        expect(seen, [false, true, false]);
+      });
+    }
+
+    for (final type in ['speaker', 'wired_headphones', 'bluetooth']) {
+      testWidgets('$type is not one', (tester) async {
+        final devices = StreamController<Set<AudioDevice>>();
+        addTearDown(devices.close);
+        final watcher = LyricsOutputWatcher(
+          supported: true,
+          readRoute: () async =>
+              AudioRouteInfo(device: AudioRouteDevice(type: type)),
+          devices: () => devices.stream,
+        );
+        addTearDown(watcher.stop);
+        final container = ProviderContainer(
+          overrides: [homeOutputWatcherProvider.overrideWithValue(watcher)],
+        );
+        addTearDown(container.dispose);
+        expect(container.read(homeHiResOutputProvider), isFalse);
+        devices.add(const {});
+        await tester.pump(const Duration(seconds: 2));
+        expect(watcher.current.value?.type, type);
+        expect(container.read(homeHiResOutputProvider), isFalse);
+      });
+    }
   });
 
   test('no network is offline, an unknown one is not', () {
@@ -295,7 +305,7 @@ void main() {
   for (final mornye in [false, true]) {
     final style = mornye ? 'Mornye' : 'Material';
 
-    testWidgets('the $style Home shows Hi-Res albums while a DAC plays', (
+    testWidgets('the $style Home shows Hi-Res albums on a USB output', (
       tester,
     ) async {
       await _open(
@@ -312,7 +322,7 @@ void main() {
       expect(find.text('Album 1'), findsOneWidget);
     });
 
-    testWidgets('the $style Home reads no Hi-Res albums without a DAC', (
+    testWidgets('the $style Home reads no Hi-Res albums without a USB output', (
       tester,
     ) async {
       var reads = 0;

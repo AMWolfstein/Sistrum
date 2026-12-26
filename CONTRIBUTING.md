@@ -147,7 +147,7 @@ rust_backend/ Production backend, native bindings, and unit tests
 android/      Android platform bridge and foreground worker
 test/         Flutter unit and widget tests
 integration_test/ Device and emulator tests (including performance drivers)
-third_party/  Vendored and patched packages (audio_service, audioplayers forks)
+third_party/  Vendored and patched packages (audio_service, FFmpeg Kit, icon font)
 assets/       Images, fonts, and bundled resources
 docs/         Local documentation and migration archives (gitignored)
 scripts/      Reproducible project build helpers
@@ -225,7 +225,8 @@ and the generated bindings to the same source set.
 | `DownloadService*.kt`, `BackgroundWorkService.kt` | Foreground services: the native download worker and its snapshot, other background work |
 | `NativeDownloadFinalizer.kt`, `NativeFinalizer*.kt`, `NativeHistoryStore.kt` | Post-download finalization and the native history write |
 | `Saf*.kt` | Storage Access Framework helpers |
-| `UsbBitPerfectPlugin.kt`, `Usb*.kt`, `BitPerfectPcm.kt`, `Dsd*.kt`, `HiResPlayback.kt`, `NativeAudio.kt` | Bit-perfect and USB playback (`com.zarz.mornye/usb_pcm`) |
+| `AudioRoutePlugin.kt`, `AudioRouteInfo.kt`, `SpatialAudioEvents.kt`, `AudioOutputActivity.kt` | Output route information, spatial audio events and the system output switcher |
+| `DsdInfo.kt` | Format, sample rate and duration of DSD files for the library scan |
 | `PlayerWidget*.kt`, `DownloadQueueWidgetProvider.kt` | Home-screen widgets |
 | `CoreBackend.kt`; `SelectedCoreBackend.kt`, `RustCoreBackendApplication.kt`, `NativeDataJobs.kt` | The `CoreBackend` interface and its Rust implementation `RustCoreBackend`, which maps method names to UniFFI calls |
 
@@ -240,7 +241,7 @@ Kotlin files in the Android folders above.
 | Download | `providers/download_queue_provider.dart` and its `download_queue_provider_*.dart` parts, `services/download_request_payload.dart` | `extensions/src/backend/downloads.rs`, `mobile/src/manager.rs` | `DownloadService.kt`, `SafDownloadHandler.kt`, `NativeDownloadFinalizer.kt` |
 | Queue persistence and history | `services/download_queue_persistence.dart`, `providers/download_history_provider.dart`, `services/history_database.dart`, `services/history_schema.dart` | none | `NativeHistoryStore.kt`, `NativeFinalizerHistory.kt`, `DownloadServiceSnapshot.kt` |
 | Local library scan | `providers/local_library_provider.dart` and its `local_library_provider_*.dart` parts, `services/library_database.dart` | `extensions/src/backend/library/scan.rs`, `mobile/src/tags.rs`, `mobile/src/native_library.rs` | `MainActivityLibraryScanCalls.kt`; SAF trees in `MainActivitySafScan.kt` and the `Saf*.kt` files |
-| Playback and queue | `providers/playback_provider.dart`, `providers/music_player_provider.dart`, `services/music_player_service.dart` (automix and autoplay parts), `services/music_player_runtime.dart`, `services/music_playback_deck.dart` | AutoMix analysis: `core/src/native_audio_analysis.rs` via `mobile/src/data_jobs.rs` | `UsbBitPerfectPlugin.kt`; forks in `third_party/audio_service`, `third_party/audioplayers_android` |
+| Playback and queue | `providers/playback_provider.dart`, `providers/music_player_provider.dart`, `services/music_player_service.dart` (automix and autoplay parts), `services/music_player_runtime.dart`, `services/playback_deck.dart`, `services/ffaudio_playback_deck.dart`, `services/cast_playback_deck.dart` | AutoMix analysis: `core/src/native_audio_analysis.rs` via `mobile/src/data_jobs.rs` | `AudioRoutePlugin.kt`; vendored `third_party/audio_service`, `third_party/ffmpeg_kit_flutter_new_audio` |
 | Lyrics | `utils/lyrics_parser.dart`, `utils/lyrics_metadata_helper.dart`, `controllers/player_metadata_controller.dart` | `providers/src/lyrics/`, `core/src/lyrics/`, `extensions/src/lyrics.rs`, `mobile/src/lyrics.rs`, `mobile/src/native_lyrics.rs` | `SelectedCoreBackend.kt` |
 | Metadata editing and conversion | `controllers/metadata_editor_controller.dart`, `screens/track_metadata_edit_sheet.dart`, `screens/track_metadata_convert.dart`, `services/ffmpeg_service.dart` (FFmpeg Kit through `services/ffmpeg_support.dart`) | `core/src/tags/`, `extensions/src/backend/tags.rs`, `mobile/src/tags.rs` | `MainActivityMetadataCalls.kt` |
 | Extensions and repository | `providers/extension_provider.dart`, `providers/repo_provider.dart`, `models/extension.dart`, `screens/settings/extensions_page.dart`, `screens/repo_tab.dart` | `extensions/src/manifest.rs`, `extensions/src/runtime.rs`, `extensions/src/manager/`, `extensions/src/repository/`, `mobile/src/extensions.rs`, `mobile/src/repository.rs` | `RustCoreBackendApplication.kt`, `ExtensionAuthCallbacks.kt`, `MainActivityExtensionIntents.kt` |
@@ -307,11 +308,11 @@ in `handleDownloadByStrategy`.
 3. `MusicPlayerHandler.setQueueAndPlay` (`lib/services/music_player_service.dart`)
    publishes `queue`, then `_playIndex` and `_loadIndex` publish `mediaItem`
    and call `_startResolvedSource`.
-4. `_startResolvedSource` calls `MusicPlaybackDeck.setSource` or
-   `setNetworkSource` and `resume` (`lib/services/music_playback_deck.dart`).
-   The deck wraps an audioplayers `AudioPlayer`, served by the
-   `third_party/audioplayers_android` override; with USB bit-perfect enabled on Android it first tries to
-   prepare the file through `UsbBitPerfectPlugin.kt`.
+4. `_startResolvedSource` calls `PlaybackDeck.setFileSource` or
+   `setNetworkSource`, then the handler calls `resume`
+   (`lib/services/playback_deck.dart`). Local playback uses
+   `FFaudioPlaybackDeck` (FFaudio decoding, Oboe output); Cast uses
+   `CastPlaybackDeck`.
 5. Player events reach `_broadcastState`, which updates `playbackState`.
    `MusicPlayerRuntime.playbackStateEvents`, `mediaItemEvents`, and
    `queueEvents` feed `playbackStateProvider`, `currentMediaItemProvider`, and

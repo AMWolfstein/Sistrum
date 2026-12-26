@@ -2,36 +2,15 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/system_volume_service.dart';
 import 'package:volume_controller/volume_controller.dart';
 import 'package:mornye/services/playback_output_volume.dart';
 
-final usbVolumeProvider = StreamProvider.autoDispose<UsbVolumeState?>((ref) {
-  final events = StreamController<UsbVolumeState?>();
-  void changed() => events.add(usbHardwareVolume.value);
-  usbHardwareVolume.addListener(changed);
-  changed();
-  ref.onDispose(() {
-    usbHardwareVolume.removeListener(changed);
-    unawaited(events.close());
-  });
-  return events.stream;
-});
-
 bool get fineVolumeAvailable => Platform.isAndroid;
 
 bool get useFineVolume =>
-    FinePlayerVolume.instance.value != null &&
-    !CastOutput.instance.connected &&
-    usbHardwareVolume.value == null &&
-    !const {
-      'ready',
-      'active',
-      'volume_unavailable',
-      'preparing',
-    }.contains(usbAudioStatus.value.reason);
+    FinePlayerVolume.instance.value != null && !CastOutput.instance.connected;
 
 final fineVolumeProvider = StreamProvider.autoDispose<int?>((ref) {
   final control = FinePlayerVolume.instance;
@@ -39,14 +18,10 @@ final fineVolumeProvider = StreamProvider.autoDispose<int?>((ref) {
   return Stream<int?>.multi((listener) {
     void changed() => listener.add(useFineVolume ? control.value : null);
     control.addListener(changed);
-    usbAudioStatus.addListener(changed);
-    usbHardwareVolume.addListener(changed);
     CastOutput.instance.addListener(changed);
     changed();
     listener.onCancel = () {
       control.removeListener(changed);
-      usbAudioStatus.removeListener(changed);
-      usbHardwareVolume.removeListener(changed);
       CastOutput.instance.removeListener(changed);
     };
   });
@@ -63,7 +38,6 @@ final systemVolumeWriterProvider = Provider<Future<void> Function(double)>((
   ref,
 ) {
   return (value) {
-    if (usbHardwareVolume.value != null) return setUsbHardwareVolume(value);
     final volume = VolumeController.instance;
     volume.showSystemUI = false;
     return volume.setVolume(value.clamp(0, 1));

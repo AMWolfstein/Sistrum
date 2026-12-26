@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:mornye/services/history_database.dart';
+import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/library_native_adapter.dart';
 import 'package:mornye/services/library_row_mapper.dart';
 import 'package:mornye/services/library_schema.dart';
@@ -705,6 +706,50 @@ void main() {
       await cleaned();
     },
   );
+
+  test('both snapshots mark old AC-4 rows as changed once', () async {
+    for (final (id, format) in [
+      ('dolby', 'ac4'),
+      ('sheet', 'cue+ac4'),
+      ('wrapped', 'cue+m4a'),
+    ]) {
+      await addNativeLibraryTrack(live, {
+        ...nativeLibraryTrack(id, path: '/music/$id'),
+        'format': format,
+      });
+    }
+
+    const expected = {
+      '/music/dolby': -1,
+      '/music/sheet': -1,
+      '/music/wrapped': 1770000000000,
+      '/music/old.flac': 1770000000000,
+    };
+    expect(
+      await LibraryDatabase.withDatabase(
+        live,
+      ).getFileModTimes(sourceId: 'source'),
+      expected,
+    );
+    final path = await adapter.writeFileModTimesSnapshot(
+      'source',
+      requestId: 'ac4-snapshot',
+      isCancelled: () => false,
+    );
+    expect({
+      for (final line in await File(path).readAsLines())
+        line.split('\t')[1]: int.parse(line.split('\t')[0]),
+    }, expected);
+    expect(
+      await live.query(
+        'library',
+        columns: ['audio_metadata_scan_version'],
+        where: 'audio_metadata_scan_version != 4',
+      ),
+      isEmpty,
+    );
+    await cleaned();
+  });
 
   test(
     'timestamp preparation DETACH failure retains projection and never invokes native',

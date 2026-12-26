@@ -14,7 +14,7 @@ final _log = AppLogger('FFaudioDeck');
 typedef HttpsRelay = Future<Uri> Function(String slot, Uri url);
 
 /// [settings] ([EqualizerSettings.toNative]) as the engine takes them, with the
-/// limits of the Media3 engine; null for band lists it refuses.
+/// app's limits; null for band lists it refuses.
 List<double>? engineEqualizer(Map<String, Object?> settings) {
   double number(String key, double fallback, double min, double max) {
     final value = settings[key];
@@ -176,8 +176,6 @@ class FFaudioPlaybackDeck implements MixingPlaybackDeck {
   @override
   PlaybackDeckState get state => _state;
   @override
-  bool get isDirect => false;
-  @override
   PlaybackTempoSupport get tempoSupport => PlaybackTempoSupport.full;
   @override
   bool get needsSourceReload => _needsReload;
@@ -328,17 +326,7 @@ class FFaudioPlaybackDeck implements MixingPlaybackDeck {
       _load(url);
 
   @override
-  Future<void> setFileSource(
-    String path, {
-    bool preferBitPerfect = false,
-    bool directUsb = false,
-    bool allowDop = false,
-    bool requiresDsd = false,
-    bool allowFixedVolume = false,
-    bool dapExclusive = false,
-    int usbMaxSampleRate = 0,
-    bool usbDitherHighPass = false,
-  }) => _load(path);
+  Future<void> setFileSource(String path) => _load(path);
 
   Future<void> _load(String source) async {
     if (_disposed) return;

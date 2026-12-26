@@ -40,9 +40,5 @@ rusqlite.workspace = true
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true
 
-[target.'cfg(target_os = "android")'.dependencies]
-libusb1-sys = { version = "=0.7.0", features = ["vendored"] }
-libc.workspace = true
-
 [lints]
 workspace = true

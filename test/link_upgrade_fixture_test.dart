@@ -332,8 +332,6 @@ class _Deck implements PlaybackDeck {
   Duration position = Duration.zero;
 
   @override
-  bool isDirect = false;
-  @override
   PlaybackTempoSupport get tempoSupport => PlaybackTempoSupport.full;
   @override
   bool get needsSourceReload => false;
@@ -368,17 +366,7 @@ class _Deck implements PlaybackDeck {
   @override
   Future<void> dispose() async {}
   @override
-  Future<void> setFileSource(
-    String path, {
-    bool preferBitPerfect = false,
-    bool directUsb = false,
-    bool allowDop = false,
-    bool requiresDsd = false,
-    bool allowFixedVolume = false,
-    bool dapExclusive = false,
-    int usbMaxSampleRate = 0,
-    bool usbDitherHighPass = false,
-  }) async => sources.add(path);
+  Future<void> setFileSource(String path) async => sources.add(path);
   @override
   Future<void> setNetworkSource(String url, {bool arriving = false}) async =>
       sources.add(url);

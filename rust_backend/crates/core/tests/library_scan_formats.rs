@@ -625,3 +625,241 @@ fn interrupted_and_short_reads_give_the_same_result() {
         assert_eq!(actual, expected, "{hint}");
     }
 }
+
+fn mp4_box(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
+    [
+        &((payload.len() + 8) as u32).to_be_bytes()[..],
+        kind,
+        payload,
+    ]
+    .concat()
+}
+
+fn mp4_text_tag(kind: &[u8; 4], text: &str) -> Vec<u8> {
+    mp4_box(
+        kind,
+        &mp4_box(b"data", &[b"\0\0\0\x01\0\0\0\0", text.as_bytes()].concat()),
+    )
+}
+
+/// A ten second M4A with one audio track of `codec` and a title.
+fn mp4_boxes(codec: &[u8; 4], comment: &str) -> Vec<u8> {
+    let mut entry = vec![0; 28];
+    entry[17] = 2;
+    entry[19] = 16;
+    entry[24..26].copy_from_slice(&48_000_u16.to_be_bytes());
+    let stsd = mp4_box(
+        b"stsd",
+        &[&b"\0\0\0\0\0\0\0\x01"[..], &mp4_box(codec, &entry)].concat(),
+    );
+    let mut times = vec![0; 12];
+    times.extend(1_000_u32.to_be_bytes());
+    times.extend(10_000_u32.to_be_bytes());
+    let media = mp4_box(
+        b"mdia",
+        &[
+            mp4_box(b"mdhd", &times),
+            mp4_box(b"hdlr", b"\0\0\0\0\0\0\0\0soun\0\0\0\0\0\0\0\0\0\0\0\0\0"),
+            mp4_box(b"minf", &mp4_box(b"stbl", &stsd)),
+        ]
+        .concat(),
+    );
+    let tags = [
+        mp4_text_tag(b"\xa9nam", "Song"),
+        mp4_text_tag(b"\xa9cmt", comment),
+    ]
+    .concat();
+    let meta = mp4_box(
+        b"meta",
+        &[&b"\0\0\0\0"[..], &mp4_box(b"ilst", &tags)].concat(),
+    );
+    mp4_box(
+        b"moov",
+        &[
+            mp4_box(b"mvhd", &times),
+            mp4_box(b"trak", &media),
+            mp4_box(b"udta", &meta),
+        ]
+        .concat(),
+    )
+}
+
+fn mp4(codec: &[u8; 4]) -> Vec<u8> {
+    [
+        mp4_box(b"ftyp", b"M4A \0\0\0\0"),
+        mp4_boxes(codec, "note"),
+        mp4_box(b"mdat", &[0; 4_000]),
+    ]
+    .concat()
+}
+
+/// A raw AC-4 sync frame: AC41 adds a CRC, and 0xffff announces a 24-bit size.
+fn ac4_frame(sync: u8, extended: bool) -> Vec<u8> {
+    let size = 100_usize;
+    let mut frame = vec![0xac, sync];
+    if extended {
+        frame.extend([0xff, 0xff, 0, 0, size as u8]);
+    } else {
+        frame.extend((size as u16).to_be_bytes());
+    }
+    frame.extend(vec![0x11; size]);
+    if sync == 0x41 {
+        frame.extend([0, 0]);
+    }
+    frame
+}
+
+/// A raw AC-3 (`bsid` 8) or E-AC-3 (`bsid` 16) stream.
+fn ac3(bsid: u8) -> Vec<u8> {
+    let mut frame = vec![0; 768];
+    frame[..6].copy_from_slice(&[0x0b, 0x77, 0, 0, 0x1c, bsid << 3]);
+    frame.repeat(4)
+}
+
+#[test]
+fn ac4_in_mp4_is_marked_beside_its_tags_whatever_its_name() {
+    let without_ftyp = [mp4_boxes(b"ac-4", "note"), mp4_box(b"mdat", &[0; 4_000])].concat();
+    let moov_last = [
+        mp4_box(b"free", &[0; 8]),
+        mp4_box(b"mdat", &[0; 4_000]),
+        mp4_boxes(b"ac-4", "note"),
+    ]
+    .concat();
+    for (data, name) in [
+        (mp4(b"ac-4"), "song.m4a"),
+        (mp4(b"ac-4"), "song.mp4"),
+        (mp4(b"ac-4"), "song.ac4"),
+        (mp4(b"ac-4"), "song.flac"),
+        (mp4(b"ac-4"), "song.aac"),
+        (without_ftyp.clone(), "song.m4a"),
+        (without_ftyp.clone(), "song.ac4"),
+        (moov_last, "song.ac4"),
+    ] {
+        let metadata = scan(&data, name);
+        assert_eq!(metadata["isAc4"], true, "{name} {metadata}");
+    }
+    let metadata = scan(&mp4(b"ac-4"), "song.m4a");
+    assert_eq!(metadata["trackName"], "Song");
+    assert_eq!(metadata["format"], "ac4");
+    let details =
+        read_file_metadata(&mut Cursor::new(mp4(b"ac-4")), "song.m4a", "", &|| Ok(())).unwrap();
+    assert_eq!(details["title"], "Song");
+    assert_eq!(details["audio_codec"], "ac4");
+}
+
+#[test]
+fn other_mp4_audio_is_not_marked_as_ac4() {
+    for (codec, format) in [
+        (b"mp4a", "m4a"),
+        (b"alac", "alac"),
+        (b"ac-3", "ac3"),
+        (b"ec-3", "eac3"),
+    ] {
+        for name in ["song.m4a", "song.ac4"] {
+            let metadata = scan(&mp4(codec), name);
+            assert_readable(&metadata);
+            assert!(metadata.get("isAc4").is_none(), "{name} {metadata}");
+            assert_eq!(metadata["format"], format, "{name} {metadata}");
+            assert_eq!(metadata["trackName"], "Song");
+            assert_eq!(metadata["duration"], 10);
+        }
+    }
+    // The text in a tag is found by the codec search, which proves nothing.
+    let unknown = [
+        mp4_box(b"ftyp", b"M4A \0\0\0\0"),
+        mp4_boxes(b"mhm1", "ac-4 remaster, a long enough comment to read past"),
+    ]
+    .concat();
+    for name in ["song.m4a", "song.ac4"] {
+        let metadata = scan(&unknown, name);
+        assert!(metadata.get("isAc4").is_none(), "{name} {metadata}");
+        assert_eq!(metadata["format"], "m4a", "{name} {metadata}");
+    }
+}
+
+#[test]
+fn a_raw_ac4_stream_is_marked_only_when_its_frame_length_holds() {
+    for (sync, extended) in [(0x40, false), (0x41, false), (0x40, true), (0x41, true)] {
+        let frame = ac4_frame(sync, extended);
+        for data in [frame.clone(), frame.repeat(3)] {
+            for name in ["song.ac4", "song.flac", "song.mp3", "song.m4a", "song"] {
+                let metadata = scan(&data, name);
+                assert_eq!(metadata["isAc4"], true, "{sync:x} {name} {metadata}");
+            }
+        }
+    }
+    let frame = ac4_frame(0x40, false);
+    let wrong_sync = ac4_frame(0x42, false).repeat(3);
+    let cut_off = frame[..frame.len() - 1].to_vec();
+    let wrong_next = [frame.clone(), vec![0x55; 16]].concat();
+    for data in [
+        wrong_sync,
+        cut_off,
+        wrong_next,
+        vec![0xac, 0x40],
+        vec![0xac],
+    ] {
+        let metadata = scan(&data, "song.ac4");
+        assert!(metadata.get("isAc4").is_none(), "{metadata}");
+        // No format can be told: the result stays as it was.
+        assert_eq!(metadata["format"], "ac4");
+        assert_eq!(metadata["metadataFromFilename"], true);
+    }
+}
+
+#[test]
+fn a_supported_file_named_ac4_is_read_as_what_it_holds() {
+    let flac_file = flac(&["TITLE=Song".into()]);
+    let mp3 = [
+        id3v23(&[(b"TIT2", "Song")]),
+        [&[0xff, 0xfb, 0x90, 0x00][..], &[0; 413]]
+            .concat()
+            .repeat(20),
+    ]
+    .concat();
+    let adts_tagged = [id3v23(&[(b"TIT2", "Song")]), adts(431)].concat();
+    for (data, format) in [
+        (adts(431), "aac"),
+        (adts_tagged, "aac"),
+        (flac_file, "flac"),
+        (mp3, "mp3"),
+        (ac3(8), "ac3"),
+        (ac3(16), "eac3"),
+    ] {
+        let metadata = scan(&data, "song.ac4");
+        assert_readable(&metadata);
+        assert!(metadata.get("isAc4").is_none(), "{format} {metadata}");
+        assert_eq!(metadata["format"], format, "{metadata}");
+    }
+    for first in [b"moov", b"mdat", b"free", b"skip", b"wide"] {
+        let data = match first {
+            b"moov" => mp4_boxes(b"mp4a", "note"),
+            _ => [mp4_box(first, &[0; 8]), mp4_boxes(b"mp4a", "note")].concat(),
+        };
+        let metadata = scan(&data, "song.ac4");
+        assert_readable(&metadata);
+        assert_eq!(metadata["format"], "m4a", "{metadata}");
+        assert_eq!(metadata["trackName"], "Song");
+    }
+}
+
+#[test]
+fn a_raw_dolby_digital_file_is_read_like_untagged_aac() {
+    for (bsid, format) in [(6, "ac3"), (8, "ac3"), (16, "eac3")] {
+        for name in [
+            "Artist - Title.ac3",
+            "Artist - Title.ec3",
+            "Artist - Title.eac3",
+        ] {
+            let metadata = scan(&ac3(bsid), name);
+            assert_readable(&metadata);
+            assert_eq!(metadata["trackName"], "Artist - Title", "{metadata}");
+            assert_eq!(metadata["artistName"], "Unknown Artist");
+            assert_eq!(metadata["format"], format);
+            assert!(metadata.get("duration").is_none(), "{metadata}");
+            assert!(metadata.get("isAc4").is_none());
+        }
+    }
+    let metadata = scan(b"not audio at all", "song.ac3");
+    assert!(metadata.get("metadataReadError").is_some(), "{metadata}");
+}

@@ -6,7 +6,6 @@ import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
-import android.media.AudioMixerAttributes
 import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -39,7 +38,7 @@ internal object AudioRouteInfo {
             "volume" to manager.getStreamVolume(AudioManager.STREAM_MUSIC),
             "maxVolume" to manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
             "fixedVolume" to manager.isVolumeFixed,
-            "device" to device?.let { describe(manager, it) },
+            "device" to device?.let { describe(it) },
             "spatializer" to spatializer(manager),
             "stream" to path?.let { runCatching { stream(context, it) }.getOrNull() },
         )
@@ -59,8 +58,8 @@ internal object AudioRouteInfo {
         return outputs.singleOrNull()
     }
 
-    private fun describe(manager: AudioManager, device: AudioDeviceInfo): Map<String, Any?> {
-        val values = mutableMapOf<String, Any?>(
+    private fun describe(device: AudioDeviceInfo): Map<String, Any?> {
+        return mapOf(
             "type" to typeName(device.type),
             "name" to device.productName?.toString()?.trim().orEmpty(),
             "sampleRates" to device.sampleRates.toList().distinct().sorted(),
@@ -68,20 +67,6 @@ internal object AudioRouteInfo {
             "float" to device.encodings.contains(AudioFormat.ENCODING_PCM_FLOAT),
             "channelCounts" to device.channelCounts.toList().distinct().sorted(),
         )
-        if (Build.VERSION.SDK_INT >= 34) {
-            val supported = runCatching { manager.getSupportedMixerAttributes(device) }.getOrDefault(emptyList())
-            values["bitPerfectCapable"] = supported.any {
-                it.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT
-            }
-            runCatching { manager.getPreferredMixerAttributes(media, device) }.getOrNull()?.let {
-                values["mixer"] = mapOf(
-                    "sampleRate" to it.format.sampleRate,
-                    "bitDepth" to bits(it.format.encoding),
-                    "bitPerfect" to (it.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT),
-                )
-            }
-        }
-        return values
     }
 
     /**

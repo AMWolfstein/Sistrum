@@ -1,5 +1,4 @@
-{
-  "extensionsUnsecuredStorage": "使用不安全的扩展存储",
+{"extensionsUnsecuredStorage": "使用不安全的扩展存储",
   "trackBpm": "BPM",
   "trackMood": "情绪",
   "extensionAccountTitle": "扩展账号",
@@ -11,33 +10,9 @@
   "sectionPlayer": "播放器",
   "sectionVolumeAndTransitions": "音量和过渡",
   "sectionAudioOutput": "音频输出",
-  "usbBitPerfect": "高解析和比特完美音频",
-  "usbBitPerfectDescription": "在兼容输出上保持源精度。选择直接USB或AAudio独占；否则Android USB输出需要Android 14及以上。从下一曲目生效，不使用AutoMix或标准化。系统音量可能无法控制直接USB。",
-  "usbHardwareVolume": "DAC硬件音量",
-  "usbVolumeWarningTitle": "检查你的聆听音量",
-  "usbVolumeWarning": "USB 直接音频可能比正常播放响得多，且手机音量按钮可能无法控制它。开始前请调低 DAC 或功放的音量。在支持的情况下，Mornye 会在连接时将 DAC 设置为至多 −40 dB；但这并不能保证在所有功放或耳机上都是安全的聆听音量。",
-  "usbVolumeAccept": "我知道了",
-  "usbVolumeUnavailable": "播放已暂停，因为此DAC没有经过验证的硬件音量控制。降低DAC或放大器音量，然后在需要时启用固定音量输出并重新选择曲目。",
-  "usbFixedVolume": "允许固定音量USB输出",
-  "usbFixedVolumeDescription": "用于应用无法访问音量控制的DAC。没有自己音量控制的USB耳机请保持关闭。从下一曲目生效。",
-  "usbFixedVolumeWarning": "应用无法降低此输出的音量。音频可能以满电平开始，手机音量滑块无效。仅在降低DAC或外部放大器音量后继续。没有自己音量控制的耳机请勿启用。",
-  "dapExclusive": "DAP高解析（AAudio独占）",
-  "dapExclusiveDescription": "以曲目原始采样率和精度使用Oboe/AAudio播放FLAC/WAV PCM。需要Android 8.1及以上和兼容硬件。将检查独占访问；不可用的格式使用普通播放。DSD需要直接USB驱动。从下一曲目生效。",
-  "dapExclusiveUnavailable": "此曲目和当前输出无法使用AAudio独占访问。使用普通播放。对于USB DAC，请尝试直接USB驱动。",
   "exclusiveOutputPending": "曲目播放时占用设备。",
-  "exclusiveOutputActive": "正在以独占模式播放。",
   "exclusiveOutputDevice": "输出设备",
   "exclusiveOutputDeviceFirst": "第一张声卡",
-  "usbDirect": "直接USB驱动",
-  "usbDirectDescription": "对FLAC/WAV、DSF/DFF和WavPack DSD使用独占USB音频，需要Android USB权限。原生DSD需要识别的兼容DAC。其他PCM格式使用普通播放。从下一曲目生效。",
-  "usbDsdOverPcm": "DSD over PCM（DoP）",
-  "usbDsdOverPcmDescription": "仅当你的DAC明确支持DoP时启用。原生DSD不可用时，在PCM载体中发送DSF/DFF和WavPack DSD。不兼容的设备可能播放噪声；普通USB耳机请保持关闭。",
-  "usbDsdUnsupported": "不支持此DSD格式或连接的DAC。播放已停止。",
-  "usbPermissionDenied": "未授予USB权限。使用普通播放。",
-  "usbBitPerfectPending": "等待下一曲目和兼容的USB输出。",
-  "usbBitPerfectNoDevice": "未连接USB DAC。使用普通音频输出。",
-  "usbBitPerfectFallback": "此设备或音频格式不支持比特完美输出。使用普通播放。",
-  "usbBitPerfectRouteChanged": "USB音频路由已更改。播放已暂停；选择曲目以重新连接。",
   "upgradeIntroContinue": "继续",
   "cacheMotionArtwork": "离线动态封面",
   "cacheMotionArtworkDesc": "随下载保存的专辑视频。删除它们会保留音乐文件和统计数据。",
@@ -3231,8 +3206,6 @@
   "whatsNewPlayerTimingBody": "Move synced lyrics earlier or later when they drift from the song.",
   "whatsNewPlayerAutoTitle": "Android Auto",
   "whatsNewPlayerAutoBody": "Browse and play your Library from your car's screen.",
-  "whatsNewPlayerExclusiveTitle": "Exclusive output",
-  "whatsNewPlayerExclusiveBody": "Send audio straight to your output device without the system mixer.",
   "whatsNewLibraryTitle": "Library and search",
   "whatsNewLibraryDesc": "New ways to find and organize your music.",
   "whatsNewLibraryFoldersTitle": "Browse by folder",
@@ -8097,7 +8070,6 @@
   "autoMixMatchingMostHint": "尝试匹配尽可能多的歌曲，部分过渡可能不够自然。",
   "skipSilence": "跳过静音",
   "skipSilenceDescription": "跳过歌曲中的静音片段。开启后，歌曲将以 16 位解码。",
-  "skipSilenceNeedsEngine": "请先开启新播放引擎。",
   "skipSilenceAutoMix": "开启 AutoMix 时，此功能会自动关闭。",
   "autoMixAutomaticDuration": "自动时长",
   "autoMixDuration": "混合时长",
@@ -8176,8 +8148,6 @@
   "equalizerFilterFrequency": "频率",
   "equalizerFilterGain": "增益",
   "equalizerFilterTypeValue": "输入数值",
-  "equalizerNeedsEngine": "参数滤波器需要新播放引擎。开启后，将从下一首歌起生效。",
-  "equalizerNeedsEngineAction": "开启",
   "equalizerExportFilters": "分享滤波器列表",
   "equalizerImportSkipped": "已导入。已跳过 {count} 个不支持的滤波器。",
   "equalizerFiltersImported": "已导入滤波器",
@@ -8186,7 +8156,6 @@
   "equalizerSaved": "预设已保存",
   "equalizerResetTitle": "重置均衡器？",
   "equalizerResetDescription": "恢复平坦曲线、默认音调和动态设置。已保存的预设保留。",
-  "equalizerBypass": "比特完美、直接USB和独占高解析输出会绕过EQ。禁用比特完美以使用EQ。",
   "equalizerCurve": "EQ曲线（估算）",
   "equalizerCurveDescription": "曲线显示频段增益；确切响应取决于输出引擎。",
   "equalizerEffectivePreamp": "净空后的输入增益",
@@ -8292,8 +8261,6 @@
   "audioInfoPlayerValue": "Mornye 内置播放器",
   "audioInfoSignalPath": "信号路径",
   "audioInfoPathSystem": "系统混音器",
-  "audioInfoPathDirect": "直接USB，绕过系统混音器",
-  "audioInfoPathExclusive": "独占输出，绕过系统混音器",
   "audioInfoDecoder": "解码器",
   "audioInfoHardware": "硬件",
   "audioInfoSoftware": "软件",
@@ -8308,9 +8275,6 @@
   "audioInfoTempo": "速度",
   "audioInfoResampling": "重采样",
   "audioInfoResamplingNone": "无，采样率匹配",
-  "audioInfoBitPerfect": "比特完美",
-  "audioInfoBitPerfectActive": "是，样本未改变",
-  "audioInfoBitPerfectNo": "否，由系统混合",
   "audioInfoDevice": "设备",
   "audioInfoDeviceType": "{type, select, speaker{手机扬声器} earpiece{听筒} wired_headphones{有线耳机} wired_headset{有线耳麦} line{线路输出} bluetooth{蓝牙} bluetooth_le{蓝牙LE音频} usb{USB音频} usb_headset{USB耳麦} hdmi{HDMI} dock{底座} cast{投射} hearing_aid{助听器} airplay{AirPlay} car{车载音频} other{其他}}",
   "@audioInfoDeviceType": {
@@ -8834,23 +8798,11 @@
   "@playbackExternalHidden": {
     "description": "Note under the player choice in Playback settings while External player is chosen. Built-in player is the name of the other option"
   },
-  "newPlaybackEngine": "新播放引擎",
-  "@newPlaybackEngine": {
-    "description": "Android Playback setting, marked Beta, that plays music through the app's own audio engine instead of the system media player"
-  },
-  "newPlaybackEngineDescription": "通过应用自身的引擎播放，而非手机的媒体播放器。如果歌曲无法播放或声音异常，请关闭它。从下一首歌曲开始生效。",
-  "@newPlaybackEngineDescription": {
-    "description": "Subtitle of the New playback engine switch. 'Crackle' means short clicks or static in the sound"
-  },
   "spatialAudio": "空间音频",
   "@spatialAudio": {
     "description": "Playback setting (Android, iOS, macOS) that lets the system's own spatial audio process songs"
   },
   "spatialAudioDescription": "让系统在支持的耳机和扬声器上对歌曲进行空间化处理。关闭时，所有歌曲均不使用此功能播放。",
-  "spatialAudioNextSong": "使用旧播放引擎时，更改从下一首歌曲开始生效。",
-  "@spatialAudioNextSong": {
-    "description": "Added to the Spatial audio subtitle on Android while the New playback engine is off"
-  },
   "spatialAudioSystemOff": "系统设置中的空间音频已关闭。",
   "@spatialAudioSystemOff": {
     "description": "Spatial audio status: the setting is on in the app, but the phone's own spatial audio setting is off"
@@ -8865,11 +8817,6 @@
   "@spatialAudioMultichannelOnly": {
     "description": "Spatial audio status: the device spatializes only songs with more than two channels, not ordinary stereo music"
   },
-  "spatialAudioDirectUsb": "USB 直接输出时不使用。",
-  "@spatialAudioDirectUsb": {
-    "description": "Spatial audio status while the hi-res direct USB output plays, which bypasses the system's spatial audio"
-  },
-  "spatialAudioDirectAAudio": "AAudio 独占输出时不使用。",
   "spatialAudioExclusive": "独占输出时不使用。",
   "@spatialAudioExclusive": {
     "description": "Spatial audio status on macOS while exclusive output (hog mode) is on, which bypasses the system's spatial audio"
@@ -8932,7 +8879,7 @@
   "@playbackTempoReset": {
     "description": "Button in the Speed and pitch sheet that returns to normal speed, the pitch kept and the original key"
   },
-  "playbackTempoUnavailable": "在此输出上，音频不经过应用，例如投屏或 USB 直接输出时，因此无法更改速度和音高。",
+  "playbackTempoUnavailable": "在此输出上，音频不经过应用，例如投屏时，因此无法更改速度和音高。",
   "@playbackTempoUnavailable": {
     "description": "Note in the Speed and pitch sheet while every control is disabled because the current output plays the audio outside the app"
   },
@@ -8966,92 +8913,6 @@
     "description": "Menu item of a song in the Up Next panel on a computer that takes it out of the queue"
   },
   "queueLockDescription": "防止队列中的歌曲被拖动或滑动移除。仍可添加歌曲。队列中也有相同的开关。",
-  "windowsDolbyEngine": "通过 Windows 播放 Dolby Atmos",
-  "@windowsDolbyEngine": {
-    "description": "Title of the Windows switch that plays Dolby songs (E-AC-3, AC-4) through Windows' own media engine so Dolby Atmos is kept"
-  },
-  "usbMaxSampleRate": "最高采样率",
-  "usbMaxSampleRateDescription": "高于此采样率的歌曲会降采样到此采样率。当 DAC 在播放高分辨率歌曲时无声，请设置它。从下一首曲目开始生效。",
-  "usbMaxSampleRateAuto": "自动",
-  "usbDitherType": "抖动类型",
-  "@usbDitherType": {
-    "description": "Label of the choice between plain TPDF and high-pass TPDF for songs the Direct USB driver converts for a 16-bit output"
-  },
-  "usbDitherPlainDescription": "当歌曲的采样率针对 16 位输出进行转换时使用。普通 TPDF 将添加的噪声均匀分布在所有频率上。从下一首曲目开始生效。",
-  "usbDitherHighPassDescription": "当歌曲的采样率针对 16 位输出进行转换时使用。高通 TPDF 将添加的噪声移至更难听到的高频。从下一首曲目开始生效。",
-  "usbPermissionDeclined": "USB 访问已被拒绝。请关闭再打开 USB 直接输出驱动，或重新插入 DAC，以便再次询问。将使用正常播放。",
-  "usbOutputReady": "USB 输出已就绪。开始播放以激活它。",
-  "usbOutputPreparing": "正在准备 USB 音频输出...",
-  "usbOutputCancelled": "USB 准备已取消。请选择一首曲目重试。",
-  "usbFormatUnsupported": "此歌曲的格式（{format}）尚无法直接发送到 DAC。将使用正常播放。",
-  "@usbFormatUnsupported": {
-    "description": "Format is a codec with an optional bit depth, such as ALAC 24-bit",
-    "placeholders": {
-      "format": {
-        "type": "String"
-      }
-    }
-  },
-  "usbFormatUnsupportedGeneric": "此歌曲的格式尚无法直接发送到 DAC。将使用正常播放。",
-  "usbDecoderUnavailable": "此手机没有用于 DAC 直接输出的 {codec} 解码器。将使用正常播放。",
-  "@usbDecoderUnavailable": {
-    "placeholders": {
-      "codec": {
-        "type": "String"
-      }
-    }
-  },
-  "usbChannelsUnsupported": "此歌曲有 {channels} 个声道。DAC 直接输出仅播放单声道和立体声。将使用正常播放。",
-  "@usbChannelsUnsupported": {
-    "placeholders": {
-      "channels": {
-        "type": "int"
-      }
-    }
-  },
-  "usbDacFormatRejected": "DAC 拒绝了 {format}。将使用正常播放。",
-  "@usbDacFormatRejected": {
-    "description": "Format is a bit depth and sample rate, such as 32-bit 384 kHz",
-    "placeholders": {
-      "format": {
-        "type": "String"
-      }
-    }
-  },
-  "usbDacFormatRejectedGeneric": "DAC 拒绝了此歌曲的格式。将使用正常播放。",
-  "usbFormatMono": "单声道 {format}",
-  "@usbFormatMono": {
-    "placeholders": {
-      "format": {
-        "type": "String"
-      }
-    }
-  },
-  "usbDacUnsupported": "此 DAC 尚无法与 USB 直接输出驱动配合使用。将使用正常播放。",
-  "usbDacOpenFailed": "无法打开 DAC。另一应用可能正在使用它。将使用正常播放。",
-  "usbPrepareTimeout": "歌曲在 DAC 上启动耗时过长。将使用正常播放。",
-  "usbDecodeFailed": "此歌曲在直接播放期间停止解码。播放已暂停；请选择一首曲目继续。",
-  "usbAndroidVersion": "位完美 USB 输出需要 Android 14 或更高版本。请尝试 USB 直接输出驱动。将使用正常播放。",
-  "usbOutputLossySource": "{codec}，有损源",
-  "@usbOutputLossySource": {
-    "placeholders": {
-      "codec": {
-        "type": "String"
-      }
-    }
-  },
-  "usbOutputResampled": "{rate}，已重采样为 {output}",
-  "@usbOutputResampled": {
-    "description": "USB output status: the DAC refused the song's sample rate, so the song is converted. Both values are rates such as 96.0 kHz",
-    "placeholders": {
-      "rate": {
-        "type": "String"
-      },
-      "output": {
-        "type": "String"
-      }
-    }
-  },
   "navRadio": "电台",
   "@navRadio": {
     "description": "Bottom navigation - the tab holding live radio, podcasts and audiobooks"
@@ -10115,10 +9976,6 @@
   "logNoFilterMatches": "没有符合此筛选条件的条目",
   "@logNoFilterMatches": {
     "description": "Logs page empty state when a level or search filter hides every entry"
-  },
-  "playbackOffWhileBitPerfect": "位完美输出开启时关闭。",
-  "@playbackOffWhileBitPerfect": {
-    "description": "Playback setting subtitle line: why a switch is greyed out while Hi-res and bit-perfect audio is on"
   },
   "playbackNotUsedByMornyeStyle": "Mornye 风格不使用此选项。",
   "@playbackNotUsedByMornyeStyle": {
@@ -12585,7 +12442,7 @@
   },
   "homeHiResInYourLibrary": "乐库中的 Hi-Res",
   "@homeHiResInYourLibrary": {
-    "description": "Home section header, shown while a DAC or an exclusive hi-res output plays, for the user's own albums above CD quality"
+    "description": "Home section header, shown while a USB audio device plays, for the user's own albums above CD quality"
   },
   "homeRecentlyPlayed": "最近播放",
   "@homeRecentlyPlayed": {
@@ -13225,7 +13082,7 @@
   "@homeSectionAboutPins": {
     "description": "Edit Home: what the Pinned section shows"
   },
-  "homeSectionAboutHiRes": "当通过 DAC 或独占输出播放时，显示你的 Hi-Res 专辑",
+  "homeSectionAboutHiRes": "通过 USB 音频设备播放时，显示你的 Hi-Res 专辑",
   "@homeSectionAboutHiRes": {
     "description": "Edit Home: what the Hi-Res in your Library section shows"
   },
@@ -13389,13 +13246,6 @@
     "description": "Button that saves the lyrics card as an image file"
   },
   "lyricsShareSaved": "歌词卡片已保存",
-  "audioInfoBitPerfectUnverified": "未验证",
-  "audioInfoBitPerfectProcessed": "否，音频处理正在生效",
-  "audioInfoBitPerfectLossy": "否，源文件为有损格式",
-  "audioInfoBitPerfectResampled": "否，已重采样为 DAC 可接受的采样率",
-  "@audioInfoBitPerfectResampled": {
-    "description": "Audio info sheet, Bit-perfect row: the USB DAC refused the song's sample rate, so the app converts the song to another rate"
-  },
   "audioInfoBluetoothUnavailable": "此应用无法获取",
   "audioInfoBluetoothUnavailableHint": "Android 可能会在蓝牙设置中显示当前编解码器，但不向 Mornye 提供此信息。这与歌曲的文件格式无关。",
   "audioAnalysisFileBitrate": "文件平均比特率",

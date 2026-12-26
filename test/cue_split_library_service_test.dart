@@ -121,6 +121,13 @@ void main() {
     },
   );
 
+  test('an AC-4 output adds no row and keeps the CUE entries', () async {
+    metadata[outputs.last]!['isAc4'] = true;
+    await expectLater(publish(), throwsStateError);
+    expect(await visible(), ['cue1', 'cue2', 'whole']);
+    expect(await db.query('library'), hasLength(3));
+  });
+
   test(
     'a full rescan retains the rule and missing outputs restore CUE entries',
     () async {

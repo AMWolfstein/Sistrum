@@ -1,15 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/equalizer_filter_text.dart';
 import 'package:mornye/models/equalizer_settings.dart';
 import 'package:mornye/providers/equalizer_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/equalizer_screen.dart';
 import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/theme/app_theme.dart';
@@ -340,10 +337,6 @@ void main() {
     });
 
     testWidgets('the page edits filters (Mornye=$mornye)', (tester) async {
-      // About the old engine, whatever the define says.
-      final engine = playbackFFaudioEngine.value;
-      playbackFFaudioEngine.value = false;
-      addTearDown(() => playbackFFaudioEngine.value = engine);
       tester.view.physicalSize = const Size(420, 2600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -380,14 +373,6 @@ void main() {
         find.text('No filters yet. Add one, or import a filter list.'),
         findsOneWidget,
       );
-
-      // Tests run as Android: the filters need the new engine there.
-      expect(defaultTargetPlatform, TargetPlatform.android);
-      expect(find.textContaining('new playback engine'), findsOneWidget);
-      await tester.tap(find.text('Turn on'));
-      await tester.pumpAndSettle();
-      expect(container.read(settingsProvider).media3Engine, isTrue);
-      expect(find.textContaining('new playback engine'), findsNothing);
 
       await tester.tap(find.text('Add filter'));
       await tester.pumpAndSettle();

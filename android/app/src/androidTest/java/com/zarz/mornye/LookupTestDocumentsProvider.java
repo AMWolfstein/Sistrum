@@ -69,6 +69,10 @@ public final class LookupTestDocumentsProvider extends DocumentsProvider {
                 projectionMode = extras.getString("mode", "normal");
                 failFinalRename = extras.getBoolean("failFinalRename");
                 add("root", null, "Root", projectionMode.equals("root-empty-mime") ? "" : Document.MIME_TYPE_DIR);
+                if (projectionMode.equals("bare")) {
+                    grantTree(extras);
+                    return new Bundle();
+                }
                 for (int i = 0; i < extras.getInt("count"); i++) {
                     add("child:" + i, "root", "Track " + i + ".flac", "audio/flac");
                 }
@@ -89,20 +93,15 @@ public final class LookupTestDocumentsProvider extends DocumentsProvider {
                 } catch (IOException e) {
                     throw new IllegalStateException(e);
                 }
-                // Simulate the narrow tree grant normally issued by the picker.
-                long identity = Binder.clearCallingIdentity();
-                try {
-                    getContext().grantUriPermission(
-                        extras.getString("targetPackage"),
-                        DocumentsContract.buildTreeDocumentUri("com.mornye.test.documents.lookup", "root"),
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
-                            Intent.FLAG_GRANT_PREFIX_URI_PERMISSION |
-                            (extras.getBoolean("persistable") ? Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION : 0)
-                    );
-                } finally {
-                    Binder.restoreCallingIdentity(identity);
+                grantTree(extras);
+                return new Bundle();
+            case "lookup.put":
+                Entry put = add(arg, "root", arg, "application/octet-stream");
+                try (FileOutputStream output = new FileOutputStream(put.file)) {
+                    output.write(extras.getByteArray("data"));
+                } catch (IOException e) {
+                    throw new IllegalStateException(e);
                 }
-                resetCounters();
                 return new Bundle();
             case "lookup.clearCounters":
                 resetCounters();
@@ -118,6 +117,23 @@ public final class LookupTestDocumentsProvider extends DocumentsProvider {
             default:
                 return super.call(method, arg, extras);
         }
+    }
+
+    /** Simulate the narrow tree grant normally issued by the picker. */
+    private void grantTree(Bundle extras) {
+        long identity = Binder.clearCallingIdentity();
+        try {
+            getContext().grantUriPermission(
+                extras.getString("targetPackage"),
+                DocumentsContract.buildTreeDocumentUri("com.mornye.test.documents.lookup", "root"),
+                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
+                    Intent.FLAG_GRANT_PREFIX_URI_PERMISSION |
+                    (extras.getBoolean("persistable") ? Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION : 0)
+            );
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
+        resetCounters();
     }
 
     private void resetCounters() {

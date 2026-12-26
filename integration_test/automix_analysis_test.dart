@@ -11,7 +11,6 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/automix_analysis.dart';
 import 'package:mornye/services/automix_analyzer.dart';
 import 'package:mornye/services/ffaudio_playback_deck.dart';
-import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/playback_deck.dart';
 
@@ -114,8 +113,6 @@ void main() {
       await files[0].writeAsBytes(_drumWav(120));
       await files[1].writeAsBytes(_drumWav(124));
       for (final effect in [AutoMixEffect.auto, AutoMixEffect.crossfade]) {
-        // The define picks the engine, as in the app.
-        final native = playbackFFaudioEngine.value;
         final decks = <String, PlaybackDeck>{};
         final runtime = MusicPlayerRuntime(
           settings: AppSettings(
@@ -127,9 +124,7 @@ void main() {
             // No audio service runs in this test.
             synchronizePlaybackState: () async {},
             createDeck: (id) {
-              final deck = native
-                  ? const PlaybackDependencies().createDeck(id)
-                  : AudioplayersPlaybackDeck(playerId: id);
+              final deck = const PlaybackDependencies().createDeck(id);
               decks[id] = deck;
               return deck;
             },
@@ -160,40 +155,34 @@ void main() {
           }
           expect(handler.mediaItem.value?.id, '1', reason: effect.name);
           // The first song has 8 s left: a mix brings the next one in sooner.
-          if (native) {
-            debugPrint(
-              'FFaudio ${effect.name}: mixed after ${deadline.elapsedMilliseconds} ms',
-            );
-            expect(
-              deadline.elapsed,
-              lessThan(const Duration(milliseconds: 7500)),
-              reason: effect.name,
-            );
-          }
+          debugPrint(
+            'FFaudio ${effect.name}: mixed after ${deadline.elapsedMilliseconds} ms',
+          );
+          expect(
+            deadline.elapsed,
+            lessThan(const Duration(milliseconds: 7500)),
+            reason: effect.name,
+          );
           expect(
             handler.playbackState.value.speed,
             effect == AutoMixEffect.auto ? closeTo(120 / 124, 0.01) : 1,
           );
-          // The native engine mixes into the playing deck; the old one hands
-          // over to a second deck.
-          final mixDecks = decks.entries.where(
-            (e) => e.key.startsWith('music-mix-'),
+          // The engine mixes into the playing deck.
+          expect(
+            decks.keys.where((id) => id.startsWith('music-mix-')),
+            isEmpty,
+            reason: effect.name,
           );
-          if (native) expect(mixDecks, isEmpty, reason: effect.name);
-          final incoming = native
-              ? decks.entries
-                    .singleWhere((e) => e.key.startsWith('music-player'))
-                    .value
-              : mixDecks.single.value;
-          expect(incoming is FFaudioPlaybackDeck, native);
+          final incoming = decks.entries
+              .singleWhere((e) => e.key.startsWith('music-player'))
+              .value;
+          expect(incoming, isA<FFaudioPlaybackDeck>());
           var lastPosition = (await incoming.getCurrentPosition())!;
           final stalled = Stopwatch()..start();
           final sampleWindow = Stopwatch()..start();
           var maximumStall = Duration.zero;
           // Include both the overlap and the return to normal speed.
-          final missing = native
-              ? FFaudioEngine.instance.output().shortfallFrames
-              : 0;
+          final missing = FFaudioEngine.instance.output().shortfallFrames;
           while (sampleWindow.elapsed < const Duration(seconds: 13)) {
             await Future<void>.delayed(const Duration(milliseconds: 50));
             final position = (await incoming.getCurrentPosition())!;
@@ -217,16 +206,14 @@ void main() {
           }
           expect(handler.playbackState.value.speed, 1);
           // Nor did the engine ever lack audio to play.
-          if (native) {
-            expect(
-              FFaudioEngine.instance.output().shortfallFrames,
-              missing,
-              reason: effect.name,
-            );
-          }
+          expect(
+            FFaudioEngine.instance.output().shortfallFrames,
+            missing,
+            reason: effect.name,
+          );
           // Position continuity is a transport check, not an audio-output capture.
           debugPrint(
-            '${native ? 'FFaudio' : 'old'} ${effect.name}: largest native position stall ${maximumStall.inMilliseconds} ms',
+            'FFaudio ${effect.name}: largest native position stall ${maximumStall.inMilliseconds} ms',
           );
         } finally {
           await handler.dispose();

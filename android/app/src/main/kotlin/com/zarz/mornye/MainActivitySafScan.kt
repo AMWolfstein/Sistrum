@@ -424,12 +424,18 @@ internal fun MainActivity.scanSafTree(
                     cueUri,
                     cue.lastModified,
                 ) { cueDoc.lastModified() }
-                for (j in 0 until cueArray.length()) {
-                    val trackObj = cueArray.getJSONObject(j)
-                    folderCovers.fill(trackObj, cue.folderImage)
-                    putResult(trackObj)
+                // Only AC-4 gives a sheet no tracks. Its audio is then read
+                // below like any other file, which leaves it out.
+                if (cueArray.length() == 0) {
+                    cueReferencedAudioUris.remove(audioDoc.uri.toString())
+                } else {
+                    for (j in 0 until cueArray.length()) {
+                        val trackObj = cueArray.getJSONObject(j)
+                        folderCovers.fill(trackObj, cue.folderImage)
+                        putResult(trackObj)
+                    }
+                    recordCheckpoint(cueUri, cue.lastModified)
                 }
-                recordCheckpoint(cueUri, cue.lastModified)
 
             } catch (e: Exception) {
                 errors++
@@ -500,13 +506,14 @@ internal fun MainActivity.scanSafTree(
                         name,
                         fallbackExt,
                         coverCacheKey,
+                        forScan = true,
                         onFailure = { error = it },
                     )
                 } catch (e: Exception) {
                     error = e.message ?: e.javaClass.simpleName
                     null
                 }
-                if (metadata != null && !metadata.optBoolean("isVideo")) {
+                if (metadata != null && !isLeftOutOfLibrary(metadata)) {
                     folderCovers.fill(metadata, audio.folderImage)
                 }
                 SafAudioScanOutcome(stableUri, name, lastModified, metadata, error)
@@ -523,7 +530,7 @@ internal fun MainActivity.scanSafTree(
                 if (metadataObj == null) {
                     errors++
                     reportLibraryScanError(outcome.uri, "Read metadata", outcome.error ?: "No readable audio metadata for ${outcome.name}")
-                } else if (!metadataObj.optBoolean("isVideo")) {
+                } else if (!isLeftOutOfLibrary(metadataObj)) {
                     try {
                         metadataObj.put("id", buildStableLibraryId(outcome.uri))
                         metadataObj.put("filePath", outcome.uri)
@@ -570,6 +577,26 @@ internal fun MainActivity.scanSafTree(
             throw e
         }
     }
+
+/** Whether the sheet gives no tracks over [audioDoc], as only AC-4 does. A
+ * failed read keeps the audio with its sheet. */
+private fun MainActivity.safCueHasNoTracks(
+    cueDoc: DocumentFile,
+    cueName: String,
+    audioDoc: DocumentFile,
+): Boolean {
+    var tempCuePath: String? = null
+    return try {
+        tempCuePath = copyUriToTemp(coreBackend, cueDoc.uri, ".cue", cueName)
+        tempCuePath != null &&
+            scanSafCueTracks(tempCuePath, audioDoc, cueDoc.uri.toString(), 0L) { 0L }.length() == 0
+    } catch (error: Exception) {
+        android.util.Log.w("Mornye", "Could not read the audio of an unchanged CUE", error)
+        false
+    } finally {
+        try { tempCuePath?.let { File(it).delete() } } catch (_: Exception) {}
+    }
+}
 
     /**
      * Incremental SAF tree scan - only scans new or modified files.
@@ -840,6 +867,7 @@ internal fun MainActivity.scanSafTreeIncremental(
                     cueDoc.uri.toString(),
                     cueLastModified,
                 ) { cueLastModified }
+                if (cueArray.length() == 0) cueReferencedAudioUris.remove(audioDoc.uri.toString())
                 for (j in 0 until cueArray.length()) {
                     val trackObj = cueArray.getJSONObject(j)
                     folderCovers.fill(trackObj, cueFolderImage)
@@ -875,7 +903,16 @@ internal fun MainActivity.scanSafTreeIncremental(
                         safChildLookupCache,
                     )
                     if (audioDoc != null) {
-                        cueReferencedAudioUris.add(audioDoc.uri.toString())
+                        val audioUri = audioDoc.uri.toString()
+                        // The sheet's audio is opened only when its own row is
+                        // marked as changed once. No sheet owns AC-4.
+                        if (existingFiles[audioUri] == -1L &&
+                            safCueHasNoTracks(cueDoc, cueName, audioDoc)
+                        ) {
+                            currentUris.removeAll(existingCueVirtualPaths[cueDoc.uri.toString()].orEmpty().toSet())
+                        } else {
+                            cueReferencedAudioUris.add(audioUri)
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -918,11 +955,12 @@ internal fun MainActivity.scanSafTreeIncremental(
                     audio.name,
                     fallbackExt,
                     buildLibraryCoverCacheKey(audio.doc.uri.toString(), audio.lastModified),
+                    forScan = true,
                     onFailure = { message ->
                         reportLibraryScanError(audio.doc.uri.toString(), "Read metadata", message)
                     },
                 )?.also {
-                    if (!it.optBoolean("isVideo")) folderCovers.fill(it, audio.folderImage)
+                    if (!isLeftOutOfLibrary(it)) folderCovers.fill(it, audio.folderImage)
                 }
             },
         ) { audio, result ->
@@ -936,7 +974,7 @@ internal fun MainActivity.scanSafTreeIncremental(
             }
             if (metadataObj == null) {
                 errors++
-            } else if (metadataObj.optBoolean("isVideo")) {
+            } else if (isLeftOutOfLibrary(metadataObj)) {
                 currentUris.remove(audio.doc.uri.toString())
             } else {
                 try {

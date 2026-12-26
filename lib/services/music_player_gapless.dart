@@ -15,8 +15,8 @@ typedef _NextSong = ({
 /// moment the current one completes,
 /// chained natively where the engine can (see [PlaybackDeck.setNextDeck]).
 /// AutoMix replaces it while on, except before the next track of the same
-/// album ([_MusicAutoMix.playsAlbumStraight]). Repeat one and USB output
-/// keep the ordinary transition, which loads the next song after the end.
+/// album ([_MusicAutoMix.playsAlbumStraight]). Repeat one keeps the ordinary
+/// transition, which loads the next song after the end.
 class _MusicGapless {
   _MusicGapless(this.handler);
 
@@ -50,8 +50,6 @@ class _MusicGapless {
     return settings.gaplessPlayback &&
         !handler._cast.active &&
         (!settings.autoMix || cue || _albumStraight) &&
-        !settings.usbBitPerfect &&
-        !handler._player.isDirect &&
         !handler._disposed &&
         handler._sourceReady &&
         // The next song must stay silent until Play.
@@ -160,8 +158,6 @@ class _MusicGapless {
       final audio = nextCue == null
           ? next
           : MusicPlayerHandler._cueAudio(next, nextCue);
-      // DSD needs the USB output, which the ordinary transition opens.
-      if (MusicPlayerHandler._requiresDsd(audio)) return;
       // A station or streamed episode opens through the stream gateway, and
       // an episode or audiobook file begun before resumes where it stopped:
       // both need the ordinary transition.
@@ -194,7 +190,6 @@ class _MusicGapless {
       final currentEnd = mixes ? output.activeClip?.end : null;
       if ((_canQueue || currentEnd != null) &&
           (nextCue == null || (mixes && nextCue.clip.start == Duration.zero))) {
-        _rememberSourceFormat(output, path, audio);
         _queuedDeck = output;
         final queuedRead = Object();
         safPlayerLyrics.retain(read, queuedRead);
@@ -268,7 +263,6 @@ class _MusicGapless {
         clipped.clip = nextCue?.clip;
       }
       handler._listenToPlayer(deck);
-      _rememberSourceFormat(deck, path, audio);
       await deck.configureOutput();
       await deck.setVolume(volume);
       if (!_current(generation)) return;

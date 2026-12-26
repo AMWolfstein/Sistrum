@@ -17,8 +17,6 @@ import 'package:mornye/providers/home_recommendations_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/autoplay_ranker.dart';
-import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/music_player_service.dart'
     show resetAutoplayLearning;
 import 'package:mornye/services/song_analysis.dart';
@@ -32,7 +30,6 @@ import 'package:mornye/screens/equalizer_screen.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/utils/usb_output_status_label.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
@@ -43,7 +40,6 @@ import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/player_volume_control.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/settings_percent_slider.dart';
-import 'package:mornye/widgets/dither_type_choice.dart';
 import 'package:mornye/widgets/lastfm_settings.dart';
 import 'package:mornye/widgets/scrobble_settings.dart';
 import 'package:mornye/widgets/automix_settings.dart';
@@ -65,17 +61,7 @@ class PlaybackSettingsPage extends ConsumerStatefulWidget {
       _PlaybackSettingsPageState();
 }
 
-class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
-    with WidgetsBindingObserver {
-  void _refreshOutputStatus() {
-    ref.read(musicPlayerRuntimeProvider).handler?.refreshOutputStatus();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refreshOutputStatus();
-  }
-
+class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
   late final SongAnalysis _songAnalysis = ref
       .read(musicPlayerRuntimeProvider)
       .songAnalysis;
@@ -85,44 +71,6 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
       .evaluation;
   late final ValueListenable<SuggestionOutcomeSummary?> _suggestionOutcomes =
       ref.read(musicPlayerRuntimeProvider).suggestionOutcomes.summary;
-
-  Future<bool> _confirmAudioVolume(String message) => showAppConfirmDialog(
-    context,
-    title: context.l10n.usbVolumeWarningTitle,
-    message: message,
-    confirmLabel: context.l10n.usbVolumeAccept,
-    filled: false,
-  );
-
-  String _usbRateLabel(int rate) => rate <= 0
-      ? context.l10n.usbMaxSampleRateAuto
-      : '${(rate / 1000).toStringAsFixed(rate % 1000 == 0 ? 0 : 1)} kHz';
-
-  Future<void> _showUsbMaxSampleRate(int current) async {
-    const rates = [0, 48000, 96000, 192000];
-    final rate = await showAppBottomSheet<int>(
-      context: context,
-      title: context.l10n.usbMaxSampleRate,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: SettingsGroup(
-          children: [
-            for (final rate in rates)
-              SettingsItem(
-                title: _usbRateLabel(rate),
-                selected: rate == current,
-                trailing: SettingsChoiceMark(selected: rate == current),
-                showDivider: rate != rates.last,
-                onTap: () => Navigator.pop(sheetContext, rate),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (rate != null && mounted) {
-      ref.read(settingsProvider.notifier).setUsbMaxSampleRate(rate);
-    }
-  }
 
   /// Picks how far a skip button of spoken items jumps.
   Future<void> _showSkipInterval({
@@ -193,15 +141,12 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
     super.initState();
     TrackArtworkFolder.instance.addListener(_artworkChanged);
     unawaited(TrackArtworkFolder.instance.initialize());
-    WidgetsBinding.instance.addObserver(this);
-    _refreshOutputStatus();
     unawaited(_songAnalysis.refreshProgress());
   }
 
   @override
   void dispose() {
     TrackArtworkFolder.instance.removeListener(_artworkChanged);
-    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -279,10 +224,6 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final accessibleNavigation = MediaQuery.accessibleNavigationOf(context);
-    // A stored USB setting counts as off for the FFaudio engine, which has
-    // the settings that otherwise need the Media3 one.
-    final bitPerfect = settingsInForce(settings).usbBitPerfect;
-    final engine = settings.media3Engine || playbackFFaudioEngine.value;
     final autoMixActive = settings.autoMix;
     // With AutoMix on, gapless joins only an album's songs played straight.
     final gaplessApplies = !autoMixActive || settings.autoMixAlbumsStraight;
@@ -361,27 +302,19 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                 SettingsSwitchItem(
                   icon: Icons.graphic_eq,
                   title: context.l10n.libraryPlaybackNormalization,
-                  subtitle: [
-                    context.l10n.libraryPlaybackNormalizationSubtitle,
-                    if (bitPerfect) context.l10n.playbackOffWhileBitPerfect,
-                  ].join('\n\n'),
+                  subtitle: context.l10n.libraryPlaybackNormalizationSubtitle,
                   value: settings.playbackNormalization,
-                  enabled: !bitPerfect,
                   onChanged: (value) => ref
                       .read(settingsProvider.notifier)
                       .setPlaybackNormalization(value),
                 ),
                 if (settings.playbackNormalization) ...[
-                  PlaybackNormalizationSettings(enabled: !bitPerfect),
+                  const PlaybackNormalizationSettings(enabled: true),
                   SettingsSwitchItem(
                     icon: Icons.trending_up,
                     title: context.l10n.playbackNormalizationBoost,
-                    subtitle: [
-                      context.l10n.playbackNormalizationBoostSubtitle,
-                      if (bitPerfect) context.l10n.playbackOffWhileBitPerfect,
-                    ].join('\n\n'),
+                    subtitle: context.l10n.playbackNormalizationBoostSubtitle,
                     value: settings.playbackNormalizationBoost,
-                    enabled: !bitPerfect,
                     onChanged: (value) => ref
                         .read(settingsProvider.notifier)
                         .setPlaybackNormalizationBoost(value),
@@ -459,18 +392,13 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                   title: context.l10n.gaplessPlayback,
                   subtitle: [
                     context.l10n.gaplessPlaybackDescription,
-                    if (bitPerfect)
-                      context.l10n.playbackOffWhileBitPerfect
-                    else if (autoMixActive && settings.autoMixAlbumsStraight)
+                    if (autoMixActive && settings.autoMixAlbumsStraight)
                       context.l10n.gaplessPlaybackAutoMixAlbums
                     else if (autoMixActive)
                       context.l10n.skipSilenceAutoMix,
                   ].join('\n\n'),
                   value: settings.gaplessPlayback && gaplessApplies,
-                  enabled:
-                      settings.playerMode == 'internal' &&
-                      gaplessApplies &&
-                      !bitPerfect,
+                  enabled: settings.playerMode == 'internal' && gaplessApplies,
                   onChanged: (value) => ref
                       .read(settingsProvider.notifier)
                       .setGaplessPlayback(value),
@@ -478,12 +406,8 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                 SettingsSwitchItem(
                   icon: Icons.compare_arrows,
                   title: 'AutoMix',
-                  subtitle: [
-                    context.l10n.autoMixDescription,
-                    if (bitPerfect) context.l10n.playbackOffWhileBitPerfect,
-                  ].join('\n\n'),
+                  subtitle: context.l10n.autoMixDescription,
                   value: autoMixActive,
-                  enabled: !bitPerfect,
                   onChanged: (value) =>
                       ref.read(settingsProvider.notifier).setAutoMix(value),
                   showDivider: false,
@@ -690,12 +614,9 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                   SettingsSwitchItem(
                     icon: Icons.volume_off_outlined,
                     title: context.l10n.playbackPauseOnMute,
-                    subtitle: [
-                      context.l10n.playbackPauseOnMuteDescription,
-                      if (bitPerfect) context.l10n.playbackOffWhileBitPerfect,
-                    ].join('\n\n'),
+                    subtitle: context.l10n.playbackPauseOnMuteDescription,
                     value: settings.pauseOnMute,
-                    enabled: settings.playerMode == 'internal' && !bitPerfect,
+                    enabled: settings.playerMode == 'internal',
                     onChanged: (value) => ref
                         .read(settingsProvider.notifier)
                         .setPauseOnMute(value),
@@ -955,181 +876,20 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                 title: context.l10n.sectionAudioOutput,
                 connected: true,
                 children: [
-                  SettingsSwitchItem(
-                    icon: Icons.play_circle_outline,
-                    title: context.l10n.newPlaybackEngine,
-                    titleTrailing: const BetaBadge(),
-                    subtitle: context.l10n.newPlaybackEngineDescription,
-                    value: settings.media3Engine,
-                    onChanged: (value) => ref
-                        .read(settingsProvider.notifier)
-                        .setMedia3Engine(value),
-                  ),
-                  // Phones and tablets only; media3 does the skipping.
+                  // Phones and tablets only.
                   SettingsSwitchItem(
                     icon: Icons.fast_forward_outlined,
                     title: context.l10n.skipSilence,
                     subtitle: [
                       context.l10n.skipSilenceDescription,
-                      if (!engine)
-                        context.l10n.skipSilenceNeedsEngine
-                      else if (settings.autoMix)
-                        context.l10n.skipSilenceAutoMix,
+                      if (settings.autoMix) context.l10n.skipSilenceAutoMix,
                     ].join('\n\n'),
                     value: settings.skipSilence,
-                    enabled: engine,
                     onChanged: (value) => ref
                         .read(settingsProvider.notifier)
                         .setSkipSilence(value),
                   ),
                   const _SpatialAudioItem(),
-                  ValueListenableBuilder<UsbAudioStatus>(
-                    valueListenable: usbAudioStatus,
-                    builder: (context, status, _) => SettingsSwitchItem(
-                      icon: Icons.usb,
-                      title: context.l10n.usbBitPerfect,
-                      titleTrailing: const BetaBadge(),
-                      subtitle: [
-                        context.l10n.usbBitPerfectDescription,
-                        if (settings.usbBitPerfect)
-                          usbOutputStatusLabel(context.l10n, status),
-                      ].join('\n\n'),
-                      value: settings.usbBitPerfect,
-                      onChanged: (value) async {
-                        if (value &&
-                            !await _confirmAudioVolume(
-                              context.l10n.usbVolumeWarning,
-                            )) {
-                          return;
-                        }
-                        if (mounted) {
-                          ref
-                              .read(settingsProvider.notifier)
-                              .setUsbBitPerfect(value);
-                        }
-                      },
-                      showDivider: settings.usbBitPerfect,
-                    ),
-                  ),
-                  if (settings.usbBitPerfect) ...[
-                    SettingsSwitchItem(
-                      icon: Icons.usb,
-                      title: context.l10n.usbDirect,
-                      subtitle: context.l10n.usbDirectDescription,
-                      value: settings.usbDirect,
-                      onChanged: (value) async {
-                        if (value &&
-                            !await _confirmAudioVolume(
-                              context.l10n.usbVolumeWarning,
-                            )) {
-                          return;
-                        }
-                        if (mounted) {
-                          ref
-                              .read(settingsProvider.notifier)
-                              .setUsbDirect(value);
-                        }
-                      },
-                    ),
-                    if (settings.usbDirect) ...[
-                      SettingsSwitchItem(
-                        icon: Icons.graphic_eq,
-                        title: context.l10n.usbDsdOverPcm,
-                        subtitle: context.l10n.usbDsdOverPcmDescription,
-                        value: settings.usbDsdOverPcm,
-                        onChanged: (value) => ref
-                            .read(settingsProvider.notifier)
-                            .setUsbDsdOverPcm(value),
-                      ),
-                      SettingsItem(
-                        icon: Icons.speed_outlined,
-                        title: context.l10n.usbMaxSampleRate,
-                        subtitle: [
-                          _usbRateLabel(settings.usbMaxSampleRate),
-                          context.l10n.usbMaxSampleRateDescription,
-                        ].join('\n\n'),
-                        onTap: () =>
-                            _showUsbMaxSampleRate(settings.usbMaxSampleRate),
-                      ),
-                      DitherTypeChoice(
-                        title: context.l10n.usbDitherType,
-                        plainDescription:
-                            context.l10n.usbDitherPlainDescription,
-                        highPassDescription:
-                            context.l10n.usbDitherHighPassDescription,
-                        highPass: settings.usbDitherHighPass,
-                        showDivider: true,
-                        onChanged: ref
-                            .read(settingsProvider.notifier)
-                            .setUsbDitherHighPass,
-                      ),
-                      SettingsSwitchItem(
-                        icon: Icons.volume_up_outlined,
-                        title: context.l10n.usbFixedVolume,
-                        subtitle: context.l10n.usbFixedVolumeDescription,
-                        value: settings.usbAllowFixedVolume,
-                        onChanged: (value) async {
-                          if (value &&
-                              !await _confirmAudioVolume(
-                                context.l10n.usbFixedVolumeWarning,
-                              )) {
-                            return;
-                          }
-                          if (mounted) {
-                            ref
-                                .read(settingsProvider.notifier)
-                                .setUsbAllowFixedVolume(value);
-                          }
-                        },
-                      ),
-                      ValueListenableBuilder<UsbVolumeState?>(
-                        valueListenable: usbHardwareVolume,
-                        builder: (context, volume, _) => Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 12,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                context.l10n.usbHardwareVolume,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              Text(
-                                volume == null
-                                    ? context.l10n.usbBitPerfectPending
-                                    : volume.available
-                                    ? [
-                                        '${volume.currentDb} dB',
-                                        if (volume.stepDb case final step?)
-                                          context.l10n.usbVolumeResolution(
-                                            step.toString(),
-                                          ),
-                                      ].join(' · ')
-                                    : context.l10n.usbVolumeUnavailable,
-                              ),
-                              if (volume?.available == true)
-                                PlayerVolumeControl(
-                                  foreground: colorScheme.onSurface,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                    SettingsSwitchItem(
-                      icon: Icons.headphones_outlined,
-                      title: context.l10n.dapExclusive,
-                      titleTrailing: const BetaBadge(),
-                      subtitle: context.l10n.dapExclusiveDescription,
-                      value: settings.dapExclusive,
-                      onChanged: (value) => ref
-                          .read(settingsProvider.notifier)
-                          .setDapExclusive(value),
-                      showDivider: false,
-                    ),
-                  ],
                 ],
               ),
             const SliverToBoxAdapter(child: SizedBox(height: 32)),
@@ -1315,29 +1075,22 @@ class _SpatialAudioItemState extends ConsumerState<_SpatialAudioItem>
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
-    return ValueListenableBuilder<UsbAudioStatus>(
-      valueListenable: usbAudioStatus,
-      builder: (context, usb, _) {
-        final status = spatialAudioStatus(
-          enabled: settings.spatialAudio,
-          platform: SpatialAudioPlatform.android,
-          state: _state,
-          usb: usb,
-        );
-        return SettingsSwitchItem(
-          icon: Icons.spatial_audio_outlined,
-          title: context.l10n.spatialAudio,
-          subtitle: [
-            context.l10n.spatialAudioDescription,
-            // MediaPlayer reads its attributes as each song loads.
-            if (!settings.media3Engine) context.l10n.spatialAudioNextSong,
-            if (status != null) spatialAudioStatusLabel(context.l10n, status),
-          ].join('\n\n'),
-          value: settings.spatialAudio,
-          onChanged: (value) =>
-              ref.read(settingsProvider.notifier).setSpatialAudio(value),
-        );
-      },
+    final status = spatialAudioStatus(
+      enabled: settings.spatialAudio,
+      platform: SpatialAudioPlatform.android,
+      state: _state,
+    );
+    return SettingsSwitchItem(
+      icon: Icons.spatial_audio_outlined,
+      title: context.l10n.spatialAudio,
+      subtitle: [
+        context.l10n.spatialAudioDescription,
+        if (status != null) spatialAudioStatusLabel(context.l10n, status),
+      ].join('\n\n'),
+      value: settings.spatialAudio,
+      onChanged: (value) =>
+          ref.read(settingsProvider.notifier).setSpatialAudio(value),
+      showDivider: false,
     );
   }
 }

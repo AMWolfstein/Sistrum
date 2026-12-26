@@ -346,48 +346,14 @@ class AppSettings {
     lowPass: autoMixLowPass,
     matching: autoMixMatching,
   );
-  final bool usbBitPerfect;
-  final bool usbDirect;
-  final bool usbDsdOverPcm;
-  final bool usbAllowFixedVolume;
 
-  /// The highest sample rate the direct USB driver sets on the DAC, in Hz;
-  /// a song above it is converted. 0 leaves the choice to the DAC.
-  final int usbMaxSampleRate;
-
-  /// High-pass TPDF instead of plain TPDF when the direct USB driver
-  /// converts a song for a 16-bit output.
-  final bool usbDitherHighPass;
-  final bool dapExclusive;
-
-  /// Android beta, off by default: play the music player and AutoMix through
-  /// the app's own media3 engine instead of the platform MediaPlayer, which
-  /// turning it off restores. Songs for the USB and AAudio outputs
-  /// ([usbBitPerfect]) stay on the platform player. Applies from the next
-  /// song.
-  final bool media3Engine;
-
-  /// Android, through [media3Engine] only: jump over silent passages. Off
-  /// while AutoMix is on, whose fades follow the clock. While on, media3
-  /// decodes to 16-bit, which its silence detection needs.
+  /// Android: jump over silent passages. Off while AutoMix is on, whose fades
+  /// follow the clock.
   final bool skipSilence;
 
   /// Android: let the system spatialize songs (spatialization behavior auto).
   /// Off asks the system never to spatialize them. The app renders nothing.
   final bool spatialAudio;
-
-  /// Windows: play Dolby songs (E-AC-3, AC-4) through Windows' own media
-  /// engine, which keeps Dolby Atmos, instead of libmpv. On by default;
-  /// exclusive output keeps every song on libmpv. Applies from the next
-  /// song.
-  final bool windowsDolbyEngine;
-
-  /// Windows: how loud the Dolby decoders play Dolby songs. 'match' plays
-  /// them near -14 LUFS like most music (E-AC-3 in Portable -14 mode, AC-4
-  /// at a -14 output level); 'homeTheater' keeps Dolby's -31 LUFS home
-  /// theater reference with the full dynamic range. A change reloads the
-  /// Dolby song that is playing.
-  final String windowsDolbyLoudness;
 
   /// Adding a song already coming up in the queue moves that entry instead
   /// of queueing a second copy. The current and played entries stay.
@@ -783,18 +749,8 @@ class AppSettings {
     this.autoBackupFolder = '',
     this.autoBackupFolderLabel = '',
     this.autoBackupFolderBookmark = '',
-    this.usbBitPerfect = false,
-    this.usbDirect = false,
-    this.usbDsdOverPcm = false,
-    this.usbAllowFixedVolume = false,
-    this.usbMaxSampleRate = 0,
-    this.usbDitherHighPass = false,
-    this.dapExclusive = false,
-    this.media3Engine = false,
     this.skipSilence = false,
     this.spatialAudio = true,
-    this.windowsDolbyEngine = true,
-    this.windowsDolbyLoudness = 'match',
     this.queueNoDuplicates = false,
     this.queueLocked = false,
     this.exclusiveOutput = false,
@@ -1035,18 +991,8 @@ class AppSettings {
     String? autoBackupFolder,
     String? autoBackupFolderLabel,
     String? autoBackupFolderBookmark,
-    bool? usbBitPerfect,
-    bool? usbDirect,
-    bool? usbDsdOverPcm,
-    bool? usbAllowFixedVolume,
-    int? usbMaxSampleRate,
-    bool? usbDitherHighPass,
-    bool? dapExclusive,
-    bool? media3Engine,
     bool? skipSilence,
     bool? spatialAudio,
-    bool? windowsDolbyEngine,
-    String? windowsDolbyLoudness,
     bool? queueNoDuplicates,
     bool? queueLocked,
     bool? exclusiveOutput,
@@ -1256,18 +1202,8 @@ class AppSettings {
           autoBackupFolderLabel ?? this.autoBackupFolderLabel,
       autoBackupFolderBookmark:
           autoBackupFolderBookmark ?? this.autoBackupFolderBookmark,
-      usbBitPerfect: usbBitPerfect ?? this.usbBitPerfect,
-      usbDirect: usbDirect ?? this.usbDirect,
-      usbDsdOverPcm: usbDsdOverPcm ?? this.usbDsdOverPcm,
-      usbAllowFixedVolume: usbAllowFixedVolume ?? this.usbAllowFixedVolume,
-      usbMaxSampleRate: usbMaxSampleRate ?? this.usbMaxSampleRate,
-      usbDitherHighPass: usbDitherHighPass ?? this.usbDitherHighPass,
-      dapExclusive: dapExclusive ?? this.dapExclusive,
-      media3Engine: media3Engine ?? this.media3Engine,
       skipSilence: skipSilence ?? this.skipSilence,
       spatialAudio: spatialAudio ?? this.spatialAudio,
-      windowsDolbyEngine: windowsDolbyEngine ?? this.windowsDolbyEngine,
-      windowsDolbyLoudness: windowsDolbyLoudness ?? this.windowsDolbyLoudness,
       queueNoDuplicates: queueNoDuplicates ?? this.queueNoDuplicates,
       queueLocked: queueLocked ?? this.queueLocked,
       exclusiveOutput: exclusiveOutput ?? this.exclusiveOutput,

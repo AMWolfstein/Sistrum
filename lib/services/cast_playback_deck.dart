@@ -53,8 +53,6 @@ class CastPlaybackDeck implements PlaybackDeck {
 
   @override
   PlaybackDeckState get state => _state;
-  @override
-  bool get isDirect => false;
 
   /// The receiver plays the file itself, at normal speed and pitch.
   @override
@@ -220,17 +218,7 @@ class CastPlaybackDeck implements PlaybackDeck {
   }
 
   @override
-  Future<void> setFileSource(
-    String path, {
-    bool preferBitPerfect = false,
-    bool directUsb = false,
-    bool allowDop = false,
-    bool requiresDsd = false,
-    bool allowFixedVolume = false,
-    bool dapExclusive = false,
-    int usbMaxSampleRate = 0,
-    bool usbDitherHighPass = false,
-  }) => _load(path);
+  Future<void> setFileSource(String path) => _load(path);
   @override
   Future<void> setNetworkSource(String url, {bool arriving = false}) =>
       _load(url);

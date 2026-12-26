@@ -82,12 +82,11 @@
           <source media="(prefers-color-scheme: dark)" srcset="assets/readme/features/feature-hires-dark.svg">
           <img src="assets/readme/features/feature-hires-light.svg" width="56" height="56" alt="">
         </picture>
-        <br><b>Hi-res output</b>
+        <br><b>Hi-res files</b>
       </p>
       <p>
-        USB bit-perfect playback on Android 14 and later, AAudio exclusive
-        mode for DAPs at each track's original rate, and a direct USB driver
-        with native DSD on compatible DACs.
+        Plays FLAC, ALAC, WAV and DSD files through Android's audio output,
+        converted to the rate your speaker, headset or DAC accepts.
       </p>
       <p></p>
     </td>
@@ -281,23 +280,9 @@ in the built-in player. It can also point out duplicates.
 <summary><b>Why doesn't the equalizer change the sound?</b></summary>
 <br>
 
-Bit-perfect, Direct USB and exclusive Hi-Res outputs bypass the equalizer so
-the audio reaches your DAC untouched. Turn bit-perfect output off to use the
-equalizer. External players also apply their own effects instead. The
-equalizer lives in **Settings > Playback** and in the Now Playing menu.
-
-</details>
-
-<details>
-<summary><b>How do I get bit-perfect playback on a USB DAC?</b></summary>
-<br>
-
-Turn on **Hi-res and bit-perfect audio** under **Settings > Playback**, then
-choose the direct USB driver or AAudio exclusive mode. Without either, Android
-USB output needs Android 14 or later. On Direct USB, the phone's volume
-buttons adjust the DAC when it supports hardware volume and Android sends
-the keys to Mornye. For fixed-volume output, use the DAC or amplifier's own
-control. Lower the volume before you press play.
+The equalizer works in the built-in player. External players and Cast
+receivers play the sound themselves, so it does not apply there. The equalizer
+lives in **Settings > Playback** and in the Now Playing menu.
 
 </details>
 

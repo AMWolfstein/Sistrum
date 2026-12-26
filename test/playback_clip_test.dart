@@ -28,8 +28,6 @@ class _Deck implements QueuedPlaybackDeck {
   }
 
   @override
-  bool get isDirect => false;
-  @override
   PlaybackTempoSupport get tempoSupport => PlaybackTempoSupport.full;
   @override
   bool get needsSourceReload => false;
@@ -68,17 +66,7 @@ class _Deck implements QueuedPlaybackDeck {
   Future<void> setNetworkSource(String url, {bool arriving = false}) async =>
       calls.add('network $url');
   @override
-  Future<void> setFileSource(
-    String path, {
-    bool preferBitPerfect = false,
-    bool directUsb = false,
-    bool allowDop = false,
-    bool requiresDsd = false,
-    bool allowFixedVolume = false,
-    bool dapExclusive = false,
-    int usbMaxSampleRate = 0,
-    bool usbDitherHighPass = false,
-  }) async {
+  Future<void> setFileSource(String path) async {
     calls.add('file $path');
     position = Duration.zero;
     durations.add(duration);
