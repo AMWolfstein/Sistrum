@@ -1,0 +1,16 @@
+{
+  "checks": [
+    {
+      "name": "Replace with an owner-approved project test command",
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests"
+      ],
+      "timeout": 900
+    }
+  ]
+}

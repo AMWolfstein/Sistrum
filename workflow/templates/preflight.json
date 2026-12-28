@@ -1,0 +1,14 @@
+{
+  "request": {"replace": "Copy exact top-level request from work review ID --preflight"},
+  "reviewer": "independent reviewer identity",
+  "session": "independent session identity",
+  "result": "READY_FOR_VERIFICATION",
+  "role_review": {
+    "hunter": "Actual defect and coverage review",
+    "skeptic": "Actual challenge of claims and evidence",
+    "referee": "Actual readiness assessment; no final PASS"
+  },
+  "acceptance_evidence": {"0": "Source/test evidence and any runtime check still pending; one entry for each acceptance index"},
+  "finding_evidence": {},
+  "blocking_findings": []
+}
