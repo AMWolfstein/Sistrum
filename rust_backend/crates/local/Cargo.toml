@@ -1,0 +1,25 @@
+[package]
+name = "sistrum-local"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+sistrum-core.workspace = true
+cap-std.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+getrandom.workspace = true
+regex.workspace = true
+thiserror.workspace = true
+rustix.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+
+[lints]
+workspace = true

@@ -1,0 +1,2586 @@
+{
+  "libraryFilterSortSizeLargest": "Grootte (grootste eerst)",
+  "@libraryFilterSortSizeLargest": {
+    "description": "Library sort option - largest files first"
+  },
+  "libraryFilterSortSizeSmallest": "Grootte (kleinste eerst)",
+  "@libraryFilterSortSizeSmallest": {
+    "description": "Library sort option - smallest files first"
+  },
+  "@@locale": "nl",
+  "libraryGenres": "Genres",
+  "appearancePlayerView": "Spelerweergave",
+  "appearancePlayerViewNormal": "Normale weergave",
+  "appearancePlayerViewImmersive": "Meeslepende weergave",
+  "settingsPlaybackSubtitle": "Speler, volume, automix en audio uitvoer",
+  "sectionVolumeAndTransitions": "Volume en overgangen",
+  "sectionAudioOutput": "Audio uitvoer",
+  "usbBitPerfect": "Hi-res en bit-perfecte audio",
+  "usbBitPerfectDescription": "Behoud de bron precisie op ondersteunde uitvoeren. Kies direct USB of AAudio hieronder; anders vereist Android USB uitvoer Android 14 of nieuwer. Van toepassing vanaf het volgende nummer, zonder automix of normalisatie. Systeem volume kan mogelijk geen directe USB aanpassen.",
+  "usbHardwareVolume": "Hardwarevolume van dac",
+  "usbVolumeWarningTitle": "Controleer uw luistervolume",
+  "usbVolumeWarning": "Direct USB-audio kan veel harder zijn dan normaal afspelen, en de volumeknoppen van de telefoon regelen dit mogelijk niet. Verlaag het volume van je dac of versterker voordat je begint. Als het wordt ondersteund, zet Sistrum de dac bij het aansluiten op maximaal −40 dB; dit garandeert echter niet een veilig luisterniveau bij elke versterker of koptelefoon.",
+  "usbVolumeAccept": "Ik begrijp het",
+  "usbVolumeUnavailable": "Afspelen is gepauzeerd omdat deze DAC geen geverifieerde hardware volumeregeling heeft. Zet het volume van de DAC of amplifier zachter en schakel daarna fixed-volume uitvoer in als dat nodig is, en selecteer het nummer daarna opnieuw.",
+  "usbFixedVolume": "Sta fixed-volume USB uitvoer toe",
+  "usbFixedVolumeDescription": "Voor dacs zonder volumeregeling die toegankelijk is voor de app. Laat uit voor USB-headsets zonder eigen volumeregeling. Geldt vanaf het volgende nummer.",
+  "usbFixedVolumeWarning": "De app kan het volume niet verlagen op deze uitvoer. Audio kan starten op het hoogste volume en de volumeregeling van uw telefoon zal niet helpen. Ga alleen verder na het verlagen van uw volume van uw DAC of externe amplifier. Zet dit niet aan voor een headset zonder eigen volumeregelaar.",
+  "dapExclusive": "DAP hi-res (alleen voor AAudio)",
+  "dapExclusiveDescription": "Gebruik Oboe/AAudio met de oorspronkelijke snelheid en precisie van het nummer voor FLAC/WAV-PCM. Vereist Android 8.1 of nieuwer en compatibele hardware. Exclusieve toegang wordt gecontroleerd; niet-beschikbare formaten gebruiken normaal afspelen. DSD vereist het directe USB-stuurprogramma. Geldt vanaf het volgende nummer.",
+  "dapExclusiveUnavailable": "Exclusieve AAudio-toegang is niet beschikbaar voor dit nummer en de huidige uitvoer. Normaal afspelen wordt gebruikt. Probeer voor een USB-dac het directe USB-stuurprogramma.",
+  "usbDirect": "Direct USB-stuurprogramma",
+  "usbDirectDescription": "Gebruik exclusieve USB-audio voor FLAC/WAV, DSF/DFF en WavPack DSD, met Android USB-toestemming. Native DSD vereist een herkende compatibele dac. Andere PCM-formaten gebruiken normaal afspelen. Geldt vanaf het volgende nummer.",
+  "usbDsdOverPcm": "DSD via PCM (DoP)",
+  "usbDsdOverPcmDescription": "Alleen inschakelen als je dac DoP expliciet ondersteunt. Stuurt DSF/DFF en WavPack DSD binnen een PCM-drager wanneer native DSD niet beschikbaar is. Een incompatibel apparaat kan ruis afspelen; laat uit voor gewone USB-headsets.",
+  "usbDsdUnsupported": "Dit DSD-formaat of de aangesloten dac wordt niet ondersteund. Afspelen gestopt.",
+  "usbPermissionDenied": "USB-toestemming niet verleend. Normaal afspelen wordt gebruikt.",
+  "usbBitPerfectPending": "Wachten op het volgende nummer en een compatibele USB-uitvoer.",
+  "usbBitPerfectNoDevice": "Geen USB-dac aangesloten. Normale audio-uitvoer wordt gebruikt.",
+  "usbBitPerfectFallback": "Dit apparaat of audioformaat ondersteunt geen bit-perfect uitvoer. Normaal afspelen wordt gebruikt.",
+  "usbBitPerfectRouteChanged": "De USB-audioroute is gewijzigd. Afspelen gepauzeerd; selecteer een nummer om opnieuw te verbinden.",
+  "nowPlayingVolume": "Volume",
+  "@nowPlayingVolume": {
+    "description": "System volume control label in the Sistrum player"
+  },
+  "appearanceGlassClarity": "Glasdoorzichtigheid",
+  "appearanceGlassOutlines": "Glasranden",
+  "appearanceGlassOutlinesSubtitle": "Toon een lichte rand rond Sistrum-glas. Uitschakelen laat het glas zelf ongewijzigd.",
+  "appearanceGlassClaritySubtitle": "Pas de transparantie aan in Sistrum-menu's en navigatie. Tekstcontrast blijft behouden.",
+  "appearanceGlassTinted": "Getint",
+  "appearanceGlassClear": "Helder",
+  "appearanceGlassClearPerformance": "Heel helder glas kan meer energie gebruiken en op oudere toestellen minder soepel aanvoelen. Verlaag de helderheid indien nodig.",
+  "appearanceGlassQuality": "Glaskwaliteit",
+  "appearanceGlassQualityAuto": "Automatisch",
+  "appearanceGlassQualityLite": "Lite",
+  "appearanceGlassQualityFull": "Volledig",
+  "appearanceGlassQualityOff": "Uit",
+  "appearanceGlassQualitySubtitle": "Auto kiest Volledig, Lite of Uit voor dit toestel. Lite slaat breking over om energie te sparen.",
+  "appearanceGlassLevelFrosted": "Mat",
+  "appearanceGlassLevelSoft": "Zacht",
+  "appearanceGlassLevelBalanced": "Gebalanceerd",
+  "appearanceGlassLevelClear": "Helder",
+  "appearanceGlassLevelCrystal": "Kristal",
+  "appearanceGlassClarityOff": "Glas is uit. Kies Auto, Lite of Volledig om de helderheid aan te passen.",
+  "appearanceGlassClarityDeviceOpaque": "Glas is op dit toestel ondoorzichtig. Kies Lite of Volledig om de helderheid aan te passen.",
+  "appearanceGlassClarityContrast": "Je systeem vraagt om hoger contrast, dus glas blijft ondoorzichtig. Kies Lite of Volledig om toch glas te gebruiken; tekstcontrast blijft behouden.",
+  "appearanceGlassAutoMeasured": "Gemeten op dit toestel: Auto gebruikt {quality}.",
+  "appearanceGlassClarityAutoFrosted": "Auto heeft dit toestel gemeten en gebruikt Mat. Kies Lite of Volledig om de helderheid in te stellen.",
+  "appName": "Sistrum",
+  "@appName": {
+    "description": "App name - DO NOT TRANSLATE"
+  },
+  "navHome": "Start",
+  "@navHome": {
+    "description": "Bottom navigation - Home tab"
+  },
+  "navLibrary": "Bibliotheek",
+  "@navLibrary": {
+    "description": "Bottom navigation - Library tab"
+  },
+  "homeTitle": "Start",
+  "@homeTitle": {
+    "description": "Home screen title"
+  },
+  "libraryKindAll": "Alles",
+  "@libraryKindAll": {
+    "description": "Filter chip - show all items"
+  },
+  "libraryKindSingles": "Singles",
+  "@libraryKindSingles": {
+    "description": "Filter chip - show singles only"
+  },
+  "homeLatestReleases": "Nieuwste releases in je bibliotheek",
+  "artistPopular": "Populair",
+  "libraryRecentlyAdded": "Onlangs toegevoegd",
+  "homeChooseLibraryFolder": "Kies een muziekmap in de instellingen van de lokale bibliotheek.",
+  "homeLibraryEmpty": "Voeg muziek toe aan je bibliotheekmappen en scan daarna je bibliotheek.",
+  "libraryEmptyCollection": "Je muziek verschijnt hier",
+  "settingsTitle": "Instellingen",
+  "@settingsTitle": {
+    "description": "Settings screen title"
+  },
+  "settingsAppearance": "Weergave",
+  "@settingsAppearance": {
+    "description": "Settings section - visual customization"
+  },
+  "settingsAbout": "Over",
+  "@settingsAbout": {
+    "description": "Settings section - app info"
+  },
+  "appearanceTitle": "Weergave",
+  "@appearanceTitle": {
+    "description": "Appearance settings page title"
+  },
+  "appearanceThemeSystem": "Systeem",
+  "@appearanceThemeSystem": {
+    "description": "Follow system theme"
+  },
+  "appearanceThemeLight": "Licht",
+  "@appearanceThemeLight": {
+    "description": "Light theme"
+  },
+  "appearanceThemeDark": "Donker",
+  "@appearanceThemeDark": {
+    "description": "Dark theme"
+  },
+  "trackRemoveReplayGain": "ReplayGain verwijderen",
+  "selectionRemoveReplayGainCount": "RG verwijderen ({count})",
+  "@selectionRemoveReplayGainCount": {
+    "description": "Compact selection action label. RG abbreviates ReplayGain; keep this short for a two-column toolbar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionReplayGainCount": "ReplayGain ({count})",
+  "@selectionReplayGainCount": {
+    "description": "Batch selection action button label for ReplayGain",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchConfirmTitle": "ReplayGain toevoegen",
+  "@replayGainBatchConfirmTitle": {
+    "description": "Title of the batch ReplayGain confirmation dialog"
+  },
+  "replayGainBatchConfirmMessage": "Luidheid analyseren en ReplayGain-tags schrijven naar {count} nummer(s)?",
+  "@replayGainBatchConfirmMessage": {
+    "description": "Message of the batch ReplayGain confirmation dialog",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchAnalyzing": "ReplayGain analyseren...",
+  "@replayGainBatchAnalyzing": {
+    "description": "Progress dialog title while batch scanning ReplayGain"
+  },
+  "replayGainBatchSuccess": "ReplayGain toegevoegd aan {success} van {total} nummers",
+  "@replayGainBatchSuccess": {
+    "description": "Snackbar after batch ReplayGain completes",
+    "placeholders": {
+      "success": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainUnsupportedDecoder": "Sommige nummers konden niet worden geanalyseerd omdat hun audiocodec niet wordt ondersteund door de ReplayGain-decoder. Hun bestanden zijn niet gewijzigd.",
+  "metadataSeparators": "Tagscheidingstekens",
+  "metadataSeparatorInvalid": "Gebruik 1–16 tekens zonder regeleinden of besturingstekens.",
+  "settingDisabled": "Uitgeschakeld",
+  "@settingDisabled": {
+    "description": "Extension status - inactive"
+  },
+  "aboutTitle": "Over",
+  "@aboutTitle": {
+    "description": "About page title"
+  },
+  "aboutApp": "App",
+  "@aboutApp": {
+    "description": "Section for app info"
+  },
+  "aboutVersion": "Versie",
+  "@aboutVersion": {
+    "description": "Version info label"
+  },
+  "aboutDeveloperOptions": "Ontwikkelaarsopties",
+  "aboutDeveloperOptionsEnabled": "Ontwikkelaarsopties ingeschakeld",
+  "aboutPerformanceHud": "Prestatie-HUD",
+  "aboutPerformanceHudSubtitle": "Toon bouw- en rastertijden van frames boven elk scherm.",
+  "aboutHideDeveloperOptions": "Ontwikkelaarsopties verbergen",
+  "aboutBarSampler": "Onderbalk bemonsteren",
+  "aboutBarSamplerSubtitle": "Laat de onderbalk de helderheid van de pagina erachter volgen. Schakel uit om de kosten te meten.",
+  "aboutHeaderBandBlur": "Vervaging van koptekstband",
+  "aboutHeaderBandBlurSubtitle": "Vervaag de band achter gescrolde koppen. Schakel uit om de kosten te meten; de tint blijft.",
+  "aboutRemeasureGlass": "Auto-glas opnieuw meten",
+  "aboutRemeasureGlassSubtitle": "Auto meet de frametijden opnieuw en kiest Volledig, Lite of Lite Mat.",
+  "aboutAppDescription": "Speel je lokale muziek af en beheer die, met bewerken van metadata en songteksten.",
+  "trackMetadataShare": "Delen",
+  "@trackMetadataShare": {
+    "description": "Action button - share track"
+  },
+  "setupGrantPermission": "Toestemming geven",
+  "@setupGrantPermission": {
+    "description": "Button to request permission"
+  },
+  "setupOpenSettings": "Instellingen openen",
+  "@setupOpenSettings": {
+    "description": "Button to open system settings"
+  },
+  "setupPermissionDeniedMessage": "Toestemming geweigerd. Verleen alle toestemmingen om door te gaan.",
+  "@setupPermissionDeniedMessage": {
+    "description": "Error when permission denied"
+  },
+  "setupPermissionRequired": "{permissionType}-toestemming vereist",
+  "@setupPermissionRequired": {
+    "description": "Generic permission required title",
+    "placeholders": {
+      "permissionType": {
+        "type": "String",
+        "description": "Type of permission (Storage/Notification)"
+      }
+    }
+  },
+  "setupPermissionRequiredMessage": "{permissionType}-toestemming is nodig voor de beste ervaring. Je kunt dit later wijzigen in Instellingen.",
+  "@setupPermissionRequiredMessage": {
+    "description": "Generic permission required message",
+    "placeholders": {
+      "permissionType": {
+        "type": "String"
+      }
+    }
+  },
+  "setupStorageGranted": "Opslagtoestemming verleend!",
+  "@setupStorageGranted": {
+    "description": "Success message for storage permission"
+  },
+  "setupStorageRequired": "Opslagtoestemming vereist",
+  "@setupStorageRequired": {
+    "description": "Title when storage permission needed"
+  },
+  "setupStorageDescription": "Sta opslagtoegang toe om je lokale muziekbestanden te scannen en te bewerken.",
+  "setupNotificationGranted": "Meldingstoestemming verleend!",
+  "@setupNotificationGranted": {
+    "description": "Success message for notification permission"
+  },
+  "setupNotificationEnable": "Meldingen inschakelen",
+  "@setupNotificationEnable": {
+    "description": "Button to enable notifications"
+  },
+  "setupEnableNotifications": "Meldingen inschakelen",
+  "@setupEnableNotifications": {
+    "description": "Button to enable notifications"
+  },
+  "setupNotificationBackgroundDescription": "Sta afspeelbediening en voortgangsmeldingen toe voor lokale scans.",
+  "setupSkipForNow": "Nu overslaan",
+  "@setupSkipForNow": {
+    "description": "Skip button text"
+  },
+  "setupNext": "Volgende",
+  "@setupNext": {
+    "description": "Next button text"
+  },
+  "setupGetStarted": "Aan de slag",
+  "@setupGetStarted": {
+    "description": "Final setup button"
+  },
+  "setupLanguageTitle": "Kies een taal",
+  "@setupLanguageTitle": {
+    "description": "Title for the language selection step in setup"
+  },
+  "setupLanguageDescription": "Kies je voorkeurstaal voor de app. Je kunt dit later wijzigen in Instellingen.",
+  "@setupLanguageDescription": {
+    "description": "Description for the language selection step in setup"
+  },
+  "setupLanguageSystemDefault": "Systeemstandaard",
+  "@setupLanguageSystemDefault": {
+    "description": "Option to use the system language"
+  },
+  "dialogCancel": "Annuleren",
+  "@dialogCancel": {
+    "description": "Dialog button - cancel action"
+  },
+  "dialogSave": "Opslaan",
+  "@dialogSave": {
+    "description": "Dialog button - save changes"
+  },
+  "dialogDelete": "Verwijderen",
+  "@dialogDelete": {
+    "description": "Dialog button - delete item"
+  },
+  "dialogRetry": "Opnieuw proberen",
+  "@dialogRetry": {
+    "description": "Dialog button - retry action"
+  },
+  "dialogClear": "Wissen",
+  "@dialogClear": {
+    "description": "Dialog button - clear items"
+  },
+  "dialogDone": "Klaar",
+  "@dialogDone": {
+    "description": "Dialog button - action completed"
+  },
+  "dialogRemove": "Verwijderen",
+  "@dialogRemove": {
+    "description": "Dialog button - remove item"
+  },
+  "dialogDeleteSelectedTitle": "Geselecteerde verwijderen",
+  "@dialogDeleteSelectedTitle": {
+    "description": "Dialog title - delete selected items"
+  },
+  "dialogDeleteSelectedMessage": "{count} {count, plural, =1{nummer} other{nummers}} uit de geschiedenis verwijderen?\n\nDit verwijdert ook de bestanden uit de opslag.",
+  "@dialogDeleteSelectedMessage": {
+    "description": "Dialog message - delete selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3u": "Exporteren als M3U8",
+  "@collectionExportM3u": {
+    "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
+  },
+  "collectionExportM3uDone": "{exported} van {total} nummers geëxporteerd",
+  "@collectionExportM3uDone": {
+    "description": "Snackbar after M3U8 export; tracks without a local file are not exported",
+    "placeholders": {
+      "exported": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3uNone": "Geen lokale audiobestanden om te exporteren",
+  "collectionExportM3uFailed": "Exporteren mislukt",
+  "@collectionExportM3uFailed": {
+    "description": "Snackbar when writing or sharing the M3U8 export fails"
+  },
+  "libraryReviewDuplicates": "Duplicaten controleren",
+  "@libraryReviewDuplicates": {
+    "description": "Library settings row opening the duplicate review sheet"
+  },
+  "libraryReviewDuplicatesSubtitle": "Nummers zoeken die meer dan één keer zijn opgeslagen",
+  "@libraryReviewDuplicatesSubtitle": {
+    "description": "Subtitle for the duplicate review settings row"
+  },
+  "duplicatesTitle": "Duplicaten",
+  "@duplicatesTitle": {
+    "description": "Title of the duplicate review sheet"
+  },
+  "duplicatesEmpty": "Geen dubbele nummers gevonden.",
+  "@duplicatesEmpty": {
+    "description": "Shown when the duplicate review sheet finds nothing"
+  },
+  "duplicatesKeepBest": "Beste behouden",
+  "@duplicatesKeepBest": {
+    "description": "Button that deletes all but the highest-quality copy in a duplicate group"
+  },
+  "duplicatesKeepBestAll": "Beste behouden voor alle",
+  "@duplicatesKeepBestAll": {
+    "description": "Button that keeps the highest-quality copy in every duplicate group and deletes the rest"
+  },
+  "duplicatesKeepBestAllMessage": "De beste kopie van {groupCount} {groupCount, plural, =1{nummer} other{nummers}} behouden en {count} kopieën van mindere kwaliteit verwijderen?",
+  "@duplicatesKeepBestAllMessage": {
+    "description": "Confirmation message for keeping the best copy across every duplicate group",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "groupCount": {
+        "type": "int"
+      }
+    }
+  },
+  "duplicatesKeepBestMessage": "{count} kopieën van mindere kwaliteit van \"{trackName}\" verwijderen?",
+  "@duplicatesKeepBestMessage": {
+    "description": "Confirmation message for the keep-best action",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicatesDeleteCopyMessage": "Deze kopie van \"{trackName}\" verwijderen?",
+  "@duplicatesDeleteCopyMessage": {
+    "description": "Confirmation message for deleting one duplicate copy",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarDeletedTracks": "{count} {count, plural, =1{nummer} other{nummers}} verwijderd",
+  "@snackbarDeletedTracks": {
+    "description": "Snackbar - tracks deleted",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarCannotOpenFile": "Kan bestand niet openen: {error}",
+  "@snackbarCannotOpenFile": {
+    "description": "Snackbar - file open error",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarFileNotFound": "Bestand niet gevonden",
+  "@snackbarFileNotFound": {
+    "description": "Snackbar - file doesn't exist"
+  },
+  "errorRateLimited": "Te veel verzoeken",
+  "@errorRateLimited": {
+    "description": "Error title - too many requests"
+  },
+  "errorRateLimitedMessage": "Te veel verzoeken. Wacht even voordat je opnieuw zoekt.",
+  "@errorRateLimitedMessage": {
+    "description": "Error message - rate limit explanation"
+  },
+  "searchEmptyResultSubtitle": "Probeer een ander zoekwoord",
+  "@searchEmptyResultSubtitle": {
+    "description": "Subtitle shown under the empty search result state on the home screen"
+  },
+  "actionPause": "Pauzeren",
+  "@actionPause": {
+    "description": "Action button - pause download"
+  },
+  "actionResume": "Hervatten",
+  "@actionResume": {
+    "description": "Action button - resume download"
+  },
+  "actionCancel": "Annuleren",
+  "@actionCancel": {
+    "description": "Action button - cancel operation"
+  },
+  "actionSelectAll": "Alles selecteren",
+  "@actionSelectAll": {
+    "description": "Action button - select all items"
+  },
+  "actionDeselect": "Deselecteren",
+  "@actionDeselect": {
+    "description": "Action button - deselect all"
+  },
+  "selectionSelected": "{count} geselecteerd",
+  "@selectionSelected": {
+    "description": "Selection count indicator",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionAllSelected": "Alle nummers geselecteerd",
+  "@selectionAllSelected": {
+    "description": "Status - all items selected"
+  },
+  "selectionSelectToDelete": "Selecteer nummers om te verwijderen",
+  "@selectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "searchSongs": "Nummers",
+  "@searchSongs": {
+    "description": "Search result category - songs"
+  },
+  "searchArtists": "Artiesten",
+  "@searchArtists": {
+    "description": "Search result category - artists"
+  },
+  "searchAlbums": "Albums",
+  "@searchAlbums": {
+    "description": "Search result category - albums"
+  },
+  "searchPlaylists": "Afspeellijsten",
+  "@searchPlaylists": {
+    "description": "Search result category - playlists"
+  },
+  "searchSortTitle": "Resultaten sorteren",
+  "@searchSortTitle": {
+    "description": "Bottom sheet title for search sort options"
+  },
+  "searchSortTitleAZ": "Titel (A-Z)",
+  "@searchSortTitleAZ": {
+    "description": "Sort option - title ascending"
+  },
+  "searchSortTitleZA": "Titel (Z-A)",
+  "@searchSortTitleZA": {
+    "description": "Sort option - title descending"
+  },
+  "searchSortArtistAZ": "Artiest (A-Z)",
+  "@searchSortArtistAZ": {
+    "description": "Sort option - artist ascending"
+  },
+  "searchSortArtistZA": "Artiest (Z-A)",
+  "@searchSortArtistZA": {
+    "description": "Sort option - artist descending"
+  },
+  "searchSortDateOldest": "Releasedatum (oudste)",
+  "@searchSortDateOldest": {
+    "description": "Sort option - oldest release first"
+  },
+  "searchSortDateNewest": "Releasedatum (nieuwste)",
+  "@searchSortDateNewest": {
+    "description": "Sort option - newest release first"
+  },
+  "tooltipPlay": "Afspelen",
+  "@tooltipPlay": {
+    "description": "Tooltip - play button"
+  },
+  "logTitle": "Logboeken",
+  "@logTitle": {
+    "description": "Logs screen title"
+  },
+  "logCopied": "Logboeken naar klembord gekopieerd",
+  "@logCopied": {
+    "description": "Snackbar - logs copied"
+  },
+  "logSearchHint": "Logboeken doorzoeken...",
+  "@logSearchHint": {
+    "description": "Log search placeholder"
+  },
+  "logFilterLevel": "Niveau",
+  "@logFilterLevel": {
+    "description": "Filter by log level"
+  },
+  "logFilterSection": "Filter",
+  "@logFilterSection": {
+    "description": "Filter section title"
+  },
+  "logShareLogs": "Logboeken delen",
+  "@logShareLogs": {
+    "description": "Share button tooltip"
+  },
+  "logClearLogs": "Logboeken wissen",
+  "@logClearLogs": {
+    "description": "Clear button tooltip"
+  },
+  "logClearLogsTitle": "Logboeken wissen",
+  "@logClearLogsTitle": {
+    "description": "Clear logs dialog title"
+  },
+  "logClearLogsMessage": "Weet je zeker dat je alle logboeken wilt wissen?",
+  "@logClearLogsMessage": {
+    "description": "Clear logs confirmation message"
+  },
+  "logFilterBySeverity": "Logboeken filteren op ernst",
+  "@logFilterBySeverity": {
+    "description": "Filter dialog title"
+  },
+  "logNoLogsYet": "Nog geen logboeken",
+  "@logNoLogsYet": {
+    "description": "Empty state title"
+  },
+  "logNoLogsYetSubtitle": "Logboeken verschijnen hier terwijl je de app gebruikt",
+  "@logNoLogsYetSubtitle": {
+    "description": "Empty state subtitle"
+  },
+  "logEntriesFiltered": "Items ({count} gefilterd)",
+  "@logEntriesFiltered": {
+    "description": "Log count with filter active",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logEntries": "Items ({count})",
+  "@logEntries": {
+    "description": "Total log count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionLyrics": "Songteksten",
+  "@sectionLyrics": {
+    "description": "Settings section header"
+  },
+  "lyricsKeepScreenOn": "Scherm aan houden tijdens het bekijken van songteksten",
+  "lyricsKeepScreenOnSubtitle": "Voorkomt dat het scherm uitgaat terwijl songteksten open zijn, ook als het afspelen is gepauzeerd.",
+  "sectionColor": "Kleur",
+  "@sectionColor": {
+    "description": "Settings section header"
+  },
+  "sectionTheme": "Thema",
+  "@sectionTheme": {
+    "description": "Settings section header"
+  },
+  "sectionLanguage": "Taal",
+  "@sectionLanguage": {
+    "description": "Settings section header for language"
+  },
+  "appearanceLanguage": "Taal van de app",
+  "@appearanceLanguage": {
+    "description": "Language setting title"
+  },
+  "settingsAppearanceSubtitle": "Thema, kleuren, weergave",
+  "@settingsAppearanceSubtitle": {
+    "description": "Appearance settings description"
+  },
+  "settingsLogsSubtitle": "App-logboeken bekijken voor foutopsporing",
+  "@settingsLogsSubtitle": {
+    "description": "Logs settings description"
+  },
+  "pressBackAgainToExit": "Druk nogmaals op terug om af te sluiten",
+  "@pressBackAgainToExit": {
+    "description": "Exit confirmation message"
+  },
+  "tracksCount": "{count, plural, =1{1 nummer} other{{count} nummers}}",
+  "@tracksCount": {
+    "description": "Track count display",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trackMetadata": "Metadata",
+  "@trackMetadata": {
+    "description": "Tab title - track metadata"
+  },
+  "trackLyrics": "Songteksten",
+  "@trackLyrics": {
+    "description": "Tab title - lyrics"
+  },
+  "trackAlbum": "Album",
+  "@trackAlbum": {
+    "description": "Metadata label - album name"
+  },
+  "trackCopiedToClipboard": "Gekopieerd naar klembord",
+  "@trackCopiedToClipboard": {
+    "description": "Snackbar - content copied"
+  },
+  "snackbarDeleteTracksFailed": "Kon {count} {count, plural, =1{nummer} other{nummers}} niet verwijderen. Controleer de opslagtoegang en probeer het opnieuw.",
+  "dateDaysAgo": "{count} dagen geleden",
+  "@dateDaysAgo": {
+    "description": "Relative date - days ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionDeleteSelected": "Geselecteerde verwijderen",
+  "@collectionDeleteSelected": {
+    "description": "Button - delete selected tracks"
+  },
+  "collectionDeleteMessage": "{count} {count, plural, =1{nummer} other{nummers}} uit dit album verwijderen?\n\nDit verwijdert ook de bestanden uit de opslag.",
+  "@collectionDeleteMessage": {
+    "description": "Delete confirmation with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionTapToSelect": "Tik op nummers om ze te selecteren",
+  "@collectionTapToSelect": {
+    "description": "Selection hint"
+  },
+  "collectionDeleteCount": "{count} {count, plural, =1{nummer} other{nummers}} verwijderen",
+  "@collectionDeleteCount": {
+    "description": "Delete button text with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionSelectToDelete": "Selecteer nummers om te verwijderen",
+  "@collectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "collectionDiscHeader": "Schijf {discNumber}",
+  "@collectionDiscHeader": {
+    "description": "Header for disc separator in multi-disc albums",
+    "placeholders": {
+      "discNumber": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "settingsLocalLibrary": "Lokale bibliotheek",
+  "@settingsLocalLibrary": {
+    "description": "Settings menu item - local library"
+  },
+  "settingsLocalLibrarySubtitle": "Muziek scannen en duplicaten vinden",
+  "@settingsLocalLibrarySubtitle": {
+    "description": "Subtitle for local library settings"
+  },
+  "settingsCache": "Opslag en cache",
+  "@settingsCache": {
+    "description": "Settings menu item - cache management"
+  },
+  "settingsCacheSubtitle": "Grootte bekijken en gecachte gegevens wissen",
+  "@settingsCacheSubtitle": {
+    "description": "Subtitle for cache management menu"
+  },
+  "libraryTitle": "Lokale bibliotheek",
+  "@libraryTitle": {
+    "description": "Library settings page title"
+  },
+  "libraryScanSettings": "Scaninstellingen",
+  "@libraryScanSettings": {
+    "description": "Section header for scan settings"
+  },
+  "libraryFolderHint": "Tik om een map te selecteren",
+  "@libraryFolderHint": {
+    "description": "Placeholder when no folder selected"
+  },
+  "libraryAddFolder": "Bibliotheekmap toevoegen",
+  "@libraryAddFolder": {
+    "description": "Action to add another local library source"
+  },
+  "libraryAddFolderSubtitle": "Interne opslag, sd-kaart, ssd of een andere externe schijf",
+  "@libraryAddFolderSubtitle": {
+    "description": "Supported storage locations for local library sources"
+  },
+  "librarySourceOffline": "Offline. Verbind de opslag opnieuw om deze nummers te herstellen",
+  "@librarySourceOffline": {
+    "description": "Library source is temporarily disconnected"
+  },
+  "librarySourceDisabled": "Uitgeschakeld",
+  "@librarySourceDisabled": {
+    "description": "Library source has been disabled by the user"
+  },
+  "librarySourceScanCount": "{scanned} van {total} bestanden gescand ({progress}%)",
+  "@librarySourceScanCount": {
+    "description": "Live progress for one library folder scan",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryExternalStorage": "Externe opslag",
+  "@libraryExternalStorage": {
+    "description": "Label for a removable or external library source"
+  },
+  "libraryRemoveFolder": "Bibliotheekmap verwijderen",
+  "@libraryRemoveFolder": {
+    "description": "Action to remove one indexed library source"
+  },
+  "libraryRemoveFolderMessage": "Deze map en de geïndexeerde nummers ervan uit Sistrum verwijderen? Audiobestanden op de opslag worden niet verwijderd.",
+  "@libraryRemoveFolderMessage": {
+    "description": "Confirmation shown before removing a library source"
+  },
+  "libraryUnreadableFiles": "{count, plural, =1{1 bestand kon niet worden gelezen} other{{count} bestanden konden niet worden gelezen}}",
+  "@libraryUnreadableFiles": {
+    "description": "Count of files the last scan of a library folder skipped because it could not read them",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryUnreadableFilesTitle": "Niet-leesbare bestanden",
+  "@libraryUnreadableFilesTitle": {
+    "description": "Title of the list of files a library scan could not read, and the action that opens it"
+  },
+  "libraryUnreadableFilesSubtitle": "Deze bestanden zijn uit je bibliotheek weggelaten. Ze zijn mogelijk beschadigd, nog aan het downloaden of geblokkeerd door de opslag-app.",
+  "@libraryUnreadableFilesSubtitle": {
+    "description": "Explanation above the list of files a library scan could not read"
+  },
+  "libraryUnreadableFilesAction": "Bekijk welke bestanden en waarom",
+  "@libraryUnreadableFilesAction": {
+    "description": "Subtitle of the library folder action that lists unreadable files"
+  },
+  "libraryUnreadableFilesMore": "{count, plural, =1{1 bestand meer wordt niet getoond} other{{count} bestanden meer worden niet getoond}}",
+  "@libraryUnreadableFilesMore": {
+    "description": "Note below the unreadable files list when the scan skipped more files than it lists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryShowDuplicateIndicator": "Duplicaatindicator tonen",
+  "@libraryShowDuplicateIndicator": {
+    "description": "Toggle for duplicate indicator in search"
+  },
+  "libraryShowDuplicateIndicatorSubtitle": "Tonen bij het zoeken naar bestaande nummers",
+  "@libraryShowDuplicateIndicatorSubtitle": {
+    "description": "Subtitle for duplicate indicator toggle"
+  },
+  "libraryAutoScan": "Automatisch scannen",
+  "@libraryAutoScan": {
+    "description": "Setting for automatic library scanning"
+  },
+  "libraryAutoScanSubtitle": "Bibliotheek automatisch scannen op nieuwe bestanden",
+  "@libraryAutoScanSubtitle": {
+    "description": "Subtitle for auto scan setting"
+  },
+  "libraryAutoScanOff": "Uit",
+  "@libraryAutoScanOff": {
+    "description": "Auto scan disabled"
+  },
+  "libraryAutoScanOnOpen": "Bij elke app-start",
+  "@libraryAutoScanOnOpen": {
+    "description": "Auto scan when app opens"
+  },
+  "libraryAutoScanDaily": "Dagelijks",
+  "@libraryAutoScanDaily": {
+    "description": "Auto scan once per day"
+  },
+  "libraryAutoScanWeekly": "Wekelijks",
+  "@libraryAutoScanWeekly": {
+    "description": "Auto scan once per week"
+  },
+  "libraryActions": "Acties",
+  "@libraryActions": {
+    "description": "Section header for library actions"
+  },
+  "libraryScan": "Bibliotheek scannen",
+  "@libraryScan": {
+    "description": "Button to start library scan"
+  },
+  "libraryScanSubtitle": "Naar audiobestanden zoeken",
+  "@libraryScanSubtitle": {
+    "description": "Subtitle for scan button"
+  },
+  "libraryScanSelectFolderFirst": "Selecteer eerst een map",
+  "@libraryScanSelectFolderFirst": {
+    "description": "Message when trying to scan without folder"
+  },
+  "libraryCleanupMissingFiles": "Ontbrekende bestanden opschonen",
+  "@libraryCleanupMissingFiles": {
+    "description": "Button to remove entries for missing files"
+  },
+  "libraryCleanupMissingFilesSubtitle": "Items verwijderen voor bestanden die niet meer bestaan",
+  "@libraryCleanupMissingFilesSubtitle": {
+    "description": "Subtitle for cleanup button"
+  },
+  "libraryClear": "Bibliotheek wissen",
+  "@libraryClear": {
+    "description": "Button to clear all library entries"
+  },
+  "libraryClearSubtitle": "Alle gescande nummers verwijderen",
+  "@libraryClearSubtitle": {
+    "description": "Subtitle for clear button"
+  },
+  "libraryClearConfirmTitle": "Bibliotheek wissen",
+  "@libraryClearConfirmTitle": {
+    "description": "Dialog title for clear confirmation"
+  },
+  "libraryClearConfirmMessage": "Hiermee worden alle gescande nummers uit je bibliotheek verwijderd. Je werkelijke muziekbestanden worden niet verwijderd.",
+  "@libraryClearConfirmMessage": {
+    "description": "Dialog message for clear confirmation"
+  },
+  "libraryAbout": "Over de lokale bibliotheek",
+  "@libraryAbout": {
+    "description": "Section header for about info"
+  },
+  "libraryAboutDescription": "Scan je muziekmappen en blader door tags die in lokale audiobestanden zijn opgeslagen. Ondersteunt FLAC, ALAC, M4A, MP3, Opus, OGG, WAV, AIFF en APE.",
+  "libraryTracksUnit": "{count, plural, =1{nummer} other{nummers}}",
+  "@libraryTracksUnit": {
+    "description": "Unit label for tracks count (without the number itself)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryFilesUnit": "{count, plural, =1{bestand} other{bestanden}}",
+  "@libraryFilesUnit": {
+    "description": "Unit label for files count during library scanning",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryLastScanned": "Laatst gescand: {time}",
+  "@libraryLastScanned": {
+    "description": "Last scan time display",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryLastScannedNever": "Nooit",
+  "@libraryLastScannedNever": {
+    "description": "Shown when library has never been scanned"
+  },
+  "libraryScanning": "Scannen...",
+  "@libraryScanning": {
+    "description": "Status during scan"
+  },
+  "libraryScanFinalizing": "Bibliotheek afronden...",
+  "@libraryScanFinalizing": {
+    "description": "Status shown after file scanning finishes but library persistence is still running"
+  },
+  "libraryScanPaused": "Scan gepauzeerd",
+  "@libraryScanPaused": {
+    "description": "Status shown while a library scan is paused by the user"
+  },
+  "libraryScanProgress": "{progress}% van {total} bestanden",
+  "@libraryScanProgress": {
+    "description": "Scan progress display",
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryRemovedMissingFiles": "{count} ontbrekende bestanden uit de bibliotheek verwijderd",
+  "@libraryRemovedMissingFiles": {
+    "description": "Snackbar after cleanup",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryCleared": "Bibliotheek gewist",
+  "@libraryCleared": {
+    "description": "Snackbar after clearing library"
+  },
+  "libraryStorageAccessRequired": "Opslagtoegang vereist",
+  "@libraryStorageAccessRequired": {
+    "description": "Dialog title for storage permission"
+  },
+  "libraryStorageAccessMessage": "Sistrum heeft opslagtoegang nodig om je muziekbibliotheek te scannen. Verleen toestemming in de instellingen.",
+  "@libraryStorageAccessMessage": {
+    "description": "Dialog message for storage permission"
+  },
+  "libraryFilterReset": "Resetten",
+  "@libraryFilterReset": {
+    "description": "Reset all filters button"
+  },
+  "libraryFilterFormat": "Indeling",
+  "@libraryFilterFormat": {
+    "description": "Filter section - file format"
+  },
+  "timeJustNow": "Zojuist",
+  "@timeJustNow": {
+    "description": "Relative time - less than a minute ago"
+  },
+  "timeMinutesAgo": "{count, plural, =1{1 minuut geleden} other{{count} minuten geleden}}",
+  "@timeMinutesAgo": {
+    "description": "Relative time - minutes ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{count, plural, =1{1 uur geleden} other{{count} uur geleden}}",
+  "@timeHoursAgo": {
+    "description": "Relative time - hours ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tutorialSearchTitle": "Muziek vinden",
+  "@tutorialSearchTitle": {
+    "description": "Tutorial search page title"
+  },
+  "tutorialSearchDesc": "Zoek na het scannen van je bibliotheek naar lokale nummers, artiesten en albums.",
+  "tutorialLibraryTitle": "Je bibliotheek",
+  "@tutorialLibraryTitle": {
+    "description": "Tutorial library page title"
+  },
+  "tutorialLibraryDesc": "Je gescande muziek is ingedeeld in nummers, artiesten, albums en afspeellijsten.",
+  "tutorialLibraryTip1": "Blader door en zoek naar nummers die al op je apparaat staan",
+  "tutorialLibraryTip2": "Tik op een nummer om het af te spelen met de ingebouwde speler",
+  "@tutorialLibraryTip2": {
+    "description": "Tutorial library tip 2"
+  },
+  "tutorialLibraryTip3": "Blader door nummers, albums en afspeellijsten in lijst- of rasterweergave",
+  "@tutorialLibraryTip3": {
+    "description": "Tutorial library tip 3"
+  },
+  "tutorialSettingsTitle": "Pas je ervaring aan",
+  "@tutorialSettingsTitle": {
+    "description": "Tutorial settings page title"
+  },
+  "tutorialSettingsDesc": "Pas afspelen, bibliotheekscan, songteksten, Sistrum-weergave en lokale opslag aan.",
+  "tutorialSettingsTip1": "Beheer muziekmappen en toegang tot lokale bestanden",
+  "tutorialSettingsTip2": "Pas je voorkeuren voor lokale bibliotheek, afspelen en weergave aan.",
+  "@tutorialSettingsTip2": {
+    "description": "Tutorial settings tip 2"
+  },
+  "tutorialSettingsTip3": "Pas app-thema en weergave aan",
+  "@tutorialSettingsTip3": {
+    "description": "Tutorial settings tip 3"
+  },
+  "tutorialReadyMessage": "Kies een muziekmap, scan je bibliotheek en begin met luisteren.",
+  "libraryForceFullScan": "Volledige scan forceren",
+  "@libraryForceFullScan": {
+    "description": "Button to force a complete rescan of library"
+  },
+  "libraryForceFullScanSubtitle": "Alle bestanden opnieuw scannen, cache negeren",
+  "@libraryForceFullScanSubtitle": {
+    "description": "Subtitle for force full scan button"
+  },
+  "cacheTitle": "Opslag en cache",
+  "@cacheTitle": {
+    "description": "Cache management page title"
+  },
+  "cacheSummaryTitle": "Cacheoverzicht",
+  "@cacheSummaryTitle": {
+    "description": "Heading for cache summary card"
+  },
+  "cacheSummarySubtitle": "Cache wissen houdt je oorspronkelijke muziekbestanden.",
+  "cacheEstimatedTotal": "Geschat cachegebruik: {size}",
+  "@cacheEstimatedTotal": {
+    "description": "Total cache size shown in summary",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheSectionStorage": "Gecachete gegevens",
+  "@cacheSectionStorage": {
+    "description": "Section header for cache entries"
+  },
+  "cacheSectionMaintenance": "Onderhoud",
+  "@cacheSectionMaintenance": {
+    "description": "Section header for cleanup actions"
+  },
+  "cacheAppDirectory": "App-cachemap",
+  "@cacheAppDirectory": {
+    "description": "Cache item title for app cache directory"
+  },
+  "cacheAppDirectoryDesc": "HTTP-antwoorden, WebView-gegevens en andere tijdelijke app-gegevens.",
+  "@cacheAppDirectoryDesc": {
+    "description": "Description of what app cache directory contains"
+  },
+  "cacheTempDirectory": "Tijdelijke map",
+  "@cacheTempDirectory": {
+    "description": "Cache item title for temporary files directory"
+  },
+  "cacheTempDirectoryDesc": "Tijdelijke lokale afbeeldingen en audioverwerkingsbestanden.",
+  "cacheLibraryCover": "Cache van bibliotheekhoezen",
+  "@cacheLibraryCover": {
+    "description": "Cache item title for local library cover art images"
+  },
+  "cacheLibraryCoverDesc": "Hoesafbeeldingen uit lokale muziekbestanden. Worden bij de volgende scan opnieuw geëxtraheerd.",
+  "@cacheLibraryCoverDesc": {
+    "description": "Description of what library cover cache contains"
+  },
+  "libraryPlaybackNormalization": "Volumenormalisatie",
+  "@libraryPlaybackNormalization": {
+    "description": "Toggle title for ReplayGain playback normalization in the built-in player"
+  },
+  "libraryPlaybackNormalizationSubtitle": "Gelijkmaken van luidheid tussen nummers met hun ReplayGain- of R128-tags, indien aanwezig",
+  "@libraryPlaybackNormalizationSubtitle": {
+    "description": "Subtitle explaining playback volume normalization"
+  },
+  "cacheAudioAnalysis": "Cache voor audioanalyse",
+  "@cacheAudioAnalysis": {
+    "description": "Cache item title for saved audio analysis results"
+  },
+  "cacheAudioAnalysisDesc": "Opgeslagen spectrogrammen en analyseresultaten. Worden bij de volgende opening opnieuw geanalyseerd.",
+  "@cacheAudioAnalysisDesc": {
+    "description": "Description of what audio analysis cache contains"
+  },
+  "cacheCleanupUnusedDesc": "Verwijder bibliotheekitems waarvan de lokale bestanden ontbreken.",
+  "cacheNoData": "Geen gecachete gegevens",
+  "@cacheNoData": {
+    "description": "Label when cache category has no data"
+  },
+  "cacheSizeWithFiles": "{size} in {count} bestanden",
+  "@cacheSizeWithFiles": {
+    "description": "Cache size and file count",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheClearSuccess": "Gewist: {target}",
+  "@cacheClearSuccess": {
+    "description": "Snackbar after clearing selected cache",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheClearConfirmTitle": "Cache wissen?",
+  "@cacheClearConfirmTitle": {
+    "description": "Dialog title before clearing one cache category"
+  },
+  "cacheClearConfirmMessage": "Gecachte gegevens voor {target} wissen? Oorspronkelijke muziekbestanden blijven bewaard.",
+  "cacheClearAllConfirmTitle": "Alle cache wissen?",
+  "@cacheClearAllConfirmTitle": {
+    "description": "Dialog title before clearing all caches"
+  },
+  "cacheClearAllConfirmMessage": "Alle cachecategorieën op deze pagina wissen? Oorspronkelijke muziekbestanden blijven bewaard.",
+  "cacheClearAll": "Alle cache wissen",
+  "@cacheClearAll": {
+    "description": "Button label to clear all caches"
+  },
+  "cacheCleanupUnused": "Ongebruikte gegevens opschonen",
+  "@cacheCleanupUnused": {
+    "description": "Action title for cleaning unused entries"
+  },
+  "cacheCleanupUnusedSubtitle": "Verwijder ontbrekende lokale bestanden uit de bibliotheekindex",
+  "cacheRefreshStats": "Statistieken vernieuwen",
+  "@cacheRefreshStats": {
+    "description": "Button label to refresh cache statistics"
+  },
+  "trackEditMetadata": "Metadata bewerken",
+  "@trackEditMetadata": {
+    "description": "Menu action - edit embedded metadata"
+  },
+  "audioBitrate": "Bitsnelheid",
+  "@audioBitrate": {
+    "description": "Label for bitrate selection"
+  },
+  "actionCreate": "Maken",
+  "@actionCreate": {
+    "description": "Generic action button - create"
+  },
+  "collectionLoved": "Geliefde nummers",
+  "@collectionLoved": {
+    "description": "Custom folder for favorite tracks"
+  },
+  "collectionFavoriteArtists": "Favoriete artiesten",
+  "@collectionFavoriteArtists": {
+    "description": "Custom folder for favorite artists"
+  },
+  "collectionPlaylist": "Afspeellijst",
+  "@collectionPlaylist": {
+    "description": "Single playlist label"
+  },
+  "collectionAddToPlaylist": "Toevoegen aan afspeellijst",
+  "@collectionAddToPlaylist": {
+    "description": "Action to add a track to user playlist"
+  },
+  "collectionCreatePlaylist": "Afspeellijst maken",
+  "@collectionCreatePlaylist": {
+    "description": "Action to create a new playlist"
+  },
+  "collectionNoPlaylistsYet": "Nog geen afspeellijsten",
+  "@collectionNoPlaylistsYet": {
+    "description": "Empty state title when user has no playlists"
+  },
+  "collectionPlaylistTracks": "{count, plural, =1{1 nummer} other{{count} nummers}}",
+  "@collectionPlaylistTracks": {
+    "description": "Track count label for custom playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedToPlaylist": "Toegevoegd aan \"{playlistName}\"",
+  "@collectionAddedToPlaylist": {
+    "description": "Snackbar after adding track to playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAlreadyInPlaylist": "Al in \"{playlistName}\"",
+  "@collectionAlreadyInPlaylist": {
+    "description": "Snackbar when track already exists in playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionPlaylistNameHint": "Naam van afspeellijst",
+  "@collectionPlaylistNameHint": {
+    "description": "Hint text for playlist name input"
+  },
+  "collectionPlaylistNameRequired": "Naam van afspeellijst is verplicht",
+  "@collectionPlaylistNameRequired": {
+    "description": "Validation error for empty playlist name"
+  },
+  "collectionRenamePlaylist": "Afspeellijst hernoemen",
+  "@collectionRenamePlaylist": {
+    "description": "Action to rename playlist"
+  },
+  "collectionDeletePlaylist": "Afspeellijst verwijderen",
+  "@collectionDeletePlaylist": {
+    "description": "Action to delete playlist"
+  },
+  "collectionPlaylistRenamed": "Afspeellijst hernoemd",
+  "@collectionPlaylistRenamed": {
+    "description": "Snackbar after renaming playlist"
+  },
+  "collectionRemovedTracks": "{count, plural, =1{1 nummer verwijderd} other{{count} nummers verwijderd}}",
+  "collectionLovedEmptyTitle": "Nog geen favoriete nummers",
+  "@collectionLovedEmptyTitle": {
+    "description": "Loved empty state title"
+  },
+  "collectionLovedEmptySubtitle": "Tik op het hartje bij nummers om je favorieten te bewaren",
+  "@collectionLovedEmptySubtitle": {
+    "description": "Loved empty state subtitle"
+  },
+  "collectionFavoriteArtistsEmptyTitle": "Nog geen favoriete artiesten",
+  "@collectionFavoriteArtistsEmptyTitle": {
+    "description": "Favorite artists empty state title"
+  },
+  "collectionFavoriteArtistsEmptySubtitle": "Tik op het hartje op de pagina van een artiest om hem hier te bewaren",
+  "@collectionFavoriteArtistsEmptySubtitle": {
+    "description": "Favorite artists empty state subtitle"
+  },
+  "collectionPlaylistEmptyTitle": "Afspeellijst is leeg",
+  "@collectionPlaylistEmptyTitle": {
+    "description": "Playlist empty state title"
+  },
+  "collectionPlaylistEmptySubtitle": "Houd + lang ingedrukt bij een nummer om het hier toe te voegen",
+  "@collectionPlaylistEmptySubtitle": {
+    "description": "Playlist empty state subtitle"
+  },
+  "collectionRemoveFromPlaylist": "Verwijderen uit afspeellijst",
+  "@collectionRemoveFromPlaylist": {
+    "description": "Tooltip for removing track from playlist"
+  },
+  "collectionRemoveFromFolder": "Verwijderen uit map",
+  "@collectionRemoveFromFolder": {
+    "description": "Tooltip for removing track from Loved folder"
+  },
+  "collectionRemovedFromFavoriteArtists": "\"{artistName}\" verwijderd uit favoriete artiesten",
+  "@collectionRemovedFromFavoriteArtists": {
+    "description": "Snackbar after removing artist from favorite artists",
+    "placeholders": {
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "trackOptionAddToLoved": "Toevoegen aan favorieten",
+  "@trackOptionAddToLoved": {
+    "description": "Bottom sheet action label - add track to loved folder"
+  },
+  "trackOptionRemoveFromLoved": "Verwijderen uit favorieten",
+  "@trackOptionRemoveFromLoved": {
+    "description": "Bottom sheet action label - remove track from loved folder"
+  },
+  "artistOptionRemoveFromFavorites": "Verwijderen uit favoriete artiesten",
+  "@artistOptionRemoveFromFavorites": {
+    "description": "Action label - remove artist from favorite artists"
+  },
+  "collectionPlaylistChangeCover": "Hoesafbeelding wijzigen",
+  "@collectionPlaylistChangeCover": {
+    "description": "Bottom sheet action to pick a custom cover image for a playlist"
+  },
+  "collectionPlaylistRemoveCover": "Hoesafbeelding verwijderen",
+  "@collectionPlaylistRemoveCover": {
+    "description": "Bottom sheet action to remove custom cover image from a playlist"
+  },
+  "settingsBackup": "Back-up en herstel",
+  "@settingsBackup": {
+    "description": "Settings menu item - backup and restore page"
+  },
+  "settingsBackupSubtitle": "Je bibliotheek, geschiedenis en instellingen naar een nieuw apparaat verplaatsen",
+  "@settingsBackupSubtitle": {
+    "description": "Subtitle for backup and restore settings item"
+  },
+  "backupTitle": "Back-up en herstel",
+  "@backupTitle": {
+    "description": "App bar title for the backup and restore page"
+  },
+  "backupExportSectionTitle": "Back-up maken",
+  "@backupExportSectionTitle": {
+    "description": "Section title for the export/backup card"
+  },
+  "backupExportSectionDescription": "Sla instellingen, lokale profielen, collecties en optionele verouderde bibliotheekgegevens op in een back-upbestand.",
+  "backupExportButton": "Back-upbestand maken",
+  "@backupExportButton": {
+    "description": "Button to create and share a backup file"
+  },
+  "backupImportSectionTitle": "Back-up herstellen",
+  "@backupImportSectionTitle": {
+    "description": "Section title for the import/restore card"
+  },
+  "backupImportSectionDescription": "Kies een back-upbestand om je gegevens te herstellen. Dit vervangt de huidige instellingen, geschiedenis en bibliotheek op dit apparaat.",
+  "@backupImportSectionDescription": {
+    "description": "Description for the restore action"
+  },
+  "backupImportButton": "Back-upbestand kiezen",
+  "@backupImportButton": {
+    "description": "Button to pick a backup file to restore"
+  },
+  "backupCreated": "Back-up gemaakt",
+  "@backupCreated": {
+    "description": "Snackbar after a backup file is created"
+  },
+  "backupCreateFailed": "Back-up maken mislukt",
+  "@backupCreateFailed": {
+    "description": "Snackbar when backup creation fails"
+  },
+  "backupTooLarge": "Deze back-up is te groot om terug te zetten. Neem minder categorieën op en probeer het opnieuw.",
+  "backupRestorePartiallyFailed": "Terugzetten van back-up mislukt. Al teruggezet: {categories}",
+  "backupListeningStatisticsExcluded": "Luisterstatistieken en aantal keren afgespeeld zijn niet opgenomen.",
+  "backupRestoreConfirmTitle": "Deze back-up herstellen?",
+  "@backupRestoreConfirmTitle": {
+    "description": "Confirmation dialog title before restoring a backup"
+  },
+  "backupRestoreConfirmButton": "Herstellen",
+  "@backupRestoreConfirmButton": {
+    "description": "Confirm button to proceed with restore"
+  },
+  "backupRestored": "Back-up succesvol hersteld",
+  "@backupRestored": {
+    "description": "Snackbar after a successful restore"
+  },
+  "backupRestoreFailed": "Herstellen van back-up mislukt",
+  "@backupRestoreFailed": {
+    "description": "Snackbar when restore fails"
+  },
+  "backupInvalidFile": "Dit bestand is geen geldige Sistrum-back-up",
+  "@backupInvalidFile": {
+    "description": "Snackbar when the chosen file is not a valid backup"
+  },
+  "backupRestoreRestartHint": "Start de app opnieuw om zeker te zijn dat alle wijzigingen zijn toegepast.",
+  "@backupRestoreRestartHint": {
+    "description": "Hint shown after restoring that an app restart is recommended"
+  },
+  "backupContentsTitle": "Inhoud van de back-up",
+  "@backupContentsTitle": {
+    "description": "Header above the list summarizing what the backup contains"
+  },
+  "backupSettingsOnly": "Alleen instellingen",
+  "backupSelectCollections": "Bibliotheekcollecties",
+  "backupSelectCollectionsDescription": "Geliefde nummers, favoriete artiesten, afspeellijsten en afspeellijsthoezen.",
+  "backupSelectedExportDescription": "Sla de geselecteerde categorieën op in een back-upbestand. Audiobestanden zijn niet inbegrepen.",
+  "backupSelectAtLeastOne": "Selecteer minstens één categorie om een back-up te maken.",
+  "backupSelectedRestoreMessage": "Alleen de hieronder vermelde categorieën worden hersteld. Categorieën die niet in deze back-up zitten, blijven ongewijzigd.",
+  "backupContentsSettings": "App-instellingen",
+  "@backupContentsSettings": {
+    "description": "Backup contents row label for settings"
+  },
+  "backupContentsLiked": "{count} {count, plural, =1{geliefd nummer} other{geliefde nummers}}",
+  "@backupContentsLiked": {
+    "description": "Backup contents row for liked tracks count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsPlaylists": "{count, plural, =1{1 afspeellijst} other{{count} afspeellijsten}}",
+  "@backupContentsPlaylists": {
+    "description": "Backup contents row for playlist count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsArtists": "{count, plural, =1{1 favoriete artiest} other{{count} favoriete artiesten}}",
+  "@backupContentsArtists": {
+    "description": "Backup contents row for favorite artists count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarRemovedTracksFromLoved": "{count} nummers verwijderd uit favorieten",
+  "@snackbarRemovedTracksFromLoved": {
+    "description": "Snackbar after removing multiple tracks from Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarAddedTracksToLoved": "{count} nummers toegevoegd aan favorieten",
+  "@snackbarAddedTracksToLoved": {
+    "description": "Snackbar after adding multiple tracks to Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeGoToAlbum": "Naar album gaan",
+  "@homeGoToAlbum": {
+    "description": "Context menu item to navigate to the album page"
+  },
+  "snackbarMetadataSaved": "Metadata succesvol opgeslagen",
+  "@snackbarMetadataSaved": {
+    "description": "Snackbar after successfully saving track metadata"
+  },
+  "snackbarError": "Fout: {error}",
+  "@snackbarError": {
+    "description": "Generic error snackbar with error detail",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTracksFoundForAlbum": "Geen nummers gevonden voor dit album",
+  "@noTracksFoundForAlbum": {
+    "description": "Empty state message when an album has no tracks"
+  },
+  "snackbarUnsupportedAudioFormat": "Niet-ondersteund audioformaat",
+  "@snackbarUnsupportedAudioFormat": {
+    "description": "Snackbar when the audio format is not supported for the requested operation"
+  },
+  "cacheRefresh": "Verversen",
+  "@cacheRefresh": {
+    "description": "Tooltip for refresh button on cache management page"
+  },
+  "editMetadataFieldTitle": "Titel",
+  "@editMetadataFieldTitle": {
+    "description": "Chip label for title field in auto-fill selector"
+  },
+  "editMetadataFieldArtist": "Artiest",
+  "@editMetadataFieldArtist": {
+    "description": "Chip label for artist field in auto-fill selector"
+  },
+  "editMetadataFieldAlbum": "Album",
+  "@editMetadataFieldAlbum": {
+    "description": "Chip label for album field in auto-fill selector"
+  },
+  "editMetadataFieldAlbumArtist": "Albumartiest",
+  "@editMetadataFieldAlbumArtist": {
+    "description": "Chip label for album artist field in auto-fill selector"
+  },
+  "editMetadataFieldDate": "Datum",
+  "@editMetadataFieldDate": {
+    "description": "Chip label for date field in auto-fill selector"
+  },
+  "editMetadataFieldTrackNum": "Nr. nummer",
+  "@editMetadataFieldTrackNum": {
+    "description": "Chip label for track number field in auto-fill selector"
+  },
+  "editMetadataFieldDiscNum": "Nr. schijf",
+  "@editMetadataFieldDiscNum": {
+    "description": "Chip label for disc number field in auto-fill selector"
+  },
+  "editMetadataFieldGenre": "Genre",
+  "@editMetadataFieldGenre": {
+    "description": "Chip label for genre field in auto-fill selector"
+  },
+  "editMetadataFieldIsrc": "ISRC",
+  "@editMetadataFieldIsrc": {
+    "description": "Chip label for ISRC field in auto-fill selector"
+  },
+  "editMetadataFieldLabel": "Label",
+  "@editMetadataFieldLabel": {
+    "description": "Chip label for label field in auto-fill selector"
+  },
+  "editMetadataFieldCopyright": "Auteursrecht",
+  "@editMetadataFieldCopyright": {
+    "description": "Chip label for copyright field in auto-fill selector"
+  },
+  "editMetadataFieldCover": "Hoesafbeelding",
+  "@editMetadataFieldCover": {
+    "description": "Chip label for cover art field in auto-fill selector"
+  },
+  "queueFilteringIndicator": "Filteren...",
+  "@queueFilteringIndicator": {
+    "description": "Shown while filter results are being computed"
+  },
+  "queueTrackCount": "{count, plural, =1{1 nummer} other{{count} nummers}}",
+  "@queueTrackCount": {
+    "description": "Track count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueAlbumCount": "{count, plural, =1{1 album} other{{count} albums}}",
+  "@queueAlbumCount": {
+    "description": "Album count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyAlbums": "Geen lokale albums",
+  "queueEmptyAlbumsSubtitle": "Scan een muziekmap om albums toe te voegen",
+  "queueEmptySingles": "Geen lokale singles",
+  "queueEmptySinglesSubtitle": "Gescande singles verschijnen hier",
+  "queuePlaylistCount": "{count, plural, =1{1 afspeellijst} other{{count} afspeellijsten}}",
+  "@queuePlaylistCount": {
+    "description": "Playlist count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyPlaylistsSubtitle": "Maak een afspeellijst om je nummers te ordenen",
+  "@queueEmptyPlaylistsSubtitle": {
+    "description": "Empty state subtitle for the playlists library view"
+  },
+  "libraryEmpty": "Geen lokale nummers",
+  "libraryEmptySubtitle": "Scan een muziekmap om je bibliotheek te vullen",
+  "selectionAllPlaylistsSelected": "Alle afspeellijsten geselecteerd",
+  "@selectionAllPlaylistsSelected": {
+    "description": "Shown when all playlists are selected in selection mode"
+  },
+  "selectionTapPlaylistsToSelect": "Tik op afspeellijsten om ze te selecteren",
+  "@selectionTapPlaylistsToSelect": {
+    "description": "Hint shown in playlist selection mode"
+  },
+  "selectionSelectPlaylistsToDelete": "Selecteer afspeellijsten om te verwijderen",
+  "@selectionSelectPlaylistsToDelete": {
+    "description": "Hint shown when no playlists are selected for deletion"
+  },
+  "audioAnalysisTitle": "Analyse van audiokwaliteit",
+  "@audioAnalysisTitle": {
+    "description": "Title for audio analysis section"
+  },
+  "audioAnalysisDescription": "Controleer de verliesvrije kwaliteit met een spectrumanalyse",
+  "@audioAnalysisDescription": {
+    "description": "Description for audio analysis tap-to-analyze prompt"
+  },
+  "audioAnalysisAnalyzing": "Audio analyseren...",
+  "@audioAnalysisAnalyzing": {
+    "description": "Loading text while analyzing audio"
+  },
+  "audioAnalysisSampleRate": "Samplefrequentie",
+  "@audioAnalysisSampleRate": {
+    "description": "Sample rate metric label"
+  },
+  "audioAnalysisCodec": "Codec",
+  "@audioAnalysisCodec": {
+    "description": "Audio codec metric label"
+  },
+  "audioAnalysisContainer": "Container",
+  "@audioAnalysisContainer": {
+    "description": "Audio container metric label"
+  },
+  "audioAnalysisDecodedFormat": "Gedecodeerd formaat",
+  "@audioAnalysisDecodedFormat": {
+    "description": "Decoded sample format metric label"
+  },
+  "audioAnalysisBitDepth": "Bitdiepte",
+  "@audioAnalysisBitDepth": {
+    "description": "Bit depth metric label"
+  },
+  "audioAnalysisChannels": "Kanalen",
+  "@audioAnalysisChannels": {
+    "description": "Channels metric label"
+  },
+  "audioAnalysisDuration": "Duur",
+  "@audioAnalysisDuration": {
+    "description": "Duration metric label"
+  },
+  "audioAnalysisNyquist": "Nyquist",
+  "@audioAnalysisNyquist": {
+    "description": "Nyquist frequency metric label"
+  },
+  "audioAnalysisFileSize": "Grootte",
+  "@audioAnalysisFileSize": {
+    "description": "File size metric label"
+  },
+  "audioAnalysisDynamicRange": "Dynamisch bereik",
+  "@audioAnalysisDynamicRange": {
+    "description": "Dynamic range metric label"
+  },
+  "audioAnalysisPeak": "Piek",
+  "@audioAnalysisPeak": {
+    "description": "Peak amplitude metric label"
+  },
+  "audioAnalysisRms": "RMS",
+  "@audioAnalysisRms": {
+    "description": "RMS level metric label"
+  },
+  "audioAnalysisLufs": "LUFS",
+  "@audioAnalysisLufs": {
+    "description": "Integrated loudness metric label"
+  },
+  "audioAnalysisTruePeak": "True Peak",
+  "@audioAnalysisTruePeak": {
+    "description": "True peak metric label"
+  },
+  "audioAnalysisClipping": "Clipping",
+  "@audioAnalysisClipping": {
+    "description": "Clipping metric label"
+  },
+  "audioAnalysisNoClipping": "Geen clipping",
+  "@audioAnalysisNoClipping": {
+    "description": "Displayed when no clipped samples were detected"
+  },
+  "audioAnalysisSpectralCutoff": "Spectrale afsnijding",
+  "@audioAnalysisSpectralCutoff": {
+    "description": "Estimated spectral cutoff metric label"
+  },
+  "audioAnalysisCutoffNotDetected": "Niet gedetecteerd",
+  "@audioAnalysisCutoffNotDetected": {
+    "description": "Displayed when no reliable broadband spectral cutoff can be detected"
+  },
+  "audioAnalysisChannelStats": "Statistieken per kanaal",
+  "@audioAnalysisChannelStats": {
+    "description": "Per-channel audio analysis section label"
+  },
+  "audioAnalysisSamples": "Samples",
+  "@audioAnalysisSamples": {
+    "description": "Total samples metric label"
+  },
+  "audioAnalysisRescan": "Opnieuw analyseren",
+  "@audioAnalysisRescan": {
+    "description": "Tooltip/label for the button that re-runs the audio analysis, discarding cached results"
+  },
+  "audioAnalysisSaveSpectrogram": "Spectrogram opslaan",
+  "audioAnalysisSpectrogramSaved": "Spectrogram opgeslagen in {fileName}",
+  "audioAnalysisSpectrogramSaveFailed": "Kon het spectrogram niet opslaan",
+  "audioAnalysisRescanning": "Audio opnieuw analyseren...",
+  "@audioAnalysisRescanning": {
+    "description": "Loading text while audio is being re-analyzed after an explicit refresh"
+  },
+  "metadataSaveFailedFfmpeg": "Metadata opslaan via FFmpeg mislukt",
+  "@metadataSaveFailedFfmpeg": {
+    "description": "Snackbar error when FFmpeg fails to write metadata"
+  },
+  "metadataSaveFailedStorage": "Metadata terugschrijven naar de opslag mislukt",
+  "@metadataSaveFailedStorage": {
+    "description": "Snackbar error when writing metadata file back to storage fails"
+  },
+  "notifScanningLibrary": "Lokale bibliotheek scannen",
+  "@notifScanningLibrary": {
+    "description": "Notification title while scanning local library"
+  },
+  "notifLibraryScanProgressWithTotal": "{scanned}/{total} bestanden • {percentage}%",
+  "@notifLibraryScanProgressWithTotal": {
+    "description": "Notification body for library scan progress when total is known",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percentage": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanProgressNoTotal": "{scanned} bestanden gescand",
+  "@notifLibraryScanProgressNoTotal": {
+    "description": "Notification body for library scan progress when total is unknown",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanComplete": "Bibliotheekscan voltooid",
+  "@notifLibraryScanComplete": {
+    "description": "Notification title when library scan finishes"
+  },
+  "notifLibraryScanCompleteBody": "{count} nummers geïndexeerd",
+  "@notifLibraryScanCompleteBody": {
+    "description": "Notification body for library scan complete - number of indexed tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanErrors": "{count} fouten",
+  "@notifLibraryScanErrors": {
+    "description": "Library scan complete suffix - error count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanFailed": "Bibliotheekscan mislukt",
+  "@notifLibraryScanFailed": {
+    "description": "Notification title when library scan fails"
+  },
+  "notifLibraryScanInterruptedBody": "De vorige bibliotheekscan is onderbroken. Scan de map opnieuw om verder te gaan. Je geïndexeerde nummers blijven beschikbaar.",
+  "notifLibraryScanCancelled": "Bibliotheekscan geannuleerd",
+  "@notifLibraryScanCancelled": {
+    "description": "Notification title when library scan is cancelled by the user"
+  },
+  "notifLibraryScanStopped": "Scan gestopt voordat deze was voltooid.",
+  "@notifLibraryScanStopped": {
+    "description": "Notification body when library scan is cancelled"
+  },
+  "notifLibraryScanPaused": "Bibliotheekscan gepauzeerd",
+  "@notifLibraryScanPaused": {
+    "description": "Notification title when the user pauses a library scan"
+  },
+  "notifLibraryScanPausedBody": "{count} bestanden gescand. Hervat in de instellingen van de lokale bibliotheek om hier verder te gaan.",
+  "@notifLibraryScanPausedBody": {
+    "description": "Notification body for a paused library scan - files scanned so far",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSearchHintDefault": "Zoek in je bibliotheek...",
+  "@homeSearchHintDefault": {
+    "description": "Default placeholder for the main search field on Home"
+  },
+  "tutorialSearchHint": "Zoek in je bibliotheek...",
+  "@tutorialSearchHint": {
+    "description": "Placeholder shown in the tutorial search demo"
+  },
+  "trackCoverNoEmbeddedArt": "Geen ingesloten albumhoes gevonden",
+  "@trackCoverNoEmbeddedArt": {
+    "description": "Message shown when a track file has no embedded cover art"
+  },
+  "trackCoverReplace": "Hoes vervangen",
+  "@trackCoverReplace": {
+    "description": "Button label for replacing selected cover art"
+  },
+  "trackCoverPick": "Hoes kiezen",
+  "@trackCoverPick": {
+    "description": "Button label for selecting cover art"
+  },
+  "trackCoverClearSelected": "Geselecteerde hoes wissen",
+  "@trackCoverClearSelected": {
+    "description": "Tooltip for clearing the newly selected cover art"
+  },
+  "trackCoverCurrent": "Huidige hoes",
+  "@trackCoverCurrent": {
+    "description": "Label for the currently embedded cover preview"
+  },
+  "trackCoverSelected": "Geselecteerde hoes",
+  "@trackCoverSelected": {
+    "description": "Label for the newly selected cover preview"
+  },
+  "trackCoverReplaceNotice": "De geselecteerde hoes vervangt de huidige ingesloten hoes wanneer je op Opslaan tikt.",
+  "@trackCoverReplaceNotice": {
+    "description": "Notice shown when a new cover has been selected but not saved yet"
+  },
+  "nowPlayingRepeatOff": "Herhalen uit",
+  "@nowPlayingRepeatOff": {
+    "description": "Repeat toggle tooltip when repeat is disabled"
+  },
+  "nowPlayingRepeatAll": "Alles herhalen",
+  "@nowPlayingRepeatAll": {
+    "description": "Repeat toggle tooltip when the whole queue repeats"
+  },
+  "nowPlayingRepeatOne": "Eén herhalen",
+  "@nowPlayingRepeatOne": {
+    "description": "Repeat toggle tooltip when the current track repeats"
+  },
+  "logAutoScrollOn": "Automatisch scrollen AAN",
+  "@logAutoScrollOn": {
+    "description": "Tooltip when auto-scroll is enabled on the log screen"
+  },
+  "logAutoScrollOff": "Automatisch scrollen UIT",
+  "@logAutoScrollOff": {
+    "description": "Tooltip when auto-scroll is disabled on the log screen"
+  },
+  "logCopyLogs": "Logboeken kopiëren",
+  "@logCopyLogs": {
+    "description": "Tooltip for copying logs"
+  },
+  "logClearSearch": "Zoekopdracht wissen",
+  "@logClearSearch": {
+    "description": "Tooltip for clearing the log search field"
+  },
+  "clickableInformationUnavailable": "{type}-informatie niet beschikbaar",
+  "@clickableInformationUnavailable": {
+    "description": "Snackbar shown when clickable metadata cannot open a destination",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yOpenAlbumByArtistTrackCount": "Album {albumName} van {artistName} openen, {trackCount} nummers",
+  "@a11yOpenAlbumByArtistTrackCount": {
+    "description": "Accessibility label for opening an album item with track count",
+    "placeholders": {
+      "albumName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      },
+      "trackCount": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsLyrics": "Songteksten",
+  "@settingsLyrics": {
+    "description": "Settings menu item - lyrics settings"
+  },
+  "settingsLyricsSubtitle": "Lokale songteksten, opslagmodus en tekstgrootte",
+  "editMetadataFieldDateHint": "JJJJ-MM-DD of JJJJ",
+  "@editMetadataFieldDateHint": {
+    "description": "Hint text for the edit metadata date field"
+  },
+  "editMetadataFieldTrackTotal": "Totaal nummers",
+  "@editMetadataFieldTrackTotal": {
+    "description": "Label for total tracks field in the edit metadata sheet"
+  },
+  "editMetadataFieldDiscTotal": "Totaal schijven",
+  "@editMetadataFieldDiscTotal": {
+    "description": "Label for total discs field in the edit metadata sheet"
+  },
+  "editMetadataFieldComposer": "Componist",
+  "@editMetadataFieldComposer": {
+    "description": "Label for composer field in the edit metadata sheet"
+  },
+  "editMetadataFieldComment": "Opmerking",
+  "@editMetadataFieldComment": {
+    "description": "Label for comment field in the edit metadata sheet"
+  },
+  "trackAlbumType": "Releasetype",
+  "@trackAlbumType": {
+    "description": "Label for an album or release type metadata value"
+  },
+  "editMetadataFieldAlbumTypeHint": "Album, single, ep, compilatie...",
+  "@editMetadataFieldAlbumTypeHint": {
+    "description": "Hint for the release type metadata field"
+  },
+  "editMetadataFieldExplicit": "Expliciet",
+  "@editMetadataFieldExplicit": {
+    "description": "Label for the explicit content metadata field"
+  },
+  "editMetadataFieldExplicitHint": "Markeer dit nummer als expliciete inhoud",
+  "@editMetadataFieldExplicitHint": {
+    "description": "Description for the explicit content metadata switch"
+  },
+  "metadataExplicitValue": "Expliciet",
+  "@metadataExplicitValue": {
+    "description": "Displayed value when a track is marked explicit"
+  },
+  "editMetadataFieldUpc": "UPC / barcode",
+  "@editMetadataFieldUpc": {
+    "description": "Label for the release barcode metadata field"
+  },
+  "editMetadataFieldUpcHint": "Numerieke UPC, EAN of GTIN",
+  "@editMetadataFieldUpcHint": {
+    "description": "Hint for the release barcode metadata field"
+  },
+  "editMetadataAdvanced": "Geavanceerd",
+  "@editMetadataAdvanced": {
+    "description": "Expandable section label for advanced metadata fields"
+  },
+  "collectionDeletePlaylistsMessage": "{count} {count, plural, =1{afspeellijst} other{afspeellijsten}} verwijderen?",
+  "@collectionDeletePlaylistsMessage": {
+    "description": "Confirmation message for deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionPlaylistsDeleted": "{count} {count, plural, =1{afspeellijst} other{afspeellijsten}} verwijderd",
+  "@collectionPlaylistsDeleted": {
+    "description": "Snackbar after deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylist": "{count} {count, plural, =1{nummer} other{nummers}} toegevoegd aan {playlistName}",
+  "@collectionAddedTracksToPlaylist": {
+    "description": "Snackbar after adding multiple tracks to a playlist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylistWithExisting": "{count} {count, plural, =1{nummer} other{nummers}} toegevoegd aan {playlistName} ({alreadyCount} stonden er al in)",
+  "@collectionAddedTracksToPlaylistWithExisting": {
+    "description": "Snackbar after adding multiple tracks to a playlist when some were already present",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      },
+      "alreadyCount": {
+        "type": "int"
+      }
+    }
+  },
+  "itemCount": "{count} {count, plural, =1{item} other{items}}",
+  "@itemCount": {
+    "description": "Generic item count label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionDeleteTracksCount": "{count} {count, plural, =1{nummer} other{nummers}} verwijderen",
+  "@selectionDeleteTracksCount": {
+    "description": "Button label for deleting selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "a11ySelectTrack": "Nummer selecteren",
+  "@a11ySelectTrack": {
+    "description": "Accessibility label for selecting a track"
+  },
+  "a11yDeselectTrack": "Nummer deselecteren",
+  "@a11yDeselectTrack": {
+    "description": "Accessibility label for deselecting a track"
+  },
+  "a11yPlayTrackByArtist": "{trackName} van {artistName} afspelen",
+  "@a11yPlayTrackByArtist": {
+    "description": "Accessibility label for playing a local library track",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yPlayTrack": "Speel {title} af",
+  "a11yPauseTrack": "Pauzeer {title}",
+  "a11yMoreOptionsFor": "Meer opties voor {title}",
+  "a11yDismissMiniPlayer": "Mini-speler sluiten",
+  "a11ySelectPlaylist": "Afspeellijst selecteren",
+  "a11yDeselectPlaylist": "Afspeellijst deselecteren",
+  "a11yShowMore": "Meer tonen",
+  "a11yPlaybackPosition": "Afspeelpositie",
+  "a11ySavingTrackDetails": "Nummerdetails opslaan",
+  "cacheClearFor": "Wis {target}",
+  "logIssueSummary": "Overzicht van problemen",
+  "@logIssueSummary": {
+    "description": "Header for log issue analysis summary"
+  },
+  "logTotalErrors": "Totaal aantal fouten: {count}",
+  "@logTotalErrors": {
+    "description": "Total error count in log issue analysis",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryScanCancelled": "Scan geannuleerd",
+  "@libraryScanCancelled": {
+    "description": "Library scan status when a scan was cancelled"
+  },
+  "libraryScanCancelledSubtitle": "Je kunt de scan opnieuw proberen wanneer je wilt.",
+  "@libraryScanCancelledSubtitle": {
+    "description": "Library scan status subtitle after cancellation"
+  },
+  "audioAnalysisStereo": "Stereo",
+  "@audioAnalysisStereo": {
+    "description": "Audio channel layout label - stereo"
+  },
+  "audioAnalysisMono": "Mono",
+  "@audioAnalysisMono": {
+    "description": "Audio channel layout label - mono"
+  },
+  "unknownArtist": "Onbekende artiest",
+  "@unknownArtist": {
+    "description": "Fallback artist name when metadata is missing"
+  },
+  "permissionStorage": "Opslag",
+  "@permissionStorage": {
+    "description": "Storage permission type label"
+  },
+  "permissionNotification": "Melding",
+  "@permissionNotification": {
+    "description": "Notification permission type label"
+  },
+  "libraryPlayback": "Afspelen",
+  "@libraryPlayback": {
+    "description": "Section header for playback settings in library settings"
+  },
+  "nowPlayingNothingPlaying": "Er wordt niets afgespeeld",
+  "@nowPlayingNothingPlaying": {
+    "description": "Empty state when no track is currently playing"
+  },
+  "nowPlayingMinimize": "Minimaliseren",
+  "@nowPlayingMinimize": {
+    "description": "Tooltip for minimizing the now playing screen"
+  },
+  "nowPlayingUpNext": "Hierna",
+  "@nowPlayingUpNext": {
+    "description": "Title for the playback queue sheet"
+  },
+  "nowPlayingAudioOutput": "Audio-uitvoer",
+  "nowPlayingWrittenBy": "Geschreven door: {writers}",
+  "@nowPlayingWrittenBy": {
+    "placeholders": {
+      "writers": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingLyricsSource": "Songtekst: {provider}",
+  "@nowPlayingLyricsSource": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingAudioOutputUnavailable": "Kan de instellingen voor audio-uitvoer niet openen.",
+  "nowPlayingPreviousTrack": "Vorig nummer",
+  "@nowPlayingPreviousTrack": {
+    "description": "Tooltip for the previous-track playback control"
+  },
+  "nowPlayingNextTrack": "Volgend nummer",
+  "@nowPlayingNextTrack": {
+    "description": "Tooltip for the next-track playback control"
+  },
+  "nowPlayingDetails": "Details",
+  "@nowPlayingDetails": {
+    "description": "Menu item and section title for track metadata details"
+  },
+  "nowPlayingSleepTimer": "Slaaptimer",
+  "@nowPlayingSleepTimer": {
+    "description": "Menu item and sheet title for the playback sleep timer"
+  },
+  "nowPlayingSleepTimerActive": "Eindigt om {time}",
+  "@nowPlayingSleepTimerActive": {
+    "description": "Active sleep timer deadline shown in the player menu",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerMinutes": "{minutes, plural, =1{1 minuut} other{{minutes} minuten}}",
+  "@nowPlayingSleepTimerMinutes": {
+    "description": "Duration choice for the playback sleep timer",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "nowPlayingSleepTimerOff": "Slaaptimer uitzetten",
+  "@nowPlayingSleepTimerOff": {
+    "description": "Action to cancel the active playback sleep timer"
+  },
+  "nowPlayingSleepTimerSet": "Slaaptimer ingesteld op {duration}",
+  "@nowPlayingSleepTimerSet": {
+    "description": "Confirmation after setting the playback sleep timer",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerCancelled": "Slaaptimer uitgeschakeld",
+  "@nowPlayingSleepTimerCancelled": {
+    "description": "Confirmation after cancelling the playback sleep timer"
+  },
+  "nowPlayingTabPlayer": "Speler",
+  "@nowPlayingTabPlayer": {
+    "description": "Tab label for the player view"
+  },
+  "nowPlayingTabLyrics": "Songteksten",
+  "@nowPlayingTabLyrics": {
+    "description": "Tab label for the lyrics view"
+  },
+  "nowPlayingNoLyrics": "Geen songtekst in dit bestand",
+  "@nowPlayingNoLyrics": {
+    "description": "Empty state when the playing file has no embedded lyrics"
+  },
+  "nowPlayingInstrumental": "Instrumentaal",
+  "@nowPlayingInstrumental": {
+    "description": "Accessibility label for the three-dot countdown during an instrumental break before lyrics resume"
+  },
+  "nowPlayingLyricsLanguageOptions": "Opties voor taal van songtekst",
+  "@nowPlayingLyricsLanguageOptions": {
+    "description": "Tooltip for the player menu that shows or hides existing lyric pronunciation and translation"
+  },
+  "nowPlayingHidePronunciation": "Uitspraak verbergen",
+  "nowPlayingShowPronunciation": "Uitspraak tonen",
+  "nowPlayingHideTranslation": "Vertaling verbergen",
+  "nowPlayingShowTranslation": "Vertaling tonen",
+  "nowPlayingShuffleOn": "Shuffle aan",
+  "@nowPlayingShuffleOn": {
+    "description": "Tooltip when shuffle mode is enabled"
+  },
+  "nowPlayingPlayInOrder": "In volgorde afspelen",
+  "@nowPlayingPlayInOrder": {
+    "description": "Tooltip when shuffle mode is disabled"
+  },
+  "nowPlayingQueueEmpty": "Wachtrij is leeg",
+  "@nowPlayingQueueEmpty": {
+    "description": "Empty state when the playback queue has no items"
+  },
+  "nowPlayingNoMetadata": "Geen metadata beschikbaar",
+  "@nowPlayingNoMetadata": {
+    "description": "Empty state when track metadata cannot be loaded"
+  },
+  "selectionDeletePlaylistsCount": "{count} {count, plural, =1{afspeellijst} other{afspeellijsten}} verwijderen",
+  "@selectionDeletePlaylistsCount": {
+    "description": "Button label for deleting multiple selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionShuffle": "Shuffle",
+  "@actionShuffle": {
+    "description": "Tooltip for shuffle playback action"
+  },
+  "unknownTitle": "Onbekende titel",
+  "@unknownTitle": {
+    "description": "Fallback track title when metadata is missing"
+  },
+  "trackPlayNext": "Hierna afspelen",
+  "@trackPlayNext": {
+    "description": "Menu action to play a track as the next queue item"
+  },
+  "trackAddToQueue": "Toevoegen aan wachtrij",
+  "@trackAddToQueue": {
+    "description": "Menu action to add a track to the playback queue"
+  },
+  "settingsSearchHint": "Instellingen doorzoeken",
+  "@settingsSearchHint": {
+    "description": "Placeholder of the search field on the Settings tab"
+  },
+  "settingsSearchNoResults": "Geen instellingen komen overeen met \"{query}\"",
+  "@settingsSearchNoResults": {
+    "description": "Shown when a Settings search returns nothing",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "appSearch": "Zoeken",
+  "appContinuePlaying": "Doorgaan met afspelen",
+  "appFavorite": "Favoriet",
+  "@appFavorite": {
+    "description": "Compact context menu action that adds a track to Loved"
+  },
+  "appGoToArtist": "Naar artiest gaan",
+  "appFavorited": "Toegevoegd aan favorieten",
+  "@appFavorited": {
+    "description": "Selected state of the compact favorite action"
+  },
+  "autoMixDescription": "Mengt nummers met beatmatching en tempo-aanpassing die de toonhoogte behoudt. Gebruikt crossfade wanneer beats niet kunnen worden gekoppeld.",
+  "autoMixOn": "AutoMix aan",
+  "autoMixOff": "AutoMix uit",
+  "autoplayOn": "Automatisch afspelen aan",
+  "autoplayOff": "Automatisch afspelen uit",
+  "autoplayFromLibrary": "Automatisch afspelen uit je bibliotheek",
+  "autoplayDescription": "Ga door met verwante nummers uit je bibliotheek wanneer de wachtrij eindigt.",
+  "autoplayPersonalization": "Gepersonaliseerde automatische weergave",
+  "autoplayPersonalizationDescription": "Leert van nummers die je beluistert en overslaat, privé op dit toestel. Uitschakelen stopt het leren en herstelt gewone automatische weergave.",
+  "autoplayResetLearning": "Aanbevelingsleren resetten",
+  "profileTitle": "Profiel",
+  "profileSetUp": "Stel je profiel in",
+  "profileEdit": "Naam en foto bewerken",
+  "backupIncludesProfile": "Bevat je profielnaam en foto",
+  "profileName": "Naam",
+  "profileNameHint": "Je naam",
+  "profileChangePhoto": "Foto kiezen",
+  "profileRemovePhoto": "Foto verwijderen",
+  "profilePhotoError": "Kies een geldige afbeelding kleiner dan 20 MB.",
+  "profileSaveError": "Je profiel kon niet worden opgeslagen. Probeer het opnieuw.",
+  "motionArtwork": "Geanimeerde hoes",
+  "listeningStats": "Inzichten",
+  "listeningStatsDescription": "Alleen vanaf nu op dit toestel opgeslagen. Registreert alleen de ingebouwde speler; pauzes, buffering en zoeken tellen niet mee. Een keer afspelen telt na 30 seconden.",
+  "listeningStatsEmpty": "Speel muziek af met de ingebouwde speler om je luisteroverzicht te starten. Eerder luisteren kan niet worden hersteld.",
+  "listeningStatsDays": "{days} dagen",
+  "listeningStatsMinutes": "{minutes} min",
+  "listeningStatsTotals": "{plays, plural, =1{1 keer afgespeeld} other{{plays} keer afgespeeld}} · {tracks, plural, =1{1 nummer} other{{tracks} nummers}} · {days, plural, =1{1 actieve dag} other{{days} actieve dagen}}",
+  "listeningStatsPreviousYear": "Vorig jaar",
+  "listeningStatsNextYear": "Volgend jaar",
+  "listeningStatsActivity": "Recente luisterdagen · minuten",
+  "listeningStatsTopArtists": "Topartiesten",
+  "listeningStatsTopTracks": "Topnummers",
+  "listeningStatsLoadError": "Kon luisterstatistieken niet laden",
+  "listeningStatsClear": "Luisterstatistieken wissen",
+  "listeningStatsClearError": "Kon luisterstatistieken niet wissen. Probeer het opnieuw.",
+  "listeningStatsClearDescription": "Alle luisterstatistieken op dit toestel verwijderen? Je muziek en afspeellijsten blijven bewaard.",
+  "libraryLoading": "Bibliotheek laden…",
+  "libraryLoadFailed": "Bibliotheek kon niet worden geladen. Probeer het opnieuw om de opgeslagen mappen en nummerindex te laden.",
+  "autoMixSettingsTitle": "Mixovergangen",
+  "autoMixAutomaticDuration": "Automatische duur",
+  "autoMixDuration": "Mixduur",
+  "autoMixEffect": "Overgangseffect",
+  "autoMixEffectAuto": "Automatisch",
+  "autoMixEffectCrossfade": "Crossfade",
+  "autoMixEffectMuffled": "Gedempt",
+  "autoMixEffectEcho": "Echo",
+  "autoMixEffectPitch": "Toonhoogte",
+  "autoMixEffectCustom": "Aangepast",
+  "autoMixEffectsHelp": "Effecten gelden voor het einde van het uitgaande nummer tijdens de mix. Korte nummers gebruiken een kortere overlap.",
+  "autoMixSpeed": "Snelheid",
+  "autoMixPitch": "Toonhoogte (halve tonen)",
+  "autoMixEcho": "Echo",
+  "autoMixLowPass": "Gedempt filter",
+  "autoMixMixing": "Mixen",
+  "autoMixCrossfading": "Crossfade",
+  "playbackAutomation": "Automatisch afspelen",
+  "playbackPauseOnMute": "Pauzeren bij dempen",
+  "snackbarPlaybackMuted": "Mediavolume staat op nul. Afspelen gepauzeerd. Druk opnieuw op afspelen om door te gaan.",
+  "playbackPauseOnMuteDescription": "Pauzeer bij mediavolume nul en hervat zodra het omhoog gaat. Handmatige pauzes blijven gepauzeerd. Alleen standaard audio-uitvoer.",
+  "playbackOnHeadphonesConnected": "Afspelen bij aansluiten koptelefoon",
+  "playbackOnHeadphonesConnectedDescription": "Hervat het huidige nummer wanneer bekabelde of Bluetooth-koptelefoon wordt aangesloten. Loskoppelen pauzeert het afspelen. Alleen ingebouwde speler.",
+  "lyricsTextSize": "Tekstgrootte songtekst",
+  "lyricsTextPreview": "Volg elke regel van je favoriete nummer",
+  "setupLocalPlayback": "Speel je lokale muziek offline af",
+  "tutorialPlaybackTitle": "Lokaal afspelen",
+  "tutorialPlaybackDesc": "Kies een gescand nummer, speel het af en beheer je wachtrij.",
+  "tutorialStorageTitle": "Muziekmappen",
+  "tutorialStorageDesc": "Gebruik Android-opslagtoegang om je lokale collectie te beheren.",
+  "tutorialStorageTip1": "Kies mappen met je muziek",
+  "tutorialStorageTip2": "Geef toegang via de Android-mapkiezer wanneer nodig",
+  "tutorialStorageTip3": "Scan opnieuw na het toevoegen of wijzigen van lokale bestanden",
+  "librarySourceReady": "Gereed",
+  "tutorialPlaybackTip1": "Speel muziek af of pauzeer met de ingebouwde speler",
+  "tutorialPlaybackTip2": "Voeg lokale nummers toe aan de wachtrij en afspeellijsten",
+  "tutorialPlaybackTip3": "Lees ingesloten of naast het bestand staande songteksten tijdens het luisteren",
+  "cueSplitButton": "Splitsen in nummers",
+  "@cueSplitButton": {
+    "description": "Button text to start CUE splitting"
+  },
+  "cueSplitConfirmMessage": "Split \"{album}\" into {count} individual FLAC files?\n\nFiles will be saved to the same directory.",
+  "@cueSplitConfirmMessage": {
+    "description": "CUE split confirmation dialog message",
+    "placeholders": {
+      "album": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitConfirmTitle": "CUE-album splitsen",
+  "@cueSplitConfirmTitle": {
+    "description": "CUE split confirmation dialog title"
+  },
+  "cueSplitFailed": "CUE splitsen mislukt",
+  "@cueSplitFailed": {
+    "description": "Snackbar when CUE split fails"
+  },
+  "cueSplitSplitting": "CUE-blad splitsen... ({current}/{total})",
+  "@cueSplitSplitting": {
+    "description": "Snackbar while splitting CUE",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitSuccess": "Met succes gesplitst in {count} nummers",
+  "@cueSplitSuccess": {
+    "description": "Snackbar after successful CUE split",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitPartialSuccess": "Gesplitst in {count} nummers; {failed} konden niet worden aangemaakt",
+  "cueSplitSavedOutsideLibrary": "Nummers zijn buiten je muziekbibliotheek opgeslagen. Voeg die map toe onder Lokale bibliotheek om ze te zien.",
+  "cueSplitTitle": "CUE-blad splitsen",
+  "@cueSplitTitle": {
+    "description": "Title for CUE split bottom sheet"
+  },
+  "snackbarAddedToQueueGeneric": "Toegevoegd aan wachtrij",
+  "@snackbarAddedToQueueGeneric": {
+    "description": "Snackbar when a track is added to the playback queue without naming it"
+  },
+  "snackbarPlayingNext": "Wordt hierna afgespeeld",
+  "@snackbarPlayingNext": {
+    "description": "Snackbar when a track is inserted as the next queue item"
+  },
+  "trackCopyFilePath": "Bestandspad kopiëren",
+  "@trackCopyFilePath": {
+    "description": "Action - copy file path"
+  },
+  "trackDeleteConfirmMessage": "Dit verwijdert het lokale audiobestand definitief en haalt het uit je bibliotheek.",
+  "trackDeleteConfirmTitle": "Van apparaat verwijderen?",
+  "@trackDeleteConfirmTitle": {
+    "description": "Delete confirmation title"
+  },
+  "trackRemoveFromDevice": "Van apparaat verwijderen",
+  "@trackRemoveFromDevice": {
+    "description": "Action - delete downloaded file"
+  },
+  "trackReplayGain": "ReplayGain opnieuw scannen",
+  "@trackReplayGain": {
+    "description": "Three-dot menu option to scan loudness and write ReplayGain tags"
+  },
+  "playbackNormalizationMode": "Gainmodus",
+  "playbackNormalizationModeTrack": "Nummer",
+  "playbackNormalizationModeAlbum": "Album",
+  "playbackNormalizationPreamp": "Voorversterking",
+  "playbackNormalizationPreampValue": "{gain} dB (doel {target} LUFS)",
+  "playbackNormalizationPreampHint": "Lagere waarden spelen zachter. Normalisatie verlaagt nummers alleen, dus er ontstaat nooit clipping.",
+  "audioInfoTitle": "Audio-info",
+  "audioInfoSource": "Bronbestand",
+  "audioInfoSignal": "Signaal",
+  "audioInfoLoudness": "Luidheid",
+  "audioInfoProcessing": "Verwerking",
+  "audioInfoOutput": "Uitvoer",
+  "audioInfoAnalysis": "Spectrum- en niveauanalyse",
+  "audioInfoQuality": "Kwaliteit",
+  "audioInfoHiResLossless": "Hi-Res lossless",
+  "audioInfoLossless": "Lossless",
+  "audioInfoLossy": "Verliesgevend",
+  "audioInfoFormat": "Formaat",
+  "audioInfoCodec": "Codec",
+  "audioInfoSampleRate": "Samplefrequentie",
+  "audioInfoBitDepth": "Bitdiepte",
+  "audioInfoChannels": "Kanalen",
+  "audioInfoChannelCount": "{count, plural, =1{Mono} =2{Stereo} other{{count} kanalen}}",
+  "audioInfoBitrate": "Bitsnelheid",
+  "audioInfoDuration": "Duur",
+  "audioInfoFileSize": "Bestandsgrootte",
+  "audioInfoCompression": "Compressie",
+  "audioInfoCompressionValue": "{percent}% van de ongecomprimeerde grootte",
+  "audioInfoLocation": "Locatie",
+  "audioInfoLocationLocal": "Apparaatopslag",
+  "audioInfoLocationShared": "Gedeelde map",
+  "audioInfoPcmRate": "Datasnelheid ongecomprimeerd",
+  "audioInfoFrequencyRange": "Frequentiebereik",
+  "audioInfoFrequencyRangeValue": "Tot {frequency} (Nyquist)",
+  "audioInfoDynamicRange": "Theoretisch dynamisch bereik",
+  "audioInfoTrackGain": "Nummergain",
+  "audioInfoTrackPeak": "Nummerpiek",
+  "audioInfoAlbumGain": "Albumgain",
+  "audioInfoAlbumPeak": "Albumpiek",
+  "audioInfoNoGainTags": "Geen ReplayGain-tags",
+  "audioInfoApplied": "{gain} toegepast",
+  "audioInfoOn": "Aan",
+  "audioInfoOff": "Uit",
+  "audioInfoBypassed": "Omzeild door directe uitvoer",
+  "audioInfoPlayer": "Speler",
+  "audioInfoPlayerValue": "Sistrum ingebouwde speler",
+  "audioInfoSignalPath": "Signaalpad",
+  "audioInfoPathSystem": "Systeemmixer",
+  "audioInfoPathDirect": "Directe USB, omzeilt de systeemmixer",
+  "audioInfoPathExclusive": "Exclusieve uitvoer, omzeilt de systeemmixer",
+  "audioInfoDecoder": "Decoder",
+  "audioInfoHardware": "Hardware",
+  "audioInfoSoftware": "Software",
+  "audioInfoBands": "{count} banden",
+  "audioInfoTempo": "Tempo",
+  "audioInfoResampling": "Resampling",
+  "audioInfoResamplingNone": "Geen, frequenties komen overeen",
+  "audioInfoBitPerfect": "Bit-perfect",
+  "audioInfoBitPerfectActive": "Ja, ongewijzigde samples",
+  "audioInfoBitPerfectNo": "Nee, gemengd door het systeem",
+  "audioInfoDevice": "Apparaat",
+  "audioInfoDeviceType": "{type, select, speaker{Telefoonluidspreker} earpiece{Oorstuk} wired_headphones{Bekabelde koptelefoon} wired_headset{Bekabelde headset} line{Lijnuitgang} bluetooth{Bluetooth} bluetooth_le{Bluetooth LE Audio} usb{USB-audio} usb_headset{USB-headset} hdmi{HDMI} dock{Dock} cast{Cast} hearing_aid{Gehoorapparaat} airplay{AirPlay} car{Autoaudio} other{Overig}}",
+  "audioInfoOutputRate": "Uitvoer-samplefrequentie",
+  "audioInfoOutputFormat": "Uitvoerformaat",
+  "audioInfoDeviceRates": "Samplefrequenties van apparaat",
+  "audioInfoDeviceFormats": "Formaten van apparaat",
+  "audioInfoAnyRate": "Alle",
+  "audioInfoBuffer": "Mixerbuffer",
+  "audioInfoLatency": "Uitvoerlatentie",
+  "audioInfoLowLatency": "Audio met lage latentie",
+  "audioInfoProAudio": "Pro-audio",
+  "audioInfoSupported": "Ondersteund",
+  "audioInfoNotSupported": "Niet ondersteund",
+  "audioInfoSpatial": "Ruimtelijke audio",
+  "audioInfoHeadTracking": "Hoofdtracking",
+  "audioInfoUnavailable": "Niet beschikbaar",
+  "audioInfoFixedVolume": "Geregeld door het apparaat",
+  "audioInfoCopy": "Rapport kopiëren",
+  "audioInfoCopied": "Audio-info gekopieerd",
+  "lyricsShareTitle": "Songtekst delen",
+  "lyricsShareSelectHint": "Selecteer tot {count} regels",
+  "lyricsShareLimit": "Je kunt tot {count} regels delen",
+  "lyricsShareAction": "Delen",
+  "lyricsShareError": "Kon de afbeelding met songtekst niet maken",
+  "lyricsShareBackgroundArtwork": "Hoes",
+  "lyricsShareBackgroundColor": "Hoeskleur",
+  "lyricsShareBackgroundDark": "Donker",
+  "lyricsShareBackgroundLight": "Licht",
+  "musicHaptics": "Muziektrillingen",
+  "musicHapticsDescription": "Trillen op het ritme van gedownloade en lokale nummers",
+  "musicHapticsSensitivity": "Gevoeligheid",
+  "musicHapticsStrength": "Sterkte",
+  "listeningRewind": "Terugblik",
+  "listeningRewindDescription": "Beleef de hoogtepunten van je recente weken en maanden opnieuw",
+  "listeningRewindChoosePeriod": "Kies een periode",
+  "listeningRewindLastWeeks": "Laatste {weeks} weken",
+  "listeningRewindLastMonths": "Laatste {months} maanden",
+  "listeningRewindThisYear": "{year} tot nu toe",
+  "listeningRewindIntroTitle": "Je terugblik",
+  "listeningRewindIntroBody": "Een blik terug op wat je hebt afgespeeld van {start} tot {end}.",
+  "listeningRewindMinutesTitle": "Je luisterde",
+  "listeningRewindMinutesUnit": "{minutes, plural, =1{minuut} other{minuten}}",
+  "listeningRewindHours": "{hours, plural, =1{Dat is ongeveer 1 uur muziek} other{Dat is ongeveer {hours} uur muziek}}",
+  "listeningRewindMore": "{percent}% meer dan de periode ervoor",
+  "listeningRewindLess": "{percent}% minder dan de periode ervoor",
+  "listeningRewindSame": "Ongeveer hetzelfde als de periode ervoor",
+  "listeningRewindTopArtistTitle": "Je topartiest",
+  "listeningRewindArtistShare": "{percent}% van je luistertijd",
+  "listeningRewindArtistsTitle": "Artiesten in de rotatie",
+  "listeningRewindTopTrackTitle": "Je topnummer",
+  "listeningRewindPlays": "{plays, plural, =1{1 keer afgespeeld} other{{plays} keer afgespeeld}}",
+  "listeningRewindTracksTitle": "Nummers op repeat",
+  "listeningRewindTopAlbumTitle": "Het album waar je steeds naar terugkeerde",
+  "listeningRewindNewArtistsTitle": "Nieuwe ontdekkingen",
+  "listeningRewindNewArtistsBody": "{count, plural, =1{Je hebt 1 nieuwe artiest ontdekt} other{Je hebt {count} nieuwe artiesten ontdekt}}",
+  "listeningRewindRhythmTitle": "Je luisterritme",
+  "listeningRewindPeakDay": "Drukste dag",
+  "listeningRewindFavoriteDay": "Favoriete dag",
+  "listeningRewindStreak": "Langste reeks",
+  "listeningRewindStreakDays": "{days, plural, =1{1 dag} other{{days} dagen achter elkaar}}",
+  "listeningRewindReplayTitle": "Kon niet stoppen met spelen",
+  "listeningRewindReplayBody": "Je speelde het {plays} keer af op {date}",
+  "listeningRewindOutroTitle": "Dat was je terugblik",
+  "listeningRewindOutroBody": "Blijf luisteren. Je volgende terugblik is al in de maak.",
+  "listeningRewindEmpty": "Nog niet genoeg geluisterd in deze periode. Speel wat muziek af met de ingebouwde speler en kom later terug.",
+  "listeningRewindLoadError": "Kon je terugblik niet laden",
+  "listeningRewindSlide": "Dia {index} van {count}",
+  "listeningRewindShare": "Delen",
+  "listeningRewindShareError": "Kon je terugblik niet delen",
+  "listeningRewindNext": "Volgende",
+  "listeningRewindPrevious": "Vorige",
+  "listeningRewindMonthlyReady": "Je laatste 4 weken staan klaar om opnieuw te bekijken",
+  "listeningRewindYearTitle": "Je {year} in muziek",
+  "listeningRewindYearEyebrow": "Terugblik aan het einde van het jaar",
+  "listeningRewindYearBanner": "Je topartiesten, nummers en momenten van het jaar",
+  "listeningRewindYearIntroBody": "Alles wat je dit jaar hebt afgespeeld, van je eerste nummer tot je drukste maand.",
+  "listeningRewindNumbersTitle": "Je jaar in cijfers",
+  "listeningRewindSongsLabel": "Nummers",
+  "listeningRewindArtistsLabel": "Artiesten",
+  "listeningRewindAlbumsLabel": "Albums",
+  "listeningRewindDaysLabel": "Dagen met muziek",
+  "listeningRewindDaysShare": "Muziek op {percent}% van je dagen",
+  "listeningRewindMonthsTitle": "Maand na maand",
+  "listeningRewindBiggestMonthLabel": "Drukste maand",
+  "listeningRewindBiggestMonth": "Je drukste maand was {month}",
+  "listeningRewindMonthlyArtistsTitle": "Artiest van de maand",
+  "listeningRewindLoyalTitle": "Altijd aan je zijde",
+  "listeningRewindLoyalBody": "{days, plural, =1{Bij je op 1 dag} other{Bij je op {days} verschillende dagen}}",
+  "listeningRewindFirstSongTitle": "Waar je jaar begon",
+  "listeningRewindFirstSongBody": "Je meest afgespeelde nummer op je eerste luisterdag, {date}",
+  "listeningRewindYearOutroTitle": "Dat was je {year}",
+  "listeningRewindYearOutroBody": "Op nog een jaar vol goede muziek.",
+  "equalizerTitle": "Equalizer",
+  "equalizerDescription": "5–31 banden, toonregeling, voorversterking en dynamiek",
+  "equalizerEnable": "Equalizer inschakelen",
+  "equalizerBands": "Banden",
+  "equalizerTone": "Toon & stereo",
+  "equalizerPreamp": "Voorversterking",
+  "equalizerBass": "Bas",
+  "equalizerTreble": "Hoge tonen",
+  "equalizerBalance": "Balans",
+  "equalizerDynamics": "Dynamiek",
+  "equalizerHeadroom": "Automatische headroom",
+  "equalizerHeadroomDescription": "Verlaag de ingangsversterking om ruimte te maken voor versterkte frequenties.",
+  "equalizerLimiter": "Piekbegrenzer",
+  "equalizerLimiterDescription": "Houd pieken onder −0,5 dBFS om clipping te beperken.",
+  "equalizerCompressor": "Compressor",
+  "equalizerCompressorDescription": "Verklein het verschil tussen zachte en luide passages.",
+  "equalizerThreshold": "Drempel",
+  "equalizerRatio": "Verhouding",
+  "equalizerAttack": "Attack",
+  "equalizerRelease": "Release",
+  "equalizerPresets": "Presets",
+  "equalizerSavePreset": "Preset opslaan",
+  "equalizerPresetName": "Presetnaam",
+  "equalizerImport": "Preset importeren",
+  "equalizerExport": "Preset delen",
+  "equalizerResetTitle": "Equalizer resetten?",
+  "equalizerResetDescription": "Herstel een vlakke curve en standaardinstellingen voor toon en dynamiek. Opgeslagen presets blijven bewaard.",
+  "equalizerBypass": "Bit-perfect, directe USB- en exclusieve Hi-Res-uitvoer omzeilen de EQ. Schakel bit-perfect-uitvoer uit om de EQ te gebruiken.",
+  "equalizerEffectivePreamp": "Ingangsversterking na headroom",
+  "equalizerDeletePreset": "Preset verwijderen",
+  "equalizerCustom": "Aangepast",
+  "releaseTypeSingle": "Single",
+  "@@last_modified": "2026-04-28",
+  "updateLater": "Later",
+  "@updateLater": {
+    "description": "Update button - dismiss"
+  },
+  "optionsCheckUpdates": "Op updates controleren",
+  "optionsCheckUpdatesSubtitle": "Melden wanneer een nieuwe versie beschikbaar is",
+  "optionsUpdateChannelPreview": "Previewversies ontvangen",
+  "optionsUpdateChannelWarning": "Previews kunnen bugs of onvolledige functies bevatten",
+  "updateAvailable": "Update beschikbaar",
+  "updateStartingDownload": "Download starten...",
+  "updateDownloadFailed": "Download mislukt",
+  "updateFailedMessage": "Update kon niet worden gedownload",
+  "updateNewVersionReady": "Een nieuwe versie is klaar",
+  "updateRequiredTitle": "Update vereist",
+  "updateRequiredNotice": "Deze versie is {count} releases achter en wordt niet langer ondersteund. Werk bij om de app te blijven gebruiken.",
+  "updateCurrent": "Huidig",
+  "updateNew": "Nieuw",
+  "updateDownloading": "Downloaden...",
+  "updateWhatsNew": "Wat is er nieuw",
+  "updateDownloadInstall": "Downloaden en installeren",
+  "updateDontRemind": "Niet meer herinneren",
+  "updateViewRelease": "Release bekijken",
+  "updateSeeReleaseNotes": "Zie de releaseopmerkingen voor details.",
+  "notifDownloadingUpdate": "Sistrum v{version} downloaden",
+  "notifUpdateProgress": "{received} / {total} MB • {percentage}%",
+  "notifUpdateReady": "Update klaar",
+  "notifUpdateReadyBody": "Sistrum v{version} gedownload. Tik om te installeren.",
+  "notifUpdateFailed": "Update mislukt",
+  "notifUpdateFailedBody": "Update kon niet worden gedownload. Probeer het later opnieuw.",
+  "metadataSeparatorsDescription": "Kies de scheidingstekens die artiest- en genrenamen in je bibliotheek splitsen. Namen die bij elkaar blijven, worden nooit gesplitst.",
+  "tagSeparatorsArtists": "Artiesten",
+  "tagSeparatorsArtistsFields": "Artiest, Albumartiest, Componist",
+  "tagSeparatorsGenre": "Genre",
+  "tagSeparatorsAll": "Alles",
+  "tagSeparatorsAdd": "Scheidingsteken toevoegen",
+  "tagSeparatorsAddHint": "Scheidingsteken",
+  "tagSeparatorsDuplicate": "Dit scheidingsteken staat al in de lijst.",
+  "tagSeparatorsRemoveTitle": "Scheidingsteken verwijderen?",
+  "tagSeparatorsRemoveMessage": "Het wordt uit dit gedeelte verwijderd. Tags die je al hebt opgeslagen, blijven ongewijzigd.",
+  "tagKeepTogether": "Samen houden",
+  "tagKeepTogetherDescription": "Namen in deze lijst worden nooit gesplitst, ook niet als ze een scheidingsteken bevatten.",
+  "tagKeepTogetherHint": "Naam, bijvoorbeeld Tyler, The Creator",
+  "tagKeepTogetherAdd": "Naam toevoegen",
+  "tagKeepTogetherRemoveTooltip": "Naam verwijderen",
+  "artistAppearsOn": "Staat op",
+  "tagKeepTogetherDuplicate": "Deze naam staat al in de lijst.",
+  "setupChooseMusicFolder": "Muziekmap kiezen",
+  "setupLibraryFolderDescription": "Kies de map met je muziek. Sistrum leest die via beperkte maptoegang, dus er is geen toestemming voor alle bestanden nodig.",
+  "searchAlbumArtists": "Albumartiesten",
+  "tutorialGuideTitle": "Aan de slag",
+  "tutorialGuideDesc": "Snelle tips om je lokale muziek te vinden, af te spelen en te ordenen.",
+  "backupUnsupportedVersion": "Deze back-up is gemaakt met een andere versie van Sistrum",
+  "backupReadFailed": "Het back-upbestand kon niet worden gelezen. Controleer of het nog beschikbaar is",
+  "snackbarMetadataSavedIndexStale": "Metadata opgeslagen, maar de bibliotheek kon niet worden vernieuwd",
+  "actionGoToComposer": "Naar componist gaan",
+  "autoplayResetLearningConfirmTitle": "Aanbevelingen opnieuw instellen?",
+  "autoplayResetLearningConfirmMessage": "Automatisch afspelen vergeet wat het heeft geleerd van je luistergedrag en overgeslagen nummers. Dit kan niet ongedaan worden gemaakt.",
+  "autoplayResetLearningConfirm": "Opnieuw instellen",
+  "motionArtworkSubtitle": "Laat albumhoezen en de hoes van de speler langzaam bewegen",
+  "lyricsAboveSeekBar": "Songtekst boven de voortgangsbalk",
+  "lyricsAboveSeekBarSubtitle": "Toon de regel die wordt gezongen boven de voortgangsbalk van de speler",
+  "updateDownloadIntegrityFailed": "De gedownloade update is niet geverifieerd. Probeer het later opnieuw.",
+  "updateDownloadNetworkFailed": "De update kon niet worden gedownload. Controleer je verbinding en probeer het opnieuw.",
+  "updateInstallFailed": "Het updateprogramma kon niet worden geopend.",
+  "settingsUpdates": "Updates",
+  "settingsUpdatesSubtitle": "Controleren op nieuwe versies",
+  "updateCheckNow": "Nu controleren",
+  "updateChecking": "Controleren…",
+  "updateUpToDate": "Je gebruikt de nieuwste versie",
+  "updateCheckFailed": "Kan niet controleren op updates",
+  "retry": "Opnieuw proberen"
+}

@@ -1,0 +1,801 @@
+{
+  "rows": [
+    {
+      "input": {
+        "id": "row",
+        "trackName": "  CAFÉ İ 💫  ",
+        "artistName": "Artist",
+        "albumName": "Album",
+        "filePath": "/music/a.flac",
+        "scannedAt": "2026-10-06T12:00:00.000Z"
+      },
+      "expected": {
+        "id": "row",
+        "track_name": "  CAFÉ İ 💫  ",
+        "artist_name": "Artist",
+        "album_name": "Album",
+        "album_artist": null,
+        "file_path": "/music/a.flac",
+        "cover_path": null,
+        "scanned_at": "2026-10-06T12:00:00.000Z",
+        "file_mod_time": null,
+        "isrc": null,
+        "track_number": null,
+        "total_tracks": null,
+        "disc_number": null,
+        "total_discs": null,
+        "duration": null,
+        "release_date": null,
+        "bit_depth": null,
+        "sample_rate": null,
+        "bitrate": null,
+        "genre": null,
+        "composer": null,
+        "label": null,
+        "copyright": null,
+        "format": null,
+        "source_id": "source",
+        "explicit": 0,
+        "has_lyrics": 0,
+        "has_replaygain": 0,
+        "audio_metadata_scan_version": 4,
+        "track_name_norm": "café i 💫",
+        "artist_name_norm": "artist",
+        "album_name_norm": "album",
+        "album_artist_norm": "artist",
+        "match_key": "café i 💫|artist",
+        "album_key": "album|artist",
+        "search_text": "café i 💫 artist album artist",
+        "sort_genre": "",
+        "sort_release": "",
+        "sort_added": 1791288000000,
+        "search_track": "café i 💫",
+        "search_album": "album",
+        "search_artist": "artist"
+      }
+    },
+    {
+      "input": {
+        "id": "row",
+        "trackName": "  CAFÉ İ 💫  ",
+        "artistName": "Artist",
+        "albumName": "Album",
+        "filePath": "/music/a.flac",
+        "scannedAt": "2026-10-06T12:00:00.000Z",
+        "albumArtist": ""
+      },
+      "expected": {
+        "id": "row",
+        "track_name": "  CAFÉ İ 💫  ",
+        "artist_name": "Artist",
+        "album_name": "Album",
+        "album_artist": "",
+        "file_path": "/music/a.flac",
+        "cover_path": null,
+        "scanned_at": "2026-10-06T12:00:00.000Z",
+        "file_mod_time": null,
+        "isrc": null,
+        "track_number": null,
+        "total_tracks": null,
+        "disc_number": null,
+        "total_discs": null,
+        "duration": null,
+        "release_date": null,
+        "bit_depth": null,
+        "sample_rate": null,
+        "bitrate": null,
+        "genre": null,
+        "composer": null,
+        "label": null,
+        "copyright": null,
+        "format": null,
+        "source_id": "source",
+        "explicit": 0,
+        "has_lyrics": 0,
+        "has_replaygain": 0,
+        "audio_metadata_scan_version": 4,
+        "track_name_norm": "café i 💫",
+        "artist_name_norm": "artist",
+        "album_name_norm": "album",
+        "album_artist_norm": "",
+        "match_key": "café i 💫|artist",
+        "album_key": "album|",
+        "search_text": "café i 💫 artist album artist",
+        "sort_genre": "",
+        "sort_release": "",
+        "sort_added": 1791288000000,
+        "search_track": "café i 💫",
+        "search_album": "album",
+        "search_artist": "artist"
+      }
+    },
+    {
+      "input": {
+        "id": "row",
+        "trackName": "  CAFÉ İ 💫  ",
+        "artistName": "Artist",
+        "albumName": "Album",
+        "filePath": "/music/a.flac",
+        "scannedAt": "2026-10-06T12:00:00.000Z",
+        "albumArtist": "  Other  ",
+        "explicit": 1.0,
+        "hasLyrics": true,
+        "hasReplayGain": 1
+      },
+      "expected": {
+        "id": "row",
+        "track_name": "  CAFÉ İ 💫  ",
+        "artist_name": "Artist",
+        "album_name": "Album",
+        "album_artist": "  Other  ",
+        "file_path": "/music/a.flac",
+        "cover_path": null,
+        "scanned_at": "2026-10-06T12:00:00.000Z",
+        "file_mod_time": null,
+        "isrc": null,
+        "track_number": null,
+        "total_tracks": null,
+        "disc_number": null,
+        "total_discs": null,
+        "duration": null,
+        "release_date": null,
+        "bit_depth": null,
+        "sample_rate": null,
+        "bitrate": null,
+        "genre": null,
+        "composer": null,
+        "label": null,
+        "copyright": null,
+        "format": null,
+        "source_id": "source",
+        "explicit": 1,
+        "has_lyrics": 1,
+        "has_replaygain": 1,
+        "audio_metadata_scan_version": 4,
+        "track_name_norm": "café i 💫",
+        "artist_name_norm": "artist",
+        "album_name_norm": "album",
+        "album_artist_norm": "other",
+        "match_key": "café i 💫|artist",
+        "album_key": "album|other",
+        "search_text": "café i 💫 artist album other",
+        "sort_genre": "",
+        "sort_release": "",
+        "sort_added": 1791288000000,
+        "search_track": "café i 💫",
+        "search_album": "album",
+        "search_artist": "other"
+      }
+    },
+    {
+      "input": {
+        "id": "row",
+        "trackName": "  CAFÉ İ 💫  ",
+        "artistName": "Artist",
+        "albumName": "Album",
+        "filePath": "/music/a.flac",
+        "scannedAt": "2026-10-06T12:00:00.000Z",
+        "metadataFromFilename": true,
+        "fileModTime": 0,
+        "genre": " Rock ",
+        "releaseDate": " 2026-10 "
+      },
+      "expected": {
+        "id": "row",
+        "track_name": "  CAFÉ İ 💫  ",
+        "artist_name": "Artist",
+        "album_name": "Album",
+        "album_artist": null,
+        "file_path": "/music/a.flac",
+        "cover_path": null,
+        "scanned_at": "2026-10-06T12:00:00.000Z",
+        "file_mod_time": 0,
+        "isrc": null,
+        "track_number": null,
+        "total_tracks": null,
+        "disc_number": null,
+        "total_discs": null,
+        "duration": null,
+        "release_date": " 2026-10 ",
+        "bit_depth": null,
+        "sample_rate": null,
+        "bitrate": null,
+        "genre": " Rock ",
+        "composer": null,
+        "label": null,
+        "copyright": null,
+        "format": null,
+        "source_id": "source",
+        "explicit": 0,
+        "has_lyrics": 0,
+        "has_replaygain": 0,
+        "audio_metadata_scan_version": 0,
+        "track_name_norm": "café i 💫",
+        "artist_name_norm": "artist",
+        "album_name_norm": "album",
+        "album_artist_norm": "artist",
+        "match_key": "café i 💫|artist",
+        "album_key": "album|artist",
+        "search_text": "café i 💫 artist album artist",
+        "sort_genre": "rock",
+        "sort_release": "2026-10",
+        "sort_added": 0,
+        "search_track": "café i 💫",
+        "search_album": "album",
+        "search_artist": "artist"
+      }
+    },
+    {
+      "input": {
+        "id": "row",
+        "trackName": "  CAFÉ İ 💫  ",
+        "artistName": "Artist",
+        "albumName": "Album",
+        "filePath": "/music/a.flac",
+        "scannedAt": "2026-10-06T12:00:00.000Z",
+        "audioMetadataScanVersion": 2.9,
+        "fileModTime": 1770000000000.9,
+        "replaygain_track_gain": " -4.5 DB "
+      },
+      "expected": {
+        "id": "row",
+        "track_name": "  CAFÉ İ 💫  ",
+        "artist_name": "Artist",
+        "album_name": "Album",
+        "album_artist": null,
+        "file_path": "/music/a.flac",
+        "cover_path": null,
+        "scanned_at": "2026-10-06T12:00:00.000Z",
+        "file_mod_time": 1770000000000.9,
+        "isrc": null,
+        "track_number": null,
+        "total_tracks": null,
+        "disc_number": null,
+        "total_discs": null,
+        "duration": null,
+        "release_date": null,
+        "bit_depth": null,
+        "sample_rate": null,
+        "bitrate": null,
+        "genre": null,
+        "composer": null,
+        "label": null,
+        "copyright": null,
+        "format": null,
+        "source_id": "source",
+        "explicit": 0,
+        "has_lyrics": 0,
+        "has_replaygain": 1,
+        "audio_metadata_scan_version": 2,
+        "track_name_norm": "café i 💫",
+        "artist_name_norm": "artist",
+        "album_name_norm": "album",
+        "album_artist_norm": "artist",
+        "match_key": "café i 💫|artist",
+        "album_key": "album|artist",
+        "search_text": "café i 💫 artist album artist",
+        "sort_genre": "",
+        "sort_release": "",
+        "sort_added": 1770000000000,
+        "search_track": "café i 💫",
+        "search_album": "album",
+        "search_artist": "artist"
+      }
+    },
+    {
+      "input": {
+        "id": "row",
+        "trackName": "  CAFÉ İ 💫  ",
+        "artistName": "Artist",
+        "albumName": "Album",
+        "filePath": "/music/a.flac",
+        "scannedAt": "invalid",
+        "replaygain_album_gain": "NaN"
+      },
+      "expected": {
+        "id": "row",
+        "track_name": "  CAFÉ İ 💫  ",
+        "artist_name": "Artist",
+        "album_name": "Album",
+        "album_artist": null,
+        "file_path": "/music/a.flac",
+        "cover_path": null,
+        "scanned_at": "invalid",
+        "file_mod_time": null,
+        "isrc": null,
+        "track_number": null,
+        "total_tracks": null,
+        "disc_number": null,
+        "total_discs": null,
+        "duration": null,
+        "release_date": null,
+        "bit_depth": null,
+        "sample_rate": null,
+        "bitrate": null,
+        "genre": null,
+        "composer": null,
+        "label": null,
+        "copyright": null,
+        "format": null,
+        "source_id": "source",
+        "explicit": 0,
+        "has_lyrics": 0,
+        "has_replaygain": 0,
+        "audio_metadata_scan_version": 4,
+        "track_name_norm": "café i 💫",
+        "artist_name_norm": "artist",
+        "album_name_norm": "album",
+        "album_artist_norm": "artist",
+        "match_key": "café i 💫|artist",
+        "album_key": "album|artist",
+        "search_text": "café i 💫 artist album artist",
+        "sort_genre": "",
+        "sort_release": "",
+        "sort_added": 0,
+        "search_track": "café i 💫",
+        "search_album": "album",
+        "search_artist": "artist"
+      }
+    },
+    {
+      "input": {
+        "id": "row",
+        "trackName": "",
+        "artistName": "",
+        "albumName": "",
+        "filePath": "/music/a.flac",
+        "scannedAt": "2026-10-06T12:00:00.000Z",
+        "replaygain_album_gain": 2.5
+      },
+      "expected": {
+        "id": "row",
+        "track_name": "",
+        "artist_name": "",
+        "album_name": "",
+        "album_artist": null,
+        "file_path": "/music/a.flac",
+        "cover_path": null,
+        "scanned_at": "2026-10-06T12:00:00.000Z",
+        "file_mod_time": null,
+        "isrc": null,
+        "track_number": null,
+        "total_tracks": null,
+        "disc_number": null,
+        "total_discs": null,
+        "duration": null,
+        "release_date": null,
+        "bit_depth": null,
+        "sample_rate": null,
+        "bitrate": null,
+        "genre": null,
+        "composer": null,
+        "label": null,
+        "copyright": null,
+        "format": null,
+        "source_id": "source",
+        "explicit": 0,
+        "has_lyrics": 0,
+        "has_replaygain": 1,
+        "audio_metadata_scan_version": 4,
+        "track_name_norm": "",
+        "artist_name_norm": "",
+        "album_name_norm": "",
+        "album_artist_norm": "",
+        "match_key": "|",
+        "album_key": "|",
+        "search_text": "",
+        "sort_genre": "",
+        "sort_release": "",
+        "sort_added": 1791288000000,
+        "search_track": "",
+        "search_album": "",
+        "search_artist": ""
+      }
+    },
+    {
+      "input": {
+        "id": "row",
+        "trackName": "  CAFÉ İ 💫  ",
+        "artistName": "Artist",
+        "albumName": "Album",
+        "filePath": "/music/a.flac",
+        "scannedAt": "2026-10-06T19:00:00.123456+07:00",
+        "explicit": false,
+        "hasLyrics": 0
+      },
+      "expected": {
+        "id": "row",
+        "track_name": "  CAFÉ İ 💫  ",
+        "artist_name": "Artist",
+        "album_name": "Album",
+        "album_artist": null,
+        "file_path": "/music/a.flac",
+        "cover_path": null,
+        "scanned_at": "2026-10-06T19:00:00.123456+07:00",
+        "file_mod_time": null,
+        "isrc": null,
+        "track_number": null,
+        "total_tracks": null,
+        "disc_number": null,
+        "total_discs": null,
+        "duration": null,
+        "release_date": null,
+        "bit_depth": null,
+        "sample_rate": null,
+        "bitrate": null,
+        "genre": null,
+        "composer": null,
+        "label": null,
+        "copyright": null,
+        "format": null,
+        "source_id": "source",
+        "explicit": 0,
+        "has_lyrics": 0,
+        "has_replaygain": 0,
+        "audio_metadata_scan_version": 4,
+        "track_name_norm": "café i 💫",
+        "artist_name_norm": "artist",
+        "album_name_norm": "album",
+        "album_artist_norm": "artist",
+        "match_key": "café i 💫|artist",
+        "album_key": "album|artist",
+        "search_text": "café i 💫 artist album artist",
+        "sort_genre": "",
+        "sort_release": "",
+        "sort_added": 1791288000123,
+        "search_track": "café i 💫",
+        "search_album": "album",
+        "search_artist": "artist"
+      }
+    },
+    {
+      "input": {
+        "id": "row",
+        "trackName": "  CAFÉ İ 💫  ",
+        "artistName": "Artist",
+        "albumName": "Album",
+        "filePath": "/music/a.flac",
+        "scannedAt": "20261006T120000.123456789z"
+      },
+      "expected": {
+        "id": "row",
+        "track_name": "  CAFÉ İ 💫  ",
+        "artist_name": "Artist",
+        "album_name": "Album",
+        "album_artist": null,
+        "file_path": "/music/a.flac",
+        "cover_path": null,
+        "scanned_at": "20261006T120000.123456789z",
+        "file_mod_time": null,
+        "isrc": null,
+        "track_number": null,
+        "total_tracks": null,
+        "disc_number": null,
+        "total_discs": null,
+        "duration": null,
+        "release_date": null,
+        "bit_depth": null,
+        "sample_rate": null,
+        "bitrate": null,
+        "genre": null,
+        "composer": null,
+        "label": null,
+        "copyright": null,
+        "format": null,
+        "source_id": "source",
+        "explicit": 0,
+        "has_lyrics": 0,
+        "has_replaygain": 0,
+        "audio_metadata_scan_version": 4,
+        "track_name_norm": "café i 💫",
+        "artist_name_norm": "artist",
+        "album_name_norm": "album",
+        "album_artist_norm": "artist",
+        "match_key": "café i 💫|artist",
+        "album_key": "album|artist",
+        "search_text": "café i 💫 artist album artist",
+        "sort_genre": "",
+        "sort_release": "",
+        "sort_added": 1791288000123,
+        "search_track": "café i 💫",
+        "search_album": "album",
+        "search_artist": "artist"
+      }
+    },
+    {
+      "input": {
+        "id": "row",
+        "trackName": "ΑΒΣ İ",
+        "artistName": "Artist",
+        "albumName": "Album",
+        "filePath": "/music/a.flac",
+        "scannedAt": "2026-10-32T25:61:00Z"
+      },
+      "expected": {
+        "id": "row",
+        "track_name": "ΑΒΣ İ",
+        "artist_name": "Artist",
+        "album_name": "Album",
+        "album_artist": null,
+        "file_path": "/music/a.flac",
+        "cover_path": null,
+        "scanned_at": "2026-10-32T25:61:00Z",
+        "file_mod_time": null,
+        "isrc": null,
+        "track_number": null,
+        "total_tracks": null,
+        "disc_number": null,
+        "total_discs": null,
+        "duration": null,
+        "release_date": null,
+        "bit_depth": null,
+        "sample_rate": null,
+        "bitrate": null,
+        "genre": null,
+        "composer": null,
+        "label": null,
+        "copyright": null,
+        "format": null,
+        "source_id": "source",
+        "explicit": 0,
+        "has_lyrics": 0,
+        "has_replaygain": 0,
+        "audio_metadata_scan_version": 4,
+        "track_name_norm": "αβσ i",
+        "artist_name_norm": "artist",
+        "album_name_norm": "album",
+        "album_artist_norm": "artist",
+        "match_key": "αβσ i|artist",
+        "album_key": "album|artist",
+        "search_text": "αβσ i artist album artist",
+        "sort_genre": "",
+        "sort_release": "",
+        "sort_added": 1793584860000,
+        "search_track": "αβσ i",
+        "search_album": "album",
+        "search_artist": "artist"
+      }
+    }
+  ],
+  "paths": [
+    {
+      "input": "",
+      "expected": []
+    },
+    {
+      "input": "/a/../b/song.flac",
+      "expected": [
+        "/a/../b/song.flac",
+        "file:///b/song.flac"
+      ]
+    },
+    {
+      "input": "/Music/100%25/song.opus",
+      "expected": [
+        "/Music/100%/song.opus",
+        "/Music/100%25/song.opus",
+        "file:///Music/100%25/song.opus",
+        "file:///Music/100%2525/song.opus"
+      ]
+    },
+    {
+      "input": "/Music/100%zz.flac",
+      "expected": [
+        "/Music/100%zz.flac",
+        "file:///Music/100%25zz.flac"
+      ]
+    },
+    {
+      "input": "/Music/💫 track.wav",
+      "expected": [
+        "/Music/💫 track.wav",
+        "file:///Music/%F0%9F%92%AB%20track.wav"
+      ]
+    },
+    {
+      "input": "/Music/a#b.flac",
+      "expected": [
+        "/Music/a#b.flac",
+        "file:///Music/a%23b.flac"
+      ]
+    },
+    {
+      "input": "/Music/a?b.mp3",
+      "expected": [
+        "/Music/a?b.mp3",
+        "file:///Music/a%3Fb.mp3"
+      ]
+    },
+    {
+      "input": "/Music/a\\b.flac",
+      "expected": [
+        "/Music/a/b.flac",
+        "/Music/a\\b.flac",
+        "file:///Music/a%5Cb.flac",
+        "file:///Music/a/b.flac"
+      ]
+    },
+    {
+      "input": "C:\\Music\\Hello.flac",
+      "expected": [
+        "C:/Music/Hello.flac",
+        "C:\\Music\\Hello.flac",
+        "c:/Music/Hello.flac",
+        "c:/music/hello.flac",
+        "c:\\music\\hello.flac"
+      ]
+    },
+    {
+      "input": "file:///music/a%20b.flac",
+      "expected": [
+        "/music/a b.flac",
+        "file:///music/a b.flac",
+        "file:///music/a%20b.flac"
+      ]
+    },
+    {
+      "input": "file://localhost/music/a.flac",
+      "expected": [
+        "file://localhost/music/a.flac"
+      ]
+    },
+    {
+      "input": "file://localhost",
+      "expected": [
+        "file://localhost",
+        "file://localhost/"
+      ]
+    },
+    {
+      "input": "file:///music/a.flac?x=1#frag",
+      "expected": [
+        "file:///music/a.flac?x=1#frag"
+      ]
+    },
+    {
+      "input": "file:///music/a.flac#frag",
+      "expected": [
+        "file:///music/a.flac#frag"
+      ]
+    },
+    {
+      "input": "file:///a/../b/song.flac",
+      "expected": [
+        "/b/song.flac",
+        "file:///a/../b/song.flac",
+        "file:///b/song.flac"
+      ]
+    },
+    {
+      "input": "file:///music/%7e.flac",
+      "expected": [
+        "/music/~.flac",
+        "file:///music/%7e.flac",
+        "file:///music/~.flac"
+      ]
+    },
+    {
+      "input": "content://nas.provider/document/Ab%252FC.flac",
+      "expected": [
+        "content://nas.provider/document/Ab%252FC.flac",
+        "content://nas.provider/document/Ab%2FC.flac",
+        "content://nas.provider/document/Ab/C.flac",
+        "saf-document:bmFzLnByb3ZpZGVy:Ab%2FC.flac"
+      ]
+    },
+    {
+      "input": "content://nas.provider/tree/root/document/Ab%252FC.flac",
+      "expected": [
+        "content://nas.provider/tree/root/document/Ab%252FC.flac",
+        "content://nas.provider/tree/root/document/Ab%2FC.flac",
+        "content://nas.provider/tree/root/document/Ab/C.flac",
+        "saf-document:bmFzLnByb3ZpZGVy:Ab%2FC.flac"
+      ]
+    },
+    {
+      "input": "content://NAS.PROVIDER/document/Ab%2FC.flac?x=Y#frag",
+      "expected": [
+        "content://NAS.PROVIDER/document/Ab%2FC.flac?x=Y#frag",
+        "content://NAS.PROVIDER/document/Ab/C.flac?x=Y#frag",
+        "content://nas.provider/document/Ab%2FC.flac?x=Y#frag",
+        "content://nas.provider/document/Ab/C.flac?x=Y#frag",
+        "saf-document:bmFzLnByb3ZpZGVy:Ab/C.flac#frag"
+      ]
+    },
+    {
+      "input": "content://nas.provider/document/AB%20C.flac",
+      "expected": [
+        "content://nas.provider/document/AB C.flac",
+        "content://nas.provider/document/AB%20C.flac",
+        "saf-document:bmFzLnByb3ZpZGVy:AB C.flac"
+      ]
+    },
+    {
+      "input": "content://com.android.externalstorage.documents/tree/primary%3AMusic/document/primary%3AMusic%2FCaf%C3%A9.flac",
+      "expected": [
+        "/mnt/sdcard/Music/Café.flac",
+        "/sdcard/Music/Café.flac",
+        "/storage/emulated/0/Music/Café.flac",
+        "/storage/emulated/legacy/Music/Café.flac",
+        "/storage/self/primary/Music/Café.flac",
+        "content://com.android.externalstorage.documents/tree/primary%3AMusic/document/primary%3AMusic%2FCaf%C3%A9.flac",
+        "content://com.android.externalstorage.documents/tree/primary:Music/document/primary:Music/Caf%C3%A9.flac",
+        "content://com.android.externalstorage.documents/tree/primary:Music/document/primary:Music/Café.flac",
+        "file:///mnt/sdcard/Music/Caf%C3%A9.flac",
+        "file:///sdcard/Music/Caf%C3%A9.flac",
+        "file:///storage/emulated/0/Music/Caf%C3%A9.flac",
+        "file:///storage/emulated/legacy/Music/Caf%C3%A9.flac",
+        "file:///storage/self/primary/Music/Caf%C3%A9.flac",
+        "saf-document:Y29tLmFuZHJvaWQuZXh0ZXJuYWxzdG9yYWdlLmRvY3VtZW50cw==:primary:Music/Café.flac"
+      ]
+    },
+    {
+      "input": "content://COM.ANDROID.EXTERNALSTORAGE.DOCUMENTS/document/primary%3AMusic%2Fsong.opus",
+      "expected": [
+        "/mnt/sdcard/Music/song.opus",
+        "/sdcard/Music/song.opus",
+        "/storage/emulated/0/Music/song.opus",
+        "/storage/emulated/legacy/Music/song.opus",
+        "/storage/self/primary/Music/song.opus",
+        "content://COM.ANDROID.EXTERNALSTORAGE.DOCUMENTS/document/primary%3AMusic%2Fsong.opus",
+        "content://COM.ANDROID.EXTERNALSTORAGE.DOCUMENTS/document/primary:Music/song.opus",
+        "content://com.android.externalstorage.documents/document/primary%3AMusic%2Fsong.opus",
+        "content://com.android.externalstorage.documents/document/primary:Music/song.opus",
+        "file:///mnt/sdcard/Music/song.opus",
+        "file:///sdcard/Music/song.opus",
+        "file:///storage/emulated/0/Music/song.opus",
+        "file:///storage/emulated/legacy/Music/song.opus",
+        "file:///storage/self/primary/Music/song.opus",
+        "saf-document:Y29tLmFuZHJvaWQuZXh0ZXJuYWxzdG9yYWdlLmRvY3VtZW50cw==:primary:Music/song.opus"
+      ]
+    },
+    {
+      "input": "network://Connection/Music/Track%2520A.flac",
+      "expected": [
+        "network://Connection/Music/Track A.flac",
+        "network://Connection/Music/Track%20A.flac",
+        "network://Connection/Music/Track%2520A.flac",
+        "network://connection/Music/Track%20A.flac",
+        "network://connection/Music/Track%2520A.flac"
+      ]
+    },
+    {
+      "input": "https://EXAMPLE.com/Music/a%7eb.flac?q=x#Y",
+      "expected": [
+        "https://EXAMPLE.com/Music/a%7eb.flac?q=x#Y",
+        "https://EXAMPLE.com/Music/a~b.flac?q=x#Y",
+        "https://example.com/Music/a~b.flac?q=x#Y"
+      ]
+    },
+    {
+      "input": "content://provider/document/💫.flac",
+      "expected": [
+        "content://provider/document/%F0%9F%92%AB.flac",
+        "content://provider/document/💫.flac",
+        "saf-document:cHJvdmlkZXI=:💫.flac"
+      ]
+    },
+    {
+      "input": "content://provider/document/a%zz.flac",
+      "expected": [
+        "content://provider/document/a%25zz.flac",
+        "content://provider/document/a%zz.flac",
+        "saf-document:cHJvdmlkZXI=:a%zz.flac"
+      ]
+    },
+    {
+      "input": "/sdcard/Music/song.flac",
+      "expected": [
+        "/sdcard/Music/song.flac",
+        "file:///sdcard/Music/song.flac"
+      ]
+    },
+    {
+      "input": "/storage/emulated/0/Music/song.opus",
+      "expected": [
+        "/storage/emulated/0/Music/song.opus",
+        "file:///storage/emulated/0/Music/song.opus"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+package com.amwolfstein.sistrum
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class SafMetadataReadPolicyTest {
+    @Test fun exhaustedReadsReportTheFailureOnce() {
+        val failures = mutableListOf<String?>()
+        val result = readSafMetadataWithFallback<String>(
+            directRead = { throw java.io.IOException("Invalid audio header") },
+            fallbackRead = { null },
+            retryDirectOnFailure = true,
+            onFailure = { failures.add(it?.message) },
+        )
+        assertNull(result)
+        assertEquals(listOf("Invalid audio header"), failures)
+    }
+
+    @Test fun recoveredReadsDoNotReportAScanError() {
+        var failures = 0
+        val result = readSafMetadataWithFallback(
+            directRead = { throw SecurityException("Descriptor unavailable") },
+            fallbackRead = { "valid metadata" },
+            onFailure = { failures++ },
+        )
+        assertEquals("valid metadata", result)
+        assertEquals(0, failures)
+    }
+
+    @Test fun filenameDerivedMetadataSkipsTheCopyAndRetriesDescriptorOnce() {
+        val tags = mapOf("trackName" to "Song", "artistName" to "Artist", "albumName" to "Album")
+        var reads = 0
+        var copies = 0
+        val result = readSafMetadataWithFallback(
+            directRead = {
+                reads++
+                if (reads == 1) throw UnreadableTagsException("Audio tags unreadable")
+                tags
+            },
+            fallbackRead = { copies++; error("Unexpected whole-document copy") },
+            retryDirectOnFailure = true,
+        )
+        assertEquals(tags, result)
+        assertEquals(2, reads)
+        assertEquals(0, copies)
+    }
+
+    @Test fun persistentlyUnreadableTagsNeverCopyOrLoop() {
+        var reads = 0
+        var copies = 0
+        val failures = mutableListOf<String?>()
+        val result = readSafMetadataWithFallback<Map<String, Any>>(
+            directRead = { reads++; throw UnreadableTagsException("Audio tags unreadable") },
+            fallbackRead = { copies++; error("Unexpected whole-document copy") },
+            retryDirectOnFailure = true,
+            onFailure = { failures.add(it?.message) },
+        )
+        assertNull(result)
+        assertEquals(2, reads)
+        assertEquals(0, copies)
+        assertEquals(listOf("Audio tags unreadable"), failures)
+    }
+
+    @Test fun unreadableTagsFoundOnlyByTheCopySkipTheRetry() {
+        var reads = 0
+        var copies = 0
+        assertNull(readSafMetadataWithFallback<Any>(
+            directRead = { reads++; throw java.io.IOException("Descriptor unavailable") },
+            fallbackRead = { copies++; throw UnreadableTagsException("Audio tags unreadable") },
+            retryDirectOnFailure = true,
+        ))
+        assertEquals(1, reads)
+        assertEquals(1, copies)
+    }
+
+    @Test fun retryWaitsAfterTheCopyAndRecoversATransientFailure() {
+        val events = mutableListOf<String>()
+        var failures = 0
+        val result = readSafMetadataWithFallback(
+            directRead = {
+                events.add("direct")
+                if (events.size == 1) throw java.io.IOException("EIO") else "tags"
+            },
+            fallbackRead = { events.add("copy"); throw java.io.IOException("EIO") },
+            retryDirectOnFailure = true,
+            onFailure = { failures++ },
+            waitBeforeRetry = { events.add("wait") },
+        )
+        assertEquals("tags", result)
+        assertEquals(listOf("direct", "copy", "wait", "direct"), events)
+        assertEquals(0, failures)
+    }
+
+    @Test fun readsThatSucceedOrDoNotRetryNeverWait() {
+        var waits = 0
+        assertEquals("tags", readSafMetadataWithFallback(
+            directRead = { "tags" },
+            fallbackRead = { error("copy") },
+            retryDirectOnFailure = true,
+            waitBeforeRetry = { waits++ },
+        ))
+        assertNull(readSafMetadataWithFallback<String>(
+            directRead = { null },
+            fallbackRead = { null },
+            waitBeforeRetry = { waits++ },
+        ))
+        assertEquals(0, waits)
+    }
+
+    @Test fun validCopiedTagsDoNotTriggerAnotherRemoteRead() {
+        var reads = 0
+        val tags = mapOf<String, Any>("trackName" to "Song", "albumName" to "Album")
+        val result = readSafMetadataWithFallback(
+            directRead = { reads++; throw java.io.IOException("Provider not ready") },
+            fallbackRead = { tags },
+            accept = { it["metadataFromFilename"] != true },
+            retryDirectOnFailure = true,
+        )
+        assertEquals(tags, result)
+        assertEquals(1, reads)
+    }
+
+    @Test fun completeMetadataReadErrorUsesTemporaryCopy() {
+        val metadata = mapOf("lyrics" to "words", "comment" to "notes", "track_number" to 3)
+        assertEquals(metadata, readSafMetadataWithFallback(
+            directRead = { throw Exception("failed to read metadata: permission denied") },
+            fallbackRead = { metadata },
+        ))
+    }
+
+    @Test fun fallbackFailureIsIsolatedToOneFile() {
+        assertNull(readSafMetadataWithFallback<String>({ null }, { throw IllegalArgumentException("malformed metadata") }))
+        assertEquals("next file", readSafMetadataWithFallback({ "next file" }, { error("copy") }))
+    }
+
+    @Test fun seekableReadAvoidsTempCopy() {
+        val metadata = mapOf("lyrics" to "words", "replaygain_track_gain" to "-6 dB")
+        assertEquals(metadata, readSafMetadataWithFallback({ metadata }, { error("Unexpected copy") }))
+    }
+
+    @Test fun pipeAndRevokedUriDoNotDisableNextDescriptor() {
+        var directReads = 0
+        for (fails in listOf(true, false)) {
+            var closed = false
+            val value = readSafMetadataWithFallback(
+                directRead = {
+                    directReads++
+                    try {
+                        if (fails) throw SecurityException("revoked URI")
+                        "descriptor metadata"
+                    } finally { closed = true }
+                },
+                fallbackRead = {
+                    assertTrue(closed)
+                    "temporary metadata"
+                },
+            )
+            assertEquals(if (fails) "temporary metadata" else "descriptor metadata", value)
+        }
+        assertEquals(2, directReads)
+        assertEquals("pipe fallback", readSafMetadataWithFallback({ null }, { "pipe fallback" }))
+        assertEquals("next provider", readSafMetadataWithFallback({ "next provider" }, { error("copy") }))
+    }
+}

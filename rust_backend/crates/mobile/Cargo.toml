@@ -1,0 +1,35 @@
+[package]
+name = "sistrum-mobile"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["lib", "cdylib"]
+
+[dependencies]
+sistrum-core.workspace = true
+base64.workspace = true
+sistrum-local.workspace = true
+thiserror.workspace = true
+uniffi.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+rustix.workspace = true
+tempfile.workspace = true
+url.workspace = true
+chrono.workspace = true
+regex.workspace = true
+zip.workspace = true
+unicode-normalization = "=0.1.26"
+roxmltree = "=0.21.2"
+rusqlite = { version = "=0.41.1", features = ["bundled", "modern_sqlite", "hooks"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+libusb1-sys = { version = "=0.7.0", features = ["vendored"] }
+libc = "0.2"
+
+[lints]
+workspace = true

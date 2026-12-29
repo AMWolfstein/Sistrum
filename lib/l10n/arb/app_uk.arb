@@ -1,0 +1,2586 @@
+{
+  "libraryFilterSortSizeLargest": "Розмір (спочатку найбільші)",
+  "@libraryFilterSortSizeLargest": {
+    "description": "Library sort option - largest files first"
+  },
+  "libraryFilterSortSizeSmallest": "Розмір (спочатку найменші)",
+  "@libraryFilterSortSizeSmallest": {
+    "description": "Library sort option - smallest files first"
+  },
+  "@@locale": "uk",
+  "libraryGenres": "Жанри",
+  "appearancePlayerView": "Вигляд плеєра",
+  "appearancePlayerViewNormal": "Звичайний вигляд",
+  "appearancePlayerViewImmersive": "Занурювальний вигляд",
+  "settingsPlaybackSubtitle": "Плеєр, гучність, автомікшування та аудіовихід",
+  "sectionVolumeAndTransitions": "Гучність та переходи",
+  "sectionAudioOutput": "Аудіо вихід",
+  "usbBitPerfect": "Hi-res та якісне аудіо",
+  "usbBitPerfectDescription": "Зберігає точність джерела на сумісних виходах. Виберіть нижче прямий USB або ексклюзивний AAudio; в іншому випадку для виходу Android USB потрібен Android 14 або пізніша версія. Застосовується з наступного треку, без автомікшування або нормалізації. Системна гучність може не керувати прямим USB.",
+  "usbHardwareVolume": "Апаратний обсяг ЦАП",
+  "usbVolumeWarningTitle": "Перевірте гучність прослуховування",
+  "usbVolumeWarning": "Пряме відтворення аудіо через USB може бути набагато гучнішим за звичайне, і кнопки гучності телефону можуть не керувати ним. Зменште гучність ЦАП або підсилювача перед початком роботи. Якщо підтримується, Sistrum встановлює ЦАП максимум на −40 дБ під час підключення; це не гарантує безпечного рівня прослуховування на кожному підсилювачі чи навушниках.",
+  "usbVolumeAccept": "Я розумію",
+  "usbVolumeUnavailable": "Відтворення призупинено, оскільки цей ЦАП не має перевіреного апаратного керування гучністю. Зменште гучність ЦАП або підсилювача, потім за потреби увімкніть вихід з фіксованою гучністю та виберіть доріжку ще раз.",
+  "usbFixedVolume": "Дозволити вихід USB з фіксованою гучністю",
+  "usbFixedVolumeDescription": "Для ЦАП без регулятора гучності, доступного в додатку. Вимкнено для USB-гарнітур без власного регулятора гучності. Діє з наступного треку.",
+  "usbFixedVolumeWarning": "Додаток не може зменшити гучність на цьому виході. Звук може початися на повній гучності, і повзунок гучності телефону не допоможе. Продовжуйте лише після зменшення гучності на ЦАП або зовнішньому підсилювачі. Не вмикайте цю функцію для гарнітури без власного регулятора гучності.",
+  "dapExclusive": "DAP hi-res (ексклюзивно для AAudio)",
+  "dapExclusiveDescription": "Використовуйте Oboe/AAudio з оригінальною частотою та точністю треку для FLAC/WAV PCM. Потрібен Android 8.1 або пізнішої версії та сумісне обладнання. Ексклюзивний доступ позначено; недоступні формати використовують звичайне відтворення. DSD вимагає драйвера Direct USB. Застосовується з наступного треку.",
+  "dapExclusiveUnavailable": "Ексклюзивний доступ до аудіо недоступний для цієї доріжки та поточного виходу. Використовується звичайне відтворення. Для USB DAC спробуйте драйвер Direct USB.",
+  "usbDirect": "Прямий драйвер USB",
+  "usbDirectDescription": "Використовуйте ексклюзивно USB-аудіо для FLAC/WAV, DSF/DFF та WavPack DSD з дозволом Android USB. Для нативного DSD потрібен розпізнаний сумісний ЦАП. Інші формати PCM використовують звичайне відтворення. Застосовується з наступного треку.",
+  "usbDsdOverPcm": "DSD поверх PCM (DoP)",
+  "usbDsdOverPcmDescription": "Увімкніть, лише якщо ваш ЦАП явно підтримує DoP. Надсилає DSF/DFF та WavPack DSD всередині поточної PCM, коли власний DSD недоступний. Несумісний пристрій може відтворювати шум; не виключайте для звичайних USB-гарнітур.",
+  "usbDsdUnsupported": "Цей формат DSD або підключений ЦАП не підтримується. Відтворення зупинено.",
+  "usbPermissionDenied": "Дозвіл на USB не надано. Використовується звичайне відтворення.",
+  "usbBitPerfectPending": "Чекайте на наступний трек та сумісний USB-вихід.",
+  "usbBitPerfectNoDevice": "Не під'єднаний USB-ЦАП. Використовується звичайний аудіовихід.",
+  "usbBitPerfectFallback": "Цей пристрій або аудіоформат не підтримує високо - бітовий вихід. Використовується звичайне відтворення.",
+  "usbBitPerfectRouteChanged": "Шлях аудіо USB змінився. Відтворення призупинено; виберіть доріжку для повторного підключення.",
+  "nowPlayingVolume": "Гучність",
+  "@nowPlayingVolume": {
+    "description": "System volume control label in the Sistrum player"
+  },
+  "appearanceGlassClarity": "Прозорість скла",
+  "appearanceGlassOutlines": "Контури скла",
+  "appearanceGlassOutlinesSubtitle": "Показувати світлу рамку навколо скла Sistrum. Вимкнення не змінює сам ефект скла.",
+  "appearanceGlassClaritySubtitle": "Налаштуйте прозорість меню та навігації Sistrum. Контрастність тексту зберігається.",
+  "appearanceGlassTinted": "Тонований",
+  "appearanceGlassClear": "Очистити",
+  "appearanceGlassClearPerformance": "Дуже прозоре скло може витрачати більше енергії та працювати менш плавно на старих пристроях. За потреби зменште прозорість.",
+  "appearanceGlassQuality": "Якість скла",
+  "appearanceGlassQualityAuto": "Авто",
+  "appearanceGlassQualityLite": "Lite",
+  "appearanceGlassQualityFull": "Повна",
+  "appearanceGlassQualityOff": "Вимкнено",
+  "appearanceGlassQualitySubtitle": "«Авто» обирає Повну, Lite або вимкнене скло для цього пристрою. Lite пропускає заломлення, щоб заощадити енергію.",
+  "appearanceGlassLevelFrosted": "Матове",
+  "appearanceGlassLevelSoft": "М’яке",
+  "appearanceGlassLevelBalanced": "Збалансоване",
+  "appearanceGlassLevelClear": "Прозоре",
+  "appearanceGlassLevelCrystal": "Кришталеве",
+  "appearanceGlassClarityOff": "Скло вимкнено. Оберіть «Авто», Lite або Повну, щоб змінити прозорість.",
+  "appearanceGlassClarityDeviceOpaque": "На цьому пристрої скло непрозоре. Оберіть Lite або Повну, щоб змінити прозорість.",
+  "appearanceGlassClarityContrast": "Системі потрібен підвищений контраст, тому скло лишається непрозорим. Оберіть Lite або Повну, щоб усе одно використовувати скло; контраст тексту збережено.",
+  "appearanceGlassAutoMeasured": "Виміряно на цьому пристрої: «Авто» використовує {quality}.",
+  "appearanceGlassClarityAutoFrosted": "«Авто» виміряло цей пристрій і використовує матове скло. Оберіть Lite або Повну, щоб налаштувати прозорість.",
+  "appName": "Sistrum",
+  "@appName": {
+    "description": "App name - DO NOT TRANSLATE"
+  },
+  "navHome": "Головна",
+  "@navHome": {
+    "description": "Bottom navigation - Home tab"
+  },
+  "navLibrary": "Бібліотека",
+  "@navLibrary": {
+    "description": "Bottom navigation - Library tab"
+  },
+  "homeTitle": "Головна",
+  "@homeTitle": {
+    "description": "Home screen title"
+  },
+  "libraryKindAll": "Усі",
+  "@libraryKindAll": {
+    "description": "Filter chip - show all items"
+  },
+  "libraryKindSingles": "Сингли",
+  "@libraryKindSingles": {
+    "description": "Filter chip - show singles only"
+  },
+  "homeLatestReleases": "Нові релізи у вашій медіатеці",
+  "artistPopular": "Популярне",
+  "libraryRecentlyAdded": "Нещодавно додані",
+  "homeChooseLibraryFolder": "Оберіть папку з музикою в налаштуваннях локальної медіатеки.",
+  "homeLibraryEmpty": "Додайте музику до папок медіатеки, а потім відскануйте її.",
+  "libraryEmptyCollection": "Ваша музика з’явиться тут",
+  "settingsTitle": "Налаштування",
+  "@settingsTitle": {
+    "description": "Settings screen title"
+  },
+  "settingsAppearance": "Зовнішній вигляд",
+  "@settingsAppearance": {
+    "description": "Settings section - visual customization"
+  },
+  "settingsAbout": "Про додаток",
+  "@settingsAbout": {
+    "description": "Settings section - app info"
+  },
+  "appearanceTitle": "Зовнішній вигляд",
+  "@appearanceTitle": {
+    "description": "Appearance settings page title"
+  },
+  "appearanceThemeSystem": "Системний",
+  "@appearanceThemeSystem": {
+    "description": "Follow system theme"
+  },
+  "appearanceThemeLight": "Світлий",
+  "@appearanceThemeLight": {
+    "description": "Light theme"
+  },
+  "appearanceThemeDark": "Темний",
+  "@appearanceThemeDark": {
+    "description": "Dark theme"
+  },
+  "trackRemoveReplayGain": "Видалити ReplayGain",
+  "selectionRemoveReplayGainCount": "Видалити RG ({count})",
+  "@selectionRemoveReplayGainCount": {
+    "description": "Compact selection action label. RG abbreviates ReplayGain; keep this short for a two-column toolbar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionReplayGainCount": "ReplayGain ({count})",
+  "@selectionReplayGainCount": {
+    "description": "Batch selection action button label for ReplayGain",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchConfirmTitle": "Додати ReplayGain",
+  "@replayGainBatchConfirmTitle": {
+    "description": "Title of the batch ReplayGain confirmation dialog"
+  },
+  "replayGainBatchConfirmMessage": "Проаналізувати гучність та записати теги ReplayGain на {count} трек(s)?",
+  "@replayGainBatchConfirmMessage": {
+    "description": "Message of the batch ReplayGain confirmation dialog",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchAnalyzing": "Аналіз ReplayGain...",
+  "@replayGainBatchAnalyzing": {
+    "description": "Progress dialog title while batch scanning ReplayGain"
+  },
+  "replayGainBatchSuccess": "ReplayGain додано до {success} з {total} треків",
+  "@replayGainBatchSuccess": {
+    "description": "Snackbar after batch ReplayGain completes",
+    "placeholders": {
+      "success": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainUnsupportedDecoder": "Деякі треки не вдалося проаналізувати, оскільки їхній аудіокодек не підтримується декодером ReplayGain. Їхні файли не були змінені.",
+  "metadataSeparators": "Роздільники тегів",
+  "metadataSeparatorInvalid": "Використовуйте від 1 до 16 символів без переносів рядків і службових символів.",
+  "settingDisabled": "Вимкнені",
+  "@settingDisabled": {
+    "description": "Extension status - inactive"
+  },
+  "aboutTitle": "Про нас",
+  "@aboutTitle": {
+    "description": "About page title"
+  },
+  "aboutApp": "Додаток",
+  "@aboutApp": {
+    "description": "Section for app info"
+  },
+  "aboutVersion": "Версія",
+  "@aboutVersion": {
+    "description": "Version info label"
+  },
+  "aboutDeveloperOptions": "Параметри розробника",
+  "aboutDeveloperOptionsEnabled": "Параметри розробника увімкнено",
+  "aboutPerformanceHud": "Панель продуктивності",
+  "aboutPerformanceHudSubtitle": "Показувати час побудови та растеризації кадрів поверх кожного екрана.",
+  "aboutHideDeveloperOptions": "Сховати параметри розробника",
+  "aboutBarSampler": "Семплювання нижньої панелі",
+  "aboutBarSamplerSubtitle": "Нижня панель підлаштовується під яскравість сторінки за нею. Вимкніть, щоб виміряти її навантаження.",
+  "aboutHeaderBandBlur": "Розмиття смуги заголовка",
+  "aboutHeaderBandBlurSubtitle": "Розмивати смугу за прокрученими заголовками. Вимкніть, щоб виміряти навантаження; тонування лишиться.",
+  "aboutRemeasureGlass": "Виміряти скло «Авто» знову",
+  "aboutRemeasureGlassSubtitle": "«Авто» знову перевіряє час кадрів і обирає Повну, Lite або Lite Матове.",
+  "aboutAppDescription": "Відтворюйте та впорядковуйте свою локальну музику, редагуйте метадані й тексти пісень.",
+  "trackMetadataShare": "Поділитися",
+  "@trackMetadataShare": {
+    "description": "Action button - share track"
+  },
+  "setupGrantPermission": "Надати дозвіл",
+  "@setupGrantPermission": {
+    "description": "Button to request permission"
+  },
+  "setupOpenSettings": "Відкрити налаштування",
+  "@setupOpenSettings": {
+    "description": "Button to open system settings"
+  },
+  "setupPermissionDeniedMessage": "Дозвіл відхилено. Будь ласка, надайте всі дозволи, щоб продовжити.",
+  "@setupPermissionDeniedMessage": {
+    "description": "Error when permission denied"
+  },
+  "setupPermissionRequired": "{permissionType} Потрібен дозвіл",
+  "@setupPermissionRequired": {
+    "description": "Generic permission required title",
+    "placeholders": {
+      "permissionType": {
+        "type": "String",
+        "description": "Type of permission (Storage/Notification)"
+      }
+    }
+  },
+  "setupPermissionRequiredMessage": "{permissionType} Для найкращого досвіду потрібен дозвіл. Ви можете змінити це пізніше в налаштуваннях.",
+  "@setupPermissionRequiredMessage": {
+    "description": "Generic permission required message",
+    "placeholders": {
+      "permissionType": {
+        "type": "String"
+      }
+    }
+  },
+  "setupStorageGranted": "Дозвіл на зберігання надано!",
+  "@setupStorageGranted": {
+    "description": "Success message for storage permission"
+  },
+  "setupStorageRequired": "Потрібен дозвіл на збереження файлів",
+  "@setupStorageRequired": {
+    "description": "Title when storage permission needed"
+  },
+  "setupStorageDescription": "Дозвольте доступ до сховища, щоб сканувати та редагувати локальні музичні файли.",
+  "setupNotificationGranted": "Дозвіл на сповіщення надано!",
+  "@setupNotificationGranted": {
+    "description": "Success message for notification permission"
+  },
+  "setupNotificationEnable": "Увімкнути сповіщення",
+  "@setupNotificationEnable": {
+    "description": "Button to enable notifications"
+  },
+  "setupEnableNotifications": "Увімкнути сповіщення",
+  "@setupEnableNotifications": {
+    "description": "Button to enable notifications"
+  },
+  "setupNotificationBackgroundDescription": "Дозволити керування відтворенням і сповіщення про прогрес локальних сканувань.",
+  "setupSkipForNow": "Пропустити поки що",
+  "@setupSkipForNow": {
+    "description": "Skip button text"
+  },
+  "setupNext": "Далі",
+  "@setupNext": {
+    "description": "Next button text"
+  },
+  "setupGetStarted": "Почати",
+  "@setupGetStarted": {
+    "description": "Final setup button"
+  },
+  "setupLanguageTitle": "Виберіть мову",
+  "@setupLanguageTitle": {
+    "description": "Title for the language selection step in setup"
+  },
+  "setupLanguageDescription": "Виберіть бажану мову для програми. Ви зможете змінити її пізніше в налаштуваннях.",
+  "@setupLanguageDescription": {
+    "description": "Description for the language selection step in setup"
+  },
+  "setupLanguageSystemDefault": "Система за замовчуванням",
+  "@setupLanguageSystemDefault": {
+    "description": "Option to use the system language"
+  },
+  "dialogCancel": "Скасувати",
+  "@dialogCancel": {
+    "description": "Dialog button - cancel action"
+  },
+  "dialogSave": "Зберегти",
+  "@dialogSave": {
+    "description": "Dialog button - save changes"
+  },
+  "dialogDelete": "Видалити",
+  "@dialogDelete": {
+    "description": "Dialog button - delete item"
+  },
+  "dialogRetry": "Повторити спробу",
+  "@dialogRetry": {
+    "description": "Dialog button - retry action"
+  },
+  "dialogClear": "Очистити",
+  "@dialogClear": {
+    "description": "Dialog button - clear items"
+  },
+  "dialogDone": "Готово",
+  "@dialogDone": {
+    "description": "Dialog button - action completed"
+  },
+  "dialogRemove": "Видалити",
+  "@dialogRemove": {
+    "description": "Dialog button - remove item"
+  },
+  "dialogDeleteSelectedTitle": "Видалити вибране",
+  "@dialogDeleteSelectedTitle": {
+    "description": "Dialog title - delete selected items"
+  },
+  "dialogDeleteSelectedMessage": "Видалити {count} {count, plural, =1{трек} other{треків}} з історії?\n\nЦе також видалить файли з пам'яті.",
+  "@dialogDeleteSelectedMessage": {
+    "description": "Dialog message - delete selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3u": "Експортувати як M3U8",
+  "@collectionExportM3u": {
+    "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
+  },
+  "collectionExportM3uDone": "Експортовано {exported} із {total} треків",
+  "@collectionExportM3uDone": {
+    "description": "Snackbar after M3U8 export; tracks without a local file are not exported",
+    "placeholders": {
+      "exported": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3uNone": "Немає локальних аудіофайлів для експорту",
+  "collectionExportM3uFailed": "Експорт не вдався",
+  "@collectionExportM3uFailed": {
+    "description": "Snackbar when writing or sharing the M3U8 export fails"
+  },
+  "libraryReviewDuplicates": "Переглянути дублікати",
+  "@libraryReviewDuplicates": {
+    "description": "Library settings row opening the duplicate review sheet"
+  },
+  "libraryReviewDuplicatesSubtitle": "Знайти треки, збережені більше одного разу",
+  "@libraryReviewDuplicatesSubtitle": {
+    "description": "Subtitle for the duplicate review settings row"
+  },
+  "duplicatesTitle": "Дублікати",
+  "@duplicatesTitle": {
+    "description": "Title of the duplicate review sheet"
+  },
+  "duplicatesEmpty": "Не знайдено повторюваних треків.",
+  "@duplicatesEmpty": {
+    "description": "Shown when the duplicate review sheet finds nothing"
+  },
+  "duplicatesKeepBest": "Залишити краще",
+  "@duplicatesKeepBest": {
+    "description": "Button that deletes all but the highest-quality copy in a duplicate group"
+  },
+  "duplicatesKeepBestAll": "Зробити найкращим для всіх",
+  "@duplicatesKeepBestAll": {
+    "description": "Button that keeps the highest-quality copy in every duplicate group and deletes the rest"
+  },
+  "duplicatesKeepBestAllMessage": "Зберегти найкращу копію {groupCount} {groupCount, plural, =1{треку} other{треків}}і видалити {count} гіршої якості {count, plural, =1{копію} other{копій}}?\n\nВидалені файли буде усунуто зі сховища.",
+  "@duplicatesKeepBestAllMessage": {
+    "description": "Confirmation message for keeping the best copy across every duplicate group",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "groupCount": {
+        "type": "int"
+      }
+    }
+  },
+  "duplicatesKeepBestMessage": "Видалити копії {count} низької якості \"{trackName}\"?",
+  "@duplicatesKeepBestMessage": {
+    "description": "Confirmation message for the keep-best action",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicatesDeleteCopyMessage": "Видалити цю копію \"{trackName}\"?",
+  "@duplicatesDeleteCopyMessage": {
+    "description": "Confirmation message for deleting one duplicate copy",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarDeletedTracks": "Видалено {count} {count, plural, =1{трек} other{треків}}",
+  "@snackbarDeletedTracks": {
+    "description": "Snackbar - tracks deleted",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarCannotOpenFile": "Не вдається відкрити файл: {error}",
+  "@snackbarCannotOpenFile": {
+    "description": "Snackbar - file open error",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarFileNotFound": "Файл не знайдено",
+  "@snackbarFileNotFound": {
+    "description": "Snackbar - file doesn't exist"
+  },
+  "errorRateLimited": "Обмежений тариф",
+  "@errorRateLimited": {
+    "description": "Error title - too many requests"
+  },
+  "errorRateLimitedMessage": "Забагато запитів. Будь ласка, зачекайте хвилинку, перш ніж шукати знову.",
+  "@errorRateLimitedMessage": {
+    "description": "Error message - rate limit explanation"
+  },
+  "searchEmptyResultSubtitle": "Спробуйте інше ключове слово",
+  "@searchEmptyResultSubtitle": {
+    "description": "Subtitle shown under the empty search result state on the home screen"
+  },
+  "actionPause": "Пауза",
+  "@actionPause": {
+    "description": "Action button - pause download"
+  },
+  "actionResume": "Відновити",
+  "@actionResume": {
+    "description": "Action button - resume download"
+  },
+  "actionCancel": "Скасувати",
+  "@actionCancel": {
+    "description": "Action button - cancel operation"
+  },
+  "actionSelectAll": "Вибрати все",
+  "@actionSelectAll": {
+    "description": "Action button - select all items"
+  },
+  "actionDeselect": "Скасувати вибір",
+  "@actionDeselect": {
+    "description": "Action button - deselect all"
+  },
+  "selectionSelected": "Вибрано {count}",
+  "@selectionSelected": {
+    "description": "Selection count indicator",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionAllSelected": "Усі треки вибрано",
+  "@selectionAllSelected": {
+    "description": "Status - all items selected"
+  },
+  "selectionSelectToDelete": "Виберіть треки для видалення",
+  "@selectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "searchSongs": "Пісні",
+  "@searchSongs": {
+    "description": "Search result category - songs"
+  },
+  "searchArtists": "Виконавці",
+  "@searchArtists": {
+    "description": "Search result category - artists"
+  },
+  "searchAlbums": "Альбоми",
+  "@searchAlbums": {
+    "description": "Search result category - albums"
+  },
+  "searchPlaylists": "Списки відтворення",
+  "@searchPlaylists": {
+    "description": "Search result category - playlists"
+  },
+  "searchSortTitle": "Сортувати результати",
+  "@searchSortTitle": {
+    "description": "Bottom sheet title for search sort options"
+  },
+  "searchSortTitleAZ": "Назва (A-Z)",
+  "@searchSortTitleAZ": {
+    "description": "Sort option - title ascending"
+  },
+  "searchSortTitleZA": "Назва (Z-A)",
+  "@searchSortTitleZA": {
+    "description": "Sort option - title descending"
+  },
+  "searchSortArtistAZ": "Виконавець (A-Z)",
+  "@searchSortArtistAZ": {
+    "description": "Sort option - artist ascending"
+  },
+  "searchSortArtistZA": "Виконавець (Z-A)",
+  "@searchSortArtistZA": {
+    "description": "Sort option - artist descending"
+  },
+  "searchSortDateOldest": "Дата випуску (найстаріша)",
+  "@searchSortDateOldest": {
+    "description": "Sort option - oldest release first"
+  },
+  "searchSortDateNewest": "Дата випуску (найновіша)",
+  "@searchSortDateNewest": {
+    "description": "Sort option - newest release first"
+  },
+  "tooltipPlay": "Відтворити",
+  "@tooltipPlay": {
+    "description": "Tooltip - play button"
+  },
+  "logTitle": "Журнали",
+  "@logTitle": {
+    "description": "Logs screen title"
+  },
+  "logCopied": "Журнали скопійовано в буфер обміну",
+  "@logCopied": {
+    "description": "Snackbar - logs copied"
+  },
+  "logSearchHint": "Пошук журналів...",
+  "@logSearchHint": {
+    "description": "Log search placeholder"
+  },
+  "logFilterLevel": "Рівень",
+  "@logFilterLevel": {
+    "description": "Filter by log level"
+  },
+  "logFilterSection": "Фільтр",
+  "@logFilterSection": {
+    "description": "Filter section title"
+  },
+  "logShareLogs": "Журнали обміну",
+  "@logShareLogs": {
+    "description": "Share button tooltip"
+  },
+  "logClearLogs": "Очистити журнали",
+  "@logClearLogs": {
+    "description": "Clear button tooltip"
+  },
+  "logClearLogsTitle": "Очистити Журнали",
+  "@logClearLogsTitle": {
+    "description": "Clear logs dialog title"
+  },
+  "logClearLogsMessage": "Ви впевнені, що хочете очистити всі журнали?",
+  "@logClearLogsMessage": {
+    "description": "Clear logs confirmation message"
+  },
+  "logFilterBySeverity": "Фільтрувати журнали за рівнем серйозності",
+  "@logFilterBySeverity": {
+    "description": "Filter dialog title"
+  },
+  "logNoLogsYet": "Журналів поки що немає",
+  "@logNoLogsYet": {
+    "description": "Empty state title"
+  },
+  "logNoLogsYetSubtitle": "Тут з’являтимуться записи журналу в міру використання програми",
+  "@logNoLogsYetSubtitle": {
+    "description": "Empty state subtitle"
+  },
+  "logEntriesFiltered": "Записи ({count} filtered)",
+  "@logEntriesFiltered": {
+    "description": "Log count with filter active",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logEntries": "Записи ({count})",
+  "@logEntries": {
+    "description": "Total log count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionLyrics": "Тексти пісень",
+  "@sectionLyrics": {
+    "description": "Settings section header"
+  },
+  "lyricsKeepScreenOn": "Не вимикати екран під час перегляду тексту пісні",
+  "lyricsKeepScreenOnSubtitle": "Запобігати вимкненню екрана, коли відкрито текст пісні, зокрема й під час паузи у відтворенні.",
+  "sectionColor": "Колір",
+  "@sectionColor": {
+    "description": "Settings section header"
+  },
+  "sectionTheme": "Тема",
+  "@sectionTheme": {
+    "description": "Settings section header"
+  },
+  "sectionLanguage": "Мова",
+  "@sectionLanguage": {
+    "description": "Settings section header for language"
+  },
+  "appearanceLanguage": "Мова програми",
+  "@appearanceLanguage": {
+    "description": "Language setting title"
+  },
+  "settingsAppearanceSubtitle": "Тема, кольори, дисплей",
+  "@settingsAppearanceSubtitle": {
+    "description": "Appearance settings description"
+  },
+  "settingsLogsSubtitle": "Перегляд журналів програми для налагодження",
+  "@settingsLogsSubtitle": {
+    "description": "Logs settings description"
+  },
+  "pressBackAgainToExit": "Натисніть кнопку «Назад» ще раз, щоб вийти",
+  "@pressBackAgainToExit": {
+    "description": "Exit confirmation message"
+  },
+  "tracksCount": "{count, plural, =1{1 трек} other{{count} треків}}",
+  "@tracksCount": {
+    "description": "Track count display",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trackMetadata": "Метадані",
+  "@trackMetadata": {
+    "description": "Tab title - track metadata"
+  },
+  "trackLyrics": "Тексти пісень",
+  "@trackLyrics": {
+    "description": "Tab title - lyrics"
+  },
+  "trackAlbum": "Альбом",
+  "@trackAlbum": {
+    "description": "Metadata label - album name"
+  },
+  "trackCopiedToClipboard": "Скопійовано в буфер обміну",
+  "@trackCopiedToClipboard": {
+    "description": "Snackbar - content copied"
+  },
+  "snackbarDeleteTracksFailed": "Не вдалося видалити {count, plural, =1{1 трек} other{треків: {count}}}. Перевірте доступ до сховища та спробуйте ще раз.",
+  "dateDaysAgo": "{count} Днів тому",
+  "@dateDaysAgo": {
+    "description": "Relative date - days ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionDeleteSelected": "Видалити вибране",
+  "@collectionDeleteSelected": {
+    "description": "Button - delete selected tracks"
+  },
+  "collectionDeleteMessage": "Видалити {count} {count, plural, =1{трек} other{треків}} з цього альбому?\n\nЦе також призведе до видалення файлів зі сховища.",
+  "@collectionDeleteMessage": {
+    "description": "Delete confirmation with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionTapToSelect": "Натисніть на треки, щоб вибрати",
+  "@collectionTapToSelect": {
+    "description": "Selection hint"
+  },
+  "collectionDeleteCount": "Видалити {count} {count, plural, =1{трек} other{треків}}",
+  "@collectionDeleteCount": {
+    "description": "Delete button text with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionSelectToDelete": "Виберіть треки для видалення",
+  "@collectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "collectionDiscHeader": "Диск {discNumber}",
+  "@collectionDiscHeader": {
+    "description": "Header for disc separator in multi-disc albums",
+    "placeholders": {
+      "discNumber": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "settingsLocalLibrary": "Локальна бібліотека",
+  "@settingsLocalLibrary": {
+    "description": "Settings menu item - local library"
+  },
+  "settingsLocalLibrarySubtitle": "Сканування музики та виявлення дублікатів",
+  "@settingsLocalLibrarySubtitle": {
+    "description": "Subtitle for local library settings"
+  },
+  "settingsCache": "Сховище та Кеш",
+  "@settingsCache": {
+    "description": "Settings menu item - cache management"
+  },
+  "settingsCacheSubtitle": "Переглянути розмір і очистити кешовані дані",
+  "@settingsCacheSubtitle": {
+    "description": "Subtitle for cache management menu"
+  },
+  "libraryTitle": "Локальна бібліотека",
+  "@libraryTitle": {
+    "description": "Library settings page title"
+  },
+  "libraryScanSettings": "Налаштування сканування",
+  "@libraryScanSettings": {
+    "description": "Section header for scan settings"
+  },
+  "libraryFolderHint": "Натисніть, щоб вибрати теку",
+  "@libraryFolderHint": {
+    "description": "Placeholder when no folder selected"
+  },
+  "libraryAddFolder": "Додати теку бібліотеки",
+  "@libraryAddFolder": {
+    "description": "Action to add another local library source"
+  },
+  "libraryAddFolderSubtitle": "Внутрішня пам’ять, SD-карта, SSD або інший зовнішній накопичувач",
+  "@libraryAddFolderSubtitle": {
+    "description": "Supported storage locations for local library sources"
+  },
+  "librarySourceOffline": "Офлайн. Знову приєднайте сховище, щоб відновити ці треки",
+  "@librarySourceOffline": {
+    "description": "Library source is temporarily disconnected"
+  },
+  "librarySourceDisabled": "Вимкнути",
+  "@librarySourceDisabled": {
+    "description": "Library source has been disabled by the user"
+  },
+  "librarySourceScanCount": "{scanned} Of {total} файлів проскановано ({progress}%)",
+  "@librarySourceScanCount": {
+    "description": "Live progress for one library folder scan",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryExternalStorage": "Зовнішнє сховище",
+  "@libraryExternalStorage": {
+    "description": "Label for a removable or external library source"
+  },
+  "libraryRemoveFolder": "Видалити теку бібліотеки",
+  "@libraryRemoveFolder": {
+    "description": "Action to remove one indexed library source"
+  },
+  "libraryRemoveFolderMessage": "Видалити цю теку та її індексовані треки зі Sistrum? Аудіофайли на сховищі не будуть видалені.",
+  "@libraryRemoveFolderMessage": {
+    "description": "Confirmation shown before removing a library source"
+  },
+  "libraryUnreadableFiles": "{count, plural, =1{Не вдалося прочитати 1 файл} few{Не вдалося прочитати {count} файли} many{Не вдалося прочитати {count} файлів} other{Не вдалося прочитати {count} файл}}",
+  "@libraryUnreadableFiles": {
+    "description": "Count of files the last scan of a library folder skipped because it could not read them",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryUnreadableFilesTitle": "Файли, які не вдалося прочитати",
+  "@libraryUnreadableFilesTitle": {
+    "description": "Title of the list of files a library scan could not read, and the action that opens it"
+  },
+  "libraryUnreadableFilesSubtitle": "Ці файли не потрапили до вашої бібліотеки. Вони можуть бути пошкоджені, ще завантажуватися або блокуватися застосунком сховища.",
+  "@libraryUnreadableFilesSubtitle": {
+    "description": "Explanation above the list of files a library scan could not read"
+  },
+  "libraryUnreadableFilesAction": "Які файли і чому",
+  "@libraryUnreadableFilesAction": {
+    "description": "Subtitle of the library folder action that lists unreadable files"
+  },
+  "libraryUnreadableFilesMore": "{count, plural, =1{Ще 1 файл не показано} few{Ще {count} файли не показано} many{Ще {count} файлів не показано} other{Ще {count} файл не показано}}",
+  "@libraryUnreadableFilesMore": {
+    "description": "Note below the unreadable files list when the scan skipped more files than it lists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryShowDuplicateIndicator": "Показати індикатор дублікатів",
+  "@libraryShowDuplicateIndicator": {
+    "description": "Toggle for duplicate indicator in search"
+  },
+  "libraryShowDuplicateIndicatorSubtitle": "Показувати під час пошуку наявних треків",
+  "@libraryShowDuplicateIndicatorSubtitle": {
+    "description": "Subtitle for duplicate indicator toggle"
+  },
+  "libraryAutoScan": "Автоматичне сканування",
+  "@libraryAutoScan": {
+    "description": "Setting for automatic library scanning"
+  },
+  "libraryAutoScanSubtitle": "Автоматичне сканування бібліотеки на наявність нових файлів",
+  "@libraryAutoScanSubtitle": {
+    "description": "Subtitle for auto scan setting"
+  },
+  "libraryAutoScanOff": "Вимкнено",
+  "@libraryAutoScanOff": {
+    "description": "Auto scan disabled"
+  },
+  "libraryAutoScanOnOpen": "Кожного разу коли додаток відкривається",
+  "@libraryAutoScanOnOpen": {
+    "description": "Auto scan when app opens"
+  },
+  "libraryAutoScanDaily": "Щоденно",
+  "@libraryAutoScanDaily": {
+    "description": "Auto scan once per day"
+  },
+  "libraryAutoScanWeekly": "Щотижнево",
+  "@libraryAutoScanWeekly": {
+    "description": "Auto scan once per week"
+  },
+  "libraryActions": "Дії",
+  "@libraryActions": {
+    "description": "Section header for library actions"
+  },
+  "libraryScan": "Сканувати бібліотеку",
+  "@libraryScan": {
+    "description": "Button to start library scan"
+  },
+  "libraryScanSubtitle": "Сканувати для аудіофайлів",
+  "@libraryScanSubtitle": {
+    "description": "Subtitle for scan button"
+  },
+  "libraryScanSelectFolderFirst": "Спочатку виберіть теку",
+  "@libraryScanSelectFolderFirst": {
+    "description": "Message when trying to scan without folder"
+  },
+  "libraryCleanupMissingFiles": "Очищення відсутніх файлів",
+  "@libraryCleanupMissingFiles": {
+    "description": "Button to remove entries for missing files"
+  },
+  "libraryCleanupMissingFilesSubtitle": "Видалити записи для файлів, яких більше не існує",
+  "@libraryCleanupMissingFilesSubtitle": {
+    "description": "Subtitle for cleanup button"
+  },
+  "libraryClear": "Очистити бібліотеку",
+  "@libraryClear": {
+    "description": "Button to clear all library entries"
+  },
+  "libraryClearSubtitle": "Видалити всі скановані треки",
+  "@libraryClearSubtitle": {
+    "description": "Subtitle for clear button"
+  },
+  "libraryClearConfirmTitle": "Очистити бібліотеку",
+  "@libraryClearConfirmTitle": {
+    "description": "Dialog title for clear confirmation"
+  },
+  "libraryClearConfirmMessage": "Це видалить усі скановані треки з вашої бібліотеки. Ваші фактичні музичні файли не будуть видалені.",
+  "@libraryClearConfirmMessage": {
+    "description": "Dialog message for clear confirmation"
+  },
+  "libraryAbout": "Про локальну бібліотеку",
+  "@libraryAbout": {
+    "description": "Section header for about info"
+  },
+  "libraryAboutDescription": "Скануйте папки з музикою та переглядайте теги в локальних аудіофайлах. Підтримуються FLAC, ALAC, M4A, MP3, Opus, OGG, WAV, AIFF і APE.",
+  "libraryTracksUnit": "{count, plural, =1{трек} other{треків}}",
+  "@libraryTracksUnit": {
+    "description": "Unit label for tracks count (without the number itself)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryFilesUnit": "{count, plural, =1{файл} other{файлів}}",
+  "@libraryFilesUnit": {
+    "description": "Unit label for files count during library scanning",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryLastScanned": "Останнє сканування: {time}",
+  "@libraryLastScanned": {
+    "description": "Last scan time display",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryLastScannedNever": "Ніколи",
+  "@libraryLastScannedNever": {
+    "description": "Shown when library has never been scanned"
+  },
+  "libraryScanning": "Сканування...",
+  "@libraryScanning": {
+    "description": "Status during scan"
+  },
+  "libraryScanFinalizing": "Завершення роботи з бібліотекою...",
+  "@libraryScanFinalizing": {
+    "description": "Status shown after file scanning finishes but library persistence is still running"
+  },
+  "libraryScanPaused": "Сканування призупинено",
+  "@libraryScanPaused": {
+    "description": "Status shown while a library scan is paused by the user"
+  },
+  "libraryScanProgress": "{progress}% від {total} файлів",
+  "@libraryScanProgress": {
+    "description": "Scan progress display",
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryRemovedMissingFiles": "Видалено {count} відсутніх файлів з бібліотеки",
+  "@libraryRemovedMissingFiles": {
+    "description": "Snackbar after cleanup",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryCleared": "Бібліотека очищена",
+  "@libraryCleared": {
+    "description": "Snackbar after clearing library"
+  },
+  "libraryStorageAccessRequired": "Потрібен доступ до сховища",
+  "@libraryStorageAccessRequired": {
+    "description": "Dialog title for storage permission"
+  },
+  "libraryStorageAccessMessage": "Sistrum потрібен доступ до сховища для сканування вашої музичної бібліотеки. Надайте дозвіл у налаштуваннях.",
+  "@libraryStorageAccessMessage": {
+    "description": "Dialog message for storage permission"
+  },
+  "libraryFilterReset": "Скинути",
+  "@libraryFilterReset": {
+    "description": "Reset all filters button"
+  },
+  "libraryFilterFormat": "Формат",
+  "@libraryFilterFormat": {
+    "description": "Filter section - file format"
+  },
+  "timeJustNow": "Щойно",
+  "@timeJustNow": {
+    "description": "Relative time - less than a minute ago"
+  },
+  "timeMinutesAgo": "{count, plural, =1{1 хвилину тому} other{{count} хвилин тому}}",
+  "@timeMinutesAgo": {
+    "description": "Relative time - minutes ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{count, plural, =1{1 годину тому} other{{count} годин тому}}",
+  "@timeHoursAgo": {
+    "description": "Relative time - hours ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tutorialSearchTitle": "Пошук музики",
+  "@tutorialSearchTitle": {
+    "description": "Tutorial search page title"
+  },
+  "tutorialSearchDesc": "Шукайте локальні пісні, виконавців і альбоми після сканування медіатеки.",
+  "tutorialLibraryTitle": "Ваша бібліотека",
+  "@tutorialLibraryTitle": {
+    "description": "Tutorial library page title"
+  },
+  "tutorialLibraryDesc": "Вашу відсканована музика впорядковано за піснями, виконавцями, альбомами та плейлистами.",
+  "tutorialLibraryTip1": "Переглядайте й шукайте треки, які вже є на пристрої",
+  "tutorialLibraryTip2": "Торкніться треку, щоб відтворити його за допомогою вбудованого програвача",
+  "@tutorialLibraryTip2": {
+    "description": "Tutorial library tip 2"
+  },
+  "tutorialLibraryTip3": "Переглядайте треки, альбоми та списки відтворення у списку або в сітках перегляду",
+  "@tutorialLibraryTip3": {
+    "description": "Tutorial library tip 3"
+  },
+  "tutorialSettingsTitle": "Налаштуйте свій досвід",
+  "@tutorialSettingsTitle": {
+    "description": "Tutorial settings page title"
+  },
+  "tutorialSettingsDesc": "Налаштовуйте відтворення, сканування медіатеки, тексти пісень, вигляд Sistrum та локальне сховище.",
+  "tutorialSettingsTip1": "Керуйте папками з музикою та доступом до локальних файлів",
+  "tutorialSettingsTip2": "Налаштуйте локальну медіатеку, відтворення та оформлення.",
+  "@tutorialSettingsTip2": {
+    "description": "Tutorial settings tip 2"
+  },
+  "tutorialSettingsTip3": "Налаштуйте тему та зовнішній вигляд програми",
+  "@tutorialSettingsTip3": {
+    "description": "Tutorial settings tip 3"
+  },
+  "tutorialReadyMessage": "Оберіть папку з музикою, відскануйте медіатеку й починайте слухати.",
+  "libraryForceFullScan": "Примусове повне сканування",
+  "@libraryForceFullScan": {
+    "description": "Button to force a complete rescan of library"
+  },
+  "libraryForceFullScanSubtitle": "Пересканувати всі файли, ігноруючи кеш",
+  "@libraryForceFullScanSubtitle": {
+    "description": "Subtitle for force full scan button"
+  },
+  "cacheTitle": "Зберігання та кеш",
+  "@cacheTitle": {
+    "description": "Cache management page title"
+  },
+  "cacheSummaryTitle": "Огляд кешу",
+  "@cacheSummaryTitle": {
+    "description": "Heading for cache summary card"
+  },
+  "cacheSummarySubtitle": "Очищення кешу не видаляє ваші оригінальні музичні файли.",
+  "cacheEstimatedTotal": "Орієнтовне використання кешу: {size}",
+  "@cacheEstimatedTotal": {
+    "description": "Total cache size shown in summary",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheSectionStorage": "Кешовані дані",
+  "@cacheSectionStorage": {
+    "description": "Section header for cache entries"
+  },
+  "cacheSectionMaintenance": "Технічне обслуговування",
+  "@cacheSectionMaintenance": {
+    "description": "Section header for cleanup actions"
+  },
+  "cacheAppDirectory": "Каталог кешу додатка",
+  "@cacheAppDirectory": {
+    "description": "Cache item title for app cache directory"
+  },
+  "cacheAppDirectoryDesc": "HTTP-відповіді, дані WebView та інші тимчасові дані додатків.",
+  "@cacheAppDirectoryDesc": {
+    "description": "Description of what app cache directory contains"
+  },
+  "cacheTempDirectory": "Тимчасовий каталог",
+  "@cacheTempDirectory": {
+    "description": "Cache item title for temporary files directory"
+  },
+  "cacheTempDirectoryDesc": "Тимчасові локальні обкладинки та файли обробки аудіо.",
+  "cacheLibraryCover": "Кеш бібліотеки обкладинок",
+  "@cacheLibraryCover": {
+    "description": "Cache item title for local library cover art images"
+  },
+  "cacheLibraryCoverDesc": "Обкладинку витягнуто з локальних музичних файлів. Буде повторно витягнуто під час наступного сканування.",
+  "@cacheLibraryCoverDesc": {
+    "description": "Description of what library cover cache contains"
+  },
+  "libraryPlaybackNormalization": "Нормалізація звуку",
+  "@libraryPlaybackNormalization": {
+    "description": "Toggle title for ReplayGain playback normalization in the built-in player"
+  },
+  "libraryPlaybackNormalizationSubtitle": "Вирівнюйте гучність між треками, використовуючи теги ReplayGain або R128 за їх наявності",
+  "@libraryPlaybackNormalizationSubtitle": {
+    "description": "Subtitle explaining playback volume normalization"
+  },
+  "cacheAudioAnalysis": "Кеш аудіо аналізу",
+  "@cacheAudioAnalysis": {
+    "description": "Cache item title for saved audio analysis results"
+  },
+  "cacheAudioAnalysisDesc": "Збережено спектрограми та результати аналізу. Повторний аналіз буде виконано під час наступного відкриття.",
+  "@cacheAudioAnalysisDesc": {
+    "description": "Description of what audio analysis cache contains"
+  },
+  "cacheCleanupUnusedDesc": "Видалити записи медіатеки, чиї локальні файли відсутні.",
+  "cacheNoData": "Кешованих даних немає",
+  "@cacheNoData": {
+    "description": "Label when cache category has no data"
+  },
+  "cacheSizeWithFiles": "{size} У {count} файлах",
+  "@cacheSizeWithFiles": {
+    "description": "Cache size and file count",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheClearSuccess": "Очищено: {target}",
+  "@cacheClearSuccess": {
+    "description": "Snackbar after clearing selected cache",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheClearConfirmTitle": "Очистити кеш?",
+  "@cacheClearConfirmTitle": {
+    "description": "Dialog title before clearing one cache category"
+  },
+  "cacheClearConfirmMessage": "Очистити кешовані дані для {target}? Оригінальні музичні файли буде збережено.",
+  "cacheClearAllConfirmTitle": "Очистити увесь кеш?",
+  "@cacheClearAllConfirmTitle": {
+    "description": "Dialog title before clearing all caches"
+  },
+  "cacheClearAllConfirmMessage": "Очистити всі категорії кешу на цій сторінці? Оригінальні музичні файли буде збережено.",
+  "cacheClearAll": "Очистити весь кеш",
+  "@cacheClearAll": {
+    "description": "Button label to clear all caches"
+  },
+  "cacheCleanupUnused": "Очищення невикористаних даних",
+  "@cacheCleanupUnused": {
+    "description": "Action title for cleaning unused entries"
+  },
+  "cacheCleanupUnusedSubtitle": "Видалити відсутні локальні файли з індексу медіатеки",
+  "cacheRefreshStats": "Оновити статистику",
+  "@cacheRefreshStats": {
+    "description": "Button label to refresh cache statistics"
+  },
+  "trackEditMetadata": "Редагувати метадані",
+  "@trackEditMetadata": {
+    "description": "Menu action - edit embedded metadata"
+  },
+  "audioBitrate": "Бітрейт",
+  "@audioBitrate": {
+    "description": "Label for bitrate selection"
+  },
+  "actionCreate": "Створити",
+  "@actionCreate": {
+    "description": "Generic action button - create"
+  },
+  "collectionLoved": "Улюблені пісні",
+  "@collectionLoved": {
+    "description": "Custom folder for favorite tracks"
+  },
+  "collectionFavoriteArtists": "Улюблені Виконавці",
+  "@collectionFavoriteArtists": {
+    "description": "Custom folder for favorite artists"
+  },
+  "collectionPlaylist": "Список відтворення",
+  "@collectionPlaylist": {
+    "description": "Single playlist label"
+  },
+  "collectionAddToPlaylist": "Додати до списку відтворення",
+  "@collectionAddToPlaylist": {
+    "description": "Action to add a track to user playlist"
+  },
+  "collectionCreatePlaylist": "Створити список треків",
+  "@collectionCreatePlaylist": {
+    "description": "Action to create a new playlist"
+  },
+  "collectionNoPlaylistsYet": "Поки що немає списків відтворення",
+  "@collectionNoPlaylistsYet": {
+    "description": "Empty state title when user has no playlists"
+  },
+  "collectionPlaylistTracks": "{count, plural, =1{1 трек} other{{count} треків}}",
+  "@collectionPlaylistTracks": {
+    "description": "Track count label for custom playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedToPlaylist": "Додано до \"{playlistName}\"",
+  "@collectionAddedToPlaylist": {
+    "description": "Snackbar after adding track to playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAlreadyInPlaylist": "Вже у списку відтворення \"{playlistName}\"",
+  "@collectionAlreadyInPlaylist": {
+    "description": "Snackbar when track already exists in playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionPlaylistNameHint": "Назва списку відтворення",
+  "@collectionPlaylistNameHint": {
+    "description": "Hint text for playlist name input"
+  },
+  "collectionPlaylistNameRequired": "Потрібно вказати назву списку відтворення",
+  "@collectionPlaylistNameRequired": {
+    "description": "Validation error for empty playlist name"
+  },
+  "collectionRenamePlaylist": "Перейменувати список відтворення",
+  "@collectionRenamePlaylist": {
+    "description": "Action to rename playlist"
+  },
+  "collectionDeletePlaylist": "Видалити список відтворення",
+  "@collectionDeletePlaylist": {
+    "description": "Action to delete playlist"
+  },
+  "collectionPlaylistRenamed": "Список відтворення перейменовано",
+  "@collectionPlaylistRenamed": {
+    "description": "Snackbar after renaming playlist"
+  },
+  "collectionRemovedTracks": "{count, plural, =1{Видалено 1 трек} other{Видалено: {count}}}",
+  "collectionLovedEmptyTitle": "Тека \"Улюблені\" порожня",
+  "@collectionLovedEmptyTitle": {
+    "description": "Loved empty state title"
+  },
+  "collectionLovedEmptySubtitle": "Натисніть «Подобається» на треках, щоб зберегти у свої улюблені",
+  "@collectionLovedEmptySubtitle": {
+    "description": "Loved empty state subtitle"
+  },
+  "collectionFavoriteArtistsEmptyTitle": "Немає улюблених виконавців",
+  "@collectionFavoriteArtistsEmptyTitle": {
+    "description": "Favorite artists empty state title"
+  },
+  "collectionFavoriteArtistsEmptySubtitle": "Натисніть на серце на сторінці виконавця, щоб зберегти його тут",
+  "@collectionFavoriteArtistsEmptySubtitle": {
+    "description": "Favorite artists empty state subtitle"
+  },
+  "collectionPlaylistEmptyTitle": "Список відтворення порожній",
+  "@collectionPlaylistEmptyTitle": {
+    "description": "Playlist empty state title"
+  },
+  "collectionPlaylistEmptySubtitle": "Тривале натискання + на будь-якій доріжці додасть її сюди",
+  "@collectionPlaylistEmptySubtitle": {
+    "description": "Playlist empty state subtitle"
+  },
+  "collectionRemoveFromPlaylist": "Видалити зі списку відтворення",
+  "@collectionRemoveFromPlaylist": {
+    "description": "Tooltip for removing track from playlist"
+  },
+  "collectionRemoveFromFolder": "Видалити з теки",
+  "@collectionRemoveFromFolder": {
+    "description": "Tooltip for removing track from Loved folder"
+  },
+  "collectionRemovedFromFavoriteArtists": "\"{artistName}\" видалено з улюблених Виконавців",
+  "@collectionRemovedFromFavoriteArtists": {
+    "description": "Snackbar after removing artist from favorite artists",
+    "placeholders": {
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "trackOptionAddToLoved": "Додати до улюблених",
+  "@trackOptionAddToLoved": {
+    "description": "Bottom sheet action label - add track to loved folder"
+  },
+  "trackOptionRemoveFromLoved": "Видалити з улюблених",
+  "@trackOptionRemoveFromLoved": {
+    "description": "Bottom sheet action label - remove track from loved folder"
+  },
+  "artistOptionRemoveFromFavorites": "Видалено з улюблених Виконавців",
+  "@artistOptionRemoveFromFavorites": {
+    "description": "Action label - remove artist from favorite artists"
+  },
+  "collectionPlaylistChangeCover": "Змінити зображення обкладинки",
+  "@collectionPlaylistChangeCover": {
+    "description": "Bottom sheet action to pick a custom cover image for a playlist"
+  },
+  "collectionPlaylistRemoveCover": "Видалити зображення обкладинки",
+  "@collectionPlaylistRemoveCover": {
+    "description": "Bottom sheet action to remove custom cover image from a playlist"
+  },
+  "settingsBackup": "Резервування та відновлення",
+  "@settingsBackup": {
+    "description": "Settings menu item - backup and restore page"
+  },
+  "settingsBackupSubtitle": "Перемістити вашу бібліотеку, історію та налаштування на новий пристрій",
+  "@settingsBackupSubtitle": {
+    "description": "Subtitle for backup and restore settings item"
+  },
+  "backupTitle": "Резервування та відновлення",
+  "@backupTitle": {
+    "description": "App bar title for the backup and restore page"
+  },
+  "backupExportSectionTitle": "Створити резервну копію",
+  "@backupExportSectionTitle": {
+    "description": "Section title for the export/backup card"
+  },
+  "backupExportSectionDescription": "Зберігайте налаштування, локальні профілі, колекції та необов’язкові застарілі записи медіатеки у файлі резервної копії.",
+  "backupExportButton": "Створити файл резервної копії",
+  "@backupExportButton": {
+    "description": "Button to create and share a backup file"
+  },
+  "backupImportSectionTitle": "Відновити резервну копію",
+  "@backupImportSectionTitle": {
+    "description": "Section title for the import/restore card"
+  },
+  "backupImportSectionDescription": "Виберіть файл резервної копії, щоб відновити дані. Це замінить поточні налаштування, історію та бібліотеку на цьому пристрої.",
+  "@backupImportSectionDescription": {
+    "description": "Description for the restore action"
+  },
+  "backupImportButton": "Виберіть файл резервної копії",
+  "@backupImportButton": {
+    "description": "Button to pick a backup file to restore"
+  },
+  "backupCreated": "Резервну копію створено",
+  "@backupCreated": {
+    "description": "Snackbar after a backup file is created"
+  },
+  "backupCreateFailed": "Не вдалося створити резервну копію",
+  "@backupCreateFailed": {
+    "description": "Snackbar when backup creation fails"
+  },
+  "backupTooLarge": "Ця резервна копія занадто велика для відновлення. Оберіть менше категорій і спробуйте знову.",
+  "backupRestorePartiallyFailed": "Не вдалося відновити резервну копію. Уже відновлено: {categories}",
+  "backupListeningStatisticsExcluded": "Статистику прослуховувань і кількість відтворень не включено.",
+  "backupRestoreConfirmTitle": "Відновити цю резервну копію?",
+  "@backupRestoreConfirmTitle": {
+    "description": "Confirmation dialog title before restoring a backup"
+  },
+  "backupRestoreConfirmButton": "Відновити",
+  "@backupRestoreConfirmButton": {
+    "description": "Confirm button to proceed with restore"
+  },
+  "backupRestored": "Резервну копію успішно відновлено",
+  "@backupRestored": {
+    "description": "Snackbar after a successful restore"
+  },
+  "backupRestoreFailed": "Не вдалося відновити резервну копію",
+  "@backupRestoreFailed": {
+    "description": "Snackbar when restore fails"
+  },
+  "backupInvalidFile": "Цей файл не є дійсною резервною копією Sistrum",
+  "@backupInvalidFile": {
+    "description": "Snackbar when the chosen file is not a valid backup"
+  },
+  "backupRestoreRestartHint": "Перезапустіть програму, щоб переконатися, що всі зміни застосовано.",
+  "@backupRestoreRestartHint": {
+    "description": "Hint shown after restoring that an app restart is recommended"
+  },
+  "backupContentsTitle": "Вміст резервної копії",
+  "@backupContentsTitle": {
+    "description": "Header above the list summarizing what the backup contains"
+  },
+  "backupSettingsOnly": "Тільки налаштування",
+  "backupSelectCollections": "Колекції бібліотек",
+  "backupSelectCollectionsDescription": "Вподобані треки, улюблені виконавці, списки відтворення та обкладинки списку треків.",
+  "backupSelectedExportDescription": "Зберегти вибрані категорії в файл резервної копії. Аудіофайли не включені.",
+  "backupSelectAtLeastOne": "Виберіть принаймні одну категорію, для створення резервної копії.",
+  "backupSelectedRestoreMessage": "Буде відновлено лише категорії, перелічені нижче. Категорії, не включені до цієї резервної копії, залишаться без змін. Процес відновлення може замінити наявні дані; скасувати цю дію неможливо.",
+  "backupContentsSettings": "Налаштування додатку",
+  "@backupContentsSettings": {
+    "description": "Backup contents row label for settings"
+  },
+  "backupContentsLiked": "{count} вподобали {count, plural, =1{трек} other{треків}}",
+  "@backupContentsLiked": {
+    "description": "Backup contents row for liked tracks count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsPlaylists": "{count, plural, =1{1 список треків} other{{count} списки треків}}",
+  "@backupContentsPlaylists": {
+    "description": "Backup contents row for playlist count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsArtists": "{count, plural, =1{1 улюблений виконавець} other{{count} улюблені виконавці}}",
+  "@backupContentsArtists": {
+    "description": "Backup contents row for favorite artists count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarRemovedTracksFromLoved": "Видалено {count} треків з уподобань",
+  "@snackbarRemovedTracksFromLoved": {
+    "description": "Snackbar after removing multiple tracks from Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarAddedTracksToLoved": "Додано {count} треків до списку \"Улюблені\"",
+  "@snackbarAddedTracksToLoved": {
+    "description": "Snackbar after adding multiple tracks to Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeGoToAlbum": "Перейти до альбому",
+  "@homeGoToAlbum": {
+    "description": "Context menu item to navigate to the album page"
+  },
+  "snackbarMetadataSaved": "Метадані успішно збережено",
+  "@snackbarMetadataSaved": {
+    "description": "Snackbar after successfully saving track metadata"
+  },
+  "snackbarError": "Помилка: {error}",
+  "@snackbarError": {
+    "description": "Generic error snackbar with error detail",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTracksFoundForAlbum": "Для цього альбому не знайдено жодних треків",
+  "@noTracksFoundForAlbum": {
+    "description": "Empty state message when an album has no tracks"
+  },
+  "snackbarUnsupportedAudioFormat": "Непідтримуваний аудіоформат",
+  "@snackbarUnsupportedAudioFormat": {
+    "description": "Snackbar when the audio format is not supported for the requested operation"
+  },
+  "cacheRefresh": "Оновити",
+  "@cacheRefresh": {
+    "description": "Tooltip for refresh button on cache management page"
+  },
+  "editMetadataFieldTitle": "Назва",
+  "@editMetadataFieldTitle": {
+    "description": "Chip label for title field in auto-fill selector"
+  },
+  "editMetadataFieldArtist": "Виконавець",
+  "@editMetadataFieldArtist": {
+    "description": "Chip label for artist field in auto-fill selector"
+  },
+  "editMetadataFieldAlbum": "Альбом",
+  "@editMetadataFieldAlbum": {
+    "description": "Chip label for album field in auto-fill selector"
+  },
+  "editMetadataFieldAlbumArtist": "Виконавець альбому",
+  "@editMetadataFieldAlbumArtist": {
+    "description": "Chip label for album artist field in auto-fill selector"
+  },
+  "editMetadataFieldDate": "Дата",
+  "@editMetadataFieldDate": {
+    "description": "Chip label for date field in auto-fill selector"
+  },
+  "editMetadataFieldTrackNum": "Номер треку",
+  "@editMetadataFieldTrackNum": {
+    "description": "Chip label for track number field in auto-fill selector"
+  },
+  "editMetadataFieldDiscNum": "Номер диска",
+  "@editMetadataFieldDiscNum": {
+    "description": "Chip label for disc number field in auto-fill selector"
+  },
+  "editMetadataFieldGenre": "Жанр",
+  "@editMetadataFieldGenre": {
+    "description": "Chip label for genre field in auto-fill selector"
+  },
+  "editMetadataFieldIsrc": "ISRC",
+  "@editMetadataFieldIsrc": {
+    "description": "Chip label for ISRC field in auto-fill selector"
+  },
+  "editMetadataFieldLabel": "Обкладинка",
+  "@editMetadataFieldLabel": {
+    "description": "Chip label for label field in auto-fill selector"
+  },
+  "editMetadataFieldCopyright": "Авторське право",
+  "@editMetadataFieldCopyright": {
+    "description": "Chip label for copyright field in auto-fill selector"
+  },
+  "editMetadataFieldCover": "Обкладинка",
+  "@editMetadataFieldCover": {
+    "description": "Chip label for cover art field in auto-fill selector"
+  },
+  "queueFilteringIndicator": "Фільтрування...",
+  "@queueFilteringIndicator": {
+    "description": "Shown while filter results are being computed"
+  },
+  "queueTrackCount": "{count, plural, =1{1 трек} other{{count} треків}}",
+  "@queueTrackCount": {
+    "description": "Track count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueAlbumCount": "{count, plural, =1{1 альбом} other{{count} альбомів}}",
+  "@queueAlbumCount": {
+    "description": "Album count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyAlbums": "Немає локальних альбомів",
+  "queueEmptyAlbumsSubtitle": "Скануйте папку з музикою, щоб додати альбоми",
+  "queueEmptySingles": "Немає локальних синглів",
+  "queueEmptySinglesSubtitle": "Відскановані сингли з’являться тут",
+  "queuePlaylistCount": "{count, plural, =1{1 список треків} other{{count} списки треків}}",
+  "@queuePlaylistCount": {
+    "description": "Playlist count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyPlaylistsSubtitle": "Створіть списки треків, щоб упорядкувати свої треки",
+  "@queueEmptyPlaylistsSubtitle": {
+    "description": "Empty state subtitle for the playlists library view"
+  },
+  "libraryEmpty": "Немає локальних треків",
+  "libraryEmptySubtitle": "Скануйте папку з музикою, щоб заповнити медіатеку",
+  "selectionAllPlaylistsSelected": "Вибрано всі списки відтворення",
+  "@selectionAllPlaylistsSelected": {
+    "description": "Shown when all playlists are selected in selection mode"
+  },
+  "selectionTapPlaylistsToSelect": "Торкніться списків відтворення, щоб вибрати",
+  "@selectionTapPlaylistsToSelect": {
+    "description": "Hint shown in playlist selection mode"
+  },
+  "selectionSelectPlaylistsToDelete": "Вибрати списки відтворення для видалення",
+  "@selectionSelectPlaylistsToDelete": {
+    "description": "Hint shown when no playlists are selected for deletion"
+  },
+  "audioAnalysisTitle": "Аналіз якості звуку",
+  "@audioAnalysisTitle": {
+    "description": "Title for audio analysis section"
+  },
+  "audioAnalysisDescription": "Перевірити якість без втрат за допомогою спектрального аналізу",
+  "@audioAnalysisDescription": {
+    "description": "Description for audio analysis tap-to-analyze prompt"
+  },
+  "audioAnalysisAnalyzing": "Аналіз аудіо...",
+  "@audioAnalysisAnalyzing": {
+    "description": "Loading text while analyzing audio"
+  },
+  "audioAnalysisSampleRate": "Частота дискретизації",
+  "@audioAnalysisSampleRate": {
+    "description": "Sample rate metric label"
+  },
+  "audioAnalysisCodec": "Кодек",
+  "@audioAnalysisCodec": {
+    "description": "Audio codec metric label"
+  },
+  "audioAnalysisContainer": "Контейнер",
+  "@audioAnalysisContainer": {
+    "description": "Audio container metric label"
+  },
+  "audioAnalysisDecodedFormat": "Декодований формат",
+  "@audioAnalysisDecodedFormat": {
+    "description": "Decoded sample format metric label"
+  },
+  "audioAnalysisBitDepth": "Глибина бітів",
+  "@audioAnalysisBitDepth": {
+    "description": "Bit depth metric label"
+  },
+  "audioAnalysisChannels": "Канали",
+  "@audioAnalysisChannels": {
+    "description": "Channels metric label"
+  },
+  "audioAnalysisDuration": "Тривалість",
+  "@audioAnalysisDuration": {
+    "description": "Duration metric label"
+  },
+  "audioAnalysisNyquist": "Частота Найквіста",
+  "@audioAnalysisNyquist": {
+    "description": "Nyquist frequency metric label"
+  },
+  "audioAnalysisFileSize": "Розмір",
+  "@audioAnalysisFileSize": {
+    "description": "File size metric label"
+  },
+  "audioAnalysisDynamicRange": "Динамічний діапазон",
+  "@audioAnalysisDynamicRange": {
+    "description": "Dynamic range metric label"
+  },
+  "audioAnalysisPeak": "Пік",
+  "@audioAnalysisPeak": {
+    "description": "Peak amplitude metric label"
+  },
+  "audioAnalysisRms": "RMS",
+  "@audioAnalysisRms": {
+    "description": "RMS level metric label"
+  },
+  "audioAnalysisLufs": "LUFS",
+  "@audioAnalysisLufs": {
+    "description": "Integrated loudness metric label"
+  },
+  "audioAnalysisTruePeak": "Справжній пік",
+  "@audioAnalysisTruePeak": {
+    "description": "True peak metric label"
+  },
+  "audioAnalysisClipping": "Обрізування",
+  "@audioAnalysisClipping": {
+    "description": "Clipping metric label"
+  },
+  "audioAnalysisNoClipping": "Без обрізування",
+  "@audioAnalysisNoClipping": {
+    "description": "Displayed when no clipped samples were detected"
+  },
+  "audioAnalysisSpectralCutoff": "Спектральний розріз",
+  "@audioAnalysisSpectralCutoff": {
+    "description": "Estimated spectral cutoff metric label"
+  },
+  "audioAnalysisCutoffNotDetected": "Не виявлено",
+  "@audioAnalysisCutoffNotDetected": {
+    "description": "Displayed when no reliable broadband spectral cutoff can be detected"
+  },
+  "audioAnalysisChannelStats": "Статистика окремих каналів",
+  "@audioAnalysisChannelStats": {
+    "description": "Per-channel audio analysis section label"
+  },
+  "audioAnalysisSamples": "Семпли",
+  "@audioAnalysisSamples": {
+    "description": "Total samples metric label"
+  },
+  "audioAnalysisRescan": "Повторний аналіз",
+  "@audioAnalysisRescan": {
+    "description": "Tooltip/label for the button that re-runs the audio analysis, discarding cached results"
+  },
+  "audioAnalysisSaveSpectrogram": "Зберегти спектрограму",
+  "audioAnalysisSpectrogramSaved": "Спектрограму збережено як {fileName}",
+  "audioAnalysisSpectrogramSaveFailed": "Не вдалося зберегти спектрограму",
+  "audioAnalysisRescanning": "Повторний аналіз аудіо...",
+  "@audioAnalysisRescanning": {
+    "description": "Loading text while audio is being re-analyzed after an explicit refresh"
+  },
+  "metadataSaveFailedFfmpeg": "Не вдалося зберегти метадані через FFmpeg",
+  "@metadataSaveFailedFfmpeg": {
+    "description": "Snackbar error when FFmpeg fails to write metadata"
+  },
+  "metadataSaveFailedStorage": "Не вдалося записати метадані назад у сховище",
+  "@metadataSaveFailedStorage": {
+    "description": "Snackbar error when writing metadata file back to storage fails"
+  },
+  "notifScanningLibrary": "Сканування локальної бібліотеки",
+  "@notifScanningLibrary": {
+    "description": "Notification title while scanning local library"
+  },
+  "notifLibraryScanProgressWithTotal": "{scanned}/{total} файлів • {percentage}%",
+  "@notifLibraryScanProgressWithTotal": {
+    "description": "Notification body for library scan progress when total is known",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percentage": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanProgressNoTotal": "{scanned} Файлів скановано",
+  "@notifLibraryScanProgressNoTotal": {
+    "description": "Notification body for library scan progress when total is unknown",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanComplete": "Сканування бібліотеки завершено",
+  "@notifLibraryScanComplete": {
+    "description": "Notification title when library scan finishes"
+  },
+  "notifLibraryScanCompleteBody": "{count} Треків індексовано",
+  "@notifLibraryScanCompleteBody": {
+    "description": "Notification body for library scan complete - number of indexed tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanErrors": "{count} Помилок",
+  "@notifLibraryScanErrors": {
+    "description": "Library scan complete suffix - error count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanFailed": "Не вдалося сканувати бібліотеку",
+  "@notifLibraryScanFailed": {
+    "description": "Notification title when library scan fails"
+  },
+  "notifLibraryScanInterruptedBody": "Попереднє сканування медіатеки було перервано. Скануйте папку ще раз, щоб продовжити. Проіндексовані треки лишаються доступними.",
+  "notifLibraryScanCancelled": "Сканування бібліотеки скасовано",
+  "@notifLibraryScanCancelled": {
+    "description": "Notification title when library scan is cancelled by the user"
+  },
+  "notifLibraryScanStopped": "Сканування зупинено до завершення.",
+  "@notifLibraryScanStopped": {
+    "description": "Notification body when library scan is cancelled"
+  },
+  "notifLibraryScanPaused": "Сканування бібліотеки призупинено",
+  "@notifLibraryScanPaused": {
+    "description": "Notification title when the user pauses a library scan"
+  },
+  "notifLibraryScanPausedBody": "{count} Файли проскановано. Відновіть роботу в налаштуваннях локальної бібліотеки, щоб продовжити з цього місця.",
+  "@notifLibraryScanPausedBody": {
+    "description": "Notification body for a paused library scan - files scanned so far",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSearchHintDefault": "Пошук у вашій медіатеці...",
+  "@homeSearchHintDefault": {
+    "description": "Default placeholder for the main search field on Home"
+  },
+  "tutorialSearchHint": "Пошук у вашій медіатеці...",
+  "@tutorialSearchHint": {
+    "description": "Placeholder shown in the tutorial search demo"
+  },
+  "trackCoverNoEmbeddedArt": "Вбудованих обкладинок альбому не знайдено",
+  "@trackCoverNoEmbeddedArt": {
+    "description": "Message shown when a track file has no embedded cover art"
+  },
+  "trackCoverReplace": "Змінити обкладинку",
+  "@trackCoverReplace": {
+    "description": "Button label for replacing selected cover art"
+  },
+  "trackCoverPick": "Виберіть обкладинку",
+  "@trackCoverPick": {
+    "description": "Button label for selecting cover art"
+  },
+  "trackCoverClearSelected": "Очистити вибрану обкладинку",
+  "@trackCoverClearSelected": {
+    "description": "Tooltip for clearing the newly selected cover art"
+  },
+  "trackCoverCurrent": "Поточна обкладинка",
+  "@trackCoverCurrent": {
+    "description": "Label for the currently embedded cover preview"
+  },
+  "trackCoverSelected": "Вибрана обкладинка",
+  "@trackCoverSelected": {
+    "description": "Label for the newly selected cover preview"
+  },
+  "trackCoverReplaceNotice": "Вибрана обкладинка замінить поточну вбудовану обкладинку, коли ви натиснете «Зберегти».",
+  "@trackCoverReplaceNotice": {
+    "description": "Notice shown when a new cover has been selected but not saved yet"
+  },
+  "nowPlayingRepeatOff": "Повторення вимкнено",
+  "@nowPlayingRepeatOff": {
+    "description": "Repeat toggle tooltip when repeat is disabled"
+  },
+  "nowPlayingRepeatAll": "Повторити все",
+  "@nowPlayingRepeatAll": {
+    "description": "Repeat toggle tooltip when the whole queue repeats"
+  },
+  "nowPlayingRepeatOne": "Повторити один",
+  "@nowPlayingRepeatOne": {
+    "description": "Repeat toggle tooltip when the current track repeats"
+  },
+  "logAutoScrollOn": "Автопрокручування увімкнено",
+  "@logAutoScrollOn": {
+    "description": "Tooltip when auto-scroll is enabled on the log screen"
+  },
+  "logAutoScrollOff": "Автопрокручування вимкнено",
+  "@logAutoScrollOff": {
+    "description": "Tooltip when auto-scroll is disabled on the log screen"
+  },
+  "logCopyLogs": "Копіювати журнали",
+  "@logCopyLogs": {
+    "description": "Tooltip for copying logs"
+  },
+  "logClearSearch": "Очистити пошук",
+  "@logClearSearch": {
+    "description": "Tooltip for clearing the log search field"
+  },
+  "clickableInformationUnavailable": "Інформація {type} недоступна",
+  "@clickableInformationUnavailable": {
+    "description": "Snackbar shown when clickable metadata cannot open a destination",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yOpenAlbumByArtistTrackCount": "Відкрити альбом {albumName} по {artistName}, {trackCount} треків",
+  "@a11yOpenAlbumByArtistTrackCount": {
+    "description": "Accessibility label for opening an album item with track count",
+    "placeholders": {
+      "albumName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      },
+      "trackCount": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsLyrics": "Тексти пісень",
+  "@settingsLyrics": {
+    "description": "Settings menu item - lyrics settings"
+  },
+  "settingsLyricsSubtitle": "Локальні тексти пісень, режим збереження та розмір тексту",
+  "editMetadataFieldDateHint": "YYYY-MM-DD або YYYY",
+  "@editMetadataFieldDateHint": {
+    "description": "Hint text for the edit metadata date field"
+  },
+  "editMetadataFieldTrackTotal": "Загальна кількість треків",
+  "@editMetadataFieldTrackTotal": {
+    "description": "Label for total tracks field in the edit metadata sheet"
+  },
+  "editMetadataFieldDiscTotal": "Загальна кількість дисків",
+  "@editMetadataFieldDiscTotal": {
+    "description": "Label for total discs field in the edit metadata sheet"
+  },
+  "editMetadataFieldComposer": "Композитор",
+  "@editMetadataFieldComposer": {
+    "description": "Label for composer field in the edit metadata sheet"
+  },
+  "editMetadataFieldComment": "Коментар",
+  "@editMetadataFieldComment": {
+    "description": "Label for comment field in the edit metadata sheet"
+  },
+  "trackAlbumType": "Тип релізу",
+  "@trackAlbumType": {
+    "description": "Label for an album or release type metadata value"
+  },
+  "editMetadataFieldAlbumTypeHint": "Альбом, сингл, мініальбом, добірка...",
+  "@editMetadataFieldAlbumTypeHint": {
+    "description": "Hint for the release type metadata field"
+  },
+  "editMetadataFieldExplicit": "Для дорослих",
+  "@editMetadataFieldExplicit": {
+    "description": "Label for the explicit content metadata field"
+  },
+  "editMetadataFieldExplicitHint": "Позначити цей трек як такий, що містить контент для дорослих",
+  "@editMetadataFieldExplicitHint": {
+    "description": "Description for the explicit content metadata switch"
+  },
+  "metadataExplicitValue": "Для дорослих",
+  "@metadataExplicitValue": {
+    "description": "Displayed value when a track is marked explicit"
+  },
+  "editMetadataFieldUpc": "UPC / Штрихкод",
+  "@editMetadataFieldUpc": {
+    "description": "Label for the release barcode metadata field"
+  },
+  "editMetadataFieldUpcHint": "Числовий код UPC, EAN або GTIN",
+  "@editMetadataFieldUpcHint": {
+    "description": "Hint for the release barcode metadata field"
+  },
+  "editMetadataAdvanced": "Додатково",
+  "@editMetadataAdvanced": {
+    "description": "Expandable section label for advanced metadata fields"
+  },
+  "collectionDeletePlaylistsMessage": "Видалити {count} {count, plural, =1{список треків} other{списки треків}}?",
+  "@collectionDeletePlaylistsMessage": {
+    "description": "Confirmation message for deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionPlaylistsDeleted": "{count} {count, plural, =1{список треків} other{списки треків}} видалити",
+  "@collectionPlaylistsDeleted": {
+    "description": "Snackbar after deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylist": "Додано {count} {count, plural, =1{трек} other{треків}} до {playlistName}",
+  "@collectionAddedTracksToPlaylist": {
+    "description": "Snackbar after adding multiple tracks to a playlist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylistWithExisting": "Додано {count} {count, plural, =1{трек} other{треків}} до {playlistName} ({alreadyCount} вже є у списку відтворення)",
+  "@collectionAddedTracksToPlaylistWithExisting": {
+    "description": "Snackbar after adding multiple tracks to a playlist when some were already present",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      },
+      "alreadyCount": {
+        "type": "int"
+      }
+    }
+  },
+  "itemCount": "{count} {count, plural, =1{елемент} other{елементи}}",
+  "@itemCount": {
+    "description": "Generic item count label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionDeleteTracksCount": "Видалити {count} {count, plural, =1{трек} other{треків}}",
+  "@selectionDeleteTracksCount": {
+    "description": "Button label for deleting selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "a11ySelectTrack": "Вибрати трек",
+  "@a11ySelectTrack": {
+    "description": "Accessibility label for selecting a track"
+  },
+  "a11yDeselectTrack": "Скасувати вибір треку",
+  "@a11yDeselectTrack": {
+    "description": "Accessibility label for deselecting a track"
+  },
+  "a11yPlayTrackByArtist": "Відтворити {trackName} від {artistName}",
+  "@a11yPlayTrackByArtist": {
+    "description": "Accessibility label for playing a local library track",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yPlayTrack": "Відтворити {title}",
+  "a11yPauseTrack": "Призупинити {title}",
+  "a11yMoreOptionsFor": "Більше опцій для {title}",
+  "a11yDismissMiniPlayer": "Закрити міні-плеєр",
+  "a11ySelectPlaylist": "Вибрати плейлист",
+  "a11yDeselectPlaylist": "Скасувати вибір плейлиста",
+  "a11yShowMore": "Показати більше",
+  "a11yPlaybackPosition": "Позиція відтворення",
+  "a11ySavingTrackDetails": "Збереження відомостей про трек",
+  "cacheClearFor": "Очистити {target}",
+  "logIssueSummary": "Короткий опис",
+  "@logIssueSummary": {
+    "description": "Header for log issue analysis summary"
+  },
+  "logTotalErrors": "Загальна кількість помилок: {count}",
+  "@logTotalErrors": {
+    "description": "Total error count in log issue analysis",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryScanCancelled": "Сканування скасовано",
+  "@libraryScanCancelled": {
+    "description": "Library scan status when a scan was cancelled"
+  },
+  "libraryScanCancelledSubtitle": "Ви можете повторити сканування, коли будете готові.",
+  "@libraryScanCancelledSubtitle": {
+    "description": "Library scan status subtitle after cancellation"
+  },
+  "audioAnalysisStereo": "Стерео",
+  "@audioAnalysisStereo": {
+    "description": "Audio channel layout label - stereo"
+  },
+  "audioAnalysisMono": "Моно",
+  "@audioAnalysisMono": {
+    "description": "Audio channel layout label - mono"
+  },
+  "unknownArtist": "Невідомий виконавець",
+  "@unknownArtist": {
+    "description": "Fallback artist name when metadata is missing"
+  },
+  "permissionStorage": "Пам'ять",
+  "@permissionStorage": {
+    "description": "Storage permission type label"
+  },
+  "permissionNotification": "Сповіщення",
+  "@permissionNotification": {
+    "description": "Notification permission type label"
+  },
+  "libraryPlayback": "Відтворення",
+  "@libraryPlayback": {
+    "description": "Section header for playback settings in library settings"
+  },
+  "nowPlayingNothingPlaying": "Нічого не відтворюється",
+  "@nowPlayingNothingPlaying": {
+    "description": "Empty state when no track is currently playing"
+  },
+  "nowPlayingMinimize": "Згорнути",
+  "@nowPlayingMinimize": {
+    "description": "Tooltip for minimizing the now playing screen"
+  },
+  "nowPlayingUpNext": "Далі",
+  "@nowPlayingUpNext": {
+    "description": "Title for the playback queue sheet"
+  },
+  "nowPlayingAudioOutput": "Аудіовихід",
+  "nowPlayingWrittenBy": "Написано: {writers}",
+  "@nowPlayingWrittenBy": {
+    "placeholders": {
+      "writers": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingLyricsSource": "Текст пісні: {provider}",
+  "@nowPlayingLyricsSource": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingAudioOutputUnavailable": "Не вдалося відкрити налаштування аудіовиходу.",
+  "nowPlayingPreviousTrack": "Попередній трек",
+  "@nowPlayingPreviousTrack": {
+    "description": "Tooltip for the previous-track playback control"
+  },
+  "nowPlayingNextTrack": "Наступний трек",
+  "@nowPlayingNextTrack": {
+    "description": "Tooltip for the next-track playback control"
+  },
+  "nowPlayingDetails": "Деталі",
+  "@nowPlayingDetails": {
+    "description": "Menu item and section title for track metadata details"
+  },
+  "nowPlayingSleepTimer": "Таймер сну",
+  "@nowPlayingSleepTimer": {
+    "description": "Menu item and sheet title for the playback sleep timer"
+  },
+  "nowPlayingSleepTimerActive": "Вимкнення в {time}",
+  "@nowPlayingSleepTimerActive": {
+    "description": "Active sleep timer deadline shown in the player menu",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerMinutes": "{minutes, plural, =1{1 хвилина} other{{minutes} хвилини}}",
+  "@nowPlayingSleepTimerMinutes": {
+    "description": "Duration choice for the playback sleep timer",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "nowPlayingSleepTimerOff": "Вимкнути Таймер сну",
+  "@nowPlayingSleepTimerOff": {
+    "description": "Action to cancel the active playback sleep timer"
+  },
+  "nowPlayingSleepTimerSet": "Таймер сну встановлено на {duration}",
+  "@nowPlayingSleepTimerSet": {
+    "description": "Confirmation after setting the playback sleep timer",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerCancelled": "Таймер сну вимкнено",
+  "@nowPlayingSleepTimerCancelled": {
+    "description": "Confirmation after cancelling the playback sleep timer"
+  },
+  "nowPlayingTabPlayer": "Програвач",
+  "@nowPlayingTabPlayer": {
+    "description": "Tab label for the player view"
+  },
+  "nowPlayingTabLyrics": "Тексти пісень",
+  "@nowPlayingTabLyrics": {
+    "description": "Tab label for the lyrics view"
+  },
+  "nowPlayingNoLyrics": "У цьому файлі не знайдено текстів пісень",
+  "@nowPlayingNoLyrics": {
+    "description": "Empty state when the playing file has no embedded lyrics"
+  },
+  "nowPlayingInstrumental": "Інструментальний",
+  "@nowPlayingInstrumental": {
+    "description": "Accessibility label for the three-dot countdown during an instrumental break before lyrics resume"
+  },
+  "nowPlayingLyricsLanguageOptions": "Мовні параметри текстів пісень",
+  "@nowPlayingLyricsLanguageOptions": {
+    "description": "Tooltip for the player menu that shows or hides existing lyric pronunciation and translation"
+  },
+  "nowPlayingHidePronunciation": "Приховати вимову",
+  "nowPlayingShowPronunciation": "Показати вимову",
+  "nowPlayingHideTranslation": "Приховати переклад",
+  "nowPlayingShowTranslation": "Показати переклад",
+  "nowPlayingShuffleOn": "Увімкнути перемішування",
+  "@nowPlayingShuffleOn": {
+    "description": "Tooltip when shuffle mode is enabled"
+  },
+  "nowPlayingPlayInOrder": "Відтворювати по черзі",
+  "@nowPlayingPlayInOrder": {
+    "description": "Tooltip when shuffle mode is disabled"
+  },
+  "nowPlayingQueueEmpty": "Черга порожня",
+  "@nowPlayingQueueEmpty": {
+    "description": "Empty state when the playback queue has no items"
+  },
+  "nowPlayingNoMetadata": "Метадані відсутні",
+  "@nowPlayingNoMetadata": {
+    "description": "Empty state when track metadata cannot be loaded"
+  },
+  "selectionDeletePlaylistsCount": "Видалити {count} {count, plural, =1{список треків} other{списки треків}}",
+  "@selectionDeletePlaylistsCount": {
+    "description": "Button label for deleting multiple selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionShuffle": "Перемішати",
+  "@actionShuffle": {
+    "description": "Tooltip for shuffle playback action"
+  },
+  "unknownTitle": "Невідома назва",
+  "@unknownTitle": {
+    "description": "Fallback track title when metadata is missing"
+  },
+  "trackPlayNext": "Відтворити далі",
+  "@trackPlayNext": {
+    "description": "Menu action to play a track as the next queue item"
+  },
+  "trackAddToQueue": "Додати до черги",
+  "@trackAddToQueue": {
+    "description": "Menu action to add a track to the playback queue"
+  },
+  "settingsSearchHint": "Пошук налаштувань",
+  "@settingsSearchHint": {
+    "description": "Placeholder of the search field on the Settings tab"
+  },
+  "settingsSearchNoResults": "Жодні налаштування не відповідають запиту «{query}»",
+  "@settingsSearchNoResults": {
+    "description": "Shown when a Settings search returns nothing",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "appSearch": "Пошук",
+  "appContinuePlaying": "Продовжити відтворювання",
+  "appFavorite": "Обране",
+  "@appFavorite": {
+    "description": "Compact context menu action that adds a track to Loved"
+  },
+  "appGoToArtist": "Перейти до виконавця",
+  "appFavorited": "Додано до обраного",
+  "@appFavorited": {
+    "description": "Selected state of the compact favorite action"
+  },
+  "autoMixDescription": "Поєднуйте композиції за допомогою синхронізації ритму та зміни темпу зі збереженням висоти тону. Використовує плавний перехід crossfade, якщо синхронізація ритму неможлива.",
+  "autoMixOn": "Автомікс увімкнено",
+  "autoMixOff": "Автомікс вимкнено",
+  "autoplayOn": "Автовідтворення увімкнено",
+  "autoplayOff": "Автовідтворення вимкнено",
+  "autoplayFromLibrary": "Автовідтворення з вашої бібліотеки",
+  "autoplayDescription": "Продовжувати схожими піснями з вашої медіатеки, коли черга закінчиться.",
+  "autoplayPersonalization": "Персоналізоване автовідтворення",
+  "autoplayPersonalizationDescription": "Навчатися на піснях, які ви слухаєте й пропускаєте, приватно на цьому пристрої. Вимкнення зупиняє навчання та повертає звичайне автовідтворення.",
+  "autoplayResetLearning": "Скинути навчання рекомендацій",
+  "autoplayResetLearningConfirmTitle": "Скинути налаштування рекомендацій?",
+  "autoplayResetLearningConfirmMessage": "Автовідтворення скидає історію ваших прослуховувань і пропускає треки. Цю дію не можна скасувати.",
+  "autoplayResetLearningConfirm": "Скинути",
+  "profileTitle": "Профіль",
+  "profileSetUp": "Налаштуйте свій профіль",
+  "profileEdit": "Редагувати ім'я та фотографію",
+  "backupIncludesProfile": "Включає ім'я та фотографію вашого профілю",
+  "profileName": "Ім’я",
+  "profileNameHint": "Ваше ім'я",
+  "profileChangePhoto": "Вибрати фото",
+  "profileRemovePhoto": "Видалити фото",
+  "profilePhotoError": "Виберіть коректне зображення менш як 20 Mb.",
+  "profileSaveError": "Не вдалося зберегти ваш профіль. Будь ласка, спробуйте ще раз.",
+  "motionArtwork": "Анімовані обкладинки",
+  "listeningStats": "Статистика",
+  "listeningStatsDescription": "Зберігається лише на цьому пристрої, починаючи зараз. Записує лише вбудований плеєр; паузи, буферизація та перемотування не додають часу. Відтворення зараховується після 30 секунд.",
+  "listeningStatsEmpty": "Відтворіть музику вбудованим плеєром, щоб почати ваш підсумок прослуховувань. Раніше прослухане відновити не вдасться.",
+  "listeningStatsDays": "{days} дн.",
+  "listeningStatsMinutes": "{minutes} хв",
+  "listeningStatsTotals": "{plays, plural, =1{1 відтворення} other{Відтворень: {plays}}} · {tracks, plural, =1{1 трек} other{Треків: {tracks}}} · {days, plural, =1{1 активний день} other{Активних днів: {days}}}",
+  "listeningStatsPreviousYear": "Попередній рік",
+  "listeningStatsNextYear": "Наступний рік",
+  "listeningStatsActivity": "Останні дні прослуховування · хвилини",
+  "listeningStatsTopArtists": "Топ виконавців",
+  "listeningStatsTopTracks": "Топ треків",
+  "listeningStatsLoadError": "Не вдалося завантажити статистику прослуховувань",
+  "listeningStatsClear": "Очистити статистику прослуховувань",
+  "listeningStatsClearError": "Не вдалося очистити статистику прослуховувань. Спробуйте ще раз.",
+  "listeningStatsClearDescription": "Видалити всю статистику прослуховувань на цьому пристрої? Вашу музику та плейлисти буде збережено.",
+  "libraryLoading": "Завантаження медіатеки…",
+  "libraryLoadFailed": "Не вдалося завантажити медіатеку. Повторіть, щоб завантажити збережені папки та індекс треків.",
+  "autoMixSettingsTitle": "Переходи між треками",
+  "autoMixAutomaticDuration": "Автоматична тривалість",
+  "autoMixDuration": "Тривалість мікшування",
+  "autoMixEffect": "Ефект переходу",
+  "autoMixEffectAuto": "Авто",
+  "autoMixEffectCrossfade": "Кросфейд",
+  "autoMixEffectMuffled": "Приглушення",
+  "autoMixEffectEcho": "Ехо",
+  "autoMixEffectPitch": "Висота",
+  "autoMixEffectCustom": "Власний",
+  "autoMixEffectsHelp": "Ефекти застосовуються до кінця поточної пісні під час мікшування. Короткі пісні використовують коротший перехід.",
+  "autoMixSpeed": "Швидкість",
+  "autoMixPitch": "Висота (напівтони)",
+  "autoMixEcho": "Ехо",
+  "autoMixLowPass": "Фільтр приглушення",
+  "autoMixMixing": "Мікшування",
+  "autoMixCrossfading": "Кросфейд",
+  "playbackAutomation": "Автоматичне відтворення",
+  "playbackPauseOnMute": "Пауза при вимкненні звуку",
+  "snackbarPlaybackMuted": "Гучність медіа на нулі. Відтворення призупинено. Натисніть «Відтворити», щоб продовжити.",
+  "playbackPauseOnMuteDescription": "Призупиняти за нульової гучності медіа й продовжувати, коли її збільшено. Ручні паузи лишаються. Лише стандартний аудіовихід.",
+  "playbackOnHeadphonesConnected": "Відтворювати при підключенні навушників",
+  "playbackOnHeadphonesConnectedDescription": "Продовжувати поточну пісню, коли підключаються дротові або Bluetooth-навушники. Відключення ставить на паузу. Лише вбудований плеєр.",
+  "lyricsTextSize": "Розмір тексту пісень",
+  "lyricsTextPreview": "Слідкуйте за кожним рядком улюбленої пісні",
+  "setupLocalPlayback": "Слухайте свою локальну музику офлайн",
+  "tutorialPlaybackTitle": "Локальне відтворення",
+  "tutorialPlaybackDesc": "Оберіть відсканований трек, відтворіть його й керуйте чергою прослуховування.",
+  "tutorialStorageTitle": "Папки з музикою",
+  "tutorialStorageDesc": "Використовуйте доступ Android до сховища, щоб керувати локальною колекцією.",
+  "tutorialStorageTip1": "Оберіть папки з вашою музикою",
+  "tutorialStorageTip2": "За потреби надайте доступ через вибирач папок Android",
+  "tutorialStorageTip3": "Скануйте знову після додавання або зміни локальних файлів",
+  "librarySourceReady": "Готово",
+  "tutorialPlaybackTip1": "Відтворюйте або ставте на паузу музику вбудованим плеєром",
+  "tutorialPlaybackTip2": "Додавайте локальні треки до черги та плейлистів",
+  "tutorialPlaybackTip3": "Читайте вбудовані або супровідні тексти пісень під час прослуховування",
+  "cueSplitButton": "Розділити на треки",
+  "@cueSplitButton": {
+    "description": "Button text to start CUE splitting"
+  },
+  "cueSplitConfirmMessage": "Розділити \"{album}\" на {count} окремих FLAC-файлів?\n\nФайли будуть збережені в одному каталозі.",
+  "@cueSplitConfirmMessage": {
+    "description": "CUE split confirmation dialog message",
+    "placeholders": {
+      "album": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitConfirmTitle": "Розділений альбом CUE",
+  "@cueSplitConfirmTitle": {
+    "description": "CUE split confirmation dialog title"
+  },
+  "cueSplitFailed": "Розділення CUE не вдалося",
+  "@cueSplitFailed": {
+    "description": "Snackbar when CUE split fails"
+  },
+  "cueSplitSplitting": "Розділення аркуша CUE... ({current}/{total})",
+  "@cueSplitSplitting": {
+    "description": "Snackbar while splitting CUE",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitSuccess": "Розділено на {count} треки успішно",
+  "@cueSplitSuccess": {
+    "description": "Snackbar after successful CUE split",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitPartialSuccess": "Розділено на треки: {count}; не вдалося створити: {failed}",
+  "cueSplitSavedOutsideLibrary": "Треки збережено поза вашою медіатекою. Додайте цю папку в «Локальна медіатека», щоб їх побачити.",
+  "cueSplitTitle": "Розділений аркуш CUE",
+  "@cueSplitTitle": {
+    "description": "Title for CUE split bottom sheet"
+  },
+  "snackbarAddedToQueueGeneric": "Додано до черги",
+  "@snackbarAddedToQueueGeneric": {
+    "description": "Snackbar when a track is added to the playback queue without naming it"
+  },
+  "snackbarPlayingNext": "Відтворити далі",
+  "@snackbarPlayingNext": {
+    "description": "Snackbar when a track is inserted as the next queue item"
+  },
+  "trackCopyFilePath": "Копіювати шлях до файлу",
+  "@trackCopyFilePath": {
+    "description": "Action - copy file path"
+  },
+  "trackDeleteConfirmMessage": "Це назавжди видалить локальний аудіофайл і прибере його з медіатеки.",
+  "trackDeleteConfirmTitle": "Видалити з пристрою?",
+  "@trackDeleteConfirmTitle": {
+    "description": "Delete confirmation title"
+  },
+  "trackRemoveFromDevice": "Видалити з пристрою",
+  "@trackRemoveFromDevice": {
+    "description": "Action - delete downloaded file"
+  },
+  "trackReplayGain": "Повторне сканування ReplayGain",
+  "@trackReplayGain": {
+    "description": "Three-dot menu option to scan loudness and write ReplayGain tags"
+  },
+  "playbackNormalizationMode": "Режим підсилення",
+  "playbackNormalizationModeTrack": "Трек",
+  "playbackNormalizationModeAlbum": "Альбом",
+  "playbackNormalizationPreamp": "Попереднє підсилення",
+  "playbackNormalizationPreampValue": "{gain} дБ (ціль {target} LUFS)",
+  "playbackNormalizationPreampHint": "Нижчі значення звучать тихіше. Нормалізація лише знижує рівень треків, тому не спричиняє кліпів.",
+  "audioInfoTitle": "Інформація про аудіо",
+  "audioInfoSource": "Вихідний файл",
+  "audioInfoSignal": "Сигнал",
+  "audioInfoLoudness": "Гучність",
+  "audioInfoProcessing": "Обробка",
+  "audioInfoOutput": "Вихід",
+  "audioInfoAnalysis": "Аналіз спектра та рівня",
+  "audioInfoQuality": "Якість",
+  "audioInfoHiResLossless": "Hi-Res без втрат",
+  "audioInfoLossless": "Без втрат",
+  "audioInfoLossy": "Із втратами",
+  "audioInfoFormat": "Формат",
+  "audioInfoCodec": "Кодек",
+  "audioInfoSampleRate": "Частота дискретизації",
+  "audioInfoBitDepth": "Глибина біта",
+  "audioInfoChannels": "Канали",
+  "audioInfoChannelCount": "{count, plural, =1{Моно} =2{Стерео} other{Каналів: {count}}}",
+  "audioInfoBitrate": "Бітрейт",
+  "audioInfoDuration": "Тривалість",
+  "audioInfoFileSize": "Розмір файлу",
+  "audioInfoCompression": "Стиснення",
+  "audioInfoCompressionValue": "{percent}% від нестисненого розміру",
+  "audioInfoLocation": "Розташування",
+  "audioInfoLocationLocal": "Сховище пристрою",
+  "audioInfoLocationShared": "Спільна папка",
+  "audioInfoPcmRate": "Швидкість нестиснених даних",
+  "audioInfoFrequencyRange": "Діапазон частот",
+  "audioInfoFrequencyRangeValue": "До {frequency} (Найквіста)",
+  "audioInfoDynamicRange": "Теоретичний динамічний діапазон",
+  "audioInfoTrackGain": "Підсилення треку",
+  "audioInfoTrackPeak": "Пік треку",
+  "audioInfoAlbumGain": "Підсилення альбому",
+  "audioInfoAlbumPeak": "Пік альбому",
+  "audioInfoNoGainTags": "Немає тегів ReplayGain",
+  "audioInfoApplied": "Застосовано {gain}",
+  "audioInfoOn": "Увімк.",
+  "audioInfoOff": "Вимк.",
+  "audioInfoBypassed": "Обійдено прямим виходом",
+  "audioInfoPlayer": "Плеєр",
+  "audioInfoPlayerValue": "Вбудований плеєр Sistrum",
+  "audioInfoSignalPath": "Шлях сигналу",
+  "audioInfoPathSystem": "Системний мікшер",
+  "audioInfoPathDirect": "Прямий USB, обходить системний мікшер",
+  "audioInfoPathExclusive": "Ексклюзивний вихід, обходить системний мікшер",
+  "audioInfoDecoder": "Декодер",
+  "audioInfoHardware": "Апаратний",
+  "audioInfoSoftware": "Програмний",
+  "audioInfoBands": "Смуг: {count}",
+  "audioInfoTempo": "Темп",
+  "audioInfoResampling": "Ресемплінг",
+  "audioInfoResamplingNone": "Немає, частоти збігаються",
+  "audioInfoBitPerfect": "Бітово точний",
+  "audioInfoBitPerfectActive": "Так, незмінні семпли",
+  "audioInfoBitPerfectNo": "Ні, мікшується системою",
+  "audioInfoDevice": "Пристрій",
+  "audioInfoDeviceType": "{type, select, speaker{Динамік телефона} earpiece{Слуховий динамік} wired_headphones{Дротові навушники} wired_headset{Дротова гарнітура} line{Лінійний вихід} bluetooth{Bluetooth} bluetooth_le{Bluetooth LE Audio} usb{USB-аудіо} usb_headset{USB-гарнітура} hdmi{HDMI} dock{Док-станція} cast{Cast} hearing_aid{Слуховий апарат} airplay{AirPlay} car{Автоаудіо} other{Інше}}",
+  "audioInfoOutputRate": "Частота виходу",
+  "audioInfoOutputFormat": "Формат виходу",
+  "audioInfoDeviceRates": "Частоти пристрою",
+  "audioInfoDeviceFormats": "Формати пристрою",
+  "audioInfoAnyRate": "Будь-яка",
+  "audioInfoBuffer": "Буфер мікшера",
+  "audioInfoLatency": "Затримка виходу",
+  "audioInfoLowLatency": "Аудіо з низькою затримкою",
+  "audioInfoProAudio": "Pro-аудіо",
+  "audioInfoSupported": "Підтримується",
+  "audioInfoNotSupported": "Не підтримується",
+  "audioInfoSpatial": "Просторовий звук",
+  "audioInfoHeadTracking": "Відстеження голови",
+  "audioInfoUnavailable": "Недоступно",
+  "audioInfoFixedVolume": "Керується пристроєм",
+  "audioInfoCopy": "Копіювати звіт",
+  "audioInfoCopied": "Інформацію про аудіо скопійовано",
+  "lyricsShareTitle": "Поділитися текстом пісні",
+  "lyricsShareSelectHint": "Оберіть до {count} рядків",
+  "lyricsShareLimit": "Можна поділитися не більше ніж {count} рядками",
+  "lyricsShareAction": "Поділитися",
+  "lyricsShareError": "Не вдалося створити зображення з текстом",
+  "lyricsShareBackgroundArtwork": "Обкладинка",
+  "lyricsShareBackgroundColor": "Колір обкладинки",
+  "lyricsShareBackgroundDark": "Темний",
+  "lyricsShareBackgroundLight": "Світлий",
+  "musicHaptics": "Музична вібрація",
+  "musicHapticsDescription": "Вібрувати в такт завантажених і локальних пісень",
+  "musicHapticsSensitivity": "Чутливість",
+  "musicHapticsStrength": "Сила",
+  "listeningRewind": "Перемотати назад",
+  "listeningRewindDescription": "Перегляньте найцікавіше за останні тижні та місяці",
+  "listeningRewindChoosePeriod": "Оберіть період",
+  "listeningRewindLastWeeks": "Останні {weeks} тиж.",
+  "listeningRewindLastMonths": "Останні {months} міс.",
+  "listeningRewindThisYear": "{year} до цього часу",
+  "listeningRewindIntroTitle": "Ваш Rewind",
+  "listeningRewindIntroBody": "Погляд назад на те, що ви відтворювали з {start} до {end}.",
+  "listeningRewindMinutesTitle": "Ви слухали",
+  "listeningRewindMinutesUnit": "{minutes, plural, =1{хвилина} other{хвилин}}",
+  "listeningRewindHours": "{hours, plural, =1{Це приблизно 1 година музики} other{Це приблизно {hours} год музики}}",
+  "listeningRewindMore": "На {percent}% більше, ніж за попередній період",
+  "listeningRewindLess": "На {percent}% менше, ніж за попередній період",
+  "listeningRewindSame": "Майже так само, як за попередній період",
+  "listeningRewindTopArtistTitle": "Ваш топ-виконавець",
+  "listeningRewindArtistShare": "{percent}% вашого часу прослуховування",
+  "listeningRewindArtistsTitle": "Виконавці в ротації",
+  "listeningRewindTopTrackTitle": "Ваша топ-пісня",
+  "listeningRewindPlays": "{plays, plural, =1{1 відтворення} other{Відтворень: {plays}}}",
+  "listeningRewindTracksTitle": "Пісні на повторі",
+  "listeningRewindTopAlbumTitle": "Альбом, до якого ви поверталися",
+  "listeningRewindNewArtistsTitle": "Нові відкриття",
+  "listeningRewindNewArtistsBody": "{count, plural, =1{Ви знайшли 1 нового виконавця} other{Ви знайшли нових виконавців: {count}}}",
+  "listeningRewindRhythmTitle": "Ваш ритм прослуховування",
+  "listeningRewindPeakDay": "Найбільший день",
+  "listeningRewindFavoriteDay": "Улюблений день",
+  "listeningRewindStreak": "Найдовша серія",
+  "listeningRewindStreakDays": "{days, plural, =1{1 день} other{Днів поспіль: {days}}}",
+  "listeningRewindReplayTitle": "Не могли зупинитися",
+  "listeningRewindReplayBody": "Ви відтворили її {plays} разів {date}",
+  "listeningRewindOutroTitle": "Це ваш Rewind",
+  "listeningRewindOutroBody": "Продовжуйте слухати. Ваш наступний Rewind уже формується.",
+  "listeningRewindEmpty": "У цьому періоді ще недостатньо прослуховувань. Відтворіть музику вбудованим плеєром і поверніться пізніше.",
+  "listeningRewindLoadError": "Не вдалося завантажити ваш Rewind",
+  "listeningRewindSlide": "Слайд {index} з {count}",
+  "listeningRewindShare": "Поділитися",
+  "listeningRewindShareError": "Не вдалося поділитися вашим Rewind",
+  "listeningRewindNext": "Далі",
+  "listeningRewindPrevious": "Назад",
+  "listeningRewindMonthlyReady": "Ваші останні 4 тижні готові до перегляду",
+  "listeningRewindYearTitle": "Ваш {year} у музиці",
+  "listeningRewindYearEyebrow": "Підсумки року Rewind",
+  "listeningRewindYearBanner": "Ваші топ-виконавці, пісні та найцікавіші моменти року",
+  "listeningRewindYearIntroBody": "Усе, що ви відтворювали цього року: від першої пісні до найбільшого місяця.",
+  "listeningRewindNumbersTitle": "Ваш рік у цифрах",
+  "listeningRewindSongsLabel": "Пісні",
+  "listeningRewindArtistsLabel": "Виконавці",
+  "listeningRewindAlbumsLabel": "Альбоми",
+  "listeningRewindDaysLabel": "Днів із музикою",
+  "listeningRewindDaysShare": "Музика у {percent}% ваших днів",
+  "listeningRewindMonthsTitle": "Місяць за місяцем",
+  "listeningRewindBiggestMonthLabel": "Найбільший місяць",
+  "listeningRewindBiggestMonth": "Ваш найбільший місяць — {month}",
+  "listeningRewindMonthlyArtistsTitle": "Виконавець місяця",
+  "listeningRewindLoyalTitle": "Завжди поруч",
+  "listeningRewindLoyalBody": "{days, plural, =1{З вами 1 день} other{З вами {days} різних днів}}",
+  "listeningRewindFirstSongTitle": "З чого почався ваш рік",
+  "listeningRewindFirstSongBody": "Ваша найчастіше відтворювана пісня в перший день прослуховування, {date}",
+  "listeningRewindYearOutroTitle": "Це був ваш {year}",
+  "listeningRewindYearOutroBody": "За ще один рік чудової музики.",
+  "equalizerTitle": "Еквалайзер",
+  "equalizerDescription": "Від 5 до 31 смуги, регулятори тону, підсилення та динаміка",
+  "equalizerEnable": "Увімкнути еквалайзер",
+  "equalizerBands": "Смуги",
+  "equalizerTone": "Тон і стерео",
+  "equalizerPreamp": "Підсилення",
+  "equalizerBass": "Низькі",
+  "equalizerTreble": "Високі",
+  "equalizerBalance": "Баланс",
+  "equalizerDynamics": "Динаміка",
+  "equalizerHeadroom": "Автоматичний запас",
+  "equalizerHeadroomDescription": "Знижувати вхідне підсилення, щоб звільнити місце для підсилених частот.",
+  "equalizerLimiter": "Піковий обмежувач",
+  "equalizerLimiterDescription": "Утримувати піки нижче −0,5 dBFS, щоб зменшити кліпування.",
+  "equalizerCompressor": "Компресор",
+  "equalizerCompressorDescription": "Зменшити різницю між тихими й гучними фрагментами.",
+  "equalizerThreshold": "Поріг",
+  "equalizerRatio": "Співвідношення",
+  "equalizerAttack": "Атака",
+  "equalizerRelease": "Відпускання",
+  "equalizerPresets": "Пресети",
+  "equalizerSavePreset": "Зберегти пресет",
+  "equalizerPresetName": "Назва пресета",
+  "equalizerImport": "Імпортувати пресет",
+  "equalizerExport": "Поділитися пресетом",
+  "equalizerResetTitle": "Скинути еквалайзер?",
+  "equalizerResetDescription": "Повернути плоску криву та типові налаштування тону й динаміки. Збережені пресети буде збережено.",
+  "equalizerBypass": "Bit-perfect, прямий USB і ексклюзивні Hi-Res виходи обходять еквалайзер. Вимкніть bit-perfect, щоб використовувати еквалайзер.",
+  "equalizerEffectivePreamp": "Вхідне підсилення після запасу",
+  "equalizerDeletePreset": "Видалити пресет",
+  "equalizerCustom": "Власний",
+  "releaseTypeSingle": "Сингл",
+  "@@last_modified": "2026-04-28",
+  "updateLater": "Пізніше",
+  "@updateLater": {
+    "description": "Update button - dismiss"
+  },
+  "optionsCheckUpdates": "Перевірити наявність оновлень",
+  "optionsCheckUpdatesSubtitle": "Повідомити, коли буде доступна нова версія",
+  "optionsUpdateChannelPreview": "Отримати попередні релізи",
+  "optionsUpdateChannelWarning": "Тестовий реліз може містити помилки або неповні функції",
+  "updateAvailable": "Доступне оновлення",
+  "updateStartingDownload": "Початок завантаження...",
+  "updateDownloadFailed": "Не вдалося завантажити",
+  "updateFailedMessage": "Не вдалося завантажити оновлення",
+  "updateNewVersionReady": "Доступна нова версія",
+  "updateRequiredTitle": "Потрібне оновлення",
+  "updateRequiredNotice": "Ця версія {count} релізів і більше не підтримується. Оновіть, щоб користуватися додатком.",
+  "updateCurrent": "Поточна",
+  "updateNew": "Нова",
+  "updateDownloading": "Завантаження...",
+  "updateWhatsNew": "Що нового",
+  "updateDownloadInstall": "Завантажити та встановити",
+  "updateDontRemind": "Не нагадувати",
+  "updateViewRelease": "Переглянути випуск",
+  "updateSeeReleaseNotes": "Детальнішу інформацію див. у примітках до випуску.",
+  "notifDownloadingUpdate": "Завантаження Sistrum v{version}",
+  "notifUpdateProgress": "{received} / {total} МБ • {percentage}%",
+  "notifUpdateReady": "Оновлення готове",
+  "notifUpdateReadyBody": "Sistrum v{version} завантажена. Натисніть щоб установити.",
+  "notifUpdateFailed": "Не вдалося оновити",
+  "notifUpdateFailedBody": "Не вдалося завантажити оновлення. Спробуйте пізніше.",
+  "metadataSeparatorsDescription": "Оберіть роздільники, які розділяють імена виконавців і жанрів у вашій медіатеці. Імена зі списку «не розділяти» ніколи не розбиваються.",
+  "tagSeparatorsArtists": "Виконавці",
+  "tagSeparatorsArtistsFields": "Виконавець, Виконавець альбому, Композитор",
+  "tagSeparatorsGenre": "Жанр",
+  "tagSeparatorsAll": "Усі",
+  "tagSeparatorsAdd": "Додати роздільник",
+  "tagSeparatorsAddHint": "Роздільник",
+  "tagSeparatorsDuplicate": "Цей роздільник уже є в списку.",
+  "tagSeparatorsRemoveTitle": "Видалити роздільник?",
+  "tagSeparatorsRemoveMessage": "Його буде видалено з цього розділу. Теги, які ви вже зберегли, не змінюються.",
+  "tagKeepTogether": "Не розділяти",
+  "tagKeepTogetherDescription": "Імена зі списку ніколи не розбиваються, навіть якщо містять роздільник.",
+  "tagKeepTogetherHint": "Ім'я, наприклад Tyler, The Creator",
+  "tagKeepTogetherAdd": "Додати ім'я",
+  "tagKeepTogetherRemoveTooltip": "Видалити ім'я",
+  "artistAppearsOn": "Виступає в",
+  "tagKeepTogetherDuplicate": "Це ім'я вже є в списку.",
+  "setupChooseMusicFolder": "Вибрати теку з музикою",
+  "setupLibraryFolderDescription": "Оберіть теку, в якій зберігається ваша музика. Sistrum читає її через обмежений доступ до теки, тож дозвіл на всі файли не потрібен.",
+  "searchAlbumArtists": "Виконавці альбому",
+  "tutorialGuideTitle": "Початок роботи",
+  "tutorialGuideDesc": "Короткі поради, як знаходити, відтворювати й упорядковувати локальну музику.",
+  "backupUnsupportedVersion": "Цю резервну копію створено в іншій версії Sistrum",
+  "backupReadFailed": "Не вдалося прочитати файл резервної копії. Перевірте, чи він ще доступний",
+  "snackbarMetadataSavedIndexStale": "Метадані збережено, але медіатеку не вдалося оновити",
+  "actionGoToComposer": "Перейти до композитора",
+  "motionArtworkSubtitle": "Повільно зсувати обкладинки альбомів і обкладинку плеєра",
+  "lyricsAboveSeekBar": "Текст над смугою прокрутки",
+  "lyricsAboveSeekBarSubtitle": "Показувати над смугою прогресу в плеєрі рядок, що зараз співається",
+  "updateDownloadIntegrityFailed": "Завантажене оновлення не пройшло перевірку. Спробуйте пізніше.",
+  "updateDownloadNetworkFailed": "Не вдалося завантажити оновлення. Перевірте з'єднання і спробуйте знову.",
+  "updateInstallFailed": "Не вдалося відкрити інсталятор оновлення.",
+  "settingsUpdates": "Оновлення",
+  "settingsUpdatesSubtitle": "Перевіряти нові версії",
+  "updateCheckNow": "Перевірити зараз",
+  "updateChecking": "Перевірка…",
+  "updateUpToDate": "У вас остання версія",
+  "updateCheckFailed": "Не вдалося перевірити оновлення",
+  "retry": "Повторити"
+}

@@ -1,0 +1,2586 @@
+{
+  "libraryFilterSortSizeLargest": "Tamaño (más grande primero)",
+  "@libraryFilterSortSizeLargest": {
+    "description": "Library sort option - largest files first"
+  },
+  "libraryFilterSortSizeSmallest": "Tamaño (más pequeño primero)",
+  "@libraryFilterSortSizeSmallest": {
+    "description": "Library sort option - smallest files first"
+  },
+  "@@locale": "es_ES",
+  "libraryGenres": "Géneros",
+  "appearancePlayerView": "Vista del reproductor",
+  "appearancePlayerViewNormal": "Vista normal",
+  "appearancePlayerViewImmersive": "Vista inmersiva",
+  "settingsPlaybackSubtitle": "Reproductor, volumen, AutoMix y salida de audio",
+  "sectionVolumeAndTransitions": "Volumen y transiciones",
+  "sectionAudioOutput": "Salida de audio",
+  "usbBitPerfect": "Audio de alta resolución y sin pérdida de bits",
+  "usbBitPerfectDescription": "Mantén la precisión de la fuente en salidas compatibles. Elige a continuación entre USB directo o AAudio exclusivo; de lo contrario, la salida USB de Android requiere Android 14 o una versión posterior. Se aplica a partir de la siguiente pista, sin AutoMix ni normalización. Es posible que el volumen del sistema no controle la salida USB directa.",
+  "usbHardwareVolume": "Volumen del hardware del DAC",
+  "usbVolumeWarningTitle": "Revisa el volumen de audio",
+  "usbVolumeWarning": "El audio directo por USB puede ser mucho más alto que la reproducción normal, y es posible que los botones de volumen del teléfono no lo controlen. Baja el volumen de tu DAC o amplificador antes de comenzar. Cuando sea compatible, Sistrum configura el DAC a un máximo de −40 dB al conectarse; esto no garantiza un nivel de escucha seguro en todos los amplificadores o audífonos.",
+  "usbVolumeAccept": "Entiendo",
+  "usbVolumeUnavailable": "La reproducción está en pausa porque este DAC no cuenta con un control de volumen de hardware verificado. Baja el volumen del DAC o del amplificador; luego, si es necesario, activa la salida de volumen fijo y vuelve a seleccionar la pista.",
+  "usbFixedVolume": "Permitir salida USB de volumen fijo",
+  "usbFixedVolumeDescription": "Para DAC que no tengan un control de volumen accesible desde la app. Mantén esta opción desactivada para audífonos USB que no cuenten con su propio control de volumen. Se aplica a partir de la siguiente pista.",
+  "usbFixedVolumeWarning": "La aplicación no puede bajar el volumen en esta salida. Es posible que el audio comience al máximo y que el control deslizante de volumen del teléfono no sirva de nada. Solo continúe después de bajar el volumen en su DAC o amplificador externo. No active esta opción para audífonos que no cuenten con su propio control de volumen.",
+  "dapExclusive": "DAP de alta resolución (exclusivo de AAudio)",
+  "dapExclusiveDescription": "Utiliza Oboe/AAudio con la frecuencia y precisión originales de la pista para archivos FLAC/WAV PCM. Requiere Android 8.1 o posterior y hardware compatible. La opción de acceso exclusivo está marcada; los formatos no disponibles se reproducen de manera normal. El formato DSD requiere el controlador USB directo. Se aplica a partir de la siguiente pista.",
+  "dapExclusiveUnavailable": "El acceso exclusivo de AAudio no está disponible para esta pista y la salida actual. Se está utilizando la reproducción normal. Si usas un DAC USB, prueba con el controlador USB directo.",
+  "usbDirect": "Controlador USB directo",
+  "usbDirectDescription": "Utiliza audio USB exclusivo para FLAC/WAV, DSF/DFF y WavPack DSD, con permiso USB de Android. El DSD nativo requiere un DAC compatible y reconocido. Los demás formatos PCM se reproducen de manera normal. Se aplica a partir de la siguiente pista.",
+  "usbDsdOverPcm": "DSD sobre PCM (DoP)",
+  "usbDsdOverPcmDescription": "Actívalo solo si tu DAC es compatible explícitamente con DoP. Envía DSF/DFF y WavPack DSD dentro de una señal portadora PCM cuando no se dispone de DSD nativo. Un dispositivo incompatible podría reproducir ruido; déjalo desactivado para audífonos USB comunes.",
+  "usbDsdUnsupported": "No se admite este formato DSD ni este DAC conectado. Se detuvo la reproducción.",
+  "usbPermissionDenied": "No se concedió el permiso USB. Se está utilizando la reproducción normal.",
+  "usbBitPerfectPending": "A la espera de la próxima pista y de una salida USB compatible.",
+  "usbBitPerfectNoDevice": "No hay ningún DAC USB conectado. Se está utilizando la salida de audio normal.",
+  "usbBitPerfectFallback": "Este dispositivo o formato de audio no admite la salida con fidelidad bit a bit. Se está utilizando la reproducción normal.",
+  "usbBitPerfectRouteChanged": "La conexión de audio USB ha cambiado. La reproducción se ha detenido; selecciona una pista para volver a conectarte.",
+  "nowPlayingVolume": "Volúmen",
+  "@nowPlayingVolume": {
+    "description": "System volume control label in the Sistrum player"
+  },
+  "appearanceGlassClarity": "Transparencia del vidrio",
+  "appearanceGlassOutlines": "Contornos de cristal",
+  "appearanceGlassOutlinesSubtitle": "Muestra un borde suave alrededor del cristal de Sistrum. Desactivarlo no cambia el cristal en sí.",
+  "appearanceGlassClaritySubtitle": "Ajusta la transparencia en los menús y la navegación de Sistrum. Se conserva el contraste del texto.",
+  "appearanceGlassTinted": "Tintado",
+  "appearanceGlassClear": "Borrar",
+  "appearanceGlassClearPerformance": "El cristal muy transparente puede consumir más batería y ir menos fluido en dispositivos antiguos. Reduce la claridad si hace falta.",
+  "appearanceGlassQuality": "Calidad del cristal",
+  "appearanceGlassQualityAuto": "Automático",
+  "appearanceGlassQualityLite": "Lite",
+  "appearanceGlassQualityFull": "Completa",
+  "appearanceGlassQualityOff": "Desactivado",
+  "appearanceGlassQualitySubtitle": "Auto elige Completa, Lite o Desactivado para este dispositivo. Lite omite la refracción para ahorrar batería.",
+  "appearanceGlassLevelFrosted": "Esmerilado",
+  "appearanceGlassLevelSoft": "Suave",
+  "appearanceGlassLevelBalanced": "Equilibrado",
+  "appearanceGlassLevelClear": "Transparente",
+  "appearanceGlassLevelCrystal": "Cristal",
+  "appearanceGlassClarityOff": "El cristal está desactivado. Elige Auto, Lite o Completa para ajustar la claridad.",
+  "appearanceGlassClarityDeviceOpaque": "El cristal es opaco en este dispositivo. Elige Lite o Completa para ajustar la claridad.",
+  "appearanceGlassClarityContrast": "Tu sistema pide más contraste, así que el cristal sigue opaco. Elige Lite o Completa para usarlo igualmente; el contraste del texto se mantiene.",
+  "appearanceGlassAutoMeasured": "Medido en este dispositivo: Auto usa {quality}.",
+  "appearanceGlassClarityAutoFrosted": "Auto midió este dispositivo y usa Esmerilado. Elige Lite o Completa para ajustar la claridad.",
+  "appName": "Sistrum",
+  "@appName": {
+    "description": "App name - DO NOT TRANSLATE"
+  },
+  "navHome": "Inicio",
+  "@navHome": {
+    "description": "Bottom navigation - Home tab"
+  },
+  "navLibrary": "Biblioteca",
+  "@navLibrary": {
+    "description": "Bottom navigation - Library tab"
+  },
+  "homeTitle": "Inicio",
+  "@homeTitle": {
+    "description": "Home screen title"
+  },
+  "libraryKindAll": "Todo",
+  "@libraryKindAll": {
+    "description": "Filter chip - show all items"
+  },
+  "libraryKindSingles": "Pistas",
+  "@libraryKindSingles": {
+    "description": "Filter chip - show singles only"
+  },
+  "homeLatestReleases": "Últimos lanzamientos de tu biblioteca",
+  "artistPopular": "Populares",
+  "libraryRecentlyAdded": "Agregados recientemente",
+  "homeChooseLibraryFolder": "Elige una carpeta de música en los ajustes de la biblioteca local.",
+  "homeLibraryEmpty": "Añade música a las carpetas de tu biblioteca y, después, analiza la biblioteca.",
+  "libraryEmptyCollection": "Tu música aparecerá aquí",
+  "settingsTitle": "Ajustes",
+  "@settingsTitle": {
+    "description": "Settings screen title"
+  },
+  "settingsAppearance": "Apariencia",
+  "@settingsAppearance": {
+    "description": "Settings section - visual customization"
+  },
+  "settingsAbout": "Acerca de",
+  "@settingsAbout": {
+    "description": "Settings section - app info"
+  },
+  "appearanceTitle": "Apariencia",
+  "@appearanceTitle": {
+    "description": "Appearance settings page title"
+  },
+  "appearanceThemeSystem": "Sistema",
+  "@appearanceThemeSystem": {
+    "description": "Follow system theme"
+  },
+  "appearanceThemeLight": "Claro",
+  "@appearanceThemeLight": {
+    "description": "Light theme"
+  },
+  "appearanceThemeDark": "Oscuro",
+  "@appearanceThemeDark": {
+    "description": "Dark theme"
+  },
+  "trackRemoveReplayGain": "Eliminar ReplayGain",
+  "selectionRemoveReplayGainCount": "Eliminar RG ({count})",
+  "@selectionRemoveReplayGainCount": {
+    "description": "Compact selection action label. RG abbreviates ReplayGain; keep this short for a two-column toolbar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionReplayGainCount": "ReplayGain ({count})",
+  "@selectionReplayGainCount": {
+    "description": "Batch selection action button label for ReplayGain",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchConfirmTitle": "Agregar ReplayGain",
+  "@replayGainBatchConfirmTitle": {
+    "description": "Title of the batch ReplayGain confirmation dialog"
+  },
+  "replayGainBatchConfirmMessage": "¿Analizar el volumen y escribir las etiquetas ReplayGain en {count} pista(s)?",
+  "@replayGainBatchConfirmMessage": {
+    "description": "Message of the batch ReplayGain confirmation dialog",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchAnalyzing": "Analizando ReplayGain...",
+  "@replayGainBatchAnalyzing": {
+    "description": "Progress dialog title while batch scanning ReplayGain"
+  },
+  "replayGainBatchSuccess": "Se agregaron las etiquetas ReplayGain a {success} de {total} pistas",
+  "@replayGainBatchSuccess": {
+    "description": "Snackbar after batch ReplayGain completes",
+    "placeholders": {
+      "success": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainUnsupportedDecoder": "Algunas pistas no se pudieron analizar porque el decodificador de ReplayGain no es compatible con su códec de audio. Los archivos no se modificaron.",
+  "metadataSeparators": "Separadores de etiquetas",
+  "metadataSeparatorInvalid": "Usa de 1 a 16 caracteres sin saltos de línea ni caracteres de control.",
+  "settingDisabled": "Desactivado",
+  "@settingDisabled": {
+    "description": "Extension status - inactive"
+  },
+  "aboutTitle": "Acerca de",
+  "@aboutTitle": {
+    "description": "About page title"
+  },
+  "aboutApp": "Aplicación",
+  "@aboutApp": {
+    "description": "Section for app info"
+  },
+  "aboutVersion": "Versión",
+  "@aboutVersion": {
+    "description": "Version info label"
+  },
+  "aboutDeveloperOptions": "Opciones de desarrollador",
+  "aboutDeveloperOptionsEnabled": "Opciones de desarrollador activadas",
+  "aboutPerformanceHud": "HUD de rendimiento",
+  "aboutPerformanceHudSubtitle": "Muestra los tiempos de construcción y rasterizado de cada fotograma sobre todas las pantallas.",
+  "aboutHideDeveloperOptions": "Ocultar opciones de desarrollador",
+  "aboutBarSampler": "Muestreo de la barra inferior",
+  "aboutBarSamplerSubtitle": "Hace que la barra inferior siga el brillo de la página que tiene detrás. Desactívalo para medir su coste.",
+  "aboutHeaderBandBlur": "Desenfoque de la banda de cabecera",
+  "aboutHeaderBandBlurSubtitle": "Desenfoca la banda tras las cabeceras al desplazarse. Desactívalo para medir su coste; el tinte se mantiene.",
+  "aboutRemeasureGlass": "Volver a medir el cristal Auto",
+  "aboutRemeasureGlassSubtitle": "Auto vuelve a tomar tiempos de fotograma y elige Completa, Lite o Lite esmerilado.",
+  "aboutAppDescription": "Reproduce y organiza tu música local, con edición de metadatos y letras.",
+  "trackMetadataShare": "Compartir",
+  "@trackMetadataShare": {
+    "description": "Action button - share track"
+  },
+  "setupGrantPermission": "Conceder permiso",
+  "@setupGrantPermission": {
+    "description": "Button to request permission"
+  },
+  "setupOpenSettings": "Abrir ajustes",
+  "@setupOpenSettings": {
+    "description": "Button to open system settings"
+  },
+  "setupPermissionDeniedMessage": "Permiso denegado. Por favor, conceda todos los permisos para continuar.",
+  "@setupPermissionDeniedMessage": {
+    "description": "Error when permission denied"
+  },
+  "setupPermissionRequired": "Permiso de {permissionType} requerido",
+  "@setupPermissionRequired": {
+    "description": "Generic permission required title",
+    "placeholders": {
+      "permissionType": {
+        "type": "String",
+        "description": "Type of permission (Storage/Notification)"
+      }
+    }
+  },
+  "setupPermissionRequiredMessage": "Se requiere un permiso {permissionType} para la mejor experiencia. Puedes cambiar esto más tarde en ajustes.",
+  "@setupPermissionRequiredMessage": {
+    "description": "Generic permission required message",
+    "placeholders": {
+      "permissionType": {
+        "type": "String"
+      }
+    }
+  },
+  "setupStorageGranted": "¡Permiso de almacenamiento concedido!",
+  "@setupStorageGranted": {
+    "description": "Success message for storage permission"
+  },
+  "setupStorageRequired": "Permiso de almacenamiento requerido",
+  "@setupStorageRequired": {
+    "description": "Title when storage permission needed"
+  },
+  "setupStorageDescription": "Permite el acceso al almacenamiento para analizar y editar tus archivos de música locales.",
+  "setupNotificationGranted": "¡Acceso a las notificaciones permitido!",
+  "@setupNotificationGranted": {
+    "description": "Success message for notification permission"
+  },
+  "setupNotificationEnable": "Activar notificaciones",
+  "@setupNotificationEnable": {
+    "description": "Button to enable notifications"
+  },
+  "setupEnableNotifications": "Activar notificaciones",
+  "@setupEnableNotifications": {
+    "description": "Button to enable notifications"
+  },
+  "setupNotificationBackgroundDescription": "Permite los controles de reproducción y las notificaciones de progreso de los análisis locales.",
+  "setupSkipForNow": "Omitir por ahora",
+  "@setupSkipForNow": {
+    "description": "Skip button text"
+  },
+  "setupNext": "Siguiente",
+  "@setupNext": {
+    "description": "Next button text"
+  },
+  "setupGetStarted": "Empezar",
+  "@setupGetStarted": {
+    "description": "Final setup button"
+  },
+  "setupLanguageTitle": "Elegir idioma",
+  "@setupLanguageTitle": {
+    "description": "Title for the language selection step in setup"
+  },
+  "setupLanguageDescription": "Selecciona tu idioma preferido para la aplicación. Puedes cambiar esto luego en Configuración.",
+  "@setupLanguageDescription": {
+    "description": "Description for the language selection step in setup"
+  },
+  "setupLanguageSystemDefault": "Idioma predeterminado",
+  "@setupLanguageSystemDefault": {
+    "description": "Option to use the system language"
+  },
+  "dialogCancel": "Cancelar",
+  "@dialogCancel": {
+    "description": "Dialog button - cancel action"
+  },
+  "dialogSave": "Guardar",
+  "@dialogSave": {
+    "description": "Dialog button - save changes"
+  },
+  "dialogDelete": "Eliminar",
+  "@dialogDelete": {
+    "description": "Dialog button - delete item"
+  },
+  "dialogRetry": "Volver a intentar",
+  "@dialogRetry": {
+    "description": "Dialog button - retry action"
+  },
+  "dialogClear": "Borrar",
+  "@dialogClear": {
+    "description": "Dialog button - clear items"
+  },
+  "dialogDone": "Hecho",
+  "@dialogDone": {
+    "description": "Dialog button - action completed"
+  },
+  "dialogRemove": "Eliminar",
+  "@dialogRemove": {
+    "description": "Dialog button - remove item"
+  },
+  "dialogDeleteSelectedTitle": "Borrar Seleccionados",
+  "@dialogDeleteSelectedTitle": {
+    "description": "Dialog title - delete selected items"
+  },
+  "dialogDeleteSelectedMessage": "¿Eliminar {count} {count, plural, =1{pista} other{pistas}} del historial?\n\nEsto también eliminará los archivos del almacenamiento.",
+  "@dialogDeleteSelectedMessage": {
+    "description": "Dialog message - delete selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3u": "Exportar como M3U8",
+  "@collectionExportM3u": {
+    "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
+  },
+  "collectionExportM3uDone": "Exportado {exported} de {total} pistas",
+  "@collectionExportM3uDone": {
+    "description": "Snackbar after M3U8 export; tracks without a local file are not exported",
+    "placeholders": {
+      "exported": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3uNone": "No hay archivos de audio locales para exportar",
+  "collectionExportM3uFailed": "Exportación fallida",
+  "@collectionExportM3uFailed": {
+    "description": "Snackbar when writing or sharing the M3U8 export fails"
+  },
+  "libraryReviewDuplicates": "Revisar duplicados",
+  "@libraryReviewDuplicates": {
+    "description": "Library settings row opening the duplicate review sheet"
+  },
+  "libraryReviewDuplicatesSubtitle": "Encontrar pistas almacenadas más de una vez",
+  "@libraryReviewDuplicatesSubtitle": {
+    "description": "Subtitle for the duplicate review settings row"
+  },
+  "duplicatesTitle": "Duplicados",
+  "@duplicatesTitle": {
+    "description": "Title of the duplicate review sheet"
+  },
+  "duplicatesEmpty": "No se han encontrado pistas duplicadas.",
+  "@duplicatesEmpty": {
+    "description": "Shown when the duplicate review sheet finds nothing"
+  },
+  "duplicatesKeepBest": "Mantener mejor",
+  "@duplicatesKeepBest": {
+    "description": "Button that deletes all but the highest-quality copy in a duplicate group"
+  },
+  "duplicatesKeepBestAll": "Lo mejor para todos",
+  "@duplicatesKeepBestAll": {
+    "description": "Button that keeps the highest-quality copy in every duplicate group and deletes the rest"
+  },
+  "duplicatesKeepBestAllMessage": "¿Quieres conservar la mejor copia de {groupCount} {groupCount, plural, =1{track} other{tracks}} y eliminar {count} copias de menor calidad {count, plural, =1{copy} other{copies}}?\n\nLos archivos eliminados se borrarán del almacenamiento.",
+  "@duplicatesKeepBestAllMessage": {
+    "description": "Confirmation message for keeping the best copy across every duplicate group",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "groupCount": {
+        "type": "int"
+      }
+    }
+  },
+  "duplicatesKeepBestMessage": "¿Eliminar {count} copias de menor calidad del \"{trackName}\"?",
+  "@duplicatesKeepBestMessage": {
+    "description": "Confirmation message for the keep-best action",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicatesDeleteCopyMessage": "¿Eliminar esta copia de \"{trackName}\"?",
+  "@duplicatesDeleteCopyMessage": {
+    "description": "Confirmation message for deleting one duplicate copy",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarDeletedTracks": "Eliminado {count} {count, plural, =1{pista} other{pistas}}",
+  "@snackbarDeletedTracks": {
+    "description": "Snackbar - tracks deleted",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarCannotOpenFile": "No se puede abrir el archivo: {error}",
+  "@snackbarCannotOpenFile": {
+    "description": "Snackbar - file open error",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarFileNotFound": "Archivo no encontrado",
+  "@snackbarFileNotFound": {
+    "description": "Snackbar - file doesn't exist"
+  },
+  "errorRateLimited": "Límite excedido",
+  "@errorRateLimited": {
+    "description": "Error title - too many requests"
+  },
+  "errorRateLimitedMessage": "Demasiadas solicitudes. Por favor, espere un momento antes de buscar de nuevo.",
+  "@errorRateLimitedMessage": {
+    "description": "Error message - rate limit explanation"
+  },
+  "searchEmptyResultSubtitle": "Prueba con otra palabra clave",
+  "@searchEmptyResultSubtitle": {
+    "description": "Subtitle shown under the empty search result state on the home screen"
+  },
+  "actionPause": "Pausar",
+  "@actionPause": {
+    "description": "Action button - pause download"
+  },
+  "actionResume": "Reanudar",
+  "@actionResume": {
+    "description": "Action button - resume download"
+  },
+  "actionCancel": "Cancelar",
+  "@actionCancel": {
+    "description": "Action button - cancel operation"
+  },
+  "actionSelectAll": "Seleccionar Todo",
+  "@actionSelectAll": {
+    "description": "Action button - select all items"
+  },
+  "actionDeselect": "Deseleccionar",
+  "@actionDeselect": {
+    "description": "Action button - deselect all"
+  },
+  "selectionSelected": "{count} seleccionado",
+  "@selectionSelected": {
+    "description": "Selection count indicator",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionAllSelected": "Todas las pistas seleccionadas",
+  "@selectionAllSelected": {
+    "description": "Status - all items selected"
+  },
+  "selectionSelectToDelete": "Seleccionar pistas a eliminar",
+  "@selectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "searchSongs": "Canciones",
+  "@searchSongs": {
+    "description": "Search result category - songs"
+  },
+  "searchArtists": "Artistas",
+  "@searchArtists": {
+    "description": "Search result category - artists"
+  },
+  "searchAlbums": "Álbumes",
+  "@searchAlbums": {
+    "description": "Search result category - albums"
+  },
+  "searchPlaylists": "Listas de reproducción",
+  "@searchPlaylists": {
+    "description": "Search result category - playlists"
+  },
+  "searchSortTitle": "Ordenar resultados",
+  "@searchSortTitle": {
+    "description": "Bottom sheet title for search sort options"
+  },
+  "searchSortTitleAZ": "Nombre (A-Z)",
+  "@searchSortTitleAZ": {
+    "description": "Sort option - title ascending"
+  },
+  "searchSortTitleZA": "Nombre (Z-A)",
+  "@searchSortTitleZA": {
+    "description": "Sort option - title descending"
+  },
+  "searchSortArtistAZ": "Artista (A-Z)",
+  "@searchSortArtistAZ": {
+    "description": "Sort option - artist ascending"
+  },
+  "searchSortArtistZA": "Artista (Z-A)",
+  "@searchSortArtistZA": {
+    "description": "Sort option - artist descending"
+  },
+  "searchSortDateOldest": "Fecha de lanzamiento (antiguo)",
+  "@searchSortDateOldest": {
+    "description": "Sort option - oldest release first"
+  },
+  "searchSortDateNewest": "Fecha de lanzamiento (reciente)",
+  "@searchSortDateNewest": {
+    "description": "Sort option - newest release first"
+  },
+  "tooltipPlay": "Reproducir",
+  "@tooltipPlay": {
+    "description": "Tooltip - play button"
+  },
+  "logTitle": "Registros",
+  "@logTitle": {
+    "description": "Logs screen title"
+  },
+  "logCopied": "Registros copiados al portapapeles",
+  "@logCopied": {
+    "description": "Snackbar - logs copied"
+  },
+  "logSearchHint": "Buscar registros...",
+  "@logSearchHint": {
+    "description": "Log search placeholder"
+  },
+  "logFilterLevel": "Nivel",
+  "@logFilterLevel": {
+    "description": "Filter by log level"
+  },
+  "logFilterSection": "Filtrar",
+  "@logFilterSection": {
+    "description": "Filter section title"
+  },
+  "logShareLogs": "Compartir registros",
+  "@logShareLogs": {
+    "description": "Share button tooltip"
+  },
+  "logClearLogs": "Borrar registros",
+  "@logClearLogs": {
+    "description": "Clear button tooltip"
+  },
+  "logClearLogsTitle": "Limpiar registros",
+  "@logClearLogsTitle": {
+    "description": "Clear logs dialog title"
+  },
+  "logClearLogsMessage": "¿Estás seguro qué deseas limpiar todos los registros?",
+  "@logClearLogsMessage": {
+    "description": "Clear logs confirmation message"
+  },
+  "logFilterBySeverity": "Filtrar los registros por gravedad",
+  "@logFilterBySeverity": {
+    "description": "Filter dialog title"
+  },
+  "logNoLogsYet": "No hay registros aún",
+  "@logNoLogsYet": {
+    "description": "Empty state title"
+  },
+  "logNoLogsYetSubtitle": "Los registros aparecerán aquí mientras usas la aplicación",
+  "@logNoLogsYetSubtitle": {
+    "description": "Empty state subtitle"
+  },
+  "logEntriesFiltered": "Entradas ({count} filtradas)",
+  "@logEntriesFiltered": {
+    "description": "Log count with filter active",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logEntries": "Entradas ({count})",
+  "@logEntries": {
+    "description": "Total log count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionLyrics": "Letras",
+  "@sectionLyrics": {
+    "description": "Settings section header"
+  },
+  "lyricsKeepScreenOn": "Mantener la pantalla encendida mientras se ven las letras de las canciones",
+  "lyricsKeepScreenOnSubtitle": "Evitar que la pantalla se apague mientras están abiertas las letras de las canciones, incluso cuando la reproducción está en pausa.",
+  "sectionColor": "Colores",
+  "@sectionColor": {
+    "description": "Settings section header"
+  },
+  "sectionTheme": "Tema",
+  "@sectionTheme": {
+    "description": "Settings section header"
+  },
+  "sectionLanguage": "Idioma",
+  "@sectionLanguage": {
+    "description": "Settings section header for language"
+  },
+  "appearanceLanguage": "Idioma de la aplicación",
+  "@appearanceLanguage": {
+    "description": "Language setting title"
+  },
+  "settingsAppearanceSubtitle": "Tema, colores, pantalla",
+  "@settingsAppearanceSubtitle": {
+    "description": "Appearance settings description"
+  },
+  "settingsLogsSubtitle": "Ver registros de aplicaciones para depuración",
+  "@settingsLogsSubtitle": {
+    "description": "Logs settings description"
+  },
+  "pressBackAgainToExit": "Presione de nuevo para salir",
+  "@pressBackAgainToExit": {
+    "description": "Exit confirmation message"
+  },
+  "tracksCount": "{count, plural, =1{1 pista} other{{count} pistas}}",
+  "@tracksCount": {
+    "description": "Track count display",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trackMetadata": "Información",
+  "@trackMetadata": {
+    "description": "Tab title - track metadata"
+  },
+  "trackLyrics": "Letras",
+  "@trackLyrics": {
+    "description": "Tab title - lyrics"
+  },
+  "trackAlbum": "Álbum",
+  "@trackAlbum": {
+    "description": "Metadata label - album name"
+  },
+  "trackCopiedToClipboard": "Copiado al portapapeles",
+  "@trackCopiedToClipboard": {
+    "description": "Snackbar - content copied"
+  },
+  "snackbarDeleteTracksFailed": "No se {count, plural, =1{pudo eliminar {count} pista} other{pudieron eliminar {count} pistas}}. Revisa el acceso al almacenamiento e inténtalo de nuevo.",
+  "dateDaysAgo": "Hace {count} días",
+  "@dateDaysAgo": {
+    "description": "Relative date - days ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionDeleteSelected": "Borrar seleccionados",
+  "@collectionDeleteSelected": {
+    "description": "Button - delete selected tracks"
+  },
+  "collectionDeleteMessage": "¿Eliminar {count} {count, plural, =1{pista} other{pistas}} del historial?\n\nEsto también eliminará los archivos del almacenamiento.",
+  "@collectionDeleteMessage": {
+    "description": "Delete confirmation with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionTapToSelect": "Toca las pistas para seleccionar",
+  "@collectionTapToSelect": {
+    "description": "Selection hint"
+  },
+  "collectionDeleteCount": "¡Eliminar {count} {count, plural, =1{pista} other{pistas}}",
+  "@collectionDeleteCount": {
+    "description": "Delete button text with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionSelectToDelete": "Seleccionar pistas a eliminar",
+  "@collectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "collectionDiscHeader": "Disco {discNumber}",
+  "@collectionDiscHeader": {
+    "description": "Header for disc separator in multi-disc albums",
+    "placeholders": {
+      "discNumber": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "settingsLocalLibrary": "Librería local",
+  "@settingsLocalLibrary": {
+    "description": "Settings menu item - local library"
+  },
+  "settingsLocalLibrarySubtitle": "Escanear música y detectar duplicados",
+  "@settingsLocalLibrarySubtitle": {
+    "description": "Subtitle for local library settings"
+  },
+  "settingsCache": "Almacenamiento & caché",
+  "@settingsCache": {
+    "description": "Settings menu item - cache management"
+  },
+  "settingsCacheSubtitle": "Ver tamaño y borrar datos en caché",
+  "@settingsCacheSubtitle": {
+    "description": "Subtitle for cache management menu"
+  },
+  "libraryTitle": "Librería local",
+  "@libraryTitle": {
+    "description": "Library settings page title"
+  },
+  "libraryScanSettings": "Configuración de escaneo",
+  "@libraryScanSettings": {
+    "description": "Section header for scan settings"
+  },
+  "libraryFolderHint": "Toque para seleccionar la carpeta",
+  "@libraryFolderHint": {
+    "description": "Placeholder when no folder selected"
+  },
+  "libraryAddFolder": "Añadir carpeta de biblioteca",
+  "@libraryAddFolder": {
+    "description": "Action to add another local library source"
+  },
+  "libraryAddFolderSubtitle": "Almacenamiento interno, tarjeta SD, o otro drive externo",
+  "@libraryAddFolderSubtitle": {
+    "description": "Supported storage locations for local library sources"
+  },
+  "librarySourceOffline": "Offline. Reconecta el almacenamiento para restaurar estas pistas",
+  "@librarySourceOffline": {
+    "description": "Library source is temporarily disconnected"
+  },
+  "librarySourceDisabled": "Desactivado",
+  "@librarySourceDisabled": {
+    "description": "Library source has been disabled by the user"
+  },
+  "librarySourceScanCount": "{scanned} archivos de {total} escaneados ({progress}%)",
+  "@librarySourceScanCount": {
+    "description": "Live progress for one library folder scan",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryExternalStorage": "Almacenamiento externo",
+  "@libraryExternalStorage": {
+    "description": "Label for a removable or external library source"
+  },
+  "libraryRemoveFolder": "Eliminar carpeta de biblioteca",
+  "@libraryRemoveFolder": {
+    "description": "Action to remove one indexed library source"
+  },
+  "libraryRemoveFolderMessage": "¿Deseas eliminar esta carpeta y sus pistas indexadas de Sistrum? Los archivos de audio almacenados no se borrarán.",
+  "@libraryRemoveFolderMessage": {
+    "description": "Confirmation shown before removing a library source"
+  },
+  "libraryUnreadableFiles": "{count, plural, =1{No se pudo leer 1 archivo} other{No se pudieron leer {count} archivos}}",
+  "@libraryUnreadableFiles": {
+    "description": "Count of files the last scan of a library folder skipped because it could not read them",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryUnreadableFilesTitle": "Archivos ilegibles",
+  "@libraryUnreadableFilesTitle": {
+    "description": "Title of the list of files a library scan could not read, and the action that opens it"
+  },
+  "libraryUnreadableFilesSubtitle": "Estos archivos se omitieron de tu biblioteca. Pueden estar dañados, aún descargándose o bloqueados por la app de almacenamiento.",
+  "@libraryUnreadableFilesSubtitle": {
+    "description": "Explanation above the list of files a library scan could not read"
+  },
+  "libraryUnreadableFilesAction": "Ver qué archivos y por qué",
+  "@libraryUnreadableFilesAction": {
+    "description": "Subtitle of the library folder action that lists unreadable files"
+  },
+  "libraryUnreadableFilesMore": "{count, plural, =1{1 archivo más no aparece en la lista} other{{count} archivos más no aparecen en la lista}}",
+  "@libraryUnreadableFilesMore": {
+    "description": "Note below the unreadable files list when the scan skipped more files than it lists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryShowDuplicateIndicator": "Mostrar indicador de duplicados",
+  "@libraryShowDuplicateIndicator": {
+    "description": "Toggle for duplicate indicator in search"
+  },
+  "libraryShowDuplicateIndicatorSubtitle": "Mostrar al buscar canciones existentes",
+  "@libraryShowDuplicateIndicatorSubtitle": {
+    "description": "Subtitle for duplicate indicator toggle"
+  },
+  "libraryAutoScan": "Escaneo automático",
+  "@libraryAutoScan": {
+    "description": "Setting for automatic library scanning"
+  },
+  "libraryAutoScanSubtitle": "Escanear automáticamente tu librería por nuevos archivos",
+  "@libraryAutoScanSubtitle": {
+    "description": "Subtitle for auto scan setting"
+  },
+  "libraryAutoScanOff": "Apagado",
+  "@libraryAutoScanOff": {
+    "description": "Auto scan disabled"
+  },
+  "libraryAutoScanOnOpen": "Cada vez que la aplicación se abra",
+  "@libraryAutoScanOnOpen": {
+    "description": "Auto scan when app opens"
+  },
+  "libraryAutoScanDaily": "Diariamente",
+  "@libraryAutoScanDaily": {
+    "description": "Auto scan once per day"
+  },
+  "libraryAutoScanWeekly": "Semanalmente",
+  "@libraryAutoScanWeekly": {
+    "description": "Auto scan once per week"
+  },
+  "libraryActions": "Acciones",
+  "@libraryActions": {
+    "description": "Section header for library actions"
+  },
+  "libraryScan": "Escanear librería",
+  "@libraryScan": {
+    "description": "Button to start library scan"
+  },
+  "libraryScanSubtitle": "Escanear archivos de audio",
+  "@libraryScanSubtitle": {
+    "description": "Subtitle for scan button"
+  },
+  "libraryScanSelectFolderFirst": "Primero seleccione una carpeta",
+  "@libraryScanSelectFolderFirst": {
+    "description": "Message when trying to scan without folder"
+  },
+  "libraryCleanupMissingFiles": "Limpiar archivos faltantes",
+  "@libraryCleanupMissingFiles": {
+    "description": "Button to remove entries for missing files"
+  },
+  "libraryCleanupMissingFilesSubtitle": "Remover entradas para archivos que ya no existen",
+  "@libraryCleanupMissingFilesSubtitle": {
+    "description": "Subtitle for cleanup button"
+  },
+  "libraryClear": "Limpiar librería",
+  "@libraryClear": {
+    "description": "Button to clear all library entries"
+  },
+  "libraryClearSubtitle": "Remover todas las canciones escaneadas",
+  "@libraryClearSubtitle": {
+    "description": "Subtitle for clear button"
+  },
+  "libraryClearConfirmTitle": "Limpiar librería",
+  "@libraryClearConfirmTitle": {
+    "description": "Dialog title for clear confirmation"
+  },
+  "libraryClearConfirmMessage": "Esto removerá todas las canciones escaneadas de tu librería. Los archivos de música no serán eliminados.",
+  "@libraryClearConfirmMessage": {
+    "description": "Dialog message for clear confirmation"
+  },
+  "libraryAbout": "Acerca de la librería local",
+  "@libraryAbout": {
+    "description": "Section header for about info"
+  },
+  "libraryAboutDescription": "Analiza tus carpetas de música y explora las etiquetas guardadas en los archivos de audio locales. Admite FLAC, ALAC, M4A, MP3, Opus, OGG, WAV, AIFF y APE.",
+  "libraryTracksUnit": "{count, plural, =1{pista} other{pistas}}",
+  "@libraryTracksUnit": {
+    "description": "Unit label for tracks count (without the number itself)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryFilesUnit": "{count, plural, =1{archivo} other{archivos}}",
+  "@libraryFilesUnit": {
+    "description": "Unit label for files count during library scanning",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryLastScanned": "Último escaneo: {time}",
+  "@libraryLastScanned": {
+    "description": "Last scan time display",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryLastScannedNever": "Nunca",
+  "@libraryLastScannedNever": {
+    "description": "Shown when library has never been scanned"
+  },
+  "libraryScanning": "Escaneando...",
+  "@libraryScanning": {
+    "description": "Status during scan"
+  },
+  "libraryScanFinalizing": "Finalizando la biblioteca...",
+  "@libraryScanFinalizing": {
+    "description": "Status shown after file scanning finishes but library persistence is still running"
+  },
+  "libraryScanPaused": "Análisis en pausa",
+  "@libraryScanPaused": {
+    "description": "Status shown while a library scan is paused by the user"
+  },
+  "libraryScanProgress": "{progress}% de {total} archivos",
+  "@libraryScanProgress": {
+    "description": "Scan progress display",
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryRemovedMissingFiles": "Eliminados {count} archivos faltantes de la biblioteca",
+  "@libraryRemovedMissingFiles": {
+    "description": "Snackbar after cleanup",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryCleared": "Biblioteca vaciada",
+  "@libraryCleared": {
+    "description": "Snackbar after clearing library"
+  },
+  "libraryStorageAccessRequired": "Permiso de acceso al almacenamiento requerido",
+  "@libraryStorageAccessRequired": {
+    "description": "Dialog title for storage permission"
+  },
+  "libraryStorageAccessMessage": "Sistrum necesita acceso al almacenamiento para escanear tu biblioteca musical. Por favor, concede el permiso en los ajustes.",
+  "@libraryStorageAccessMessage": {
+    "description": "Dialog message for storage permission"
+  },
+  "libraryFilterReset": "Restablecer",
+  "@libraryFilterReset": {
+    "description": "Reset all filters button"
+  },
+  "libraryFilterFormat": "Formato",
+  "@libraryFilterFormat": {
+    "description": "Filter section - file format"
+  },
+  "timeJustNow": "Hace un momento",
+  "@timeJustNow": {
+    "description": "Relative time - less than a minute ago"
+  },
+  "timeMinutesAgo": "{count, plural, =1{hace 1 minuto} other{{count} minutos atrás}}",
+  "@timeMinutesAgo": {
+    "description": "Relative time - minutes ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{count, plural, =1{1 hora atrás} other{{count} horas atrás}}",
+  "@timeHoursAgo": {
+    "description": "Relative time - hours ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tutorialSearchTitle": "Buscando música",
+  "@tutorialSearchTitle": {
+    "description": "Tutorial search page title"
+  },
+  "tutorialSearchDesc": "Busca canciones, artistas y álbumes locales después de analizar tu biblioteca.",
+  "tutorialLibraryTitle": "Tu biblioteca",
+  "@tutorialLibraryTitle": {
+    "description": "Tutorial library page title"
+  },
+  "tutorialLibraryDesc": "Tu música analizada se organiza en canciones, artistas, álbumes y listas de reproducción.",
+  "tutorialLibraryTip1": "Explora y busca las pistas que ya tienes en el dispositivo",
+  "tutorialLibraryTip2": "Toca una canción para reproducirla con el reproductor integrado",
+  "@tutorialLibraryTip2": {
+    "description": "Tutorial library tip 2"
+  },
+  "tutorialLibraryTip3": "Explora canciones, álbumes y listas de reproducción en vista de lista o de cuadrícula",
+  "@tutorialLibraryTip3": {
+    "description": "Tutorial library tip 3"
+  },
+  "tutorialSettingsTitle": "Personaliza tu experiencia",
+  "@tutorialSettingsTitle": {
+    "description": "Tutorial settings page title"
+  },
+  "tutorialSettingsDesc": "Ajusta la reproducción, el análisis de la biblioteca, las letras, la apariencia de Sistrum y el almacenamiento local.",
+  "tutorialSettingsTip1": "Gestiona las carpetas de música y el acceso a los archivos locales",
+  "tutorialSettingsTip2": "Configura tu biblioteca local, la reproducción y la apariencia.",
+  "@tutorialSettingsTip2": {
+    "description": "Tutorial settings tip 2"
+  },
+  "tutorialSettingsTip3": "Personaliza el tema y el aspecto de la aplicación",
+  "@tutorialSettingsTip3": {
+    "description": "Tutorial settings tip 3"
+  },
+  "tutorialReadyMessage": "Elige una carpeta de música, analiza tu biblioteca y empieza a escuchar.",
+  "libraryForceFullScan": "Forzar análisis completo",
+  "@libraryForceFullScan": {
+    "description": "Button to force a complete rescan of library"
+  },
+  "libraryForceFullScanSubtitle": "Volver a escanear archivos, ignorando caché",
+  "@libraryForceFullScanSubtitle": {
+    "description": "Subtitle for force full scan button"
+  },
+  "cacheTitle": "Almacenamiento y caché",
+  "@cacheTitle": {
+    "description": "Cache management page title"
+  },
+  "cacheSummaryTitle": "Resumen de la caché",
+  "@cacheSummaryTitle": {
+    "description": "Heading for cache summary card"
+  },
+  "cacheSummarySubtitle": "Borrar la caché conserva tus archivos de música originales.",
+  "cacheEstimatedTotal": "Uso estimado de caché: {size}",
+  "@cacheEstimatedTotal": {
+    "description": "Total cache size shown in summary",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheSectionStorage": "Datos almacenados en caché",
+  "@cacheSectionStorage": {
+    "description": "Section header for cache entries"
+  },
+  "cacheSectionMaintenance": "Mantenimiento",
+  "@cacheSectionMaintenance": {
+    "description": "Section header for cleanup actions"
+  },
+  "cacheAppDirectory": "Directorio de caché",
+  "@cacheAppDirectory": {
+    "description": "Cache item title for app cache directory"
+  },
+  "cacheAppDirectoryDesc": "Respuestas HTTP, datos WebView y otros datos temporales.",
+  "@cacheAppDirectoryDesc": {
+    "description": "Description of what app cache directory contains"
+  },
+  "cacheTempDirectory": "Directorio temporal",
+  "@cacheTempDirectory": {
+    "description": "Cache item title for temporary files directory"
+  },
+  "cacheTempDirectoryDesc": "Archivos temporales locales de portadas y procesamiento de audio.",
+  "cacheLibraryCover": "Caché de portada (biblioteca)",
+  "@cacheLibraryCover": {
+    "description": "Cache item title for local library cover art images"
+  },
+  "cacheLibraryCoverDesc": "Portada extraída de archivos locales. Se extraerá de nuevo en el próximo escaneo.",
+  "@cacheLibraryCoverDesc": {
+    "description": "Description of what library cover cache contains"
+  },
+  "libraryPlaybackNormalization": "Normalización de volumen",
+  "@libraryPlaybackNormalization": {
+    "description": "Toggle title for ReplayGain playback normalization in the built-in player"
+  },
+  "libraryPlaybackNormalizationSubtitle": "Equaliza el volumen entre las pistas utilizando sus etiquetas ReplayGain o R128, cuando estén presentes",
+  "@libraryPlaybackNormalizationSubtitle": {
+    "description": "Subtitle explaining playback volume normalization"
+  },
+  "cacheAudioAnalysis": "Caché de análisis de audio",
+  "@cacheAudioAnalysis": {
+    "description": "Cache item title for saved audio analysis results"
+  },
+  "cacheAudioAnalysisDesc": "Espectrogramas y resultados de análisis guardados. Se volverán a analizar la próxima vez que se abra el programa.",
+  "@cacheAudioAnalysisDesc": {
+    "description": "Description of what audio analysis cache contains"
+  },
+  "cacheCleanupUnusedDesc": "Elimina de la biblioteca las entradas cuyos archivos locales no existen.",
+  "cacheNoData": "No hay datos en caché",
+  "@cacheNoData": {
+    "description": "Label when cache category has no data"
+  },
+  "cacheSizeWithFiles": "{size} en {count} archivos",
+  "@cacheSizeWithFiles": {
+    "description": "Cache size and file count",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheClearSuccess": "Limpiado: {target}",
+  "@cacheClearSuccess": {
+    "description": "Snackbar after clearing selected cache",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheClearConfirmTitle": "¿Limpiar caché?",
+  "@cacheClearConfirmTitle": {
+    "description": "Dialog title before clearing one cache category"
+  },
+  "cacheClearConfirmMessage": "¿Borrar los datos en caché de {target}? Los archivos de música originales se conservarán.",
+  "cacheClearAllConfirmTitle": "¿Quieres limpiar todas las cachés?",
+  "@cacheClearAllConfirmTitle": {
+    "description": "Dialog title before clearing all caches"
+  },
+  "cacheClearAllConfirmMessage": "¿Borrar todas las categorías de caché de esta página? Los archivos de música originales se conservarán.",
+  "cacheClearAll": "Borrar todo el caché",
+  "@cacheClearAll": {
+    "description": "Button label to clear all caches"
+  },
+  "cacheCleanupUnused": "Limpiar datos sin usar",
+  "@cacheCleanupUnused": {
+    "description": "Action title for cleaning unused entries"
+  },
+  "cacheCleanupUnusedSubtitle": "Quita de la biblioteca los archivos locales que faltan",
+  "cacheRefreshStats": "Actualizar estadisticas",
+  "@cacheRefreshStats": {
+    "description": "Button label to refresh cache statistics"
+  },
+  "trackEditMetadata": "Editar información",
+  "@trackEditMetadata": {
+    "description": "Menu action - edit embedded metadata"
+  },
+  "audioBitrate": "Tasa de bits",
+  "@audioBitrate": {
+    "description": "Label for bitrate selection"
+  },
+  "actionCreate": "Crear",
+  "@actionCreate": {
+    "description": "Generic action button - create"
+  },
+  "collectionLoved": "Canciones favoritas",
+  "@collectionLoved": {
+    "description": "Custom folder for favorite tracks"
+  },
+  "collectionFavoriteArtists": "Artistas favoritos",
+  "@collectionFavoriteArtists": {
+    "description": "Custom folder for favorite artists"
+  },
+  "collectionPlaylist": "Lista de reproducción",
+  "@collectionPlaylist": {
+    "description": "Single playlist label"
+  },
+  "collectionAddToPlaylist": "Añadir a la lista",
+  "@collectionAddToPlaylist": {
+    "description": "Action to add a track to user playlist"
+  },
+  "collectionCreatePlaylist": "Crear lista de reproducción",
+  "@collectionCreatePlaylist": {
+    "description": "Action to create a new playlist"
+  },
+  "collectionNoPlaylistsYet": "Aún no hay listas de reproducción",
+  "@collectionNoPlaylistsYet": {
+    "description": "Empty state title when user has no playlists"
+  },
+  "collectionPlaylistTracks": "{count, plural, =1{1 pista} other{{count} pistas}}",
+  "@collectionPlaylistTracks": {
+    "description": "Track count label for custom playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedToPlaylist": "Añadida a \"{playlistName}\"",
+  "@collectionAddedToPlaylist": {
+    "description": "Snackbar after adding track to playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAlreadyInPlaylist": "Ya está en \"{playlistName}\"",
+  "@collectionAlreadyInPlaylist": {
+    "description": "Snackbar when track already exists in playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionPlaylistNameHint": "Nombre de la lista de reproducción",
+  "@collectionPlaylistNameHint": {
+    "description": "Hint text for playlist name input"
+  },
+  "collectionPlaylistNameRequired": "El nombre de la lista de reproducción es obligatorio",
+  "@collectionPlaylistNameRequired": {
+    "description": "Validation error for empty playlist name"
+  },
+  "collectionRenamePlaylist": "Renombrar lista de reproducción",
+  "@collectionRenamePlaylist": {
+    "description": "Action to rename playlist"
+  },
+  "collectionDeletePlaylist": "Eliminar lista de reproducción",
+  "@collectionDeletePlaylist": {
+    "description": "Action to delete playlist"
+  },
+  "collectionPlaylistRenamed": "Lista de reproducción renombrada",
+  "@collectionPlaylistRenamed": {
+    "description": "Snackbar after renaming playlist"
+  },
+  "collectionRemovedTracks": "{count, plural, =1{1 pista eliminada} other{{count} pistas eliminadas}}",
+  "collectionLovedEmptyTitle": "La carpeta «Me gusta» está vacía",
+  "@collectionLovedEmptyTitle": {
+    "description": "Loved empty state title"
+  },
+  "collectionLovedEmptySubtitle": "Toca «Me gusta» en las pistas para guardar tus favoritas.",
+  "@collectionLovedEmptySubtitle": {
+    "description": "Loved empty state subtitle"
+  },
+  "collectionFavoriteArtistsEmptyTitle": "Aún no hay artistas favoritos",
+  "@collectionFavoriteArtistsEmptyTitle": {
+    "description": "Favorite artists empty state title"
+  },
+  "collectionFavoriteArtistsEmptySubtitle": "Toca el corazón en la página del artista para guardarlo aquí",
+  "@collectionFavoriteArtistsEmptySubtitle": {
+    "description": "Favorite artists empty state subtitle"
+  },
+  "collectionPlaylistEmptyTitle": "La lista de reproducción está vacía",
+  "@collectionPlaylistEmptyTitle": {
+    "description": "Playlist empty state title"
+  },
+  "collectionPlaylistEmptySubtitle": "Mantén presionado el botón + en cualquier pista para añadirla aquí",
+  "@collectionPlaylistEmptySubtitle": {
+    "description": "Playlist empty state subtitle"
+  },
+  "collectionRemoveFromPlaylist": "Quitar de la lista de reproducción",
+  "@collectionRemoveFromPlaylist": {
+    "description": "Tooltip for removing track from playlist"
+  },
+  "collectionRemoveFromFolder": "Quitar de la carpeta",
+  "@collectionRemoveFromFolder": {
+    "description": "Tooltip for removing track from Loved folder"
+  },
+  "collectionRemovedFromFavoriteArtists": "\"{artistName}\" se eliminó de Artistas favoritos",
+  "@collectionRemovedFromFavoriteArtists": {
+    "description": "Snackbar after removing artist from favorite artists",
+    "placeholders": {
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "trackOptionAddToLoved": "Agregar a «Me gusta»",
+  "@trackOptionAddToLoved": {
+    "description": "Bottom sheet action label - add track to loved folder"
+  },
+  "trackOptionRemoveFromLoved": "Quitar de «Me gusta»",
+  "@trackOptionRemoveFromLoved": {
+    "description": "Bottom sheet action label - remove track from loved folder"
+  },
+  "artistOptionRemoveFromFavorites": "Quitar de Artistas favoritos",
+  "@artistOptionRemoveFromFavorites": {
+    "description": "Action label - remove artist from favorite artists"
+  },
+  "collectionPlaylistChangeCover": "Cambiar imagen de portada",
+  "@collectionPlaylistChangeCover": {
+    "description": "Bottom sheet action to pick a custom cover image for a playlist"
+  },
+  "collectionPlaylistRemoveCover": "Eliminar imagen de portada",
+  "@collectionPlaylistRemoveCover": {
+    "description": "Bottom sheet action to remove custom cover image from a playlist"
+  },
+  "settingsBackup": "Copia de seguridad y Restauración",
+  "@settingsBackup": {
+    "description": "Settings menu item - backup and restore page"
+  },
+  "settingsBackupSubtitle": "Transfiere tu biblioteca, historial y configuración a un nuevo dispositivo",
+  "@settingsBackupSubtitle": {
+    "description": "Subtitle for backup and restore settings item"
+  },
+  "backupTitle": "Copia de seguridad y Restauración",
+  "@backupTitle": {
+    "description": "App bar title for the backup and restore page"
+  },
+  "backupExportSectionTitle": "Crear copia de seguridad",
+  "@backupExportSectionTitle": {
+    "description": "Section title for the export/backup card"
+  },
+  "backupExportSectionDescription": "Guarda ajustes, perfiles locales, colecciones y, opcionalmente, registros heredados de la biblioteca en un archivo de copia de seguridad.",
+  "backupExportButton": "Crear archivo de copia de seguridad",
+  "@backupExportButton": {
+    "description": "Button to create and share a backup file"
+  },
+  "backupImportSectionTitle": "Restaurar copia de seguridad",
+  "@backupImportSectionTitle": {
+    "description": "Section title for the import/restore card"
+  },
+  "backupImportSectionDescription": "Selecciona un archivo de copia de seguridad para restaurar tus datos. Esto reemplazará la configuración, el historial y la biblioteca actuales en este dispositivo.",
+  "@backupImportSectionDescription": {
+    "description": "Description for the restore action"
+  },
+  "backupImportButton": "Elegir archivo de copia de seguridad",
+  "@backupImportButton": {
+    "description": "Button to pick a backup file to restore"
+  },
+  "backupCreated": "Copia de seguridad creada",
+  "@backupCreated": {
+    "description": "Snackbar after a backup file is created"
+  },
+  "backupCreateFailed": "No se pudo crear la copia de seguridad",
+  "@backupCreateFailed": {
+    "description": "Snackbar when backup creation fails"
+  },
+  "backupTooLarge": "Esta copia de seguridad es demasiado grande para restaurarla. Incluye menos categorías e inténtalo de nuevo.",
+  "backupRestorePartiallyFailed": "No se pudo restaurar la copia de seguridad. Ya restaurado: {categories}",
+  "backupListeningStatisticsExcluded": "No se incluyen las estadísticas de escucha ni los recuentos de reproducciones.",
+  "backupRestoreConfirmTitle": "¿Restaurar esta copia de seguridad?",
+  "@backupRestoreConfirmTitle": {
+    "description": "Confirmation dialog title before restoring a backup"
+  },
+  "backupRestoreConfirmButton": "Restaurar",
+  "@backupRestoreConfirmButton": {
+    "description": "Confirm button to proceed with restore"
+  },
+  "backupRestored": "Copia de seguridad restaurada correctamente",
+  "@backupRestored": {
+    "description": "Snackbar after a successful restore"
+  },
+  "backupRestoreFailed": "Fallo al restaurar la copia de seguridad",
+  "@backupRestoreFailed": {
+    "description": "Snackbar when restore fails"
+  },
+  "backupInvalidFile": "Este archivo no es una copia de seguridad válida de Sistrum",
+  "@backupInvalidFile": {
+    "description": "Snackbar when the chosen file is not a valid backup"
+  },
+  "backupRestoreRestartHint": "Reinicie la aplicación para asegurarse de que cada cambio se aplique.",
+  "@backupRestoreRestartHint": {
+    "description": "Hint shown after restoring that an app restart is recommended"
+  },
+  "backupContentsTitle": "Contenido de la copia de seguridad",
+  "@backupContentsTitle": {
+    "description": "Header above the list summarizing what the backup contains"
+  },
+  "backupSettingsOnly": "Solo configuraciones",
+  "backupSelectCollections": "Colecciones de la biblioteca",
+  "backupSelectCollectionsDescription": "Canciones que te gustaron, artistas favoritos, listas de reproducción y portadas de listas de reproducción.",
+  "backupSelectedExportDescription": "Guarda las categorías seleccionadas en un archivo de respaldo. No se incluyen los archivos de audio.",
+  "backupSelectAtLeastOne": "Selecciona al menos una categoría para crear una copia de seguridad.",
+  "backupSelectedRestoreMessage": "Solo se restaurarán las categorías que se enumeran a continuación. Las categorías que no estén incluidas en esta copia de seguridad permanecerán sin cambios. La restauración puede reemplazar los datos existentes y no se puede deshacer.",
+  "backupContentsSettings": "Configuración de la aplicación",
+  "@backupContentsSettings": {
+    "description": "Backup contents row label for settings"
+  },
+  "backupContentsLiked": "{count} {count, plural, =1{pista con «Me gusta»} other{pistas con «Me gusta»}}",
+  "@backupContentsLiked": {
+    "description": "Backup contents row for liked tracks count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsPlaylists": "{count, plural, =1{1 lista de reproducción} other{{count} listas de reproducción}}",
+  "@backupContentsPlaylists": {
+    "description": "Backup contents row for playlist count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsArtists": "{count, plural, =1{1 artista favorito} other{{count} artistas favoritos}}",
+  "@backupContentsArtists": {
+    "description": "Backup contents row for favorite artists count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarRemovedTracksFromLoved": "Eliminadas {count} pistas de Favoritos",
+  "@snackbarRemovedTracksFromLoved": {
+    "description": "Snackbar after removing multiple tracks from Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarAddedTracksToLoved": "Agregadas {count} pistas de Favoritos",
+  "@snackbarAddedTracksToLoved": {
+    "description": "Snackbar after adding multiple tracks to Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeGoToAlbum": "Ir al álbum",
+  "@homeGoToAlbum": {
+    "description": "Context menu item to navigate to the album page"
+  },
+  "snackbarMetadataSaved": "Metadatos guardados correctamente",
+  "@snackbarMetadataSaved": {
+    "description": "Snackbar after successfully saving track metadata"
+  },
+  "snackbarError": "Error: {error}",
+  "@snackbarError": {
+    "description": "Generic error snackbar with error detail",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTracksFoundForAlbum": "No se encontraron pistas para este álbum",
+  "@noTracksFoundForAlbum": {
+    "description": "Empty state message when an album has no tracks"
+  },
+  "snackbarUnsupportedAudioFormat": "Formato de audio no soportado",
+  "@snackbarUnsupportedAudioFormat": {
+    "description": "Snackbar when the audio format is not supported for the requested operation"
+  },
+  "cacheRefresh": "Actualizar",
+  "@cacheRefresh": {
+    "description": "Tooltip for refresh button on cache management page"
+  },
+  "editMetadataFieldTitle": "Título",
+  "@editMetadataFieldTitle": {
+    "description": "Chip label for title field in auto-fill selector"
+  },
+  "editMetadataFieldArtist": "Artista",
+  "@editMetadataFieldArtist": {
+    "description": "Chip label for artist field in auto-fill selector"
+  },
+  "editMetadataFieldAlbum": "Álbum",
+  "@editMetadataFieldAlbum": {
+    "description": "Chip label for album field in auto-fill selector"
+  },
+  "editMetadataFieldAlbumArtist": "Artista del álbum",
+  "@editMetadataFieldAlbumArtist": {
+    "description": "Chip label for album artist field in auto-fill selector"
+  },
+  "editMetadataFieldDate": "Fecha",
+  "@editMetadataFieldDate": {
+    "description": "Chip label for date field in auto-fill selector"
+  },
+  "editMetadataFieldTrackNum": "Pista #",
+  "@editMetadataFieldTrackNum": {
+    "description": "Chip label for track number field in auto-fill selector"
+  },
+  "editMetadataFieldDiscNum": "Disco #",
+  "@editMetadataFieldDiscNum": {
+    "description": "Chip label for disc number field in auto-fill selector"
+  },
+  "editMetadataFieldGenre": "Género",
+  "@editMetadataFieldGenre": {
+    "description": "Chip label for genre field in auto-fill selector"
+  },
+  "editMetadataFieldIsrc": "ISRC",
+  "@editMetadataFieldIsrc": {
+    "description": "Chip label for ISRC field in auto-fill selector"
+  },
+  "editMetadataFieldLabel": "Discográfica",
+  "@editMetadataFieldLabel": {
+    "description": "Chip label for label field in auto-fill selector"
+  },
+  "editMetadataFieldCopyright": "Derechos de autor",
+  "@editMetadataFieldCopyright": {
+    "description": "Chip label for copyright field in auto-fill selector"
+  },
+  "editMetadataFieldCover": "Carátula",
+  "@editMetadataFieldCover": {
+    "description": "Chip label for cover art field in auto-fill selector"
+  },
+  "queueFilteringIndicator": "Filtrando...",
+  "@queueFilteringIndicator": {
+    "description": "Shown while filter results are being computed"
+  },
+  "queueTrackCount": "{count, plural, =1{1 pista} other{{count} pistas}}",
+  "@queueTrackCount": {
+    "description": "Track count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueAlbumCount": "{count, plural, =1{1 álbum} other{{count} álbumes}}",
+  "@queueAlbumCount": {
+    "description": "Album count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyAlbums": "No hay álbumes locales",
+  "queueEmptyAlbumsSubtitle": "Analiza una carpeta de música para añadir álbumes",
+  "queueEmptySingles": "No hay sencillos locales",
+  "queueEmptySinglesSubtitle": "Aquí aparecen los sencillos analizados",
+  "queuePlaylistCount": "{count, plural, =1{1 lista de reproducción} other {{count} listas de reproducción}}",
+  "@queuePlaylistCount": {
+    "description": "Playlist count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyPlaylistsSubtitle": "Crea una lista de reproducción para organizar tus temas",
+  "@queueEmptyPlaylistsSubtitle": {
+    "description": "Empty state subtitle for the playlists library view"
+  },
+  "libraryEmpty": "No hay pistas locales",
+  "libraryEmptySubtitle": "Analiza una carpeta de música para llenar tu biblioteca",
+  "selectionAllPlaylistsSelected": "Todas las listas seleccionadas",
+  "@selectionAllPlaylistsSelected": {
+    "description": "Shown when all playlists are selected in selection mode"
+  },
+  "selectionTapPlaylistsToSelect": "Pulsa listas de reproducción para seleccionar",
+  "@selectionTapPlaylistsToSelect": {
+    "description": "Hint shown in playlist selection mode"
+  },
+  "selectionSelectPlaylistsToDelete": "Selecciona listas de reproducción para eliminar",
+  "@selectionSelectPlaylistsToDelete": {
+    "description": "Hint shown when no playlists are selected for deletion"
+  },
+  "audioAnalysisTitle": "Análisis de calidad de audio",
+  "@audioAnalysisTitle": {
+    "description": "Title for audio analysis section"
+  },
+  "audioAnalysisDescription": "Verifica la calidad sin pérdidas mediante análisis de espectro",
+  "@audioAnalysisDescription": {
+    "description": "Description for audio analysis tap-to-analyze prompt"
+  },
+  "audioAnalysisAnalyzing": "Analizando audio...",
+  "@audioAnalysisAnalyzing": {
+    "description": "Loading text while analyzing audio"
+  },
+  "audioAnalysisSampleRate": "Frecuencia de muestreo",
+  "@audioAnalysisSampleRate": {
+    "description": "Sample rate metric label"
+  },
+  "audioAnalysisCodec": "Códec",
+  "@audioAnalysisCodec": {
+    "description": "Audio codec metric label"
+  },
+  "audioAnalysisContainer": "Contenedor",
+  "@audioAnalysisContainer": {
+    "description": "Audio container metric label"
+  },
+  "audioAnalysisDecodedFormat": "Formato decodificado",
+  "@audioAnalysisDecodedFormat": {
+    "description": "Decoded sample format metric label"
+  },
+  "audioAnalysisBitDepth": "Profundidad de bits",
+  "@audioAnalysisBitDepth": {
+    "description": "Bit depth metric label"
+  },
+  "audioAnalysisChannels": "Canales",
+  "@audioAnalysisChannels": {
+    "description": "Channels metric label"
+  },
+  "audioAnalysisDuration": "Duración",
+  "@audioAnalysisDuration": {
+    "description": "Duration metric label"
+  },
+  "audioAnalysisNyquist": "Nyquist",
+  "@audioAnalysisNyquist": {
+    "description": "Nyquist frequency metric label"
+  },
+  "audioAnalysisFileSize": "Tamaño",
+  "@audioAnalysisFileSize": {
+    "description": "File size metric label"
+  },
+  "audioAnalysisDynamicRange": "Rango dinámico",
+  "@audioAnalysisDynamicRange": {
+    "description": "Dynamic range metric label"
+  },
+  "audioAnalysisPeak": "Pico",
+  "@audioAnalysisPeak": {
+    "description": "Peak amplitude metric label"
+  },
+  "audioAnalysisRms": "RMS",
+  "@audioAnalysisRms": {
+    "description": "RMS level metric label"
+  },
+  "audioAnalysisLufs": "LUFS",
+  "@audioAnalysisLufs": {
+    "description": "Integrated loudness metric label"
+  },
+  "audioAnalysisTruePeak": "Pico real",
+  "@audioAnalysisTruePeak": {
+    "description": "True peak metric label"
+  },
+  "audioAnalysisClipping": "Recorte",
+  "@audioAnalysisClipping": {
+    "description": "Clipping metric label"
+  },
+  "audioAnalysisNoClipping": "Sin recortes",
+  "@audioAnalysisNoClipping": {
+    "description": "Displayed when no clipped samples were detected"
+  },
+  "audioAnalysisSpectralCutoff": "Corte espectral",
+  "@audioAnalysisSpectralCutoff": {
+    "description": "Estimated spectral cutoff metric label"
+  },
+  "audioAnalysisCutoffNotDetected": "No se detectó",
+  "@audioAnalysisCutoffNotDetected": {
+    "description": "Displayed when no reliable broadband spectral cutoff can be detected"
+  },
+  "audioAnalysisChannelStats": "Estadísticas por canal",
+  "@audioAnalysisChannelStats": {
+    "description": "Per-channel audio analysis section label"
+  },
+  "audioAnalysisSamples": "Muestras",
+  "@audioAnalysisSamples": {
+    "description": "Total samples metric label"
+  },
+  "audioAnalysisRescan": "Volver a analizar",
+  "@audioAnalysisRescan": {
+    "description": "Tooltip/label for the button that re-runs the audio analysis, discarding cached results"
+  },
+  "audioAnalysisSaveSpectrogram": "Guardar espectrograma",
+  "audioAnalysisSpectrogramSaved": "Espectrograma guardado en {fileName}",
+  "audioAnalysisSpectrogramSaveFailed": "No se pudo guardar el espectrograma",
+  "audioAnalysisRescanning": "Volviendo a analizar audio...",
+  "@audioAnalysisRescanning": {
+    "description": "Loading text while audio is being re-analyzed after an explicit refresh"
+  },
+  "metadataSaveFailedFfmpeg": "No se pudieron guardar los metadatos mediante FFmpeg",
+  "@metadataSaveFailedFfmpeg": {
+    "description": "Snackbar error when FFmpeg fails to write metadata"
+  },
+  "metadataSaveFailedStorage": "No se pudieron volver a escribir los metadatos en el almacenamiento",
+  "@metadataSaveFailedStorage": {
+    "description": "Snackbar error when writing metadata file back to storage fails"
+  },
+  "notifScanningLibrary": "Escaneando biblioteca local",
+  "@notifScanningLibrary": {
+    "description": "Notification title while scanning local library"
+  },
+  "notifLibraryScanProgressWithTotal": "{scanned}/{total} archivos • {percentage} %",
+  "@notifLibraryScanProgressWithTotal": {
+    "description": "Notification body for library scan progress when total is known",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percentage": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanProgressNoTotal": "{scanned} archivos escaneados",
+  "@notifLibraryScanProgressNoTotal": {
+    "description": "Notification body for library scan progress when total is unknown",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanComplete": "Escaneo de biblioteca completado",
+  "@notifLibraryScanComplete": {
+    "description": "Notification title when library scan finishes"
+  },
+  "notifLibraryScanCompleteBody": "{count} pistas indexadas",
+  "@notifLibraryScanCompleteBody": {
+    "description": "Notification body for library scan complete - number of indexed tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanErrors": "{count} errores",
+  "@notifLibraryScanErrors": {
+    "description": "Library scan complete suffix - error count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanFailed": "Error al escanear la biblioteca",
+  "@notifLibraryScanFailed": {
+    "description": "Notification title when library scan fails"
+  },
+  "notifLibraryScanInterruptedBody": "El análisis de biblioteca anterior se interrumpió. Vuelve a analizar la carpeta para continuar. Tus pistas indexadas siguen disponibles.",
+  "notifLibraryScanCancelled": "Escaneo de la biblioteca cancelado",
+  "@notifLibraryScanCancelled": {
+    "description": "Notification title when library scan is cancelled by the user"
+  },
+  "notifLibraryScanStopped": "El escaneo se detuvo antes de completarse.",
+  "@notifLibraryScanStopped": {
+    "description": "Notification body when library scan is cancelled"
+  },
+  "notifLibraryScanPaused": "Escaneo de la biblioteca en pausa",
+  "@notifLibraryScanPaused": {
+    "description": "Notification title when the user pauses a library scan"
+  },
+  "notifLibraryScanPausedBody": "Se han escaneado {count} archivos. Ve a la sección “Reanudar en la biblioteca local” para continuar desde aquí.",
+  "@notifLibraryScanPausedBody": {
+    "description": "Notification body for a paused library scan - files scanned so far",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSearchHintDefault": "Busca en tu biblioteca...",
+  "@homeSearchHintDefault": {
+    "description": "Default placeholder for the main search field on Home"
+  },
+  "tutorialSearchHint": "Busca en tu biblioteca...",
+  "@tutorialSearchHint": {
+    "description": "Placeholder shown in the tutorial search demo"
+  },
+  "trackCoverNoEmbeddedArt": "No se encontró ninguna carátula de álbum incorporada",
+  "@trackCoverNoEmbeddedArt": {
+    "description": "Message shown when a track file has no embedded cover art"
+  },
+  "trackCoverReplace": "Reemplazar portada",
+  "@trackCoverReplace": {
+    "description": "Button label for replacing selected cover art"
+  },
+  "trackCoverPick": "Elegir portada",
+  "@trackCoverPick": {
+    "description": "Button label for selecting cover art"
+  },
+  "trackCoverClearSelected": "Borrar portada seleccionada",
+  "@trackCoverClearSelected": {
+    "description": "Tooltip for clearing the newly selected cover art"
+  },
+  "trackCoverCurrent": "Portada actual",
+  "@trackCoverCurrent": {
+    "description": "Label for the currently embedded cover preview"
+  },
+  "trackCoverSelected": "Carátula seleccionada",
+  "@trackCoverSelected": {
+    "description": "Label for the newly selected cover preview"
+  },
+  "trackCoverReplaceNotice": "La portada seleccionada sustituirá a la portada actual incrustada cuando pulses Guardar.",
+  "@trackCoverReplaceNotice": {
+    "description": "Notice shown when a new cover has been selected but not saved yet"
+  },
+  "nowPlayingRepeatOff": "Repetir hasta que se apague",
+  "@nowPlayingRepeatOff": {
+    "description": "Repeat toggle tooltip when repeat is disabled"
+  },
+  "nowPlayingRepeatAll": "Repetir todo",
+  "@nowPlayingRepeatAll": {
+    "description": "Repeat toggle tooltip when the whole queue repeats"
+  },
+  "nowPlayingRepeatOne": "Repite uno",
+  "@nowPlayingRepeatOne": {
+    "description": "Repeat toggle tooltip when the current track repeats"
+  },
+  "logAutoScrollOn": "Desplazamiento automático ACTIVADO",
+  "@logAutoScrollOn": {
+    "description": "Tooltip when auto-scroll is enabled on the log screen"
+  },
+  "logAutoScrollOff": "Desplazamiento automático DESACTIVADO",
+  "@logAutoScrollOff": {
+    "description": "Tooltip when auto-scroll is disabled on the log screen"
+  },
+  "logCopyLogs": "Copiar registros",
+  "@logCopyLogs": {
+    "description": "Tooltip for copying logs"
+  },
+  "logClearSearch": "Limpiar búsqueda",
+  "@logClearSearch": {
+    "description": "Tooltip for clearing the log search field"
+  },
+  "clickableInformationUnavailable": "{type} información no disponible",
+  "@clickableInformationUnavailable": {
+    "description": "Snackbar shown when clickable metadata cannot open a destination",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yOpenAlbumByArtistTrackCount": "Abrir álbum {albumName} de {artistName}, {trackCount} pistas",
+  "@a11yOpenAlbumByArtistTrackCount": {
+    "description": "Accessibility label for opening an album item with track count",
+    "placeholders": {
+      "albumName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      },
+      "trackCount": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsLyrics": "Letra",
+  "@settingsLyrics": {
+    "description": "Settings menu item - lyrics settings"
+  },
+  "settingsLyricsSubtitle": "Letras locales, modo de guardado y tamaño del texto",
+  "editMetadataFieldDateHint": "AAA-MM-DD o AAAA",
+  "@editMetadataFieldDateHint": {
+    "description": "Hint text for the edit metadata date field"
+  },
+  "editMetadataFieldTrackTotal": "Total de pistas",
+  "@editMetadataFieldTrackTotal": {
+    "description": "Label for total tracks field in the edit metadata sheet"
+  },
+  "editMetadataFieldDiscTotal": "Total de discos",
+  "@editMetadataFieldDiscTotal": {
+    "description": "Label for total discs field in the edit metadata sheet"
+  },
+  "editMetadataFieldComposer": "Compositor",
+  "@editMetadataFieldComposer": {
+    "description": "Label for composer field in the edit metadata sheet"
+  },
+  "editMetadataFieldComment": "Comentario",
+  "@editMetadataFieldComment": {
+    "description": "Label for comment field in the edit metadata sheet"
+  },
+  "trackAlbumType": "Tipo de comunicado",
+  "@trackAlbumType": {
+    "description": "Label for an album or release type metadata value"
+  },
+  "editMetadataFieldAlbumTypeHint": "Álbum, sencillo, EP, recopilatorio...",
+  "@editMetadataFieldAlbumTypeHint": {
+    "description": "Hint for the release type metadata field"
+  },
+  "editMetadataFieldExplicit": "Explícito",
+  "@editMetadataFieldExplicit": {
+    "description": "Label for the explicit content metadata field"
+  },
+  "editMetadataFieldExplicitHint": "Marca esta pista como que contiene contenido explícito",
+  "@editMetadataFieldExplicitHint": {
+    "description": "Description for the explicit content metadata switch"
+  },
+  "metadataExplicitValue": "Explícito",
+  "@metadataExplicitValue": {
+    "description": "Displayed value when a track is marked explicit"
+  },
+  "editMetadataFieldUpc": "UPC / Código de barras",
+  "@editMetadataFieldUpc": {
+    "description": "Label for the release barcode metadata field"
+  },
+  "editMetadataFieldUpcHint": "UPC, EAN o GTIN numéricos",
+  "@editMetadataFieldUpcHint": {
+    "description": "Hint for the release barcode metadata field"
+  },
+  "editMetadataAdvanced": "Avanzado",
+  "@editMetadataAdvanced": {
+    "description": "Expandable section label for advanced metadata fields"
+  },
+  "collectionDeletePlaylistsMessage": "¿Eliminar {count} {count, plural, =1{lista} other{listas de reproducción}}?",
+  "@collectionDeletePlaylistsMessage": {
+    "description": "Confirmation message for deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionPlaylistsDeleted": "{count} {count, plural, =1{lista} other{listas de reproducción}} eliminadas",
+  "@collectionPlaylistsDeleted": {
+    "description": "Snackbar after deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylist": "Añadido {count} {count, plural, =1{track} other{tracks}} a {playlistName}",
+  "@collectionAddedTracksToPlaylist": {
+    "description": "Snackbar after adding multiple tracks to a playlist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylistWithExisting": "Añadido {count} {count, plural, =1{pista} other{pistas}} a {playlistName} ({alreadyCount} ya en la lista de reproducción)",
+  "@collectionAddedTracksToPlaylistWithExisting": {
+    "description": "Snackbar after adding multiple tracks to a playlist when some were already present",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      },
+      "alreadyCount": {
+        "type": "int"
+      }
+    }
+  },
+  "itemCount": "{count} {count, plural, =1{objeto} other{objetos}}",
+  "@itemCount": {
+    "description": "Generic item count label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionDeleteTracksCount": "Eliminar {count} {count, plural, =1{pista} other{pistas}}",
+  "@selectionDeleteTracksCount": {
+    "description": "Button label for deleting selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "a11ySelectTrack": "Seleccionar pista",
+  "@a11ySelectTrack": {
+    "description": "Accessibility label for selecting a track"
+  },
+  "a11yDeselectTrack": "No seleccionar pista",
+  "@a11yDeselectTrack": {
+    "description": "Accessibility label for deselecting a track"
+  },
+  "a11yPlayTrackByArtist": "Reproducir {trackName} de {artistName}",
+  "@a11yPlayTrackByArtist": {
+    "description": "Accessibility label for playing a local library track",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yPlayTrack": "Reproducir {title}",
+  "a11yPauseTrack": "Pausar {title}",
+  "a11yMoreOptionsFor": "Más opciones para {title}",
+  "a11yDismissMiniPlayer": "Cerrar mini reproductor",
+  "a11ySelectPlaylist": "Seleccionar lista de reproducción",
+  "a11yDeselectPlaylist": "Deseleccionar lista de reproducción",
+  "a11yShowMore": "Mostrar más",
+  "a11yPlaybackPosition": "Posición de reproducción",
+  "a11ySavingTrackDetails": "Guardando los detalles de la pista",
+  "cacheClearFor": "Borrar {target}",
+  "logIssueSummary": "Resumen de incidencias",
+  "@logIssueSummary": {
+    "description": "Header for log issue analysis summary"
+  },
+  "logTotalErrors": "Total de errores: {count}",
+  "@logTotalErrors": {
+    "description": "Total error count in log issue analysis",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryScanCancelled": "Escaneo cancelado",
+  "@libraryScanCancelled": {
+    "description": "Library scan status when a scan was cancelled"
+  },
+  "libraryScanCancelledSubtitle": "Puedes volver a intentar el escaneo cuando esté listo.",
+  "@libraryScanCancelledSubtitle": {
+    "description": "Library scan status subtitle after cancellation"
+  },
+  "audioAnalysisStereo": "Estéreo",
+  "@audioAnalysisStereo": {
+    "description": "Audio channel layout label - stereo"
+  },
+  "audioAnalysisMono": "Mono",
+  "@audioAnalysisMono": {
+    "description": "Audio channel layout label - mono"
+  },
+  "unknownArtist": "Artista desconocido",
+  "@unknownArtist": {
+    "description": "Fallback artist name when metadata is missing"
+  },
+  "permissionStorage": "Almacenamiento",
+  "@permissionStorage": {
+    "description": "Storage permission type label"
+  },
+  "permissionNotification": "Notificación",
+  "@permissionNotification": {
+    "description": "Notification permission type label"
+  },
+  "libraryPlayback": "Reproducción",
+  "@libraryPlayback": {
+    "description": "Section header for playback settings in library settings"
+  },
+  "nowPlayingNothingPlaying": "No se está reproduciendo nada",
+  "@nowPlayingNothingPlaying": {
+    "description": "Empty state when no track is currently playing"
+  },
+  "nowPlayingMinimize": "Minimizar",
+  "@nowPlayingMinimize": {
+    "description": "Tooltip for minimizing the now playing screen"
+  },
+  "nowPlayingUpNext": "A continuación",
+  "@nowPlayingUpNext": {
+    "description": "Title for the playback queue sheet"
+  },
+  "nowPlayingAudioOutput": "Salida de audio",
+  "nowPlayingWrittenBy": "Escrito por: {writers}",
+  "@nowPlayingWrittenBy": {
+    "placeholders": {
+      "writers": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingLyricsSource": "Letra: {provider}",
+  "@nowPlayingLyricsSource": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingAudioOutputUnavailable": "No se pueden abrir las configuraciones de salida de audio.",
+  "nowPlayingPreviousTrack": "Pista anterior",
+  "@nowPlayingPreviousTrack": {
+    "description": "Tooltip for the previous-track playback control"
+  },
+  "nowPlayingNextTrack": "Siguiente pista",
+  "@nowPlayingNextTrack": {
+    "description": "Tooltip for the next-track playback control"
+  },
+  "nowPlayingDetails": "Detalles",
+  "@nowPlayingDetails": {
+    "description": "Menu item and section title for track metadata details"
+  },
+  "nowPlayingSleepTimer": "Temporizador de apagado",
+  "@nowPlayingSleepTimer": {
+    "description": "Menu item and sheet title for the playback sleep timer"
+  },
+  "nowPlayingSleepTimerActive": "Termina a las {time}",
+  "@nowPlayingSleepTimerActive": {
+    "description": "Active sleep timer deadline shown in the player menu",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerMinutes": "{minutes, plural, =1{1 minuto} other{{minutes} minutos}}",
+  "@nowPlayingSleepTimerMinutes": {
+    "description": "Duration choice for the playback sleep timer",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "nowPlayingSleepTimerOff": "Desactivar el temporizador de apagado automático",
+  "@nowPlayingSleepTimerOff": {
+    "description": "Action to cancel the active playback sleep timer"
+  },
+  "nowPlayingSleepTimerSet": "Temporizador de apagado configurado para {duration}",
+  "@nowPlayingSleepTimerSet": {
+    "description": "Confirmation after setting the playback sleep timer",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerCancelled": "El temporizador de apagado está desactivado",
+  "@nowPlayingSleepTimerCancelled": {
+    "description": "Confirmation after cancelling the playback sleep timer"
+  },
+  "nowPlayingTabPlayer": "Reproductor",
+  "@nowPlayingTabPlayer": {
+    "description": "Tab label for the player view"
+  },
+  "nowPlayingTabLyrics": "Letra de la canción",
+  "@nowPlayingTabLyrics": {
+    "description": "Tab label for the lyrics view"
+  },
+  "nowPlayingNoLyrics": "Este archivo no contiene letras",
+  "@nowPlayingNoLyrics": {
+    "description": "Empty state when the playing file has no embedded lyrics"
+  },
+  "nowPlayingInstrumental": "Instrumental",
+  "@nowPlayingInstrumental": {
+    "description": "Accessibility label for the three-dot countdown during an instrumental break before lyrics resume"
+  },
+  "nowPlayingLyricsLanguageOptions": "Opciones de idioma para las letras de las canciones",
+  "@nowPlayingLyricsLanguageOptions": {
+    "description": "Tooltip for the player menu that shows or hides existing lyric pronunciation and translation"
+  },
+  "nowPlayingHidePronunciation": "Ocultar pronunciación",
+  "nowPlayingShowPronunciation": "Mostrar pronunciación",
+  "nowPlayingHideTranslation": "Ocultar traducción",
+  "nowPlayingShowTranslation": "Mostrar traducción",
+  "nowPlayingShuffleOn": "Sigue adelante",
+  "@nowPlayingShuffleOn": {
+    "description": "Tooltip when shuffle mode is enabled"
+  },
+  "nowPlayingPlayInOrder": "Reproducir en orden",
+  "@nowPlayingPlayInOrder": {
+    "description": "Tooltip when shuffle mode is disabled"
+  },
+  "nowPlayingQueueEmpty": "La fila está vacía",
+  "@nowPlayingQueueEmpty": {
+    "description": "Empty state when the playback queue has no items"
+  },
+  "nowPlayingNoMetadata": "No hay metadatos disponibles",
+  "@nowPlayingNoMetadata": {
+    "description": "Empty state when track metadata cannot be loaded"
+  },
+  "selectionDeletePlaylistsCount": "Eliminar {count} {count, plural, =1{lista de reproducción} other{listas de reproducción}}",
+  "@selectionDeletePlaylistsCount": {
+    "description": "Button label for deleting multiple selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionShuffle": "Reproducción aleatoria",
+  "@actionShuffle": {
+    "description": "Tooltip for shuffle playback action"
+  },
+  "unknownTitle": "Título desconocido",
+  "@unknownTitle": {
+    "description": "Fallback track title when metadata is missing"
+  },
+  "trackPlayNext": "Reproducir siguiente",
+  "@trackPlayNext": {
+    "description": "Menu action to play a track as the next queue item"
+  },
+  "trackAddToQueue": "Agregar a la fila",
+  "@trackAddToQueue": {
+    "description": "Menu action to add a track to the playback queue"
+  },
+  "settingsSearchHint": "Configuración de búsqueda",
+  "@settingsSearchHint": {
+    "description": "Placeholder of the search field on the Settings tab"
+  },
+  "settingsSearchNoResults": "No hay configuraciones que coincidan con «{query}»",
+  "@settingsSearchNoResults": {
+    "description": "Shown when a Settings search returns nothing",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "appSearch": "Buscar",
+  "appContinuePlaying": "Seguir escuchando",
+  "appFavorite": "Favorito",
+  "@appFavorite": {
+    "description": "Compact context menu action that adds a track to Loved"
+  },
+  "appGoToArtist": "Ir a Artista",
+  "appFavorited": "Agregado a favoritos",
+  "@appFavorited": {
+    "description": "Selected state of the compact favorite action"
+  },
+  "autoMixDescription": "Mezcla canciones con sincronización de ritmos y ajuste de tempo que conserva el tono. Utiliza fundido cruzado cuando no es posible sincronizar los ritmos.",
+  "autoMixOn": "AutoMix activado",
+  "autoMixOff": "AutoMix desactivado",
+  "autoplayOn": "Reproducción automática activada",
+  "autoplayOff": "Reproducción automática desactivada",
+  "autoplayFromLibrary": "Reproducción automática desde tu biblioteca",
+  "autoplayDescription": "Continúa con canciones relacionadas de tu biblioteca cuando termine la cola.",
+  "autoplayPersonalization": "Reproducción automática personalizada",
+  "autoplayPersonalizationDescription": "Aprende de las canciones que escuchas y saltas, de forma privada en este dispositivo. Al desactivarlo se deja de aprender y vuelve la reproducción automática normal.",
+  "autoplayResetLearning": "Restablecer el aprendizaje de recomendaciones",
+  "autoplayResetLearningConfirmTitle": "Restablecer el aprendizaje de recomendaciones?",
+  "autoplayResetLearningConfirm": "Restablecer",
+  "profileTitle": "Perfil",
+  "profileSetUp": "Configura tu perfil",
+  "profileEdit": "Editar nombre y foto",
+  "backupIncludesProfile": "Incluye tu nombre de perfil y tu foto",
+  "profileName": "Nombre",
+  "profileNameHint": "Tu nombre",
+  "profileChangePhoto": "Elige una foto",
+  "profileRemovePhoto": "Eliminar foto",
+  "profilePhotoError": "Elige una imagen válida que no supere los 20 MB.",
+  "profileSaveError": "No se pudo guardar tu perfil. Inténtalo de nuevo.",
+  "motionArtwork": "Portadas animadas",
+  "listeningStats": "Estadísticas",
+  "listeningStatsDescription": "Se guardan solo en este dispositivo, desde ahora. Solo registra el reproductor integrado; las pausas, la carga y los saltos no suman tiempo de escucha. Una reproducción cuenta a partir de los 30 segundos.",
+  "listeningStatsEmpty": "Reproduce música con el reproductor integrado para empezar tu resumen de escucha. La escucha anterior no se puede recuperar.",
+  "listeningStatsDays": "{days} días",
+  "listeningStatsMinutes": "{minutes} min",
+  "listeningStatsTotals": "{plays, plural, =1{1 reproducción} other{{plays} reproducciones}} · {tracks, plural, =1{1 pista} other{{tracks} pistas}} · {days, plural, =1{1 día activo} other{{days} días activos}}",
+  "listeningStatsPreviousYear": "Año anterior",
+  "listeningStatsNextYear": "Año siguiente",
+  "listeningStatsActivity": "Días recientes de escucha · minutos",
+  "listeningStatsTopArtists": "Artistas más escuchados",
+  "listeningStatsTopTracks": "Canciones más escuchadas",
+  "listeningStatsLoadError": "No se pudieron cargar las estadísticas de escucha",
+  "listeningStatsClear": "Borrar estadísticas de escucha",
+  "listeningStatsClearError": "No se pudieron borrar las estadísticas de escucha. Inténtalo de nuevo.",
+  "listeningStatsClearDescription": "¿Borrar todas las estadísticas de escucha de este dispositivo? Tu música y tus listas de reproducción se conservarán.",
+  "libraryLoading": "Cargando biblioteca…",
+  "libraryLoadFailed": "No se pudo cargar la biblioteca. Reintenta para cargar las carpetas guardadas y el índice de pistas.",
+  "autoMixSettingsTitle": "Transiciones de mezcla",
+  "autoMixAutomaticDuration": "Duración automática",
+  "autoMixDuration": "Duración de la mezcla",
+  "autoMixEffect": "Efecto de transición",
+  "autoMixEffectAuto": "Automático",
+  "autoMixEffectCrossfade": "Fundido cruzado",
+  "autoMixEffectMuffled": "Apagado",
+  "autoMixEffectEcho": "Eco",
+  "autoMixEffectPitch": "Tono",
+  "autoMixEffectCustom": "Personalizado",
+  "autoMixEffectsHelp": "Los efectos se aplican al final de la canción que termina durante la mezcla. Las canciones cortas usan un solapamiento más breve.",
+  "autoMixSpeed": "Velocidad",
+  "autoMixPitch": "Tono (semitonos)",
+  "autoMixEcho": "Eco",
+  "autoMixLowPass": "Filtro apagado",
+  "autoMixMixing": "Mezclando",
+  "autoMixCrossfading": "Fundido cruzado",
+  "playbackAutomation": "Reproducción automática",
+  "playbackPauseOnMute": "Pausar al silenciar",
+  "snackbarPlaybackMuted": "El volumen multimedia está a cero. Reproducción en pausa. Pulsa play para continuar.",
+  "playbackPauseOnMuteDescription": "Pausa con el volumen multimedia en cero y reanuda al subirlo. Las pausas manuales se mantienen. Solo con salida de audio estándar.",
+  "playbackOnHeadphonesConnected": "Reproducir al conectar auriculares",
+  "playbackOnHeadphonesConnectedDescription": "Reanuda la canción actual al conectar auriculares con cable o Bluetooth. Al desconectarlos se pausa la reproducción. Solo reproductor integrado.",
+  "lyricsTextSize": "Tamaño del texto de las letras",
+  "lyricsTextPreview": "Sigue cada línea de tu canción favorita",
+  "setupLocalPlayback": "Reproduce tu música local sin conexión",
+  "tutorialPlaybackTitle": "Reproducción local",
+  "tutorialPlaybackDesc": "Elige una pista analizada, reprodúcela y gestiona tu cola de escucha.",
+  "tutorialStorageTitle": "Carpetas de música",
+  "tutorialStorageDesc": "Usa el acceso al almacenamiento de Android para gestionar tu colección local.",
+  "tutorialStorageTip1": "Elige las carpetas que contienen tu música",
+  "tutorialStorageTip2": "Concede acceso desde el selector de carpetas de Android cuando haga falta",
+  "tutorialStorageTip3": "Vuelve a analizar tras añadir o cambiar archivos locales",
+  "librarySourceReady": "Listo",
+  "tutorialPlaybackTip1": "Reproduce o pausa la música con el reproductor integrado",
+  "tutorialPlaybackTip2": "Añade pistas locales a la cola y a las listas de reproducción",
+  "tutorialPlaybackTip3": "Lee las letras incrustadas o en archivo aparte mientras escuchas",
+  "cueSplitButton": "Dividir en pistas",
+  "@cueSplitButton": {
+    "description": "Button text to start CUE splitting"
+  },
+  "cueSplitConfirmMessage": "¿Dividir \"{album}\" en archivos FLAC individuales {count}?\n\nLos archivos se guardarán en el mismo directorio.",
+  "@cueSplitConfirmMessage": {
+    "description": "CUE split confirmation dialog message",
+    "placeholders": {
+      "album": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitConfirmTitle": "Dividir álbum CUE",
+  "@cueSplitConfirmTitle": {
+    "description": "CUE split confirmation dialog title"
+  },
+  "cueSplitFailed": "Fallo al dividir CUE",
+  "@cueSplitFailed": {
+    "description": "Snackbar when CUE split fails"
+  },
+  "cueSplitSplitting": "Dividiendo la hoja CUE... ({current}/{total})",
+  "@cueSplitSplitting": {
+    "description": "Snackbar while splitting CUE",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitSuccess": "Se dividió correctamente en {count} pistas",
+  "@cueSplitSuccess": {
+    "description": "Snackbar after successful CUE split",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitPartialSuccess": "Dividido en {count} pistas; {failed} no se pudieron crear",
+  "cueSplitSavedOutsideLibrary": "Las pistas se guardaron fuera de tu biblioteca de música. Añade esa carpeta en Biblioteca local para verlas.",
+  "cueSplitTitle": "Dividir hoja CUE",
+  "@cueSplitTitle": {
+    "description": "Title for CUE split bottom sheet"
+  },
+  "snackbarAddedToQueueGeneric": "Agregado a la fila",
+  "@snackbarAddedToQueueGeneric": {
+    "description": "Snackbar when a track is added to the playback queue without naming it"
+  },
+  "snackbarPlayingNext": "Próxima reproducción",
+  "@snackbarPlayingNext": {
+    "description": "Snackbar when a track is inserted as the next queue item"
+  },
+  "trackCopyFilePath": "Copiar ruta de archivo",
+  "@trackCopyFilePath": {
+    "description": "Action - copy file path"
+  },
+  "trackDeleteConfirmMessage": "Esto elimina de forma permanente el archivo de audio local y lo quita de tu biblioteca.",
+  "trackDeleteConfirmTitle": "¿Eliminar del dispositivo?",
+  "@trackDeleteConfirmTitle": {
+    "description": "Delete confirmation title"
+  },
+  "trackRemoveFromDevice": "Eliminar del dispositivo",
+  "@trackRemoveFromDevice": {
+    "description": "Action - delete downloaded file"
+  },
+  "trackReplayGain": "Reescanear ReplayGain",
+  "@trackReplayGain": {
+    "description": "Three-dot menu option to scan loudness and write ReplayGain tags"
+  },
+  "playbackNormalizationMode": "Modo de ganancia",
+  "playbackNormalizationModeTrack": "Pista",
+  "playbackNormalizationModeAlbum": "Álbum",
+  "playbackNormalizationPreamp": "Preamplificación",
+  "playbackNormalizationPreampValue": "{gain} dB (objetivo {target} LUFS)",
+  "playbackNormalizationPreampHint": "Los valores más bajos suenan más bajos. La normalización solo reduce pistas, así que nunca satura.",
+  "audioInfoTitle": "Información de audio",
+  "audioInfoSource": "Archivo de origen",
+  "audioInfoSignal": "Señal",
+  "audioInfoLoudness": "Sonoridad",
+  "audioInfoProcessing": "Procesamiento",
+  "audioInfoOutput": "Salida",
+  "audioInfoAnalysis": "Análisis de espectro y nivel",
+  "audioInfoQuality": "Calidad",
+  "audioInfoHiResLossless": "Hi-Res sin pérdida",
+  "audioInfoLossless": "Sin pérdida",
+  "audioInfoLossy": "Con pérdida",
+  "audioInfoFormat": "Formato",
+  "audioInfoCodec": "Códec",
+  "audioInfoSampleRate": "Frecuencia de muestreo",
+  "audioInfoBitDepth": "Profundidad de bits",
+  "audioInfoChannels": "Canales",
+  "audioInfoChannelCount": "{count, plural, =1{Mono} =2{Estéreo} other{{count} canales}}",
+  "audioInfoBitrate": "Tasa de bits",
+  "audioInfoDuration": "Duración",
+  "audioInfoFileSize": "Tamaño del archivo",
+  "audioInfoCompression": "Compresión",
+  "audioInfoCompressionValue": "{percent} % del tamaño sin comprimir",
+  "audioInfoLocation": "Ubicación",
+  "audioInfoLocationLocal": "Almacenamiento del dispositivo",
+  "audioInfoLocationShared": "Carpeta compartida",
+  "audioInfoPcmRate": "Tasa de datos sin comprimir",
+  "audioInfoFrequencyRange": "Rango de frecuencias",
+  "audioInfoFrequencyRangeValue": "Hasta {frequency} (Nyquist)",
+  "audioInfoDynamicRange": "Rango dinámico teórico",
+  "audioInfoTrackGain": "Ganancia de pista",
+  "audioInfoTrackPeak": "Pico de pista",
+  "audioInfoAlbumGain": "Ganancia de álbum",
+  "audioInfoAlbumPeak": "Pico de álbum",
+  "audioInfoNoGainTags": "No hay etiquetas de ReplayGain",
+  "audioInfoApplied": "Aplicado {gain}",
+  "audioInfoOn": "Activado",
+  "audioInfoOff": "Desactivado",
+  "audioInfoBypassed": "Omitido por la salida directa",
+  "audioInfoPlayer": "Reproductor",
+  "audioInfoPlayerValue": "Reproductor integrado de Sistrum",
+  "audioInfoSignalPath": "Ruta de la señal",
+  "audioInfoPathSystem": "Mezclador del sistema",
+  "audioInfoPathDirect": "USB directo, omite el mezclador del sistema",
+  "audioInfoPathExclusive": "Salida exclusiva, omite el mezclador del sistema",
+  "audioInfoDecoder": "Decodificador",
+  "audioInfoHardware": "Hardware",
+  "audioInfoSoftware": "Software",
+  "audioInfoBands": "{count} bandas",
+  "audioInfoTempo": "Tempo",
+  "audioInfoResampling": "Remuestreo",
+  "audioInfoResamplingNone": "Ninguno, las frecuencias coinciden",
+  "audioInfoBitPerfect": "Bit-perfect",
+  "audioInfoBitPerfectActive": "Sí, muestras sin alterar",
+  "audioInfoBitPerfectNo": "No, lo mezcla el sistema",
+  "audioInfoDevice": "Dispositivo",
+  "audioInfoDeviceType": "{type, select, speaker{Altavoz del teléfono} earpiece{Auricular} wired_headphones{Auriculares con cable} wired_headset{Auriculares con micro y cable} line{Salida de línea} bluetooth{Bluetooth} bluetooth_le{Bluetooth LE Audio} usb{Audio USB} usb_headset{Auriculares USB} hdmi{HDMI} dock{Base} cast{Cast} hearing_aid{Audífono} airplay{AirPlay} car{Audio del coche} other{Otro}}",
+  "audioInfoOutputRate": "Frecuencia de salida",
+  "audioInfoOutputFormat": "Formato de salida",
+  "audioInfoDeviceRates": "Frecuencias del dispositivo",
+  "audioInfoDeviceFormats": "Formatos del dispositivo",
+  "audioInfoAnyRate": "Cualquiera",
+  "audioInfoBuffer": "Búfer del mezclador",
+  "audioInfoLatency": "Latencia de salida",
+  "audioInfoLowLatency": "Audio de baja latencia",
+  "audioInfoProAudio": "Audio profesional",
+  "audioInfoSupported": "Compatible",
+  "audioInfoNotSupported": "No compatible",
+  "audioInfoSpatial": "Audio espacial",
+  "audioInfoHeadTracking": "Seguimiento de cabeza",
+  "audioInfoUnavailable": "No disponible",
+  "audioInfoFixedVolume": "Controlado por el dispositivo",
+  "audioInfoCopy": "Copiar informe",
+  "audioInfoCopied": "Información de audio copiada",
+  "lyricsShareTitle": "Compartir letra",
+  "lyricsShareSelectHint": "Selecciona hasta {count} líneas",
+  "lyricsShareLimit": "Puedes compartir hasta {count} líneas",
+  "lyricsShareAction": "Compartir",
+  "lyricsShareError": "No se pudo crear la imagen de la letra",
+  "lyricsShareBackgroundArtwork": "Portada",
+  "lyricsShareBackgroundColor": "Color de la portada",
+  "lyricsShareBackgroundDark": "Oscuro",
+  "lyricsShareBackgroundLight": "Claro",
+  "musicHaptics": "Vibración musical",
+  "musicHapticsDescription": "Vibra al ritmo de las canciones descargadas y locales",
+  "musicHapticsSensitivity": "Sensibilidad",
+  "musicHapticsStrength": "Intensidad",
+  "listeningRewind": "Retrospectiva",
+  "listeningRewindDescription": "Revive lo más destacado de tus últimas semanas y meses",
+  "listeningRewindChoosePeriod": "Elige un periodo",
+  "listeningRewindLastWeeks": "Últimas {weeks} semanas",
+  "listeningRewindLastMonths": "Últimos {months} meses",
+  "listeningRewindThisYear": "{year} hasta ahora",
+  "listeningRewindIntroTitle": "Tu retrospectiva",
+  "listeningRewindIntroBody": "Un repaso de lo que reproducías del {start} al {end}.",
+  "listeningRewindMinutesTitle": "Has escuchado durante",
+  "listeningRewindMinutesUnit": "{minutes, plural, =1{minuto} other{minutos}}",
+  "listeningRewindHours": "{hours, plural, =1{Equivale a aproximadamente 1 hora de música} other{Equivale a unas {hours} horas de música}}",
+  "listeningRewindMore": "{percent} % más que el periodo anterior",
+  "listeningRewindLess": "{percent} % menos que el periodo anterior",
+  "listeningRewindSame": "Casi lo mismo que el periodo anterior",
+  "listeningRewindTopArtistTitle": "Tu artista principal",
+  "listeningRewindArtistShare": "El {percent} % de tu tiempo de escucha",
+  "listeningRewindArtistsTitle": "Artistas en rotación",
+  "listeningRewindTopTrackTitle": "Tu canción principal",
+  "listeningRewindPlays": "{plays, plural, =1{1 reproducción} other{{plays} reproducciones}}",
+  "listeningRewindTracksTitle": "Canciones en bucle",
+  "listeningRewindTopAlbumTitle": "El álbum al que siempre volvías",
+  "listeningRewindNewArtistsTitle": "Nuevos descubrimientos",
+  "listeningRewindNewArtistsBody": "{count, plural, =1{Descubriste 1 artista nuevo} other{Descubriste {count} artistas nuevos}}",
+  "listeningRewindRhythmTitle": "Tu ritmo de escucha",
+  "listeningRewindPeakDay": "Día más intenso",
+  "listeningRewindFavoriteDay": "Día favorito",
+  "listeningRewindStreak": "Racha más larga",
+  "listeningRewindStreakDays": "{days, plural, =1{1 día} other{{days} días seguidos}}",
+  "listeningRewindReplayTitle": "No podías dejar de escucharla",
+  "listeningRewindReplayBody": "La reproduciste {plays} veces el {date}",
+  "listeningRewindOutroTitle": "Eso fue tu retrospectiva",
+  "listeningRewindOutroBody": "Sigue escuchando. Tu próxima retrospectiva ya está en camino.",
+  "listeningRewindEmpty": "Todavía no hay suficiente escucha en este periodo. Reproduce música con el reproductor integrado y vuelve más tarde.",
+  "listeningRewindLoadError": "No se pudo cargar tu retrospectiva",
+  "listeningRewindSlide": "Diapositiva {index} de {count}",
+  "listeningRewindShare": "Compartir",
+  "listeningRewindShareError": "No se pudo compartir tu retrospectiva",
+  "listeningRewindNext": "Siguiente",
+  "listeningRewindPrevious": "Anterior",
+  "listeningRewindMonthlyReady": "Tus últimas 4 semanas están listas para volver a verlas",
+  "listeningRewindYearTitle": "Tu {year} en la música",
+  "listeningRewindYearEyebrow": "Retrospectiva de fin de año",
+  "listeningRewindYearBanner": "Tus artistas, canciones y momentos principales del año",
+  "listeningRewindYearIntroBody": "Todo lo que reproducías este año, desde tu primera canción hasta tu mes más intenso.",
+  "listeningRewindNumbersTitle": "Tu año en cifras",
+  "listeningRewindSongsLabel": "Canciones",
+  "listeningRewindArtistsLabel": "Artistas",
+  "listeningRewindAlbumsLabel": "Álbumes",
+  "listeningRewindDaysLabel": "Días con música",
+  "listeningRewindDaysShare": "Música en el {percent} % de tus días",
+  "listeningRewindMonthsTitle": "Mes a mes",
+  "listeningRewindBiggestMonthLabel": "Mes más intenso",
+  "listeningRewindBiggestMonth": "Tu mes más intenso fue {month}",
+  "listeningRewindMonthlyArtistsTitle": "Artista del mes",
+  "listeningRewindLoyalTitle": "Siempre a tu lado",
+  "listeningRewindLoyalBody": "{days, plural, =1{Contigo en 1 día} other{Contigo en {days} días distintos}}",
+  "listeningRewindFirstSongTitle": "Dónde empezó tu año",
+  "listeningRewindFirstSongBody": "Tu canción más escuchada el primer día de escucha, {date}",
+  "listeningRewindYearOutroTitle": "Así fue tu {year}",
+  "listeningRewindYearOutroBody": "Por otro año de gran música.",
+  "equalizerTitle": "Ecualizador",
+  "equalizerDescription": "De 5 a 31 bandas, controles de tono, preamplificación y dinámica",
+  "equalizerEnable": "Activar ecualizador",
+  "equalizerBands": "Bandas",
+  "equalizerTone": "Tono y estéreo",
+  "equalizerPreamp": "Preamplificación",
+  "equalizerBass": "Graves",
+  "equalizerTreble": "Agudos",
+  "equalizerBalance": "Balance",
+  "equalizerDynamics": "Dinámica",
+  "equalizerHeadroom": "Margen automático",
+  "equalizerHeadroomDescription": "Reduce la ganancia de entrada para dar espacio a las frecuencias reforzadas.",
+  "equalizerLimiter": "Limitador de picos",
+  "equalizerLimiterDescription": "Mantén los picos por debajo de −0,5 dBFS para reducir la saturación.",
+  "equalizerCompressor": "Compresor",
+  "equalizerCompressorDescription": "Reduce la diferencia entre los pasajes suaves y los fuertes.",
+  "equalizerThreshold": "Umbral",
+  "equalizerRatio": "Relación",
+  "equalizerAttack": "Ataque",
+  "equalizerRelease": "Liberación",
+  "equalizerPresets": "Preajustes",
+  "equalizerSavePreset": "Guardar preajuste",
+  "equalizerPresetName": "Nombre del preajuste",
+  "equalizerImport": "Importar preajuste",
+  "equalizerExport": "Compartir preajuste",
+  "equalizerResetTitle": "¿Restablecer el ecualizador?",
+  "equalizerResetDescription": "Restaura una curva plana y los ajustes de tono y dinámica predeterminados. Los preajustes guardados se conservan.",
+  "equalizerBypass": "Bit-perfect, USB directo y las salidas exclusivas Hi-Res omiten el EQ. Desactiva bit-perfect para usar el EQ.",
+  "equalizerEffectivePreamp": "Ganancia de entrada tras el margen",
+  "equalizerDeletePreset": "Eliminar preajuste",
+  "equalizerCustom": "Personalizado",
+  "releaseTypeSingle": "Sencillo",
+  "@@last_modified": "2026-04-28",
+  "updateLater": "Más tarde",
+  "@updateLater": {
+    "description": "Update button - dismiss"
+  },
+  "optionsCheckUpdates": "Buscar actualizaciones",
+  "optionsCheckUpdatesSubtitle": "Notificar cuando una nueva versión esté disponible",
+  "optionsUpdateChannelPreview": "Obtener versiones preliminares",
+  "optionsUpdateChannelWarning": "La versión preliminar puede contener errores o funciones incompletas",
+  "updateAvailable": "Actualización Disponible",
+  "updateStartingDownload": "Iniciando descarga...",
+  "updateDownloadFailed": "Descarga fallida",
+  "updateFailedMessage": "Error al descargar la actualización",
+  "updateNewVersionReady": "Una nueva versión está lista",
+  "updateRequiredTitle": "Actualización Necesaria",
+  "updateRequiredNotice": "Esta versión está {count} lanzamientos detrás de la actual y ya no es soportada. Actualice para seguir usando la app.",
+  "updateCurrent": "Actual",
+  "updateNew": "Nuevo",
+  "updateDownloading": "Descargando...",
+  "updateWhatsNew": "Novedades",
+  "updateDownloadInstall": "Descargar & Instalar",
+  "updateDontRemind": "No recordar",
+  "updateViewRelease": "Ver versión",
+  "updateSeeReleaseNotes": "Consulte las notas de la versión para obtener más detalles.",
+  "notifDownloadingUpdate": "Descargar Sistrum v{version}",
+  "notifUpdateProgress": "{received} / {total} MB • {percentage} %",
+  "notifUpdateReady": "Actualización preparada",
+  "notifUpdateReadyBody": "Se ha descargado Sistrum v{version}. Toca para instalar.",
+  "notifUpdateFailed": "La actualización falló",
+  "notifUpdateFailedBody": "No se pudo descargar la actualización. Inténtalo de nuevo más tarde.",
+  "metadataSeparatorsDescription": "Elige los separadores que dividen los nombres de artistas y géneros en tu biblioteca. Los nombres que se mantienen juntos nunca se dividen.",
+  "tagSeparatorsArtists": "Artistas",
+  "tagSeparatorsArtistsFields": "Artista, Artista del álbum, Compositor",
+  "tagSeparatorsGenre": "Género",
+  "tagSeparatorsAll": "Todos",
+  "tagSeparatorsAdd": "Añadir separador",
+  "tagSeparatorsAddHint": "Separador",
+  "tagSeparatorsDuplicate": "Este separador ya está en la lista.",
+  "tagSeparatorsRemoveTitle": "¿Quitar separador?",
+  "tagSeparatorsRemoveMessage": "Se quitará de esta sección. Las etiquetas que ya guardaste no cambian.",
+  "tagKeepTogether": "Mantener juntos",
+  "tagKeepTogetherDescription": "Los nombres de esta lista nunca se dividen, aunque contengan un separador.",
+  "tagKeepTogetherHint": "Nombre, por ejemplo Tyler, The Creator",
+  "tagKeepTogetherAdd": "Añadir nombre",
+  "tagKeepTogetherRemoveTooltip": "Quitar nombre",
+  "artistAppearsOn": "Aparece en",
+  "tagKeepTogetherDuplicate": "Este nombre ya está en la lista.",
+  "setupChooseMusicFolder": "Elegir carpeta de música",
+  "setupLibraryFolderDescription": "Elige la carpeta que contiene tu música. Sistrum la lee mediante acceso limitado a esa carpeta, así que no necesita permiso para todos los archivos.",
+  "searchAlbumArtists": "Artistas del álbum",
+  "tutorialGuideTitle": "Primeros pasos",
+  "tutorialGuideDesc": "Consejos rápidos para encontrar, reproducir y organizar tu música local.",
+  "backupUnsupportedVersion": "Esta copia de seguridad se creó con otra versión de Sistrum",
+  "backupReadFailed": "No se ha podido leer el archivo de copia de seguridad. Comprueba que sigue disponible",
+  "snackbarMetadataSavedIndexStale": "Metadatos guardados, pero la biblioteca no se pudo actualizar",
+  "actionGoToComposer": "Ir a compositor",
+  "autoplayResetLearningConfirmMessage": "La reproducción automática olvidará lo que aprendió de tu escucha y de las canciones que saltas. Esto no se puede deshacer.",
+  "motionArtworkSubtitle": "Hace que las portadas de álbumes y la del reproductor se muevan lentamente",
+  "lyricsAboveSeekBar": "Letra sobre la barra de progreso",
+  "lyricsAboveSeekBarSubtitle": "Muestra la línea que se canta encima de la barra de progreso en el reproductor",
+  "updateDownloadIntegrityFailed": "La actualización descargada no superó la verificación. Inténtalo más tarde.",
+  "updateDownloadNetworkFailed": "No se ha podido descargar la actualización. Comprueba tu conexión e inténtalo de nuevo.",
+  "updateInstallFailed": "No se ha podido abrir el instalador de la actualización.",
+  "settingsUpdates": "Actualizaciones",
+  "settingsUpdatesSubtitle": "Buscar nuevas versiones",
+  "updateCheckNow": "Buscar ahora",
+  "updateChecking": "Buscando…",
+  "updateUpToDate": "Tienes la versión más reciente",
+  "updateCheckFailed": "No se han podido buscar actualizaciones",
+  "retry": "Reintentar"
+}

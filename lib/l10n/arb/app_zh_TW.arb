@@ -1,0 +1,2586 @@
+{
+  "libraryFilterSortSizeLargest": "大小（由大到小）",
+  "@libraryFilterSortSizeLargest": {
+    "description": "Library sort option - largest files first"
+  },
+  "libraryFilterSortSizeSmallest": "大小（由小到大）",
+  "@libraryFilterSortSizeSmallest": {
+    "description": "Library sort option - smallest files first"
+  },
+  "@@locale": "zh_TW",
+  "libraryGenres": "曲風",
+  "appearancePlayerView": "播放器檢視",
+  "appearancePlayerViewNormal": "一般檢視",
+  "appearancePlayerViewImmersive": "沉浸檢視",
+  "settingsPlaybackSubtitle": "播放器、音量、AutoMix 與音訊輸出",
+  "sectionVolumeAndTransitions": "音量與轉場",
+  "sectionAudioOutput": "音訊輸出",
+  "usbBitPerfect": "Hi-Res 與 bit-perfect 音訊",
+  "usbBitPerfectDescription": "在相容的輸出裝置上保留來源的精確度。請在下方選擇直接 USB 或 AAudio 獨佔；否則 Android 的 USB 輸出需要 Android 14 或更新版本。",
+  "usbHardwareVolume": "DAC 硬體音量",
+  "usbVolumeWarningTitle": "請確認聆聽音量",
+  "usbVolumeWarning": "直接 USB 音訊可能比一般播放大得多，手機的音量按鈕也可能無法控制它。開始前請先降低 DAC 或擴大機的音量。支援時，Sistrum 會在連接時將 DAC 設為最多 −40 dB；但這不保證每個擴大機或耳機都是安全的聆聽音量。",
+  "usbVolumeAccept": "我了解",
+  "usbVolumeUnavailable": "此 DAC 沒有已驗證的硬體音量控制，因此播放已暫停。請降低 DAC 或擴大機的音量，然後視需要啟用固定音量輸出。",
+  "usbFixedVolume": "允許固定音量的 USB 輸出",
+  "usbFixedVolumeDescription": "適用於應用程式無法調整音量的 DAC。若 USB 耳機本身沒有音量控制，請保持關閉。從下一首曲目開始套用。",
+  "usbFixedVolumeWarning": "應用程式無法降低此輸出的音量。音訊可能以最大音量開始，手機的音量滑桿也無效。請先降低音量再繼續。",
+  "dapExclusive": "DAP Hi-Res（AAudio 獨佔）",
+  "dapExclusiveDescription": "對 FLAC/WAV PCM 使用 Oboe/AAudio，並保留曲目原始的取樣率與精確度。需要 Android 8.1 或更新版本及相容硬體。會檢查獨佔存取；無法使用的格式將以一般播放。DSD 需要直接 USB 驅動程式。從下一首曲目開始套用。",
+  "dapExclusiveUnavailable": "此曲目與目前的輸出無法使用 AAudio 獨佔存取，改用一般播放。若是 USB DAC，請嘗試直接 USB 驅動程式。",
+  "usbDirect": "直接 USB 驅動程式",
+  "usbDirectDescription": "在 Android USB 權限下，對 FLAC/WAV、DSF/DFF 與 WavPack DSD 使用獨佔 USB 音訊。原生 DSD 需要已辨識的相容 DAC。其他 PCM 格式會以一般播放。從下一首曲目開始套用。",
+  "usbDsdOverPcm": "透過 PCM 傳送 DSD（DoP）",
+  "usbDsdOverPcmDescription": "僅在您的 DAC 明確支援 DoP 時啟用。當原生 DSD 無法使用時，會將 DSF/DFF 與 WavPack DSD 包在 PCM 載波中傳送。不相容的裝置可能會播放出雜音；一般 USB 耳機請保持關閉。",
+  "usbDsdUnsupported": "不支援此 DSD 格式或已連接的 DAC。播放已停止。",
+  "usbPermissionDenied": "未取得 USB 權限，改用一般播放。",
+  "usbBitPerfectPending": "等待下一首曲目與相容的 USB 輸出。",
+  "usbBitPerfectNoDevice": "未連接 USB DAC，改用一般音訊輸出。",
+  "usbBitPerfectFallback": "此裝置或音訊格式不支援 bit-perfect 輸出，改用一般播放。",
+  "usbBitPerfectRouteChanged": "USB 音訊路由已變更。播放已暫停；請選擇一首曲目以重新連接。",
+  "nowPlayingVolume": "音量",
+  "@nowPlayingVolume": {
+    "description": "System volume control label in the Sistrum player"
+  },
+  "appearanceGlassClarity": "玻璃清晰度",
+  "appearanceGlassOutlines": "玻璃邊框",
+  "appearanceGlassOutlinesSubtitle": "在 Sistrum 玻璃周圍顯示淡色邊框。關閉後玻璃本身不變。",
+  "appearanceGlassClaritySubtitle": "調整 Sistrum 選單與導覽列的透明度。文字對比會保持不變。",
+  "appearanceGlassTinted": "著色",
+  "appearanceGlassClear": "清透",
+  "appearanceGlassClearPerformance": "非常透明的玻璃在較舊的裝置上可能耗電較多，運作也較不順暢。必要時請降低透明度。",
+  "appearanceGlassQuality": "玻璃品質",
+  "appearanceGlassQualityAuto": "自動",
+  "appearanceGlassQualityLite": "精簡",
+  "appearanceGlassQualityFull": "完整",
+  "appearanceGlassQualityOff": "關閉",
+  "appearanceGlassQualitySubtitle": "「自動」會為此裝置選擇完整、精簡或關閉。精簡會略過折射以節省電力。",
+  "appearanceGlassLevelFrosted": "霧面",
+  "appearanceGlassLevelSoft": "柔和",
+  "appearanceGlassLevelBalanced": "平衡",
+  "appearanceGlassLevelClear": "清透",
+  "appearanceGlassLevelCrystal": "水晶",
+  "appearanceGlassClarityOff": "玻璃已關閉。請選擇「自動」、「精簡」或「完整」以調整透明度。",
+  "appearanceGlassClarityDeviceOpaque": "此裝置上的玻璃為不透明。請選擇「精簡」或「完整」以調整透明度。",
+  "appearanceGlassClarityContrast": "系統要求較高對比，因此玻璃維持不透明。若仍要使用玻璃，請選擇「精簡」或「完整」；文字對比會保留。",
+  "appearanceGlassAutoMeasured": "已在此裝置上測量：「自動」使用{quality}。",
+  "appearanceGlassClarityAutoFrosted": "「自動」已測量此裝置並使用霧面。請選擇「精簡」或「完整」以設定透明度。",
+  "appName": "Sistrum",
+  "@appName": {
+    "description": "App name - DO NOT TRANSLATE"
+  },
+  "navHome": "首頁",
+  "@navHome": {
+    "description": "Bottom navigation - Home tab"
+  },
+  "navLibrary": "音樂庫",
+  "@navLibrary": {
+    "description": "Bottom navigation - Library tab"
+  },
+  "homeTitle": "首頁",
+  "@homeTitle": {
+    "description": "Home screen title"
+  },
+  "libraryKindAll": "全部",
+  "@libraryKindAll": {
+    "description": "Filter chip - show all items"
+  },
+  "libraryKindSingles": "單曲",
+  "@libraryKindSingles": {
+    "description": "Filter chip - show singles only"
+  },
+  "homeLatestReleases": "你的音樂庫中的最新發行",
+  "artistPopular": "熱門",
+  "libraryRecentlyAdded": "最近新增",
+  "homeChooseLibraryFolder": "請在本機音樂庫設定中選擇音樂資料夾。",
+  "homeLibraryEmpty": "將音樂加入音樂庫資料夾，然後掃描音樂庫。",
+  "libraryEmptyCollection": "你的音樂將顯示在這裡",
+  "settingsTitle": "設定",
+  "@settingsTitle": {
+    "description": "Settings screen title"
+  },
+  "settingsAppearance": "外觀",
+  "@settingsAppearance": {
+    "description": "Settings section - visual customization"
+  },
+  "settingsAbout": "關於",
+  "@settingsAbout": {
+    "description": "Settings section - app info"
+  },
+  "appearanceTitle": "外觀",
+  "@appearanceTitle": {
+    "description": "Appearance settings page title"
+  },
+  "appearanceThemeSystem": "遵循系統",
+  "@appearanceThemeSystem": {
+    "description": "Follow system theme"
+  },
+  "appearanceThemeLight": "明亮模式",
+  "@appearanceThemeLight": {
+    "description": "Light theme"
+  },
+  "appearanceThemeDark": "深色模式",
+  "@appearanceThemeDark": {
+    "description": "Dark theme"
+  },
+  "trackRemoveReplayGain": "移除 ReplayGain",
+  "selectionRemoveReplayGainCount": "移除 RG（{count}）",
+  "@selectionRemoveReplayGainCount": {
+    "description": "Compact selection action label. RG abbreviates ReplayGain; keep this short for a two-column toolbar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionReplayGainCount": "音量平衡 ({count})",
+  "@selectionReplayGainCount": {
+    "description": "Batch selection action button label for ReplayGain",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchConfirmTitle": "添加音量平衡",
+  "@replayGainBatchConfirmTitle": {
+    "description": "Title of the batch ReplayGain confirmation dialog"
+  },
+  "replayGainBatchConfirmMessage": "要分析併想 {count} 首歌添加音量平衡標籤嗎？",
+  "@replayGainBatchConfirmMessage": {
+    "description": "Message of the batch ReplayGain confirmation dialog",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchAnalyzing": "正在分析音量平衡……",
+  "@replayGainBatchAnalyzing": {
+    "description": "Progress dialog title while batch scanning ReplayGain"
+  },
+  "replayGainBatchSuccess": "已{success}為{total}首歌添加音量平衡",
+  "@replayGainBatchSuccess": {
+    "description": "Snackbar after batch ReplayGain completes",
+    "placeholders": {
+      "success": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainUnsupportedDecoder": "部分曲目因音訊編碼不受 ReplayGain 解碼器支援而無法分析，這些檔案未被變更。",
+  "metadataSeparators": "標籤分隔符號",
+  "metadataSeparatorInvalid": "請使用 1–16 個字元，且不含換行或控制字元。",
+  "settingDisabled": "已停用",
+  "@settingDisabled": {
+    "description": "Extension status - inactive"
+  },
+  "aboutTitle": "關於",
+  "@aboutTitle": {
+    "description": "About page title"
+  },
+  "aboutApp": "應用程式",
+  "@aboutApp": {
+    "description": "Section for app info"
+  },
+  "aboutVersion": "版本",
+  "@aboutVersion": {
+    "description": "Version info label"
+  },
+  "aboutDeveloperOptions": "開發者選項",
+  "aboutDeveloperOptionsEnabled": "已啟用開發者選項",
+  "aboutPerformanceHud": "效能 HUD",
+  "aboutPerformanceHudSubtitle": "在每個畫面上顯示建置與光柵影格時間。",
+  "aboutHideDeveloperOptions": "隱藏開發者選項",
+  "aboutBarSampler": "底部列取樣",
+  "aboutBarSamplerSubtitle": "讓底部列跟隨其後頁面的亮度變化。關閉以測量其耗費。",
+  "aboutHeaderBandBlur": "標題帶模糊",
+  "aboutHeaderBandBlurSubtitle": "模糊捲動後標題背後的色帶。關閉以測量其耗費；色調會保留。",
+  "aboutRemeasureGlass": "重新測量自動玻璃",
+  "aboutRemeasureGlassSubtitle": "「自動」會重新取樣影格時間，並選擇完整、精簡或精簡霧面。",
+  "aboutAppDescription": "播放並整理你的本機音樂，並可編輯中繼資料與歌詞。",
+  "trackMetadataShare": "分享",
+  "@trackMetadataShare": {
+    "description": "Action button - share track"
+  },
+  "setupGrantPermission": "權限請求",
+  "@setupGrantPermission": {
+    "description": "Button to request permission"
+  },
+  "setupOpenSettings": "開啟設定",
+  "@setupOpenSettings": {
+    "description": "Button to open system settings"
+  },
+  "setupPermissionDeniedMessage": "已拒絕權限。請允許所有權限以繼續。",
+  "@setupPermissionDeniedMessage": {
+    "description": "Error when permission denied"
+  },
+  "setupPermissionRequired": "需要 {permissionType} 權限",
+  "@setupPermissionRequired": {
+    "description": "Generic permission required title",
+    "placeholders": {
+      "permissionType": {
+        "type": "String",
+        "description": "Type of permission (Storage/Notification)"
+      }
+    }
+  },
+  "setupPermissionRequiredMessage": "需要「{permissionType}」權限以獲得最佳使用體驗。您稍後隨時可以在「設定」中進行變更。",
+  "@setupPermissionRequiredMessage": {
+    "description": "Generic permission required message",
+    "placeholders": {
+      "permissionType": {
+        "type": "String"
+      }
+    }
+  },
+  "setupStorageGranted": "已授予儲存空間權限！",
+  "@setupStorageGranted": {
+    "description": "Success message for storage permission"
+  },
+  "setupStorageRequired": "需要儲存空間權限",
+  "@setupStorageRequired": {
+    "description": "Title when storage permission needed"
+  },
+  "setupStorageDescription": "允許儲存空間存取，以掃描並編輯你的本機音樂檔案。",
+  "setupNotificationGranted": "已授予通知權限！",
+  "@setupNotificationGranted": {
+    "description": "Success message for notification permission"
+  },
+  "setupNotificationEnable": "啟用通知",
+  "@setupNotificationEnable": {
+    "description": "Button to enable notifications"
+  },
+  "setupEnableNotifications": "啟用通知",
+  "@setupEnableNotifications": {
+    "description": "Button to enable notifications"
+  },
+  "setupNotificationBackgroundDescription": "允許為本機掃描顯示播放控制與進度通知。",
+  "setupSkipForNow": "現在略過",
+  "@setupSkipForNow": {
+    "description": "Skip button text"
+  },
+  "setupNext": "下一步",
+  "@setupNext": {
+    "description": "Next button text"
+  },
+  "setupGetStarted": "開始使用",
+  "@setupGetStarted": {
+    "description": "Final setup button"
+  },
+  "setupLanguageTitle": "選擇語言",
+  "@setupLanguageTitle": {
+    "description": "Title for the language selection step in setup"
+  },
+  "setupLanguageDescription": "選擇應用程式偏好的語言。之後可在設定中變更。",
+  "@setupLanguageDescription": {
+    "description": "Description for the language selection step in setup"
+  },
+  "setupLanguageSystemDefault": "系統預設",
+  "@setupLanguageSystemDefault": {
+    "description": "Option to use the system language"
+  },
+  "dialogCancel": "取消",
+  "@dialogCancel": {
+    "description": "Dialog button - cancel action"
+  },
+  "dialogSave": "儲存",
+  "@dialogSave": {
+    "description": "Dialog button - save changes"
+  },
+  "dialogDelete": "刪除",
+  "@dialogDelete": {
+    "description": "Dialog button - delete item"
+  },
+  "dialogRetry": "重試",
+  "@dialogRetry": {
+    "description": "Dialog button - retry action"
+  },
+  "dialogClear": "清除",
+  "@dialogClear": {
+    "description": "Dialog button - clear items"
+  },
+  "dialogDone": "完成",
+  "@dialogDone": {
+    "description": "Dialog button - action completed"
+  },
+  "dialogRemove": "移除",
+  "@dialogRemove": {
+    "description": "Dialog button - remove item"
+  },
+  "dialogDeleteSelectedTitle": "刪除所選項目",
+  "@dialogDeleteSelectedTitle": {
+    "description": "Dialog title - delete selected items"
+  },
+  "dialogDeleteSelectedMessage": "要從記錄中刪除 {count} 首曲目嗎？\n\n這也會從儲存空間中刪除檔案。",
+  "@dialogDeleteSelectedMessage": {
+    "description": "Dialog message - delete selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3u": "匯出為 M3U8",
+  "@collectionExportM3u": {
+    "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
+  },
+  "collectionExportM3uDone": "已匯出 {total} 首中的 {exported} 首",
+  "@collectionExportM3uDone": {
+    "description": "Snackbar after M3U8 export; tracks without a local file are not exported",
+    "placeholders": {
+      "exported": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3uNone": "沒有可匯出的本機音訊檔案",
+  "collectionExportM3uFailed": "匯出失敗",
+  "@collectionExportM3uFailed": {
+    "description": "Snackbar when writing or sharing the M3U8 export fails"
+  },
+  "libraryReviewDuplicates": "檢查重複項目",
+  "@libraryReviewDuplicates": {
+    "description": "Library settings row opening the duplicate review sheet"
+  },
+  "libraryReviewDuplicatesSubtitle": "尋找被儲存超過一次的曲目",
+  "@libraryReviewDuplicatesSubtitle": {
+    "description": "Subtitle for the duplicate review settings row"
+  },
+  "duplicatesTitle": "重複項目",
+  "@duplicatesTitle": {
+    "description": "Title of the duplicate review sheet"
+  },
+  "duplicatesEmpty": "找不到重複的曲目。",
+  "@duplicatesEmpty": {
+    "description": "Shown when the duplicate review sheet finds nothing"
+  },
+  "duplicatesKeepBest": "保留最佳",
+  "@duplicatesKeepBest": {
+    "description": "Button that deletes all but the highest-quality copy in a duplicate group"
+  },
+  "duplicatesKeepBestAll": "全部保留最佳",
+  "@duplicatesKeepBestAll": {
+    "description": "Button that keeps the highest-quality copy in every duplicate group and deletes the rest"
+  },
+  "duplicatesKeepBestAllMessage": "保留 {groupCount} 首{groupCount, plural, =1{曲目} other{曲目}}的最佳版本，並刪除 {count} 個較低品質的副本？",
+  "@duplicatesKeepBestAllMessage": {
+    "description": "Confirmation message for keeping the best copy across every duplicate group",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "groupCount": {
+        "type": "int"
+      }
+    }
+  },
+  "duplicatesKeepBestMessage": "要刪除「{trackName}」的 {count} 個較低品質副本嗎？",
+  "@duplicatesKeepBestMessage": {
+    "description": "Confirmation message for the keep-best action",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicatesDeleteCopyMessage": "要刪除「{trackName}」的此副本嗎？",
+  "@duplicatesDeleteCopyMessage": {
+    "description": "Confirmation message for deleting one duplicate copy",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarDeletedTracks": "已刪除 {count} 首曲目",
+  "@snackbarDeletedTracks": {
+    "description": "Snackbar - tracks deleted",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarCannotOpenFile": "無法開啟檔案：{error}",
+  "@snackbarCannotOpenFile": {
+    "description": "Snackbar - file open error",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarFileNotFound": "找不到檔案",
+  "@snackbarFileNotFound": {
+    "description": "Snackbar - file doesn't exist"
+  },
+  "errorRateLimited": "請求過於頻繁",
+  "@errorRateLimited": {
+    "description": "Error title - too many requests"
+  },
+  "errorRateLimitedMessage": "請求過多。請稍候片刻再搜尋。",
+  "@errorRateLimitedMessage": {
+    "description": "Error message - rate limit explanation"
+  },
+  "searchEmptyResultSubtitle": "請嘗試其他關鍵字",
+  "@searchEmptyResultSubtitle": {
+    "description": "Subtitle shown under the empty search result state on the home screen"
+  },
+  "actionPause": "暫停",
+  "@actionPause": {
+    "description": "Action button - pause download"
+  },
+  "actionResume": "繼續",
+  "@actionResume": {
+    "description": "Action button - resume download"
+  },
+  "actionCancel": "取消",
+  "@actionCancel": {
+    "description": "Action button - cancel operation"
+  },
+  "actionSelectAll": "全選",
+  "@actionSelectAll": {
+    "description": "Action button - select all items"
+  },
+  "actionDeselect": "取消選取",
+  "@actionDeselect": {
+    "description": "Action button - deselect all"
+  },
+  "selectionSelected": "已選取 {count} 項",
+  "@selectionSelected": {
+    "description": "Selection count indicator",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionAllSelected": "已選取所有曲目",
+  "@selectionAllSelected": {
+    "description": "Status - all items selected"
+  },
+  "selectionSelectToDelete": "選擇要刪除的曲目",
+  "@selectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "searchSongs": "歌曲",
+  "@searchSongs": {
+    "description": "Search result category - songs"
+  },
+  "searchArtists": "藝人",
+  "@searchArtists": {
+    "description": "Search result category - artists"
+  },
+  "searchAlbums": "專輯",
+  "@searchAlbums": {
+    "description": "Search result category - albums"
+  },
+  "searchPlaylists": "播放清單",
+  "@searchPlaylists": {
+    "description": "Search result category - playlists"
+  },
+  "searchSortTitle": "排序結果",
+  "@searchSortTitle": {
+    "description": "Bottom sheet title for search sort options"
+  },
+  "searchSortTitleAZ": "標題（A-Z）",
+  "@searchSortTitleAZ": {
+    "description": "Sort option - title ascending"
+  },
+  "searchSortTitleZA": "標題（Z-A）",
+  "@searchSortTitleZA": {
+    "description": "Sort option - title descending"
+  },
+  "searchSortArtistAZ": "藝人（A-Z）",
+  "@searchSortArtistAZ": {
+    "description": "Sort option - artist ascending"
+  },
+  "searchSortArtistZA": "藝人（Z-A）",
+  "@searchSortArtistZA": {
+    "description": "Sort option - artist descending"
+  },
+  "searchSortDateOldest": "發行日期（最舊）",
+  "@searchSortDateOldest": {
+    "description": "Sort option - oldest release first"
+  },
+  "searchSortDateNewest": "發行日期（最新）",
+  "@searchSortDateNewest": {
+    "description": "Sort option - newest release first"
+  },
+  "tooltipPlay": "播放",
+  "@tooltipPlay": {
+    "description": "Tooltip - play button"
+  },
+  "logTitle": "記錄",
+  "@logTitle": {
+    "description": "Logs screen title"
+  },
+  "logCopied": "記錄已複製到剪貼簿",
+  "@logCopied": {
+    "description": "Snackbar - logs copied"
+  },
+  "logSearchHint": "搜尋記錄……",
+  "@logSearchHint": {
+    "description": "Log search placeholder"
+  },
+  "logFilterLevel": "層級",
+  "@logFilterLevel": {
+    "description": "Filter by log level"
+  },
+  "logFilterSection": "篩選",
+  "@logFilterSection": {
+    "description": "Filter section title"
+  },
+  "logShareLogs": "分享記錄",
+  "@logShareLogs": {
+    "description": "Share button tooltip"
+  },
+  "logClearLogs": "清除記錄",
+  "@logClearLogs": {
+    "description": "Clear button tooltip"
+  },
+  "logClearLogsTitle": "清除記錄",
+  "@logClearLogsTitle": {
+    "description": "Clear logs dialog title"
+  },
+  "logClearLogsMessage": "確定要清除所有記錄嗎？",
+  "@logClearLogsMessage": {
+    "description": "Clear logs confirmation message"
+  },
+  "logFilterBySeverity": "依嚴重程度篩選記錄",
+  "@logFilterBySeverity": {
+    "description": "Filter dialog title"
+  },
+  "logNoLogsYet": "尚無記錄",
+  "@logNoLogsYet": {
+    "description": "Empty state title"
+  },
+  "logNoLogsYetSubtitle": "使用應用程式時，記錄會顯示在這裡",
+  "@logNoLogsYetSubtitle": {
+    "description": "Empty state subtitle"
+  },
+  "logEntriesFiltered": "項目（已篩選 {count} 筆）",
+  "@logEntriesFiltered": {
+    "description": "Log count with filter active",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logEntries": "項目（{count}）",
+  "@logEntries": {
+    "description": "Total log count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionLyrics": "歌詞",
+  "@sectionLyrics": {
+    "description": "Settings section header"
+  },
+  "lyricsKeepScreenOn": "檢視歌詞時保持螢幕開啟",
+  "lyricsKeepScreenOnSubtitle": "歌詞開啟時防止螢幕逾時，即使播放已暫停也一樣。",
+  "sectionColor": "顏色",
+  "@sectionColor": {
+    "description": "Settings section header"
+  },
+  "sectionTheme": "主題",
+  "@sectionTheme": {
+    "description": "Settings section header"
+  },
+  "sectionLanguage": "語言",
+  "@sectionLanguage": {
+    "description": "Settings section header for language"
+  },
+  "appearanceLanguage": "應用程式語言",
+  "@appearanceLanguage": {
+    "description": "Language setting title"
+  },
+  "settingsAppearanceSubtitle": "主題、顏色、顯示",
+  "@settingsAppearanceSubtitle": {
+    "description": "Appearance settings description"
+  },
+  "settingsLogsSubtitle": "檢視應用程式記錄以進行除錯",
+  "@settingsLogsSubtitle": {
+    "description": "Logs settings description"
+  },
+  "pressBackAgainToExit": "再按一次返回即可離開",
+  "@pressBackAgainToExit": {
+    "description": "Exit confirmation message"
+  },
+  "tracksCount": "{count, plural, =1{1 首曲目} other{{count} 首曲目}}",
+  "@tracksCount": {
+    "description": "Track count display",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trackMetadata": "中繼資料",
+  "@trackMetadata": {
+    "description": "Tab title - track metadata"
+  },
+  "trackLyrics": "歌詞",
+  "@trackLyrics": {
+    "description": "Tab title - lyrics"
+  },
+  "trackAlbum": "專輯",
+  "@trackAlbum": {
+    "description": "Metadata label - album name"
+  },
+  "trackCopiedToClipboard": "已複製到剪貼簿",
+  "@trackCopiedToClipboard": {
+    "description": "Snackbar - content copied"
+  },
+  "snackbarDeleteTracksFailed": "無法刪除 {count, plural, =1{1 首歌曲} other{{count} 首歌曲}}。請檢查儲存空間存取權後再試一次。",
+  "dateDaysAgo": "{count} 天前",
+  "@dateDaysAgo": {
+    "description": "Relative date - days ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionDeleteSelected": "刪除所選項目",
+  "@collectionDeleteSelected": {
+    "description": "Button - delete selected tracks"
+  },
+  "collectionDeleteMessage": "要從此專輯刪除 {count} 首曲目嗎？\n\n這也會從儲存空間中刪除檔案。",
+  "@collectionDeleteMessage": {
+    "description": "Delete confirmation with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionTapToSelect": "點選曲目以選取",
+  "@collectionTapToSelect": {
+    "description": "Selection hint"
+  },
+  "collectionDeleteCount": "刪除 {count} 首曲目",
+  "@collectionDeleteCount": {
+    "description": "Delete button text with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionSelectToDelete": "選擇要刪除的曲目",
+  "@collectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "collectionDiscHeader": "第 {discNumber} 片光碟",
+  "@collectionDiscHeader": {
+    "description": "Header for disc separator in multi-disc albums",
+    "placeholders": {
+      "discNumber": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "settingsLocalLibrary": "本機音樂庫",
+  "@settingsLocalLibrary": {
+    "description": "Settings menu item - local library"
+  },
+  "settingsLocalLibrarySubtitle": "掃描音樂並偵測重複項目",
+  "@settingsLocalLibrarySubtitle": {
+    "description": "Subtitle for local library settings"
+  },
+  "settingsCache": "儲存空間與快取",
+  "@settingsCache": {
+    "description": "Settings menu item - cache management"
+  },
+  "settingsCacheSubtitle": "檢視大小並清除快取資料",
+  "@settingsCacheSubtitle": {
+    "description": "Subtitle for cache management menu"
+  },
+  "libraryTitle": "本機音樂庫",
+  "@libraryTitle": {
+    "description": "Library settings page title"
+  },
+  "libraryScanSettings": "掃描設定",
+  "@libraryScanSettings": {
+    "description": "Section header for scan settings"
+  },
+  "libraryFolderHint": "點選以選擇資料夾",
+  "@libraryFolderHint": {
+    "description": "Placeholder when no folder selected"
+  },
+  "libraryAddFolder": "新增音樂庫資料夾",
+  "@libraryAddFolder": {
+    "description": "Action to add another local library source"
+  },
+  "libraryAddFolderSubtitle": "內部儲存空間、SD 卡、SSD 或其他外接磁碟",
+  "@libraryAddFolderSubtitle": {
+    "description": "Supported storage locations for local library sources"
+  },
+  "librarySourceOffline": "離線。請重新連接儲存裝置以還原這些曲目",
+  "@librarySourceOffline": {
+    "description": "Library source is temporarily disconnected"
+  },
+  "librarySourceDisabled": "已停用",
+  "@librarySourceDisabled": {
+    "description": "Library source has been disabled by the user"
+  },
+  "librarySourceScanCount": "已掃描 {total} 個檔案中的 {scanned} 個（{progress}%）",
+  "@librarySourceScanCount": {
+    "description": "Live progress for one library folder scan",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryExternalStorage": "外部儲存空間",
+  "@libraryExternalStorage": {
+    "description": "Label for a removable or external library source"
+  },
+  "libraryRemoveFolder": "移除音樂庫資料夾",
+  "@libraryRemoveFolder": {
+    "description": "Action to remove one indexed library source"
+  },
+  "libraryRemoveFolderMessage": "要從 Sistrum 移除此資料夾及其已建立索引的曲目嗎？儲存空間中的音訊檔案不會被刪除。",
+  "@libraryRemoveFolderMessage": {
+    "description": "Confirmation shown before removing a library source"
+  },
+  "libraryUnreadableFiles": "{count, plural, =1{無法讀取 1 個檔案} other{無法讀取 {count} 個檔案}}",
+  "@libraryUnreadableFiles": {
+    "description": "Count of files the last scan of a library folder skipped because it could not read them",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryUnreadableFilesTitle": "無法讀取的檔案",
+  "@libraryUnreadableFilesTitle": {
+    "description": "Title of the list of files a library scan could not read, and the action that opens it"
+  },
+  "libraryUnreadableFilesSubtitle": "這些檔案未納入你的資料庫。它們可能已損壞、仍在下載中，或被儲存應用程式封鎖。",
+  "@libraryUnreadableFilesSubtitle": {
+    "description": "Explanation above the list of files a library scan could not read"
+  },
+  "libraryUnreadableFilesAction": "查看具體檔案與原因",
+  "@libraryUnreadableFilesAction": {
+    "description": "Subtitle of the library folder action that lists unreadable files"
+  },
+  "libraryUnreadableFilesMore": "{count, plural, =1{還有 1 個檔案未列出} other{還有 {count} 個檔案未列出}}",
+  "@libraryUnreadableFilesMore": {
+    "description": "Note below the unreadable files list when the scan skipped more files than it lists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryShowDuplicateIndicator": "顯示重複標示",
+  "@libraryShowDuplicateIndicator": {
+    "description": "Toggle for duplicate indicator in search"
+  },
+  "libraryShowDuplicateIndicatorSubtitle": "搜尋既有曲目時顯示",
+  "@libraryShowDuplicateIndicatorSubtitle": {
+    "description": "Subtitle for duplicate indicator toggle"
+  },
+  "libraryAutoScan": "自動掃描",
+  "@libraryAutoScan": {
+    "description": "Setting for automatic library scanning"
+  },
+  "libraryAutoScanSubtitle": "自動掃描音樂庫中的新檔案",
+  "@libraryAutoScanSubtitle": {
+    "description": "Subtitle for auto scan setting"
+  },
+  "libraryAutoScanOff": "關閉",
+  "@libraryAutoScanOff": {
+    "description": "Auto scan disabled"
+  },
+  "libraryAutoScanOnOpen": "每次開啟應用程式",
+  "@libraryAutoScanOnOpen": {
+    "description": "Auto scan when app opens"
+  },
+  "libraryAutoScanDaily": "每天",
+  "@libraryAutoScanDaily": {
+    "description": "Auto scan once per day"
+  },
+  "libraryAutoScanWeekly": "每週",
+  "@libraryAutoScanWeekly": {
+    "description": "Auto scan once per week"
+  },
+  "libraryActions": "動作",
+  "@libraryActions": {
+    "description": "Section header for library actions"
+  },
+  "libraryScan": "掃描音樂庫",
+  "@libraryScan": {
+    "description": "Button to start library scan"
+  },
+  "libraryScanSubtitle": "掃描音訊檔案",
+  "@libraryScanSubtitle": {
+    "description": "Subtitle for scan button"
+  },
+  "libraryScanSelectFolderFirst": "請先選擇資料夾",
+  "@libraryScanSelectFolderFirst": {
+    "description": "Message when trying to scan without folder"
+  },
+  "libraryCleanupMissingFiles": "清理遺失的檔案",
+  "@libraryCleanupMissingFiles": {
+    "description": "Button to remove entries for missing files"
+  },
+  "libraryCleanupMissingFilesSubtitle": "移除已不存在檔案的項目",
+  "@libraryCleanupMissingFilesSubtitle": {
+    "description": "Subtitle for cleanup button"
+  },
+  "libraryClear": "清空音樂庫",
+  "@libraryClear": {
+    "description": "Button to clear all library entries"
+  },
+  "libraryClearSubtitle": "移除所有已掃描的曲目",
+  "@libraryClearSubtitle": {
+    "description": "Subtitle for clear button"
+  },
+  "libraryClearConfirmTitle": "清空音樂庫",
+  "@libraryClearConfirmTitle": {
+    "description": "Dialog title for clear confirmation"
+  },
+  "libraryClearConfirmMessage": "這會從音樂庫移除所有已掃描的曲目。你實際的音樂檔案不會被刪除。",
+  "@libraryClearConfirmMessage": {
+    "description": "Dialog message for clear confirmation"
+  },
+  "libraryAbout": "關於本機音樂庫",
+  "@libraryAbout": {
+    "description": "Section header for about info"
+  },
+  "libraryAboutDescription": "掃描你的音樂資料夾，並瀏覽本機音訊檔案中儲存的標籤。支援 FLAC、ALAC、M4A、MP3、Opus、OGG、WAV、AIFF 與 APE。",
+  "libraryTracksUnit": "{count, plural, =1{首曲目} other{首曲目}}",
+  "@libraryTracksUnit": {
+    "description": "Unit label for tracks count (without the number itself)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryFilesUnit": "{count, plural, =1{個檔案} other{個檔案}}",
+  "@libraryFilesUnit": {
+    "description": "Unit label for files count during library scanning",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryLastScanned": "上次掃描：{time}",
+  "@libraryLastScanned": {
+    "description": "Last scan time display",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryLastScannedNever": "從未",
+  "@libraryLastScannedNever": {
+    "description": "Shown when library has never been scanned"
+  },
+  "libraryScanning": "掃描中…",
+  "@libraryScanning": {
+    "description": "Status during scan"
+  },
+  "libraryScanFinalizing": "正在完成音樂庫…",
+  "@libraryScanFinalizing": {
+    "description": "Status shown after file scanning finishes but library persistence is still running"
+  },
+  "libraryScanPaused": "掃描已暫停",
+  "@libraryScanPaused": {
+    "description": "Status shown while a library scan is paused by the user"
+  },
+  "libraryScanProgress": "{total} 個檔案中的 {progress}%",
+  "@libraryScanProgress": {
+    "description": "Scan progress display",
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryRemovedMissingFiles": "已從音樂庫移除 {count} 個遺失的檔案",
+  "@libraryRemovedMissingFiles": {
+    "description": "Snackbar after cleanup",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryCleared": "音樂庫已清空",
+  "@libraryCleared": {
+    "description": "Snackbar after clearing library"
+  },
+  "libraryStorageAccessRequired": "需要存取儲存裝置權限",
+  "@libraryStorageAccessRequired": {
+    "description": "Dialog title for storage permission"
+  },
+  "libraryStorageAccessMessage": "Sistrum 需要儲存空間存取權限才能掃描你的音樂庫。請在設定中授予權限。",
+  "@libraryStorageAccessMessage": {
+    "description": "Dialog message for storage permission"
+  },
+  "libraryFilterReset": "重設",
+  "@libraryFilterReset": {
+    "description": "Reset all filters button"
+  },
+  "libraryFilterFormat": "格式",
+  "@libraryFilterFormat": {
+    "description": "Filter section - file format"
+  },
+  "timeJustNow": "剛剛",
+  "@timeJustNow": {
+    "description": "Relative time - less than a minute ago"
+  },
+  "timeMinutesAgo": "{count, plural, =1{1 分鐘前} other{{count} 分鐘前}}",
+  "@timeMinutesAgo": {
+    "description": "Relative time - minutes ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{count, plural, =1{1 小時前} other{{count} 小時前}}",
+  "@timeHoursAgo": {
+    "description": "Relative time - hours ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tutorialSearchTitle": "尋找音樂",
+  "@tutorialSearchTitle": {
+    "description": "Tutorial search page title"
+  },
+  "tutorialSearchDesc": "掃描音樂庫後，可搜尋本機歌曲、歌手與專輯。",
+  "tutorialLibraryTitle": "你的音樂庫",
+  "@tutorialLibraryTitle": {
+    "description": "Tutorial library page title"
+  },
+  "tutorialLibraryDesc": "已掃描的音樂會依歌曲、歌手、專輯與播放清單整理。",
+  "tutorialLibraryTip1": "瀏覽並搜尋裝置上已有的歌曲",
+  "tutorialLibraryTip2": "點選曲目即可用內建播放器播放",
+  "@tutorialLibraryTip2": {
+    "description": "Tutorial library tip 2"
+  },
+  "tutorialLibraryTip3": "以清單或格狀檢視瀏覽曲目、專輯與播放清單",
+  "@tutorialLibraryTip3": {
+    "description": "Tutorial library tip 3"
+  },
+  "tutorialSettingsTitle": "自訂你的體驗",
+  "@tutorialSettingsTitle": {
+    "description": "Tutorial settings page title"
+  },
+  "tutorialSettingsDesc": "調整播放、音樂庫掃描、歌詞、Sistrum 外觀與本機儲存空間。",
+  "tutorialSettingsTip1": "管理音樂資料夾與本機檔案存取",
+  "tutorialSettingsTip2": "調整本機音樂庫、播放與外觀偏好設定。",
+  "@tutorialSettingsTip2": {
+    "description": "Tutorial settings tip 2"
+  },
+  "tutorialSettingsTip3": "自訂應用程式主題與外觀",
+  "@tutorialSettingsTip3": {
+    "description": "Tutorial settings tip 3"
+  },
+  "tutorialReadyMessage": "選擇音樂資料夾、掃描音樂庫，然後開始聆聽。",
+  "libraryForceFullScan": "強制完整掃描",
+  "@libraryForceFullScan": {
+    "description": "Button to force a complete rescan of library"
+  },
+  "libraryForceFullScanSubtitle": "忽略快取，重新掃描所有檔案",
+  "@libraryForceFullScanSubtitle": {
+    "description": "Subtitle for force full scan button"
+  },
+  "cacheTitle": "儲存空間與快取",
+  "@cacheTitle": {
+    "description": "Cache management page title"
+  },
+  "cacheSummaryTitle": "快取概覽",
+  "@cacheSummaryTitle": {
+    "description": "Heading for cache summary card"
+  },
+  "cacheSummarySubtitle": "清除快取不會刪除你的原始音樂檔案。",
+  "cacheEstimatedTotal": "預估快取用量：{size}",
+  "@cacheEstimatedTotal": {
+    "description": "Total cache size shown in summary",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheSectionStorage": "快取資料",
+  "@cacheSectionStorage": {
+    "description": "Section header for cache entries"
+  },
+  "cacheSectionMaintenance": "維護",
+  "@cacheSectionMaintenance": {
+    "description": "Section header for cleanup actions"
+  },
+  "cacheAppDirectory": "應用程式快取目錄",
+  "@cacheAppDirectory": {
+    "description": "Cache item title for app cache directory"
+  },
+  "cacheAppDirectoryDesc": "HTTP 回應、WebView 資料與其他暫存的應用程式資料。",
+  "@cacheAppDirectoryDesc": {
+    "description": "Description of what app cache directory contains"
+  },
+  "cacheTempDirectory": "暫存目錄",
+  "@cacheTempDirectory": {
+    "description": "Cache item title for temporary files directory"
+  },
+  "cacheTempDirectoryDesc": "暫存的本機封面與音訊處理檔案。",
+  "cacheLibraryCover": "音樂庫封面快取",
+  "@cacheLibraryCover": {
+    "description": "Cache item title for local library cover art images"
+  },
+  "cacheLibraryCoverDesc": "從本機音樂檔案擷取的封面。下次掃描時會重新擷取。",
+  "@cacheLibraryCoverDesc": {
+    "description": "Description of what library cover cache contains"
+  },
+  "libraryPlaybackNormalization": "音量正規化",
+  "@libraryPlaybackNormalization": {
+    "description": "Toggle title for ReplayGain playback normalization in the built-in player"
+  },
+  "libraryPlaybackNormalizationSubtitle": "若存在 ReplayGain 或 R128 標籤，則使用它們讓曲目之間的響度保持一致",
+  "@libraryPlaybackNormalizationSubtitle": {
+    "description": "Subtitle explaining playback volume normalization"
+  },
+  "cacheAudioAnalysis": "音訊分析快取",
+  "@cacheAudioAnalysis": {
+    "description": "Cache item title for saved audio analysis results"
+  },
+  "cacheAudioAnalysisDesc": "已儲存的頻譜圖與分析結果。下次開啟時會重新分析。",
+  "@cacheAudioAnalysisDesc": {
+    "description": "Description of what audio analysis cache contains"
+  },
+  "cacheCleanupUnusedDesc": "移除本機檔案已遺失的音樂庫項目。",
+  "cacheNoData": "沒有快取資料",
+  "@cacheNoData": {
+    "description": "Label when cache category has no data"
+  },
+  "cacheSizeWithFiles": "{size}，共 {count} 個檔案",
+  "@cacheSizeWithFiles": {
+    "description": "Cache size and file count",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheClearSuccess": "已清除：{target}",
+  "@cacheClearSuccess": {
+    "description": "Snackbar after clearing selected cache",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheClearConfirmTitle": "清除快取？",
+  "@cacheClearConfirmTitle": {
+    "description": "Dialog title before clearing one cache category"
+  },
+  "cacheClearConfirmMessage": "要清除 {target} 的快取資料嗎？原始音樂檔案會保留。",
+  "cacheClearAllConfirmTitle": "清除所有快取？",
+  "@cacheClearAllConfirmTitle": {
+    "description": "Dialog title before clearing all caches"
+  },
+  "cacheClearAllConfirmMessage": "要清除此頁面上的所有快取類別嗎？原始音樂檔案會保留。",
+  "cacheClearAll": "清除所有快取",
+  "@cacheClearAll": {
+    "description": "Button label to clear all caches"
+  },
+  "cacheCleanupUnused": "清理未使用的資料",
+  "@cacheCleanupUnused": {
+    "description": "Action title for cleaning unused entries"
+  },
+  "cacheCleanupUnusedSubtitle": "從音樂庫索引中移除遺失的本機檔案",
+  "cacheRefreshStats": "重新整理統計",
+  "@cacheRefreshStats": {
+    "description": "Button label to refresh cache statistics"
+  },
+  "trackEditMetadata": "編輯中繼資料",
+  "@trackEditMetadata": {
+    "description": "Menu action - edit embedded metadata"
+  },
+  "audioBitrate": "位元速率",
+  "@audioBitrate": {
+    "description": "Label for bitrate selection"
+  },
+  "actionCreate": "建立",
+  "@actionCreate": {
+    "description": "Generic action button - create"
+  },
+  "collectionLoved": "喜愛的歌曲",
+  "@collectionLoved": {
+    "description": "Custom folder for favorite tracks"
+  },
+  "collectionFavoriteArtists": "喜愛的藝人",
+  "@collectionFavoriteArtists": {
+    "description": "Custom folder for favorite artists"
+  },
+  "collectionPlaylist": "播放清單",
+  "@collectionPlaylist": {
+    "description": "Single playlist label"
+  },
+  "collectionAddToPlaylist": "加入播放清單",
+  "@collectionAddToPlaylist": {
+    "description": "Action to add a track to user playlist"
+  },
+  "collectionCreatePlaylist": "建立播放清單",
+  "@collectionCreatePlaylist": {
+    "description": "Action to create a new playlist"
+  },
+  "collectionNoPlaylistsYet": "尚無播放清單",
+  "@collectionNoPlaylistsYet": {
+    "description": "Empty state title when user has no playlists"
+  },
+  "collectionPlaylistTracks": "{count, plural, =1{1 首曲目} other{{count} 首曲目}}",
+  "@collectionPlaylistTracks": {
+    "description": "Track count label for custom playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedToPlaylist": "已加入「{playlistName}」",
+  "@collectionAddedToPlaylist": {
+    "description": "Snackbar after adding track to playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAlreadyInPlaylist": "已在「{playlistName}」中",
+  "@collectionAlreadyInPlaylist": {
+    "description": "Snackbar when track already exists in playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionPlaylistNameHint": "播放清單名稱",
+  "@collectionPlaylistNameHint": {
+    "description": "Hint text for playlist name input"
+  },
+  "collectionPlaylistNameRequired": "需要播放清單名稱",
+  "@collectionPlaylistNameRequired": {
+    "description": "Validation error for empty playlist name"
+  },
+  "collectionRenamePlaylist": "重新命名播放清單",
+  "@collectionRenamePlaylist": {
+    "description": "Action to rename playlist"
+  },
+  "collectionDeletePlaylist": "刪除播放清單",
+  "@collectionDeletePlaylist": {
+    "description": "Action to delete playlist"
+  },
+  "collectionPlaylistRenamed": "播放清單已重新命名",
+  "@collectionPlaylistRenamed": {
+    "description": "Snackbar after renaming playlist"
+  },
+  "collectionRemovedTracks": "{count, plural, =1{已移除 1 首歌曲} other{已移除 {count} 首歌曲}}",
+  "collectionLovedEmptyTitle": "尚無喜愛的歌曲",
+  "@collectionLovedEmptyTitle": {
+    "description": "Loved empty state title"
+  },
+  "collectionLovedEmptySubtitle": "點選曲目上的愛心以保留你喜愛的歌曲",
+  "@collectionLovedEmptySubtitle": {
+    "description": "Loved empty state subtitle"
+  },
+  "collectionFavoriteArtistsEmptyTitle": "尚無喜愛的藝人",
+  "@collectionFavoriteArtistsEmptyTitle": {
+    "description": "Favorite artists empty state title"
+  },
+  "collectionFavoriteArtistsEmptySubtitle": "在藝人頁面點選愛心，即可將其保留在這裡",
+  "@collectionFavoriteArtistsEmptySubtitle": {
+    "description": "Favorite artists empty state subtitle"
+  },
+  "collectionPlaylistEmptyTitle": "播放清單是空的",
+  "@collectionPlaylistEmptyTitle": {
+    "description": "Playlist empty state title"
+  },
+  "collectionPlaylistEmptySubtitle": "長按任一曲目上的 +，即可將它加到這裡",
+  "@collectionPlaylistEmptySubtitle": {
+    "description": "Playlist empty state subtitle"
+  },
+  "collectionRemoveFromPlaylist": "從播放清單移除",
+  "@collectionRemoveFromPlaylist": {
+    "description": "Tooltip for removing track from playlist"
+  },
+  "collectionRemoveFromFolder": "從資料夾移除",
+  "@collectionRemoveFromFolder": {
+    "description": "Tooltip for removing track from Loved folder"
+  },
+  "collectionRemovedFromFavoriteArtists": "已將「{artistName}」從喜愛的藝人中移除",
+  "@collectionRemovedFromFavoriteArtists": {
+    "description": "Snackbar after removing artist from favorite artists",
+    "placeholders": {
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "trackOptionAddToLoved": "加入喜愛",
+  "@trackOptionAddToLoved": {
+    "description": "Bottom sheet action label - add track to loved folder"
+  },
+  "trackOptionRemoveFromLoved": "從喜愛中移除",
+  "@trackOptionRemoveFromLoved": {
+    "description": "Bottom sheet action label - remove track from loved folder"
+  },
+  "artistOptionRemoveFromFavorites": "從喜愛的藝人中移除",
+  "@artistOptionRemoveFromFavorites": {
+    "description": "Action label - remove artist from favorite artists"
+  },
+  "collectionPlaylistChangeCover": "變更封面圖片",
+  "@collectionPlaylistChangeCover": {
+    "description": "Bottom sheet action to pick a custom cover image for a playlist"
+  },
+  "collectionPlaylistRemoveCover": "移除封面圖片",
+  "@collectionPlaylistRemoveCover": {
+    "description": "Bottom sheet action to remove custom cover image from a playlist"
+  },
+  "settingsBackup": "備份與還原",
+  "@settingsBackup": {
+    "description": "Settings menu item - backup and restore page"
+  },
+  "settingsBackupSubtitle": "將你的音樂庫、記錄與設定移至新裝置",
+  "@settingsBackupSubtitle": {
+    "description": "Subtitle for backup and restore settings item"
+  },
+  "backupTitle": "備份與還原",
+  "@backupTitle": {
+    "description": "App bar title for the backup and restore page"
+  },
+  "backupExportSectionTitle": "建立備份",
+  "@backupExportSectionTitle": {
+    "description": "Section title for the export/backup card"
+  },
+  "backupExportSectionDescription": "將設定、本機個人檔案、收藏與可選的舊版音樂庫紀錄儲存到備份檔案中。",
+  "backupExportButton": "建立備份檔案",
+  "@backupExportButton": {
+    "description": "Button to create and share a backup file"
+  },
+  "backupImportSectionTitle": "還原備份",
+  "@backupImportSectionTitle": {
+    "description": "Section title for the import/restore card"
+  },
+  "backupImportSectionDescription": "選擇備份檔案以還原你的資料。這會取代此裝置目前的設定、記錄與音樂庫。",
+  "@backupImportSectionDescription": {
+    "description": "Description for the restore action"
+  },
+  "backupImportButton": "選擇備份檔案",
+  "@backupImportButton": {
+    "description": "Button to pick a backup file to restore"
+  },
+  "backupCreated": "已建立備份",
+  "@backupCreated": {
+    "description": "Snackbar after a backup file is created"
+  },
+  "backupCreateFailed": "建立備份失敗",
+  "@backupCreateFailed": {
+    "description": "Snackbar when backup creation fails"
+  },
+  "backupTooLarge": "此備份太大而無法還原。請減少包含的類別後再試一次。",
+  "backupRestorePartiallyFailed": "還原備份失敗。已還原：{categories}",
+  "backupListeningStatisticsExcluded": "不包含聆聽統計與播放次數。",
+  "backupRestoreConfirmTitle": "要還原此備份嗎？",
+  "@backupRestoreConfirmTitle": {
+    "description": "Confirmation dialog title before restoring a backup"
+  },
+  "backupRestoreConfirmButton": "還原",
+  "@backupRestoreConfirmButton": {
+    "description": "Confirm button to proceed with restore"
+  },
+  "backupRestored": "已成功還原備份",
+  "@backupRestored": {
+    "description": "Snackbar after a successful restore"
+  },
+  "backupRestoreFailed": "還原備份失敗",
+  "@backupRestoreFailed": {
+    "description": "Snackbar when restore fails"
+  },
+  "backupInvalidFile": "此檔案不是有效的 Sistrum 備份",
+  "@backupInvalidFile": {
+    "description": "Snackbar when the chosen file is not a valid backup"
+  },
+  "backupRestoreRestartHint": "請重新啟動應用程式，以確保所有變更都已套用。",
+  "@backupRestoreRestartHint": {
+    "description": "Hint shown after restoring that an app restart is recommended"
+  },
+  "backupContentsTitle": "備份內容",
+  "@backupContentsTitle": {
+    "description": "Header above the list summarizing what the backup contains"
+  },
+  "backupSettingsOnly": "僅設定",
+  "backupSelectCollections": "音樂庫收藏",
+  "backupSelectCollectionsDescription": "喜愛的曲目、喜愛的藝人、播放清單與播放清單封面。",
+  "backupSelectedExportDescription": "將所選類別儲存為備份檔案。不包含音訊檔案。",
+  "backupSelectAtLeastOne": "請至少選擇一個類別以建立備份。",
+  "backupSelectedRestoreMessage": "只會還原以下列出的類別。未包含在此備份中的類別將保持不變。",
+  "backupContentsSettings": "應用程式設定",
+  "@backupContentsSettings": {
+    "description": "Backup contents row label for settings"
+  },
+  "backupContentsLiked": "{count} 首喜愛的曲目",
+  "@backupContentsLiked": {
+    "description": "Backup contents row for liked tracks count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsPlaylists": "{count, plural, =1{1 個播放清單} other{{count} 個播放清單}}",
+  "@backupContentsPlaylists": {
+    "description": "Backup contents row for playlist count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsArtists": "{count, plural, =1{1 位喜愛的藝人} other{{count} 位喜愛的藝人}}",
+  "@backupContentsArtists": {
+    "description": "Backup contents row for favorite artists count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarRemovedTracksFromLoved": "已從喜愛中移除 {count} 首曲目",
+  "@snackbarRemovedTracksFromLoved": {
+    "description": "Snackbar after removing multiple tracks from Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarAddedTracksToLoved": "已將 {count} 首曲目加入喜愛",
+  "@snackbarAddedTracksToLoved": {
+    "description": "Snackbar after adding multiple tracks to Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeGoToAlbum": "前往專輯",
+  "@homeGoToAlbum": {
+    "description": "Context menu item to navigate to the album page"
+  },
+  "snackbarMetadataSaved": "中繼資料已成功儲存",
+  "@snackbarMetadataSaved": {
+    "description": "Snackbar after successfully saving track metadata"
+  },
+  "snackbarError": "錯誤：{error}",
+  "@snackbarError": {
+    "description": "Generic error snackbar with error detail",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTracksFoundForAlbum": "找不到此專輯的曲目",
+  "@noTracksFoundForAlbum": {
+    "description": "Empty state message when an album has no tracks"
+  },
+  "snackbarUnsupportedAudioFormat": "不支援的音訊格式",
+  "@snackbarUnsupportedAudioFormat": {
+    "description": "Snackbar when the audio format is not supported for the requested operation"
+  },
+  "cacheRefresh": "重新整理",
+  "@cacheRefresh": {
+    "description": "Tooltip for refresh button on cache management page"
+  },
+  "editMetadataFieldTitle": "標題",
+  "@editMetadataFieldTitle": {
+    "description": "Chip label for title field in auto-fill selector"
+  },
+  "editMetadataFieldArtist": "藝人",
+  "@editMetadataFieldArtist": {
+    "description": "Chip label for artist field in auto-fill selector"
+  },
+  "editMetadataFieldAlbum": "專輯",
+  "@editMetadataFieldAlbum": {
+    "description": "Chip label for album field in auto-fill selector"
+  },
+  "editMetadataFieldAlbumArtist": "專輯藝人",
+  "@editMetadataFieldAlbumArtist": {
+    "description": "Chip label for album artist field in auto-fill selector"
+  },
+  "editMetadataFieldDate": "日期",
+  "@editMetadataFieldDate": {
+    "description": "Chip label for date field in auto-fill selector"
+  },
+  "editMetadataFieldTrackNum": "曲目編號",
+  "@editMetadataFieldTrackNum": {
+    "description": "Chip label for track number field in auto-fill selector"
+  },
+  "editMetadataFieldDiscNum": "光碟編號",
+  "@editMetadataFieldDiscNum": {
+    "description": "Chip label for disc number field in auto-fill selector"
+  },
+  "editMetadataFieldGenre": "曲風",
+  "@editMetadataFieldGenre": {
+    "description": "Chip label for genre field in auto-fill selector"
+  },
+  "editMetadataFieldIsrc": "ISRC",
+  "@editMetadataFieldIsrc": {
+    "description": "Chip label for ISRC field in auto-fill selector"
+  },
+  "editMetadataFieldLabel": "唱片公司",
+  "@editMetadataFieldLabel": {
+    "description": "Chip label for label field in auto-fill selector"
+  },
+  "editMetadataFieldCopyright": "版權",
+  "@editMetadataFieldCopyright": {
+    "description": "Chip label for copyright field in auto-fill selector"
+  },
+  "editMetadataFieldCover": "封面",
+  "@editMetadataFieldCover": {
+    "description": "Chip label for cover art field in auto-fill selector"
+  },
+  "queueFilteringIndicator": "篩選中…",
+  "@queueFilteringIndicator": {
+    "description": "Shown while filter results are being computed"
+  },
+  "queueTrackCount": "{count, plural, =1{1 首曲目} other{{count} 首曲目}}",
+  "@queueTrackCount": {
+    "description": "Track count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueAlbumCount": "{count, plural, =1{1 張專輯} other{{count} 張專輯}}",
+  "@queueAlbumCount": {
+    "description": "Album count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyAlbums": "沒有本機專輯",
+  "queueEmptyAlbumsSubtitle": "掃描音樂資料夾以加入專輯",
+  "queueEmptySingles": "沒有本機單曲",
+  "queueEmptySinglesSubtitle": "掃描到的單曲會顯示在這裡",
+  "queuePlaylistCount": "{count, plural, =1{1 個播放清單} other{{count} 個播放清單}}",
+  "@queuePlaylistCount": {
+    "description": "Playlist count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyPlaylistsSubtitle": "建立播放清單來整理你的曲目",
+  "@queueEmptyPlaylistsSubtitle": {
+    "description": "Empty state subtitle for the playlists library view"
+  },
+  "libraryEmpty": "沒有本機歌曲",
+  "libraryEmptySubtitle": "掃描音樂資料夾以填入你的音樂庫",
+  "selectionAllPlaylistsSelected": "已選取所有播放清單",
+  "@selectionAllPlaylistsSelected": {
+    "description": "Shown when all playlists are selected in selection mode"
+  },
+  "selectionTapPlaylistsToSelect": "點選播放清單以選取",
+  "@selectionTapPlaylistsToSelect": {
+    "description": "Hint shown in playlist selection mode"
+  },
+  "selectionSelectPlaylistsToDelete": "選擇要刪除的播放清單",
+  "@selectionSelectPlaylistsToDelete": {
+    "description": "Hint shown when no playlists are selected for deletion"
+  },
+  "audioAnalysisTitle": "音訊品質分析",
+  "@audioAnalysisTitle": {
+    "description": "Title for audio analysis section"
+  },
+  "audioAnalysisDescription": "透過頻譜分析驗證無損品質",
+  "@audioAnalysisDescription": {
+    "description": "Description for audio analysis tap-to-analyze prompt"
+  },
+  "audioAnalysisAnalyzing": "分析音訊中…",
+  "@audioAnalysisAnalyzing": {
+    "description": "Loading text while analyzing audio"
+  },
+  "audioAnalysisSampleRate": "取樣率",
+  "@audioAnalysisSampleRate": {
+    "description": "Sample rate metric label"
+  },
+  "audioAnalysisCodec": "編解碼器",
+  "@audioAnalysisCodec": {
+    "description": "Audio codec metric label"
+  },
+  "audioAnalysisContainer": "容器",
+  "@audioAnalysisContainer": {
+    "description": "Audio container metric label"
+  },
+  "audioAnalysisDecodedFormat": "解碼後格式",
+  "@audioAnalysisDecodedFormat": {
+    "description": "Decoded sample format metric label"
+  },
+  "audioAnalysisBitDepth": "位元深度",
+  "@audioAnalysisBitDepth": {
+    "description": "Bit depth metric label"
+  },
+  "audioAnalysisChannels": "聲道",
+  "@audioAnalysisChannels": {
+    "description": "Channels metric label"
+  },
+  "audioAnalysisDuration": "長度",
+  "@audioAnalysisDuration": {
+    "description": "Duration metric label"
+  },
+  "audioAnalysisNyquist": "奈奎斯特",
+  "@audioAnalysisNyquist": {
+    "description": "Nyquist frequency metric label"
+  },
+  "audioAnalysisFileSize": "大小",
+  "@audioAnalysisFileSize": {
+    "description": "File size metric label"
+  },
+  "audioAnalysisDynamicRange": "動態範圍",
+  "@audioAnalysisDynamicRange": {
+    "description": "Dynamic range metric label"
+  },
+  "audioAnalysisPeak": "峰值",
+  "@audioAnalysisPeak": {
+    "description": "Peak amplitude metric label"
+  },
+  "audioAnalysisRms": "RMS",
+  "@audioAnalysisRms": {
+    "description": "RMS level metric label"
+  },
+  "audioAnalysisLufs": "LUFS",
+  "@audioAnalysisLufs": {
+    "description": "Integrated loudness metric label"
+  },
+  "audioAnalysisTruePeak": "真峰值",
+  "@audioAnalysisTruePeak": {
+    "description": "True peak metric label"
+  },
+  "audioAnalysisClipping": "削波",
+  "@audioAnalysisClipping": {
+    "description": "Clipping metric label"
+  },
+  "audioAnalysisNoClipping": "無削波",
+  "@audioAnalysisNoClipping": {
+    "description": "Displayed when no clipped samples were detected"
+  },
+  "audioAnalysisSpectralCutoff": "頻譜截止",
+  "@audioAnalysisSpectralCutoff": {
+    "description": "Estimated spectral cutoff metric label"
+  },
+  "audioAnalysisCutoffNotDetected": "未偵測到",
+  "@audioAnalysisCutoffNotDetected": {
+    "description": "Displayed when no reliable broadband spectral cutoff can be detected"
+  },
+  "audioAnalysisChannelStats": "各聲道統計",
+  "@audioAnalysisChannelStats": {
+    "description": "Per-channel audio analysis section label"
+  },
+  "audioAnalysisSamples": "取樣數",
+  "@audioAnalysisSamples": {
+    "description": "Total samples metric label"
+  },
+  "audioAnalysisRescan": "重新分析",
+  "@audioAnalysisRescan": {
+    "description": "Tooltip/label for the button that re-runs the audio analysis, discarding cached results"
+  },
+  "audioAnalysisSaveSpectrogram": "儲存頻譜圖",
+  "audioAnalysisSpectrogramSaved": "頻譜圖已儲存至 {fileName}",
+  "audioAnalysisSpectrogramSaveFailed": "無法儲存頻譜圖",
+  "audioAnalysisRescanning": "重新分析音訊中…",
+  "@audioAnalysisRescanning": {
+    "description": "Loading text while audio is being re-analyzed after an explicit refresh"
+  },
+  "metadataSaveFailedFfmpeg": "透過 FFmpeg 儲存中繼資料失敗",
+  "@metadataSaveFailedFfmpeg": {
+    "description": "Snackbar error when FFmpeg fails to write metadata"
+  },
+  "metadataSaveFailedStorage": "無法將中繼資料寫回儲存空間",
+  "@metadataSaveFailedStorage": {
+    "description": "Snackbar error when writing metadata file back to storage fails"
+  },
+  "notifScanningLibrary": "正在掃描本機音樂庫",
+  "@notifScanningLibrary": {
+    "description": "Notification title while scanning local library"
+  },
+  "notifLibraryScanProgressWithTotal": "{scanned}/{total} 個檔案 • {percentage}%",
+  "@notifLibraryScanProgressWithTotal": {
+    "description": "Notification body for library scan progress when total is known",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percentage": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanProgressNoTotal": "已掃描 {scanned} 個檔案",
+  "@notifLibraryScanProgressNoTotal": {
+    "description": "Notification body for library scan progress when total is unknown",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanComplete": "音樂庫掃描完成",
+  "@notifLibraryScanComplete": {
+    "description": "Notification title when library scan finishes"
+  },
+  "notifLibraryScanCompleteBody": "已建立 {count} 首曲目的索引",
+  "@notifLibraryScanCompleteBody": {
+    "description": "Notification body for library scan complete - number of indexed tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanErrors": "{count} 個錯誤",
+  "@notifLibraryScanErrors": {
+    "description": "Library scan complete suffix - error count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanFailed": "音樂庫掃描失敗",
+  "@notifLibraryScanFailed": {
+    "description": "Notification title when library scan fails"
+  },
+  "notifLibraryScanInterruptedBody": "上一次音樂庫掃描已中斷。請再次掃描資料夾以繼續。已索引的歌曲仍可使用。",
+  "notifLibraryScanCancelled": "音樂庫掃描已取消",
+  "@notifLibraryScanCancelled": {
+    "description": "Notification title when library scan is cancelled by the user"
+  },
+  "notifLibraryScanStopped": "掃描在完成前已停止。",
+  "@notifLibraryScanStopped": {
+    "description": "Notification body when library scan is cancelled"
+  },
+  "notifLibraryScanPaused": "音樂庫掃描已暫停",
+  "@notifLibraryScanPaused": {
+    "description": "Notification title when the user pauses a library scan"
+  },
+  "notifLibraryScanPausedBody": "已掃描 {count} 個檔案。請在本機音樂庫設定中繼續，從此處接續。",
+  "@notifLibraryScanPausedBody": {
+    "description": "Notification body for a paused library scan - files scanned so far",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSearchHintDefault": "搜尋你的音樂庫...",
+  "@homeSearchHintDefault": {
+    "description": "Default placeholder for the main search field on Home"
+  },
+  "tutorialSearchHint": "搜尋你的音樂庫...",
+  "@tutorialSearchHint": {
+    "description": "Placeholder shown in the tutorial search demo"
+  },
+  "trackCoverNoEmbeddedArt": "找不到內嵌的專輯封面",
+  "@trackCoverNoEmbeddedArt": {
+    "description": "Message shown when a track file has no embedded cover art"
+  },
+  "trackCoverReplace": "取代封面",
+  "@trackCoverReplace": {
+    "description": "Button label for replacing selected cover art"
+  },
+  "trackCoverPick": "選擇封面",
+  "@trackCoverPick": {
+    "description": "Button label for selecting cover art"
+  },
+  "trackCoverClearSelected": "清除所選封面",
+  "@trackCoverClearSelected": {
+    "description": "Tooltip for clearing the newly selected cover art"
+  },
+  "trackCoverCurrent": "目前的封面",
+  "@trackCoverCurrent": {
+    "description": "Label for the currently embedded cover preview"
+  },
+  "trackCoverSelected": "所選封面",
+  "@trackCoverSelected": {
+    "description": "Label for the newly selected cover preview"
+  },
+  "trackCoverReplaceNotice": "點選「儲存」後，所選封面將取代目前內嵌的封面。",
+  "@trackCoverReplaceNotice": {
+    "description": "Notice shown when a new cover has been selected but not saved yet"
+  },
+  "nowPlayingRepeatOff": "關閉重複",
+  "@nowPlayingRepeatOff": {
+    "description": "Repeat toggle tooltip when repeat is disabled"
+  },
+  "nowPlayingRepeatAll": "全部重複",
+  "@nowPlayingRepeatAll": {
+    "description": "Repeat toggle tooltip when the whole queue repeats"
+  },
+  "nowPlayingRepeatOne": "單曲重複",
+  "@nowPlayingRepeatOne": {
+    "description": "Repeat toggle tooltip when the current track repeats"
+  },
+  "logAutoScrollOn": "自動捲動：開",
+  "@logAutoScrollOn": {
+    "description": "Tooltip when auto-scroll is enabled on the log screen"
+  },
+  "logAutoScrollOff": "自動捲動：關",
+  "@logAutoScrollOff": {
+    "description": "Tooltip when auto-scroll is disabled on the log screen"
+  },
+  "logCopyLogs": "複製記錄",
+  "@logCopyLogs": {
+    "description": "Tooltip for copying logs"
+  },
+  "logClearSearch": "清除搜尋",
+  "@logClearSearch": {
+    "description": "Tooltip for clearing the log search field"
+  },
+  "clickableInformationUnavailable": "無法使用 {type} 資訊",
+  "@clickableInformationUnavailable": {
+    "description": "Snackbar shown when clickable metadata cannot open a destination",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yOpenAlbumByArtistTrackCount": "開啟 {artistName} 的專輯 {albumName}，共 {trackCount} 首曲目",
+  "@a11yOpenAlbumByArtistTrackCount": {
+    "description": "Accessibility label for opening an album item with track count",
+    "placeholders": {
+      "albumName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      },
+      "trackCount": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsLyrics": "歌詞",
+  "@settingsLyrics": {
+    "description": "Settings menu item - lyrics settings"
+  },
+  "settingsLyricsSubtitle": "本機歌詞、儲存模式與文字大小",
+  "editMetadataFieldDateHint": "YYYY-MM-DD 或 YYYY",
+  "@editMetadataFieldDateHint": {
+    "description": "Hint text for the edit metadata date field"
+  },
+  "editMetadataFieldTrackTotal": "曲目總數",
+  "@editMetadataFieldTrackTotal": {
+    "description": "Label for total tracks field in the edit metadata sheet"
+  },
+  "editMetadataFieldDiscTotal": "光碟總數",
+  "@editMetadataFieldDiscTotal": {
+    "description": "Label for total discs field in the edit metadata sheet"
+  },
+  "editMetadataFieldComposer": "作曲者",
+  "@editMetadataFieldComposer": {
+    "description": "Label for composer field in the edit metadata sheet"
+  },
+  "editMetadataFieldComment": "註解",
+  "@editMetadataFieldComment": {
+    "description": "Label for comment field in the edit metadata sheet"
+  },
+  "trackAlbumType": "發行類型",
+  "@trackAlbumType": {
+    "description": "Label for an album or release type metadata value"
+  },
+  "editMetadataFieldAlbumTypeHint": "專輯、單曲、EP、合輯…",
+  "@editMetadataFieldAlbumTypeHint": {
+    "description": "Hint for the release type metadata field"
+  },
+  "editMetadataFieldExplicit": "露骨內容",
+  "@editMetadataFieldExplicit": {
+    "description": "Label for the explicit content metadata field"
+  },
+  "editMetadataFieldExplicitHint": "標示此曲目包含露骨內容",
+  "@editMetadataFieldExplicitHint": {
+    "description": "Description for the explicit content metadata switch"
+  },
+  "metadataExplicitValue": "露骨內容",
+  "@metadataExplicitValue": {
+    "description": "Displayed value when a track is marked explicit"
+  },
+  "editMetadataFieldUpc": "UPC / 條碼",
+  "@editMetadataFieldUpc": {
+    "description": "Label for the release barcode metadata field"
+  },
+  "editMetadataFieldUpcHint": "數字 UPC、EAN 或 GTIN",
+  "@editMetadataFieldUpcHint": {
+    "description": "Hint for the release barcode metadata field"
+  },
+  "editMetadataAdvanced": "進階",
+  "@editMetadataAdvanced": {
+    "description": "Expandable section label for advanced metadata fields"
+  },
+  "collectionDeletePlaylistsMessage": "要刪除 {count} 個播放清單嗎？",
+  "@collectionDeletePlaylistsMessage": {
+    "description": "Confirmation message for deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionPlaylistsDeleted": "已刪除 {count} 個播放清單",
+  "@collectionPlaylistsDeleted": {
+    "description": "Snackbar after deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylist": "已將 {count} 首曲目加入 {playlistName}",
+  "@collectionAddedTracksToPlaylist": {
+    "description": "Snackbar after adding multiple tracks to a playlist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylistWithExisting": "已將 {count} 首曲目加入 {playlistName}（其中 {alreadyCount} 首已在播放清單中）",
+  "@collectionAddedTracksToPlaylistWithExisting": {
+    "description": "Snackbar after adding multiple tracks to a playlist when some were already present",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      },
+      "alreadyCount": {
+        "type": "int"
+      }
+    }
+  },
+  "itemCount": "{count} 項",
+  "@itemCount": {
+    "description": "Generic item count label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionDeleteTracksCount": "刪除 {count} 首曲目",
+  "@selectionDeleteTracksCount": {
+    "description": "Button label for deleting selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "a11ySelectTrack": "選取曲目",
+  "@a11ySelectTrack": {
+    "description": "Accessibility label for selecting a track"
+  },
+  "a11yDeselectTrack": "取消選取曲目",
+  "@a11yDeselectTrack": {
+    "description": "Accessibility label for deselecting a track"
+  },
+  "a11yPlayTrackByArtist": "播放 {artistName} 的 {trackName}",
+  "@a11yPlayTrackByArtist": {
+    "description": "Accessibility label for playing a local library track",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yPlayTrack": "播放 {title}",
+  "a11yPauseTrack": "暫停 {title}",
+  "a11yMoreOptionsFor": "{title} 的更多選項",
+  "a11yDismissMiniPlayer": "關閉迷你播放器",
+  "a11ySelectPlaylist": "選取播放清單",
+  "a11yDeselectPlaylist": "取消選取播放清單",
+  "a11yShowMore": "顯示更多",
+  "a11yPlaybackPosition": "播放位置",
+  "a11ySavingTrackDetails": "正在儲存歌曲詳細資訊",
+  "cacheClearFor": "清除 {target}",
+  "logIssueSummary": "問題摘要",
+  "@logIssueSummary": {
+    "description": "Header for log issue analysis summary"
+  },
+  "logTotalErrors": "錯誤總數：{count}",
+  "@logTotalErrors": {
+    "description": "Total error count in log issue analysis",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryScanCancelled": "掃描已取消",
+  "@libraryScanCancelled": {
+    "description": "Library scan status when a scan was cancelled"
+  },
+  "libraryScanCancelledSubtitle": "準備好後可重新掃描。",
+  "@libraryScanCancelledSubtitle": {
+    "description": "Library scan status subtitle after cancellation"
+  },
+  "audioAnalysisStereo": "立體聲",
+  "@audioAnalysisStereo": {
+    "description": "Audio channel layout label - stereo"
+  },
+  "audioAnalysisMono": "單聲道",
+  "@audioAnalysisMono": {
+    "description": "Audio channel layout label - mono"
+  },
+  "unknownArtist": "未知藝人",
+  "@unknownArtist": {
+    "description": "Fallback artist name when metadata is missing"
+  },
+  "permissionStorage": "儲存空間",
+  "@permissionStorage": {
+    "description": "Storage permission type label"
+  },
+  "permissionNotification": "通知",
+  "@permissionNotification": {
+    "description": "Notification permission type label"
+  },
+  "libraryPlayback": "播放",
+  "@libraryPlayback": {
+    "description": "Section header for playback settings in library settings"
+  },
+  "nowPlayingNothingPlaying": "目前沒有播放內容",
+  "@nowPlayingNothingPlaying": {
+    "description": "Empty state when no track is currently playing"
+  },
+  "nowPlayingMinimize": "最小化",
+  "@nowPlayingMinimize": {
+    "description": "Tooltip for minimizing the now playing screen"
+  },
+  "nowPlayingUpNext": "接下來",
+  "@nowPlayingUpNext": {
+    "description": "Title for the playback queue sheet"
+  },
+  "nowPlayingAudioOutput": "音訊輸出",
+  "nowPlayingWrittenBy": "作詞／作曲：{writers}",
+  "@nowPlayingWrittenBy": {
+    "placeholders": {
+      "writers": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingLyricsSource": "歌詞：{provider}",
+  "@nowPlayingLyricsSource": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingAudioOutputUnavailable": "無法開啟音訊輸出設定。",
+  "nowPlayingPreviousTrack": "上一首",
+  "@nowPlayingPreviousTrack": {
+    "description": "Tooltip for the previous-track playback control"
+  },
+  "nowPlayingNextTrack": "下一首",
+  "@nowPlayingNextTrack": {
+    "description": "Tooltip for the next-track playback control"
+  },
+  "nowPlayingDetails": "詳細資訊",
+  "@nowPlayingDetails": {
+    "description": "Menu item and section title for track metadata details"
+  },
+  "nowPlayingSleepTimer": "睡眠計時器",
+  "@nowPlayingSleepTimer": {
+    "description": "Menu item and sheet title for the playback sleep timer"
+  },
+  "nowPlayingSleepTimerActive": "將於 {time} 結束",
+  "@nowPlayingSleepTimerActive": {
+    "description": "Active sleep timer deadline shown in the player menu",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerMinutes": "{minutes, plural, =1{1 分鐘} other{{minutes} 分鐘}}",
+  "@nowPlayingSleepTimerMinutes": {
+    "description": "Duration choice for the playback sleep timer",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "nowPlayingSleepTimerOff": "關閉睡眠計時器",
+  "@nowPlayingSleepTimerOff": {
+    "description": "Action to cancel the active playback sleep timer"
+  },
+  "nowPlayingSleepTimerSet": "已將睡眠計時器設為 {duration}",
+  "@nowPlayingSleepTimerSet": {
+    "description": "Confirmation after setting the playback sleep timer",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerCancelled": "已關閉睡眠計時器",
+  "@nowPlayingSleepTimerCancelled": {
+    "description": "Confirmation after cancelling the playback sleep timer"
+  },
+  "nowPlayingTabPlayer": "播放器",
+  "@nowPlayingTabPlayer": {
+    "description": "Tab label for the player view"
+  },
+  "nowPlayingTabLyrics": "歌詞",
+  "@nowPlayingTabLyrics": {
+    "description": "Tab label for the lyrics view"
+  },
+  "nowPlayingNoLyrics": "此檔案沒有歌詞",
+  "@nowPlayingNoLyrics": {
+    "description": "Empty state when the playing file has no embedded lyrics"
+  },
+  "nowPlayingInstrumental": "純音樂",
+  "@nowPlayingInstrumental": {
+    "description": "Accessibility label for the three-dot countdown during an instrumental break before lyrics resume"
+  },
+  "nowPlayingLyricsLanguageOptions": "歌詞語言選項",
+  "@nowPlayingLyricsLanguageOptions": {
+    "description": "Tooltip for the player menu that shows or hides existing lyric pronunciation and translation"
+  },
+  "nowPlayingHidePronunciation": "隱藏發音",
+  "nowPlayingShowPronunciation": "顯示發音",
+  "nowPlayingHideTranslation": "隱藏翻譯",
+  "nowPlayingShowTranslation": "顯示翻譯",
+  "nowPlayingShuffleOn": "隨機播放：開",
+  "@nowPlayingShuffleOn": {
+    "description": "Tooltip when shuffle mode is enabled"
+  },
+  "nowPlayingPlayInOrder": "依序播放",
+  "@nowPlayingPlayInOrder": {
+    "description": "Tooltip when shuffle mode is disabled"
+  },
+  "nowPlayingQueueEmpty": "播放佇列是空的",
+  "@nowPlayingQueueEmpty": {
+    "description": "Empty state when the playback queue has no items"
+  },
+  "nowPlayingNoMetadata": "沒有可用的中繼資料",
+  "@nowPlayingNoMetadata": {
+    "description": "Empty state when track metadata cannot be loaded"
+  },
+  "selectionDeletePlaylistsCount": "刪除 {count} 個播放清單",
+  "@selectionDeletePlaylistsCount": {
+    "description": "Button label for deleting multiple selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionShuffle": "隨機播放",
+  "@actionShuffle": {
+    "description": "Tooltip for shuffle playback action"
+  },
+  "unknownTitle": "未知標題",
+  "@unknownTitle": {
+    "description": "Fallback track title when metadata is missing"
+  },
+  "trackPlayNext": "接著播放",
+  "@trackPlayNext": {
+    "description": "Menu action to play a track as the next queue item"
+  },
+  "trackAddToQueue": "加入佇列",
+  "@trackAddToQueue": {
+    "description": "Menu action to add a track to the playback queue"
+  },
+  "settingsSearchHint": "搜尋設定",
+  "@settingsSearchHint": {
+    "description": "Placeholder of the search field on the Settings tab"
+  },
+  "settingsSearchNoResults": "沒有符合「{query}」的設定",
+  "@settingsSearchNoResults": {
+    "description": "Shown when a Settings search returns nothing",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "appSearch": "搜尋",
+  "appContinuePlaying": "繼續播放",
+  "appFavorite": "喜愛",
+  "@appFavorite": {
+    "description": "Compact context menu action that adds a track to Loved"
+  },
+  "appGoToArtist": "前往藝人",
+  "appFavorited": "已加入喜愛",
+  "@appFavorited": {
+    "description": "Selected state of the compact favorite action"
+  },
+  "autoMixDescription": "以節拍對齊與保持音高的速度調整來銜接歌曲。無法對齊節拍時會使用交叉淡化。",
+  "autoMixOn": "AutoMix：開",
+  "autoMixOff": "AutoMix：關",
+  "autoplayOn": "自動播放：開",
+  "autoplayOff": "自動播放：關",
+  "autoplayFromLibrary": "從你的音樂庫自動播放",
+  "autoplayDescription": "佇列結束時，接續播放音樂庫中的相關歌曲。",
+  "autoplayPersonalization": "個人化自動播放",
+  "autoplayPersonalizationDescription": "在此裝置上私下學習你聆聽與跳過的歌曲。關閉後會停止學習，並恢復一般自動播放。",
+  "autoplayResetLearning": "重設推薦學習",
+  "profileTitle": "個人檔案",
+  "profileSetUp": "設定你的個人檔案",
+  "profileEdit": "編輯名稱與照片",
+  "backupIncludesProfile": "包含你的個人檔案名稱與照片",
+  "profileName": "名稱",
+  "profileNameHint": "你的名稱",
+  "profileChangePhoto": "選擇照片",
+  "profileRemovePhoto": "移除照片",
+  "profilePhotoError": "請選擇小於 20 MB 的有效圖片。",
+  "profileSaveError": "無法儲存你的個人檔案。請再試一次。",
+  "motionArtwork": "動態封面",
+  "listeningStats": "洞察",
+  "listeningStatsDescription": "從現在開始僅儲存在此裝置上。只記錄內建播放器的播放；暫停、緩衝與拖曳不計入聆聽時間。播放超過 30 秒才會計為一次播放。",
+  "listeningStatsEmpty": "使用內建播放器播放音樂，即可開始你的聆聽回顧。先前的聆聽紀錄無法復原。",
+  "listeningStatsDays": "{days} 天",
+  "listeningStatsMinutes": "{minutes} 分鐘",
+  "listeningStatsTotals": "{plays, plural, =1{1 次播放} other{{plays} 次播放}} · {tracks, plural, =1{1 首歌曲} other{{tracks} 首歌曲}} · {days, plural, =1{1 個活躍日} other{{days} 個活躍日}}",
+  "listeningStatsPreviousYear": "上一年",
+  "listeningStatsNextYear": "下一年",
+  "listeningStatsActivity": "近期聆聽天數 · 分鐘",
+  "listeningStatsTopArtists": "熱門歌手",
+  "listeningStatsTopTracks": "熱門歌曲",
+  "listeningStatsLoadError": "無法載入聆聽統計",
+  "listeningStatsClear": "清除聆聽統計",
+  "listeningStatsClearError": "無法清除聆聽統計，請再試一次。",
+  "listeningStatsClearDescription": "要刪除此裝置上的所有聆聽統計嗎？你的音樂與播放清單會保留。",
+  "libraryLoading": "正在載入音樂庫…",
+  "libraryLoadFailed": "無法載入音樂庫。請重試以載入已儲存的資料夾與歌曲索引。",
+  "autoMixSettingsTitle": "混音轉場",
+  "autoMixAutomaticDuration": "自動長度",
+  "autoMixDuration": "混音長度",
+  "autoMixEffect": "轉場效果",
+  "autoMixEffectAuto": "自動",
+  "autoMixEffectCrossfade": "交叉淡化",
+  "autoMixEffectMuffled": "悶音",
+  "autoMixEffectEcho": "回音",
+  "autoMixEffectPitch": "音調",
+  "autoMixEffectCustom": "自訂",
+  "autoMixEffectsHelp": "效果會套用在混音期間即將結束的歌曲上。短歌曲使用較短的重疊。",
+  "autoMixSpeed": "速度",
+  "autoMixPitch": "音調（半音）",
+  "autoMixEcho": "回音",
+  "autoMixLowPass": "悶音濾波器",
+  "autoMixMixing": "混音中",
+  "autoMixCrossfading": "交叉淡化",
+  "playbackAutomation": "自動播放",
+  "playbackPauseOnMute": "靜音時暫停",
+  "snackbarPlaybackMuted": "媒體音量為零。播放已暫停。再按一次播放即可繼續。",
+  "playbackPauseOnMuteDescription": "媒體音量為零時暫停，調高後繼續。手動暫停會保持暫停。僅適用於標準音訊輸出。",
+  "playbackOnHeadphonesConnected": "耳機連接時播放",
+  "playbackOnHeadphonesConnectedDescription": "有線或藍牙耳機連接時，繼續播放目前的歌曲。斷開連接會暫停播放。僅適用於內建播放器。",
+  "lyricsTextSize": "歌詞文字大小",
+  "lyricsTextPreview": "跟著你最愛的歌曲，逐句聆聽",
+  "setupLocalPlayback": "離線播放你的本機音樂",
+  "tutorialPlaybackTitle": "本機播放",
+  "tutorialPlaybackDesc": "選擇已掃描的歌曲、播放並管理你的播放佇列。",
+  "tutorialStorageTitle": "音樂資料夾",
+  "tutorialStorageDesc": "使用 Android 儲存空間存取權管理你的本機音樂收藏。",
+  "tutorialStorageTip1": "選擇包含你音樂的資料夾",
+  "tutorialStorageTip2": "需要時透過 Android 資料夾選擇器授予存取權",
+  "tutorialStorageTip3": "新增或變更本機檔案後請重新掃描",
+  "librarySourceReady": "就緒",
+  "tutorialPlaybackTip1": "使用內建播放器播放或暫停音樂",
+  "tutorialPlaybackTip2": "將本機歌曲加入佇列與播放清單",
+  "tutorialPlaybackTip3": "聆聽時讀取內嵌或附屬的歌詞",
+  "cueSplitButton": "拆分為曲目",
+  "@cueSplitButton": {
+    "description": "Button text to start CUE splitting"
+  },
+  "cueSplitConfirmMessage": "Split \"{album}\" into {count} individual FLAC files?\n\nFiles will be saved to the same directory.",
+  "@cueSplitConfirmMessage": {
+    "description": "CUE split confirmation dialog message",
+    "placeholders": {
+      "album": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitConfirmTitle": "拆分 CUE 專輯",
+  "@cueSplitConfirmTitle": {
+    "description": "CUE split confirmation dialog title"
+  },
+  "cueSplitFailed": "CUE 拆分失敗",
+  "@cueSplitFailed": {
+    "description": "Snackbar when CUE split fails"
+  },
+  "cueSplitSplitting": "正在拆分 CUE 清單…（{current}/{total}）",
+  "@cueSplitSplitting": {
+    "description": "Snackbar while splitting CUE",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitSuccess": "已成功拆分為 {count} 首曲目",
+  "@cueSplitSuccess": {
+    "description": "Snackbar after successful CUE split",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitPartialSuccess": "已分割為 {count} 首歌曲；{failed} 首無法建立",
+  "cueSplitSavedOutsideLibrary": "歌曲已儲存在你的音樂庫之外。請在本機音樂庫下加入該資料夾以顯示它們。",
+  "cueSplitTitle": "拆分 CUE 清單",
+  "@cueSplitTitle": {
+    "description": "Title for CUE split bottom sheet"
+  },
+  "snackbarAddedToQueueGeneric": "已加入佇列",
+  "@snackbarAddedToQueueGeneric": {
+    "description": "Snackbar when a track is added to the playback queue without naming it"
+  },
+  "snackbarPlayingNext": "接著播放",
+  "@snackbarPlayingNext": {
+    "description": "Snackbar when a track is inserted as the next queue item"
+  },
+  "trackCopyFilePath": "複製檔案路徑",
+  "@trackCopyFilePath": {
+    "description": "Action - copy file path"
+  },
+  "trackDeleteConfirmMessage": "這會永久刪除本機音訊檔案，並將其從你的音樂庫中移除。",
+  "trackDeleteConfirmTitle": "要從裝置移除嗎？",
+  "@trackDeleteConfirmTitle": {
+    "description": "Delete confirmation title"
+  },
+  "trackRemoveFromDevice": "從裝置移除",
+  "@trackRemoveFromDevice": {
+    "description": "Action - delete downloaded file"
+  },
+  "trackReplayGain": "重新分析音量響度",
+  "@trackReplayGain": {
+    "description": "Three-dot menu option to scan loudness and write ReplayGain tags"
+  },
+  "playbackNormalizationMode": "增益模式",
+  "playbackNormalizationModeTrack": "單曲",
+  "playbackNormalizationModeAlbum": "專輯",
+  "playbackNormalizationPreamp": "前級增益",
+  "playbackNormalizationPreampValue": "{gain} dB（目標 {target} LUFS）",
+  "playbackNormalizationPreampHint": "數值越低播放越小聲。標準化只會降低音量，因此不會爆音。",
+  "audioInfoTitle": "音訊資訊",
+  "audioInfoSource": "來源檔案",
+  "audioInfoSignal": "訊號",
+  "audioInfoLoudness": "響度",
+  "audioInfoProcessing": "處理",
+  "audioInfoOutput": "輸出",
+  "audioInfoAnalysis": "頻譜與電平分析",
+  "audioInfoQuality": "音質",
+  "audioInfoHiResLossless": "Hi-Res 無損",
+  "audioInfoLossless": "無損",
+  "audioInfoLossy": "有損",
+  "audioInfoFormat": "格式",
+  "audioInfoCodec": "編碼器",
+  "audioInfoSampleRate": "取樣率",
+  "audioInfoBitDepth": "位元深度",
+  "audioInfoChannels": "聲道",
+  "audioInfoChannelCount": "{count, plural, =1{單聲道} =2{立體聲} other{{count} 聲道}}",
+  "audioInfoBitrate": "位元率",
+  "audioInfoDuration": "長度",
+  "audioInfoFileSize": "檔案大小",
+  "audioInfoCompression": "壓縮",
+  "audioInfoCompressionValue": "未壓縮大小的 {percent}%",
+  "audioInfoLocation": "位置",
+  "audioInfoLocationLocal": "裝置儲存空間",
+  "audioInfoLocationShared": "共用資料夾",
+  "audioInfoPcmRate": "未壓縮資料速率",
+  "audioInfoFrequencyRange": "頻率範圍",
+  "audioInfoFrequencyRangeValue": "最高 {frequency}（奈奎斯特）",
+  "audioInfoDynamicRange": "理論動態範圍",
+  "audioInfoTrackGain": "單曲增益",
+  "audioInfoTrackPeak": "單曲峰值",
+  "audioInfoAlbumGain": "專輯增益",
+  "audioInfoAlbumPeak": "專輯峰值",
+  "audioInfoNoGainTags": "沒有 ReplayGain 標籤",
+  "audioInfoApplied": "已套用 {gain}",
+  "audioInfoOn": "開",
+  "audioInfoOff": "關",
+  "audioInfoBypassed": "已由直接輸出略過",
+  "audioInfoPlayer": "播放器",
+  "audioInfoPlayerValue": "Sistrum 內建播放器",
+  "audioInfoSignalPath": "訊號路徑",
+  "audioInfoPathSystem": "系統混音器",
+  "audioInfoPathDirect": "直接 USB，略過系統混音器",
+  "audioInfoPathExclusive": "獨占輸出，略過系統混音器",
+  "audioInfoDecoder": "解碼器",
+  "audioInfoHardware": "硬體",
+  "audioInfoSoftware": "軟體",
+  "audioInfoBands": "{count} 個頻段",
+  "audioInfoTempo": "速度",
+  "audioInfoResampling": "重新取樣",
+  "audioInfoResamplingNone": "無，取樣率相符",
+  "audioInfoBitPerfect": "位元完美",
+  "audioInfoBitPerfectActive": "是，樣本未經修改",
+  "audioInfoBitPerfectNo": "否，由系統混音",
+  "audioInfoDevice": "裝置",
+  "audioInfoDeviceType": "{type, select, speaker{手機喇叭} earpiece{聽筒} wired_headphones{有線耳機} wired_headset{有線耳麥} line{線路輸出} bluetooth{藍牙} bluetooth_le{藍牙 LE 音訊} usb{USB 音訊} usb_headset{USB 耳麥} hdmi{HDMI} dock{基座} cast{投放} hearing_aid{助聽器} airplay{AirPlay} car{車用音響} other{其他}}",
+  "audioInfoOutputRate": "輸出取樣率",
+  "audioInfoOutputFormat": "輸出格式",
+  "audioInfoDeviceRates": "裝置支援的取樣率",
+  "audioInfoDeviceFormats": "裝置支援的格式",
+  "audioInfoAnyRate": "任意",
+  "audioInfoBuffer": "混音器緩衝",
+  "audioInfoLatency": "輸出延遲",
+  "audioInfoLowLatency": "低延遲音訊",
+  "audioInfoProAudio": "專業音訊",
+  "audioInfoSupported": "支援",
+  "audioInfoNotSupported": "不支援",
+  "audioInfoSpatial": "空間音訊",
+  "audioInfoHeadTracking": "頭部追蹤",
+  "audioInfoUnavailable": "無法使用",
+  "audioInfoFixedVolume": "由裝置控制",
+  "audioInfoCopy": "複製報告",
+  "audioInfoCopied": "已複製音訊資訊",
+  "lyricsShareTitle": "分享歌詞",
+  "lyricsShareSelectHint": "最多選取 {count} 行",
+  "lyricsShareLimit": "最多可分享 {count} 行",
+  "lyricsShareAction": "分享",
+  "lyricsShareError": "無法建立歌詞圖片",
+  "lyricsShareBackgroundArtwork": "封面",
+  "lyricsShareBackgroundColor": "封面色彩",
+  "lyricsShareBackgroundDark": "深色",
+  "lyricsShareBackgroundLight": "淺色",
+  "musicHaptics": "音樂觸覺",
+  "musicHapticsDescription": "隨已下載與本機歌曲的節拍震動",
+  "musicHapticsSensitivity": "靈敏度",
+  "musicHapticsStrength": "強度",
+  "listeningRewind": "回顧",
+  "listeningRewindDescription": "重溫你近幾週與幾個月的精彩片段",
+  "listeningRewindChoosePeriod": "選擇期間",
+  "listeningRewindLastWeeks": "最近 {weeks} 週",
+  "listeningRewindLastMonths": "最近 {months} 個月",
+  "listeningRewindThisYear": "{year} 年至今",
+  "listeningRewindIntroTitle": "你的回顧",
+  "listeningRewindIntroBody": "回顧你從 {start} 到 {end} 播放的內容。",
+  "listeningRewindMinutesTitle": "你聆聽了",
+  "listeningRewindMinutesUnit": "{minutes, plural, =1{分鐘} other{分鐘}}",
+  "listeningRewindHours": "{hours, plural, =1{約 1 小時的音樂} other{約 {hours} 小時的音樂}}",
+  "listeningRewindMore": "比前一個期間多 {percent}%",
+  "listeningRewindLess": "比前一個期間少 {percent}%",
+  "listeningRewindSame": "與前一個期間大致相同",
+  "listeningRewindTopArtistTitle": "你的最愛歌手",
+  "listeningRewindArtistShare": "佔你聆聽時間的 {percent}%",
+  "listeningRewindArtistsTitle": "輪播歌手",
+  "listeningRewindTopTrackTitle": "你的最愛歌曲",
+  "listeningRewindPlays": "{plays, plural, =1{1 次播放} other{{plays} 次播放}}",
+  "listeningRewindTracksTitle": "反覆播放的歌曲",
+  "listeningRewindTopAlbumTitle": "你一再回聽的專輯",
+  "listeningRewindNewArtistsTitle": "新發現",
+  "listeningRewindNewArtistsBody": "{count, plural, =1{你發現了 1 位新歌手} other{你發現了 {count} 位新歌手}}",
+  "listeningRewindRhythmTitle": "你的聆聽節奏",
+  "listeningRewindPeakDay": "最高峰的一天",
+  "listeningRewindFavoriteDay": "最愛的一天",
+  "listeningRewindStreak": "最長連續天數",
+  "listeningRewindStreakDays": "{days, plural, =1{1 天} other{連續 {days} 天}}",
+  "listeningRewindReplayTitle": "停不下來",
+  "listeningRewindReplayBody": "你在 {date} 播放了 {plays} 次",
+  "listeningRewindOutroTitle": "這就是你的回顧",
+  "listeningRewindOutroBody": "繼續聆聽吧，下一份回顧已經在成形中。",
+  "listeningRewindEmpty": "這段期間的聆聽紀錄還不夠多。請使用內建播放器播放一些音樂，稍後再回來看看。",
+  "listeningRewindLoadError": "無法載入你的回顧",
+  "listeningRewindSlide": "第 {index} 張，共 {count} 張",
+  "listeningRewindShare": "分享",
+  "listeningRewindShareError": "無法分享你的回顧",
+  "listeningRewindNext": "下一個",
+  "listeningRewindPrevious": "上一個",
+  "listeningRewindMonthlyReady": "你最近 4 週的內容已可重播",
+  "listeningRewindYearTitle": "你的 {year} 音樂年度回顧",
+  "listeningRewindYearEyebrow": "年度回顧",
+  "listeningRewindYearBanner": "你這一年的熱門歌手、歌曲與精彩時刻",
+  "listeningRewindYearIntroBody": "今年你播放的所有內容，從第一首歌到播放最多的那個月。",
+  "listeningRewindNumbersTitle": "你的年度數字",
+  "listeningRewindSongsLabel": "歌曲",
+  "listeningRewindArtistsLabel": "歌手",
+  "listeningRewindAlbumsLabel": "專輯",
+  "listeningRewindDaysLabel": "有音樂的日子",
+  "listeningRewindDaysShare": "你有 {percent}% 的日子在聽音樂",
+  "listeningRewindMonthsTitle": "逐月回顧",
+  "listeningRewindBiggestMonthLabel": "最高峰的月份",
+  "listeningRewindBiggestMonth": "你聽得最多的月份是 {month}",
+  "listeningRewindMonthlyArtistsTitle": "本月歌手",
+  "listeningRewindLoyalTitle": "一直陪著你",
+  "listeningRewindLoyalBody": "{days, plural, =1{有 1 天陪著你} other{在 {days} 個不同的日子陪著你}}",
+  "listeningRewindFirstSongTitle": "今年的開端",
+  "listeningRewindFirstSongBody": "你第一個聆聽日（{date}）播放最多的歌曲",
+  "listeningRewindYearOutroTitle": "這就是你的 {year}",
+  "listeningRewindYearOutroBody": "願又是一年好音樂。",
+  "equalizerTitle": "等化器",
+  "equalizerDescription": "5–31 個頻段、音色控制、前級增益與動態處理",
+  "equalizerEnable": "啟用等化器",
+  "equalizerBands": "頻段",
+  "equalizerTone": "音色與立體聲",
+  "equalizerPreamp": "前級增益",
+  "equalizerBass": "低音",
+  "equalizerTreble": "高音",
+  "equalizerBalance": "平衡",
+  "equalizerDynamics": "動態",
+  "equalizerHeadroom": "自動淨空",
+  "equalizerHeadroomDescription": "降低輸入增益，為提升的頻率留出空間。",
+  "equalizerLimiter": "峰值限制器",
+  "equalizerLimiterDescription": "將峰值保持在 −0.5 dBFS 以下，減少爆音。",
+  "equalizerCompressor": "壓縮器",
+  "equalizerCompressorDescription": "縮小小聲與大聲段落之間的差距。",
+  "equalizerThreshold": "門檻",
+  "equalizerRatio": "比例",
+  "equalizerAttack": "起音",
+  "equalizerRelease": "釋放",
+  "equalizerPresets": "預設集",
+  "equalizerSavePreset": "儲存預設集",
+  "equalizerPresetName": "預設集名稱",
+  "equalizerImport": "匯入預設集",
+  "equalizerExport": "分享預設集",
+  "equalizerResetTitle": "要重設等化器嗎？",
+  "equalizerResetDescription": "還原為平坦曲線與預設的音色及動態設定。已儲存的預設集會保留。",
+  "equalizerBypass": "位元完美、直接 USB 與獨占 Hi-Res 輸出會略過 EQ。請停用位元完美輸出以使用 EQ。",
+  "equalizerEffectivePreamp": "淨空調整後的輸入增益",
+  "equalizerDeletePreset": "刪除預設集",
+  "equalizerCustom": "自訂",
+  "releaseTypeSingle": "單曲",
+  "@@last_modified": "2026-04-28",
+  "updateLater": "稍後",
+  "@updateLater": {
+    "description": "Update button - dismiss"
+  },
+  "optionsCheckUpdates": "檢查更新",
+  "optionsCheckUpdatesSubtitle": "當有新版本可用時通知",
+  "optionsUpdateChannelPreview": "取得預覽版更新",
+  "optionsUpdateChannelWarning": "預覽版本可能包含錯誤或未完成的功能",
+  "updateAvailable": "有可用的更新",
+  "updateStartingDownload": "開始下載…",
+  "updateDownloadFailed": "下載失敗",
+  "updateFailedMessage": "下載更新失敗",
+  "updateNewVersionReady": "新版本已就緒",
+  "updateRequiredTitle": "需要更新",
+  "updateRequiredNotice": "此版本落後 {count} 個發行版本，已不再受支援。請更新以繼續使用應用程式。",
+  "updateCurrent": "目前",
+  "updateNew": "新版本",
+  "updateDownloading": "下載中…",
+  "updateWhatsNew": "新功能",
+  "updateDownloadInstall": "下載並安裝",
+  "updateDontRemind": "不再提醒",
+  "updateViewRelease": "檢視發行版本",
+  "updateSeeReleaseNotes": "詳情請參閱發行說明。",
+  "notifDownloadingUpdate": "正在下載 Sistrum v{version}",
+  "notifUpdateProgress": "{received} / {total} MB • {percentage}%",
+  "notifUpdateReady": "更新已就緒",
+  "notifUpdateReadyBody": "已下載 Sistrum v{version}。點選即可安裝。",
+  "notifUpdateFailed": "更新失敗",
+  "notifUpdateFailedBody": "無法下載更新。請稍後再試。",
+  "metadataSeparatorsDescription": "選擇用於拆分資料庫中藝人和曲風名稱的分隔符號。保持在一起的名稱永遠不會被拆分。",
+  "tagSeparatorsArtists": "藝人",
+  "tagSeparatorsArtistsFields": "藝人、專輯藝人、作曲者",
+  "tagSeparatorsGenre": "曲風",
+  "tagSeparatorsAll": "全部",
+  "tagSeparatorsAdd": "新增分隔符號",
+  "tagSeparatorsAddHint": "分隔符號",
+  "tagSeparatorsDuplicate": "此分隔符號已在清單中。",
+  "tagSeparatorsRemoveTitle": "移除分隔符號？",
+  "tagSeparatorsRemoveMessage": "將從此區段移除。已儲存的標籤不會變更。",
+  "tagKeepTogether": "保持在一起",
+  "tagKeepTogetherDescription": "此處列出的名稱即使包含分隔符號也永遠不會被拆分。",
+  "tagKeepTogetherHint": "名稱，例如 Tyler, The Creator",
+  "tagKeepTogetherAdd": "新增名稱",
+  "tagKeepTogetherRemoveTooltip": "移除名稱",
+  "artistAppearsOn": "出現於",
+  "tagKeepTogetherDuplicate": "此名稱已在清單中。",
+  "setupChooseMusicFolder": "選擇音樂資料夾",
+  "setupLibraryFolderDescription": "選擇存放音樂的資料夾。Sistrum 透過受限的資料夾存取來讀取，因此不需要所有檔案的權限。",
+  "searchAlbumArtists": "專輯藝人",
+  "tutorialGuideTitle": "開始使用",
+  "tutorialGuideDesc": "快速尋找、播放和整理本機音樂的小技巧。",
+  "backupUnsupportedVersion": "此備份由不同版本的 Sistrum 建立",
+  "backupReadFailed": "無法讀取備份檔案。請確認該檔案仍然可用",
+  "snackbarMetadataSavedIndexStale": "中繼資料已儲存，但無法重新整理資料庫",
+  "actionGoToComposer": "前往作曲者",
+  "autoplayResetLearningConfirmTitle": "重設推薦學習？",
+  "autoplayResetLearningConfirmMessage": "自動播放將忘記它從你的聆聽和略過行為中學到的內容。此操作無法復原。",
+  "autoplayResetLearningConfirm": "重設",
+  "motionArtworkSubtitle": "讓專輯封面和播放器封面緩慢移動",
+  "lyricsAboveSeekBar": "進度條上方顯示歌詞",
+  "lyricsAboveSeekBarSubtitle": "在播放器的進度條上方顯示正在演唱的歌詞行",
+  "updateDownloadIntegrityFailed": "下載的更新未通過驗證。請稍後再試。",
+  "updateDownloadNetworkFailed": "無法下載更新。請檢查網路連線後再試。",
+  "updateInstallFailed": "無法開啟更新安裝程式。",
+  "settingsUpdates": "更新",
+  "settingsUpdatesSubtitle": "檢查新版本",
+  "updateCheckNow": "立即檢查",
+  "updateChecking": "正在檢查…",
+  "updateUpToDate": "你已是最新版本",
+  "updateCheckFailed": "無法檢查更新",
+  "retry": "重試"
+}

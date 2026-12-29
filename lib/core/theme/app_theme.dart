@@ -1,0 +1,366 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:sistrum/core/theme/app_tokens.dart';
+
+/// Flutter counterpart of Sistrum's iPhone visual system. Reference values come
+/// from AccentColor.colorset, Components.swift, PlayerViews.swift and Motion.md
+/// in the Sistrum project; keep this palette independent of wallpaper colors.
+@immutable
+class AppTheme extends ThemeExtension<AppTheme> {
+  const AppTheme({this.chromeSurface});
+
+  final Color? chromeSurface;
+
+  /// A single translucent fill for controls inside an existing glass surface.
+  static Color controlFill(BuildContext context, {bool enabled = true}) {
+    final theme = Theme.of(context);
+    return theme.colorScheme.onSurface.withValues(
+      alpha: !enabled
+          ? 0.04
+          : theme.brightness == Brightness.dark
+          ? 0.10
+          : 0.07,
+    );
+  }
+
+  /// Separators blend with their group, keeping definition on pages and sheets.
+  static Color metadataDividerColor(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.colorScheme.onSurface.withValues(
+      alpha: theme.brightness == Brightness.dark ? 0.14 : 0.17,
+    );
+  }
+
+  static double chromeOpacity(BuildContext context) {
+    final theme = Theme.of(context);
+    if (theme.extension<AppTheme>()?.chromeSurface != null) return 0.36;
+    // Light glass needs more fill to keep dark subtitles readable over black.
+    return theme.brightness == Brightness.dark ? 0.60 : 0.70;
+  }
+
+  static double navigationOpacity(BuildContext context) {
+    final theme = Theme.of(context);
+    if (theme.extension<AppTheme>()?.chromeSurface != null) return 0.24;
+    return theme.brightness == Brightness.dark ? 0.36 : 0.49;
+  }
+
+  static const lightAccent = Color.fromRGBO(204, 46, 51, 1);
+  static const darkAccent = Color.fromRGBO(255, 69, 58, 1);
+
+  static Color accentColor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkAccent : lightAccent;
+
+  static final tokens = AppTokens.standard.copyWith(
+    radiusBadge: 5,
+    radiusThumb: 6,
+    radiusCover: 10,
+    radiusControl: 12,
+    radiusCard: 12,
+    radiusSheet: 32,
+    coverMini: 38,
+    headerExpandedTitleSize: 34,
+    headerCollapsedTitleSize: 17,
+    motionFast: const Duration(milliseconds: 180),
+    motionMedium: const Duration(milliseconds: 220),
+    motionSlow: const Duration(milliseconds: 380),
+    rowPaddingH: 16,
+    rowPaddingV: 10,
+    rowPaddingVCompact: 8,
+    rowIconGap: 12,
+    rowIconDividerIndent: 52,
+    rowChevronSize: 18,
+    rowMinHeight: 28,
+    trackRowPaddingV: 12,
+    headerSubtitleSize: 20,
+    lyricsLineHeight: 1.3,
+    lyricsLinePaddingV: 16,
+    playerControlGap: 12,
+    dialogInsetH: 24,
+  );
+
+  // Theme construction includes seeded color generation and typography. Reuse
+  // identical themes across routes; bound artwork-derived variants so browsing
+  // many artists cannot grow the cache indefinitely. Platform is part of the
+  // key because it controls fonts and route transitions.
+  static final _themeCache =
+      <(TargetPlatform, Brightness, Color?), ThemeData>{};
+
+  static ThemeData build(Brightness brightness, {Color? chromeSurface}) {
+    final key = (defaultTargetPlatform, brightness, chromeSurface);
+    final cached = _themeCache.remove(key);
+    if (cached != null) {
+      _themeCache[key] = cached;
+      return cached;
+    }
+    final theme = chromeSurface == null
+        ? _build(brightness)
+        : _withChromeSurface(build(brightness), chromeSurface);
+    if (_themeCache.length >= 16) {
+      _themeCache.remove(_themeCache.keys.first);
+    }
+    _themeCache[key] = theme;
+    return theme;
+  }
+
+  static ThemeData _withChromeSurface(ThemeData theme, Color chromeSurface) {
+    final scheme = theme.colorScheme.copyWith(
+      surfaceContainerHigh: Color.lerp(chromeSurface, Colors.black, 0.16),
+    );
+    return theme.copyWith(
+      colorScheme: scheme,
+      buttonTheme: theme.buttonTheme.copyWith(colorScheme: scheme),
+      snackBarTheme: theme.snackBarTheme.copyWith(
+        backgroundColor: scheme.surfaceContainerHigh,
+      ),
+      extensions: [
+        for (final extension in theme.extensions.values)
+          if (extension is AppTheme)
+            extension.copyWith(chromeSurface: chromeSurface)
+          else
+            extension,
+      ],
+    );
+  }
+
+  /// Rebuild local surfaces without losing the user's Sistrum preferences.
+  static ThemeData fromContext(
+    BuildContext context, {
+    Brightness? brightness,
+    Color? chromeSurface,
+  }) {
+    final theme = Theme.of(context);
+    return build(brightness ?? theme.brightness, chromeSurface: chromeSurface);
+  }
+
+  static ThemeData _build(Brightness brightness, {Color? chromeSurface}) {
+    final dark = brightness == Brightness.dark;
+    final accent = accentColor(brightness);
+    final foreground = dark ? Colors.white : Colors.black;
+    final surface = dark ? Colors.black : Colors.white;
+    final grouped = dark ? const Color(0xff1c1c1e) : const Color(0xfff2f2f7);
+    final secondary = dark ? const Color(0xff98989f) : const Color(0xff6c6c70);
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: accent,
+          brightness: brightness,
+        ).copyWith(
+          primary: accent,
+          onPrimary: accent.computeLuminance() < 0.179
+              ? Colors.white
+              : Colors.black,
+          primaryContainer: grouped,
+          onPrimaryContainer: accent,
+          secondary: accent,
+          onSecondary: Colors.white,
+          secondaryContainer: grouped,
+          onSecondaryContainer: foreground,
+          surface: surface,
+          onSurface: foreground,
+          surfaceContainerLowest: surface,
+          surfaceContainerLow: grouped,
+          surfaceContainer: grouped,
+          surfaceContainerHigh: chromeSurface == null
+              ? (dark ? const Color(0xff2c2c2e) : grouped)
+              : Color.lerp(chromeSurface, Colors.black, 0.16),
+          surfaceContainerHighest: dark
+              ? const Color(0xff3a3a3c)
+              : const Color(0xffe5e5ea),
+          onSurfaceVariant: secondary,
+          outline: secondary,
+          outlineVariant: dark
+              ? const Color(0xff38383a)
+              : const Color(0xffc6c6c8),
+          surfaceTint: Colors.transparent,
+        );
+    // Platform typography supplies the primary family and system glyph fallback.
+    final type = CupertinoThemeData(brightness: brightness).textTheme;
+    final text = type.textStyle.copyWith(inherit: true, color: foreground);
+    final display = type.navLargeTitleTextStyle.copyWith(
+      inherit: true,
+      color: foreground,
+    );
+    // Supply complete styles: replacing a Material role with a bare TextStyle
+    // loses its system family and retains Material tracking in other roles.
+    final typography = TextTheme(
+      displayLarge: display.copyWith(fontSize: 57),
+      displayMedium: display.copyWith(fontSize: 45),
+      displaySmall: display.copyWith(fontSize: 36),
+      headlineLarge: display,
+      headlineMedium: display.copyWith(fontSize: 28, letterSpacing: 0.36),
+      headlineSmall: display.copyWith(fontSize: 22, letterSpacing: 0.35),
+      titleLarge: display.copyWith(
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.38,
+      ),
+      titleMedium: text.copyWith(fontWeight: FontWeight.w500),
+      titleSmall: text.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.23,
+      ),
+      bodyLarge: text,
+      bodyMedium: text.copyWith(fontSize: 15, letterSpacing: -0.23),
+      bodySmall: text.copyWith(
+        fontSize: 13,
+        letterSpacing: -0.08,
+        color: secondary,
+      ),
+      labelLarge: text.copyWith(fontWeight: FontWeight.w600),
+      labelMedium: text.copyWith(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        letterSpacing: -0.08,
+      ),
+      labelSmall: text.copyWith(
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
+        letterSpacing: -0.24,
+        color: secondary,
+      ),
+    );
+    final base = ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: surface,
+      fontFamily: text.fontFamily,
+      splashFactory: NoSplash.splashFactory,
+      extensions: <ThemeExtension<dynamic>>[
+        AppTheme(chromeSurface: chromeSurface),
+        tokens,
+      ],
+    );
+    final controlShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    );
+    return base.copyWith(
+      textTheme: typography,
+      primaryTextTheme: typography.apply(
+        bodyColor: scheme.onPrimary,
+        displayColor: scheme.onPrimary,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: surface,
+        foregroundColor: accent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: true,
+        titleTextStyle: text.copyWith(fontWeight: FontWeight.w600),
+      ),
+      cardTheme: CardThemeData(
+        color: grouped,
+        elevation: 0,
+        shape: controlShape,
+      ),
+      dividerTheme: DividerThemeData(
+        color: scheme.outlineVariant,
+        thickness: 0.5,
+        space: 0.5,
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: accent,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        shape: controlShape,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: controlShape,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(shape: controlShape),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(shape: controlShape),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: grouped,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: grouped,
+        surfaceTintColor: Colors.transparent,
+        constraints: const BoxConstraints(maxWidth: 640),
+        shape: tokens.sheetShape,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: grouped,
+        shape: controlShape,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: scheme.surfaceContainerHigh,
+        contentTextStyle: text.copyWith(fontSize: 15, color: foreground),
+        actionTextColor: accent,
+        disabledActionTextColor: secondary,
+        closeIconColor: foreground,
+        elevation: 0,
+        insetPadding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+        ),
+      ),
+    );
+  }
+
+  @override
+  AppTheme copyWith({Color? chromeSurface}) =>
+      AppTheme(chromeSurface: chromeSurface ?? this.chromeSurface);
+
+  @override
+  AppTheme lerp(covariant AppTheme? other, double t) => AppTheme(
+    chromeSurface: Color.lerp(chromeSurface, other?.chromeSurface, t),
+  );
+}
+
+extension AppThemeContext on BuildContext {
+  bool get isAppTheme => Theme.of(this).extension<AppTheme>() != null;
+}
+
+/// Settings uses iOS's inset grouped surfaces while the music library keeps
+/// its artwork-led, plain background.
+class AppSettingsTheme extends StatelessWidget {
+  const AppSettingsTheme({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final background = dark ? Colors.black : const Color(0xfff2f2f7);
+    final group = dark ? const Color(0xff1c1c1e) : Colors.white;
+    return Theme(
+      data: theme.copyWith(
+        scaffoldBackgroundColor: background,
+        extensions: [
+          for (final extension in theme.extensions.values)
+            if (extension is AppTokens)
+              extension.copyWith(radiusCard: 24)
+            else
+              extension,
+        ],
+        colorScheme: theme.colorScheme.copyWith(
+          surface: background,
+          surfaceContainer: group,
+        ),
+        appBarTheme: theme.appBarTheme.copyWith(backgroundColor: background),
+      ),
+      child: ColoredBox(color: background, child: child),
+    );
+  }
+}

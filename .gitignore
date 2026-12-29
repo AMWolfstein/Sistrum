@@ -1,0 +1,32 @@
+# Flutter / Dart generated (from `flutter pub get` / builds)
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+pubspec.lock.bak
+
+# Generated localizations (regenerate with `flutter gen-l10n` / `flutter pub get`)
+lib/l10n/app_localizations*.dart
+
+# Android build output
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/app/.cxx/
+*.apk
+*.aab
+
+# Rust build output (cargo / rustup)
+rust_backend/target/
+target/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# IDE / editor
+.idea/
+*.iml
+.vscode/
+

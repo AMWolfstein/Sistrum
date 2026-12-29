@@ -1,0 +1,2586 @@
+{
+  "libraryFilterSortSizeLargest": "Boyut (önce en büyük)",
+  "@libraryFilterSortSizeLargest": {
+    "description": "Library sort option - largest files first"
+  },
+  "libraryFilterSortSizeSmallest": "Boyut (önce en küçük)",
+  "@libraryFilterSortSizeSmallest": {
+    "description": "Library sort option - smallest files first"
+  },
+  "@@locale": "tr",
+  "libraryGenres": "Türler",
+  "appearancePlayerView": "Oynatıcı görünümü",
+  "appearancePlayerViewNormal": "Normal görünüm",
+  "appearancePlayerViewImmersive": "Sürükleyici görünüm",
+  "settingsPlaybackSubtitle": "Oynatıcı, ses düzeyi, AutoMix ve ses çıkışı",
+  "sectionVolumeAndTransitions": "Ses düzeyi ve geçişler",
+  "sectionAudioOutput": "Ses çıkışı",
+  "usbBitPerfect": "Hi-Res ve bit-perfect ses",
+  "usbBitPerfectDescription": "Uyumlu çıkışlarda kaynağın hassasiyetini korur. Aşağıdan doğrudan USB veya AAudio özel modunu seçin; aksi halde Android USB çıkışı Android 14 veya üstünü gerektirir. AutoMix ve normalizasyon olmadan bir sonraki parçadan itibaren uygulanır. Sistem ses düzeyi doğrudan USB'yi kontrol etmeyebilir.",
+  "usbHardwareVolume": "DAC donanım ses düzeyi",
+  "usbVolumeWarningTitle": "Dinleme ses düzeyinizi kontrol edin",
+  "usbVolumeWarning": "Doğrudan USB ses, normal oynatmadan çok daha yüksek olabilir ve telefonun ses düğmeleri bunu kontrol edemeyebilir. Başlatmadan önce DAC veya amfinizin sesini düşürün. Destekleniyorsa Sistrum bağlantıda DAC'ı en fazla −40 dB'ye ayarlar; ancak bu, her amfi ve kulaklıkta güvenli bir dinleme seviyesi sağlamaz.",
+  "usbVolumeAccept": "Anladım",
+  "usbVolumeUnavailable": "Bu DAC'te doğrulanmış donanım ses kontrolü olmadığı için oynatma duraklatıldı. DAC veya amplifikatör sesini düşürün, gerekirse sabit ses düzeyli çıkışı etkinleştirin ve parçayı yeniden seçin.",
+  "usbFixedVolume": "Sabit ses düzeyli USB çıkışına izin ver",
+  "usbFixedVolumeDescription": "Uygulamanın erişebildiği ses kontrolü olmayan DAC'ler için. Kendi ses kontrolü olmayan USB kulaklıklarda kapalı bırakın. Bir sonraki parçadan itibaren uygulanır.",
+  "usbFixedVolumeWarning": "Uygulama bu çıkışın sesini düşüremez. Ses tam düzeyde başlayabilir ve telefonun ses kaydırıcısı işe yaramaz. Yalnızca DAC veya harici amplifikatörünüzde sesi düşürdükten sonra devam edin. Kendi ses kontrolü olmayan bir kulaklık için bunu etkinleştirmeyin.",
+  "dapExclusive": "DAP hi-res (AAudio özel)",
+  "dapExclusiveDescription": "FLAC/WAV PCM için parçanın orijinal hızında ve hassasiyetinde Oboe/AAudio kullanır. Android 8.1 veya üstü ve uyumlu donanım gerektirir. Özel erişim kontrol edilir; kullanılamayan formatlar normal oynatmayı kullanır. DSD, doğrudan USB sürücüsü gerektirir. Bir sonraki parçadan itibaren uygulanır.",
+  "dapExclusiveUnavailable": "Bu parça ve mevcut çıkış için AAudio özel erişimi kullanılamıyor. Normal oynatma kullanılıyor. USB DAC için doğrudan USB sürücüsünü deneyin.",
+  "usbDirect": "Doğrudan USB sürücüsü",
+  "usbDirectDescription": "Android USB izniyle FLAC/WAV, DSF/DFF ve WavPack DSD için özel USB sesi kullanır. Yerel DSD, tanınan uyumlu bir DAC gerektirir. Diğer PCM formatları normal oynatmayı kullanır. Bir sonraki parçadan itibaren uygulanır.",
+  "usbDsdOverPcm": "PCM üzerinden DSD (DoP)",
+  "usbDsdOverPcmDescription": "Yalnızca DAC'iniz DoP'yi açıkça destekliyorsa etkinleştirin. Yerel DSD kullanılamadığında DSF/DFF ve WavPack DSD'yi bir PCM taşıyıcısı içinde gönderir. Uyumsuz bir cihaz gürültü çalabilir; sıradan USB kulaklıklar için kapalı bırakın.",
+  "usbDsdUnsupported": "Bu DSD formatı veya bağlı DAC desteklenmiyor. Oynatma durduruldu.",
+  "usbPermissionDenied": "USB izni verilmedi. Normal oynatma kullanılıyor.",
+  "usbBitPerfectPending": "Sonraki parça ve uyumlu bir USB çıkışı bekleniyor.",
+  "usbBitPerfectNoDevice": "Bağlı USB DAC yok. Normal ses çıkışı kullanılıyor.",
+  "usbBitPerfectFallback": "Bu cihaz veya ses formatı bit-perfect çıkışı desteklemiyor. Normal oynatma kullanılıyor.",
+  "usbBitPerfectRouteChanged": "USB ses yolu değişti. Oynatma duraklatıldı; yeniden bağlanmak için bir parça seçin.",
+  "nowPlayingVolume": "Ses",
+  "@nowPlayingVolume": {
+    "description": "System volume control label in the Sistrum player"
+  },
+  "appearanceGlassClarity": "Cam netliği",
+  "appearanceGlassOutlines": "Cam çerçeveleri",
+  "appearanceGlassOutlinesSubtitle": "Sistrum camının etrafında hafif bir kenar göster. Kapatmak camın kendisini değiştirmez.",
+  "appearanceGlassClaritySubtitle": "Sistrum menülerinin ve gezinmenin saydamlığını ayarlayın. Metin kontrastı korunur.",
+  "appearanceGlassTinted": "Renkli",
+  "appearanceGlassClear": "Şeffaf",
+  "appearanceGlassClearPerformance": "Çok şeffaf cam daha fazla güç tüketebilir ve eski cihazlarda daha az akıcı hissettirebilir. Gerekirse netliği düşürün.",
+  "appearanceGlassQuality": "Cam kalitesi",
+  "appearanceGlassQualityAuto": "Otomatik",
+  "appearanceGlassQualityLite": "Hafif",
+  "appearanceGlassQualityFull": "Tam",
+  "appearanceGlassQualityOff": "Kapalı",
+  "appearanceGlassQualitySubtitle": "Otomatik, bu cihaz için Tam, Hafif veya Kapalı seçer. Hafif, pil tasarrufu için kırılmayı atlar.",
+  "appearanceGlassLevelFrosted": "Buzlu",
+  "appearanceGlassLevelSoft": "Yumuşak",
+  "appearanceGlassLevelBalanced": "Dengeli",
+  "appearanceGlassLevelClear": "Berrak",
+  "appearanceGlassLevelCrystal": "Kristal",
+  "appearanceGlassClarityOff": "Cam kapalı. Netliği ayarlamak için Otomatik, Hafif veya Tam seçin.",
+  "appearanceGlassClarityDeviceOpaque": "Bu cihazda cam opak. Netliği ayarlamak için Hafif veya Tam seçin.",
+  "appearanceGlassClarityContrast": "Sistem artırılmış kontrast istiyor, bu yüzden cam opak kalır. Yine de cam kullanmak için Hafif veya Tam seçin; metin kontrastı korunur.",
+  "appearanceGlassAutoMeasured": "Bu cihazda ölçüldü: Otomatik {quality} kullanır.",
+  "appearanceGlassClarityAutoFrosted": "Otomatik bu cihazı ölçtü ve Buzlu kullanıyor. Netliği ayarlamak için Hafif veya Tam seçin.",
+  "appName": "Sistrum",
+  "@appName": {
+    "description": "App name - DO NOT TRANSLATE"
+  },
+  "navHome": "Ana sayfa",
+  "@navHome": {
+    "description": "Bottom navigation - Home tab"
+  },
+  "navLibrary": "Kitaplığın",
+  "@navLibrary": {
+    "description": "Bottom navigation - Library tab"
+  },
+  "homeTitle": "Ana sayfa",
+  "@homeTitle": {
+    "description": "Home screen title"
+  },
+  "libraryKindAll": "Tümü",
+  "@libraryKindAll": {
+    "description": "Filter chip - show all items"
+  },
+  "libraryKindSingles": "Single'lar",
+  "@libraryKindSingles": {
+    "description": "Filter chip - show singles only"
+  },
+  "homeLatestReleases": "Kitaplığınızdaki Son Yayınlar",
+  "artistPopular": "Popüler",
+  "libraryRecentlyAdded": "Son eklenenler",
+  "homeChooseLibraryFolder": "Yerel Kitaplık ayarlarında bir müzik klasörü seçin.",
+  "homeLibraryEmpty": "Müziğinizi kitaplık klasörlerinize ekleyin, ardından kitaplığınızı tarayın.",
+  "libraryEmptyCollection": "Müzikleriniz burada görünecek",
+  "settingsTitle": "Ayarlar",
+  "@settingsTitle": {
+    "description": "Settings screen title"
+  },
+  "settingsAppearance": "Görünüm",
+  "@settingsAppearance": {
+    "description": "Settings section - visual customization"
+  },
+  "settingsAbout": "Hakkında",
+  "@settingsAbout": {
+    "description": "Settings section - app info"
+  },
+  "appearanceTitle": "Görünüm",
+  "@appearanceTitle": {
+    "description": "Appearance settings page title"
+  },
+  "appearanceThemeSystem": "Sistem",
+  "@appearanceThemeSystem": {
+    "description": "Follow system theme"
+  },
+  "appearanceThemeLight": "Açık",
+  "@appearanceThemeLight": {
+    "description": "Light theme"
+  },
+  "appearanceThemeDark": "Koyu",
+  "@appearanceThemeDark": {
+    "description": "Dark theme"
+  },
+  "trackRemoveReplayGain": "ReplayGain'i kaldır",
+  "selectionRemoveReplayGainCount": "RG'yi kaldır ({count})",
+  "@selectionRemoveReplayGainCount": {
+    "description": "Compact selection action label. RG abbreviates ReplayGain; keep this short for a two-column toolbar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionReplayGainCount": "ReplayGain ({count})",
+  "@selectionReplayGainCount": {
+    "description": "Batch selection action button label for ReplayGain",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchConfirmTitle": "ReplayGain ekle",
+  "@replayGainBatchConfirmTitle": {
+    "description": "Title of the batch ReplayGain confirmation dialog"
+  },
+  "replayGainBatchConfirmMessage": "Ses yüksekliği analiz edilsin ve {count} parçaya ReplayGain etiketleri yazılsın mı?",
+  "@replayGainBatchConfirmMessage": {
+    "description": "Message of the batch ReplayGain confirmation dialog",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchAnalyzing": "ReplayGain analiz ediliyor...",
+  "@replayGainBatchAnalyzing": {
+    "description": "Progress dialog title while batch scanning ReplayGain"
+  },
+  "replayGainBatchSuccess": "{total} parçanın {success} tanesine ReplayGain eklendi",
+  "@replayGainBatchSuccess": {
+    "description": "Snackbar after batch ReplayGain completes",
+    "placeholders": {
+      "success": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainUnsupportedDecoder": "Bazı parçalar, ses kodekleri ReplayGain çözücüsü tarafından desteklenmediği için analiz edilemedi. Dosyaları değiştirilmedi.",
+  "metadataSeparators": "Etiket ayırıcıları",
+  "metadataSeparatorInvalid": "1–16 karakter kullanın; satır sonu veya denetim karakteri olmasın.",
+  "settingDisabled": "Devre Dışı",
+  "@settingDisabled": {
+    "description": "Extension status - inactive"
+  },
+  "aboutTitle": "Hakkında",
+  "@aboutTitle": {
+    "description": "About page title"
+  },
+  "aboutApp": "Uygulama",
+  "@aboutApp": {
+    "description": "Section for app info"
+  },
+  "aboutVersion": "Versiyon",
+  "@aboutVersion": {
+    "description": "Version info label"
+  },
+  "aboutDeveloperOptions": "Geliştirici seçenekleri",
+  "aboutDeveloperOptionsEnabled": "Geliştirici seçenekleri etkin",
+  "aboutPerformanceHud": "Performans HUD",
+  "aboutPerformanceHudSubtitle": "Her ekranın üzerinde derleme ve raster kare sürelerini göster.",
+  "aboutHideDeveloperOptions": "Geliştirici seçeneklerini gizle",
+  "aboutBarSampler": "Alt çubuk örnekleme",
+  "aboutBarSamplerSubtitle": "Alt çubuğun arkasındaki sayfanın parlaklığını takip etmesini sağla. Maliyetini ölçmek için kapatın.",
+  "aboutHeaderBandBlur": "Üst bant bulanıklığı",
+  "aboutHeaderBandBlurSubtitle": "Kaydırılan üst başlıkların arkasındaki bandı bulanıklaştır. Maliyetini ölçmek için kapatın; ton kalır.",
+  "aboutRemeasureGlass": "Otomatik camı yeniden ölç",
+  "aboutRemeasureGlassSubtitle": "Otomatik kare sürelerini yeniden örnekler ve Tam, Hafif veya Buzlu Hafif seçer.",
+  "aboutAppDescription": "Yerel müziğinizi çalın ve düzenleyin; etiket ve şarkı sözü düzenleme dahil.",
+  "trackMetadataShare": "Paylaş",
+  "@trackMetadataShare": {
+    "description": "Action button - share track"
+  },
+  "setupGrantPermission": "İzin Ver",
+  "@setupGrantPermission": {
+    "description": "Button to request permission"
+  },
+  "setupOpenSettings": "Ayarları Aç",
+  "@setupOpenSettings": {
+    "description": "Button to open system settings"
+  },
+  "setupPermissionDeniedMessage": "İzin reddedildi. Devam etmek için lütfen bütün izinleri verin.",
+  "@setupPermissionDeniedMessage": {
+    "description": "Error when permission denied"
+  },
+  "setupPermissionRequired": "{permissionType} İzni Zorunlu",
+  "@setupPermissionRequired": {
+    "description": "Generic permission required title",
+    "placeholders": {
+      "permissionType": {
+        "type": "String",
+        "description": "Type of permission (Storage/Notification)"
+      }
+    }
+  },
+  "setupPermissionRequiredMessage": "En iyi deneyim için {permissionType} izni zorunludur. Bunu ayarlardan daha sonra değiştirebilirsiniz.",
+  "@setupPermissionRequiredMessage": {
+    "description": "Generic permission required message",
+    "placeholders": {
+      "permissionType": {
+        "type": "String"
+      }
+    }
+  },
+  "setupStorageGranted": "Depolama İzni Verildi!",
+  "@setupStorageGranted": {
+    "description": "Success message for storage permission"
+  },
+  "setupStorageRequired": "Depolama İzni Gerekli",
+  "@setupStorageRequired": {
+    "description": "Title when storage permission needed"
+  },
+  "setupStorageDescription": "Yerel müzik dosyalarınızı taramak ve düzenlemek için depolama erişimine izin verin.",
+  "setupNotificationGranted": "Bildirim İzni Verildi!",
+  "@setupNotificationGranted": {
+    "description": "Success message for notification permission"
+  },
+  "setupNotificationEnable": "Bildirimleri Etkinleştir",
+  "@setupNotificationEnable": {
+    "description": "Button to enable notifications"
+  },
+  "setupEnableNotifications": "Bildirimleri Etkinleştir",
+  "@setupEnableNotifications": {
+    "description": "Button to enable notifications"
+  },
+  "setupNotificationBackgroundDescription": "Yerel taramalar için oynatma denetimlerine ve ilerleme bildirimlerine izin verin.",
+  "setupSkipForNow": "Şimdilik atla",
+  "@setupSkipForNow": {
+    "description": "Skip button text"
+  },
+  "setupNext": "Sıradaki",
+  "@setupNext": {
+    "description": "Next button text"
+  },
+  "setupGetStarted": "Başla",
+  "@setupGetStarted": {
+    "description": "Final setup button"
+  },
+  "setupLanguageTitle": "Dil Seçin",
+  "@setupLanguageTitle": {
+    "description": "Title for the language selection step in setup"
+  },
+  "setupLanguageDescription": "Uygulama için tercih ettiğiniz dili seçin. Bunu daha sonra Ayarlar'dan değiştirebilirsiniz.",
+  "@setupLanguageDescription": {
+    "description": "Description for the language selection step in setup"
+  },
+  "setupLanguageSystemDefault": "Sistem Varsayılanı",
+  "@setupLanguageSystemDefault": {
+    "description": "Option to use the system language"
+  },
+  "dialogCancel": "İptal",
+  "@dialogCancel": {
+    "description": "Dialog button - cancel action"
+  },
+  "dialogSave": "Kaydet",
+  "@dialogSave": {
+    "description": "Dialog button - save changes"
+  },
+  "dialogDelete": "Sil",
+  "@dialogDelete": {
+    "description": "Dialog button - delete item"
+  },
+  "dialogRetry": "Yeniden dene",
+  "@dialogRetry": {
+    "description": "Dialog button - retry action"
+  },
+  "dialogClear": "Temizle",
+  "@dialogClear": {
+    "description": "Dialog button - clear items"
+  },
+  "dialogDone": "Tamamlandı",
+  "@dialogDone": {
+    "description": "Dialog button - action completed"
+  },
+  "dialogRemove": "Kaldır",
+  "@dialogRemove": {
+    "description": "Dialog button - remove item"
+  },
+  "dialogDeleteSelectedTitle": "Seçileni Sil",
+  "@dialogDeleteSelectedTitle": {
+    "description": "Dialog title - delete selected items"
+  },
+  "dialogDeleteSelectedMessage": "{count} {count, plural, =1{şarkıyı} other{şarkıyı}} geçmişten silmeye emin misiniz?\n\nBu işlem seçilenleri cihazınızdan da silecektir.",
+  "@dialogDeleteSelectedMessage": {
+    "description": "Dialog message - delete selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3u": "M3U8 olarak dışarı aktar",
+  "@collectionExportM3u": {
+    "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
+  },
+  "collectionExportM3uDone": "{total} parçanın {exported} tanesi dışa aktarıldı",
+  "@collectionExportM3uDone": {
+    "description": "Snackbar after M3U8 export; tracks without a local file are not exported",
+    "placeholders": {
+      "exported": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3uNone": "Dışa aktarılacak yerel ses dosyası yok",
+  "collectionExportM3uFailed": "Dışa aktarma başarısız oldu",
+  "@collectionExportM3uFailed": {
+    "description": "Snackbar when writing or sharing the M3U8 export fails"
+  },
+  "libraryReviewDuplicates": "Yinelenenleri incele",
+  "@libraryReviewDuplicates": {
+    "description": "Library settings row opening the duplicate review sheet"
+  },
+  "libraryReviewDuplicatesSubtitle": "Birden fazla kez kayıtlı parçaları bul",
+  "@libraryReviewDuplicatesSubtitle": {
+    "description": "Subtitle for the duplicate review settings row"
+  },
+  "duplicatesTitle": "Yinelenenler",
+  "@duplicatesTitle": {
+    "description": "Title of the duplicate review sheet"
+  },
+  "duplicatesEmpty": "Yinelenen parça bulunamadı.",
+  "@duplicatesEmpty": {
+    "description": "Shown when the duplicate review sheet finds nothing"
+  },
+  "duplicatesKeepBest": "En iyisini sakla",
+  "@duplicatesKeepBest": {
+    "description": "Button that deletes all but the highest-quality copy in a duplicate group"
+  },
+  "duplicatesKeepBestAll": "Tümü için en iyisini sakla",
+  "@duplicatesKeepBestAll": {
+    "description": "Button that keeps the highest-quality copy in every duplicate group and deletes the rest"
+  },
+  "duplicatesKeepBestAllMessage": "{groupCount} {groupCount, plural, =1{parça} other{parça}} için en iyi kopya saklanıp {count} düşük kaliteli {count, plural, =1{kopya} other{kopya}} silinsin mi?\n\nSilinen dosyalar depolamadan kaldırılacak.",
+  "@duplicatesKeepBestAllMessage": {
+    "description": "Confirmation message for keeping the best copy across every duplicate group",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "groupCount": {
+        "type": "int"
+      }
+    }
+  },
+  "duplicatesKeepBestMessage": "\"{trackName}\" parçasının {count} düşük kaliteli kopyası silinsin mi?",
+  "@duplicatesKeepBestMessage": {
+    "description": "Confirmation message for the keep-best action",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicatesDeleteCopyMessage": "\"{trackName}\" parçasının bu kopyası silinsin mi?",
+  "@duplicatesDeleteCopyMessage": {
+    "description": "Confirmation message for deleting one duplicate copy",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarDeletedTracks": "{count} {count, plural, =1{şarkı} other{şarkı}} silindi",
+  "@snackbarDeletedTracks": {
+    "description": "Snackbar - tracks deleted",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarCannotOpenFile": "Dosya açılamadı: {error}",
+  "@snackbarCannotOpenFile": {
+    "description": "Snackbar - file open error",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarFileNotFound": "Dosya bulunamadı",
+  "@snackbarFileNotFound": {
+    "description": "Snackbar - file doesn't exist"
+  },
+  "errorRateLimited": "Aşırı istek gönderildi",
+  "@errorRateLimited": {
+    "description": "Error title - too many requests"
+  },
+  "errorRateLimitedMessage": "Çok fazla istek. Lütfen arama yapmadan önce biraz bekleyin.",
+  "@errorRateLimitedMessage": {
+    "description": "Error message - rate limit explanation"
+  },
+  "searchEmptyResultSubtitle": "Başka bir anahtar kelime deneyin",
+  "@searchEmptyResultSubtitle": {
+    "description": "Subtitle shown under the empty search result state on the home screen"
+  },
+  "actionPause": "Duraklat",
+  "@actionPause": {
+    "description": "Action button - pause download"
+  },
+  "actionResume": "Devam et",
+  "@actionResume": {
+    "description": "Action button - resume download"
+  },
+  "actionCancel": "Vazgeç",
+  "@actionCancel": {
+    "description": "Action button - cancel operation"
+  },
+  "actionSelectAll": "Tümünü Seç",
+  "@actionSelectAll": {
+    "description": "Action button - select all items"
+  },
+  "actionDeselect": "Seçimi kaldır",
+  "@actionDeselect": {
+    "description": "Action button - deselect all"
+  },
+  "selectionSelected": "{count} seçildi",
+  "@selectionSelected": {
+    "description": "Selection count indicator",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionAllSelected": "Tüm parçalar seçildi",
+  "@selectionAllSelected": {
+    "description": "Status - all items selected"
+  },
+  "selectionSelectToDelete": "Silinecek parçaları seçin",
+  "@selectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "searchSongs": "Şarkılar",
+  "@searchSongs": {
+    "description": "Search result category - songs"
+  },
+  "searchArtists": "Sanatçılar",
+  "@searchArtists": {
+    "description": "Search result category - artists"
+  },
+  "searchAlbums": "Albümler",
+  "@searchAlbums": {
+    "description": "Search result category - albums"
+  },
+  "searchPlaylists": "Çalma Listeleri",
+  "@searchPlaylists": {
+    "description": "Search result category - playlists"
+  },
+  "searchSortTitle": "Sonuçları Sırala",
+  "@searchSortTitle": {
+    "description": "Bottom sheet title for search sort options"
+  },
+  "searchSortTitleAZ": "Başlık (A-Z)",
+  "@searchSortTitleAZ": {
+    "description": "Sort option - title ascending"
+  },
+  "searchSortTitleZA": "Başlık (Z-A)",
+  "@searchSortTitleZA": {
+    "description": "Sort option - title descending"
+  },
+  "searchSortArtistAZ": "Sanatçı (A-Z)",
+  "@searchSortArtistAZ": {
+    "description": "Sort option - artist ascending"
+  },
+  "searchSortArtistZA": "Sanatçı (Z-A)",
+  "@searchSortArtistZA": {
+    "description": "Sort option - artist descending"
+  },
+  "searchSortDateOldest": "Yayın Tarihi (En eski)",
+  "@searchSortDateOldest": {
+    "description": "Sort option - oldest release first"
+  },
+  "searchSortDateNewest": "Yayın Tarihi (En yeni)",
+  "@searchSortDateNewest": {
+    "description": "Sort option - newest release first"
+  },
+  "tooltipPlay": "Oynat",
+  "@tooltipPlay": {
+    "description": "Tooltip - play button"
+  },
+  "logTitle": "Kayıtlar",
+  "@logTitle": {
+    "description": "Logs screen title"
+  },
+  "logCopied": "Kayıtlar panoya kopyalandı",
+  "@logCopied": {
+    "description": "Snackbar - logs copied"
+  },
+  "logSearchHint": "Kayıtları Ara...",
+  "@logSearchHint": {
+    "description": "Log search placeholder"
+  },
+  "logFilterLevel": "Seviye",
+  "@logFilterLevel": {
+    "description": "Filter by log level"
+  },
+  "logFilterSection": "Filtre",
+  "@logFilterSection": {
+    "description": "Filter section title"
+  },
+  "logShareLogs": "Kayıtları paylaş",
+  "@logShareLogs": {
+    "description": "Share button tooltip"
+  },
+  "logClearLogs": "Kayıtları temizle",
+  "@logClearLogs": {
+    "description": "Clear button tooltip"
+  },
+  "logClearLogsTitle": "Kayıtları temizle",
+  "@logClearLogsTitle": {
+    "description": "Clear logs dialog title"
+  },
+  "logClearLogsMessage": "Tüm kayıtları temizlemek istediğinize emin misiniz?",
+  "@logClearLogsMessage": {
+    "description": "Clear logs confirmation message"
+  },
+  "logFilterBySeverity": "Günlükleri önem derecesine göre filtrele",
+  "@logFilterBySeverity": {
+    "description": "Filter dialog title"
+  },
+  "logNoLogsYet": "Henüz kayıt yok",
+  "@logNoLogsYet": {
+    "description": "Empty state title"
+  },
+  "logNoLogsYetSubtitle": "Uygulamayı kullandıkça günlükler burada görünecektir",
+  "@logNoLogsYetSubtitle": {
+    "description": "Empty state subtitle"
+  },
+  "logEntriesFiltered": "Kayıtlar ({count} filtrelendi)",
+  "@logEntriesFiltered": {
+    "description": "Log count with filter active",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logEntries": "Kayıtlar ({count})",
+  "@logEntries": {
+    "description": "Total log count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionLyrics": "Şarkı sözleri",
+  "@sectionLyrics": {
+    "description": "Settings section header"
+  },
+  "lyricsKeepScreenOn": "Şarkı sözlerini görüntülerken ekranı açık tut",
+  "lyricsKeepScreenOnSubtitle": "Oynatma duraklatılmış olsa bile şarkı sözleri açıkken ekranın kapanmasını önler.",
+  "sectionColor": "Renk",
+  "@sectionColor": {
+    "description": "Settings section header"
+  },
+  "sectionTheme": "Tema",
+  "@sectionTheme": {
+    "description": "Settings section header"
+  },
+  "sectionLanguage": "Dil",
+  "@sectionLanguage": {
+    "description": "Settings section header for language"
+  },
+  "appearanceLanguage": "Uygulama Dili",
+  "@appearanceLanguage": {
+    "description": "Language setting title"
+  },
+  "settingsAppearanceSubtitle": "Tema, renkler, görünüm",
+  "@settingsAppearanceSubtitle": {
+    "description": "Appearance settings description"
+  },
+  "settingsLogsSubtitle": "Hata ayıklama için uygulama günlüklerini görüntüle",
+  "@settingsLogsSubtitle": {
+    "description": "Logs settings description"
+  },
+  "pressBackAgainToExit": "Çıkmak için tekrar geri basın",
+  "@pressBackAgainToExit": {
+    "description": "Exit confirmation message"
+  },
+  "tracksCount": "{count, plural, =1{1 parça} other{{count} parça}}",
+  "@tracksCount": {
+    "description": "Track count display",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trackMetadata": "Meta Veri",
+  "@trackMetadata": {
+    "description": "Tab title - track metadata"
+  },
+  "trackLyrics": "Şarkı Sözleri",
+  "@trackLyrics": {
+    "description": "Tab title - lyrics"
+  },
+  "trackAlbum": "Albüm",
+  "@trackAlbum": {
+    "description": "Metadata label - album name"
+  },
+  "trackCopiedToClipboard": "Panoya kopyalandı",
+  "@trackCopiedToClipboard": {
+    "description": "Snackbar - content copied"
+  },
+  "snackbarDeleteTracksFailed": "{count} {count, plural, =1{parça} other{parça}} silinemedi. Depolama erişimini kontrol edip yeniden deneyin.",
+  "dateDaysAgo": "{count} gün önce",
+  "@dateDaysAgo": {
+    "description": "Relative date - days ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionDeleteSelected": "Seçilenleri Sil",
+  "@collectionDeleteSelected": {
+    "description": "Button - delete selected tracks"
+  },
+  "collectionDeleteMessage": "Bu albümden {count} {count, plural, =1{parça} other{parça}} parça silinsin mi?\n\nBu işlem dosyaları depolama alanından da kalıcı olarak silecektir.",
+  "@collectionDeleteMessage": {
+    "description": "Delete confirmation with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionTapToSelect": "Seçmek için parçalara dokunun",
+  "@collectionTapToSelect": {
+    "description": "Selection hint"
+  },
+  "collectionDeleteCount": "{count} {count, plural, =1{parçayı} other{parçayı}} sil",
+  "@collectionDeleteCount": {
+    "description": "Delete button text with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionSelectToDelete": "Silinecek parçaları seçin",
+  "@collectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "collectionDiscHeader": "Disk {discNumber}",
+  "@collectionDiscHeader": {
+    "description": "Header for disc separator in multi-disc albums",
+    "placeholders": {
+      "discNumber": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "settingsLocalLibrary": "Yerel Kitaplık",
+  "@settingsLocalLibrary": {
+    "description": "Settings menu item - local library"
+  },
+  "settingsLocalLibrarySubtitle": "Müziği tara ve kopyaları tespit et",
+  "@settingsLocalLibrarySubtitle": {
+    "description": "Subtitle for local library settings"
+  },
+  "settingsCache": "Depolama ve Önbellek",
+  "@settingsCache": {
+    "description": "Settings menu item - cache management"
+  },
+  "settingsCacheSubtitle": "Boyutu görüntüle ve önbelleğe alınmış verileri temizle",
+  "@settingsCacheSubtitle": {
+    "description": "Subtitle for cache management menu"
+  },
+  "libraryTitle": "Yerel Kitaplık",
+  "@libraryTitle": {
+    "description": "Library settings page title"
+  },
+  "libraryScanSettings": "Tarama Ayarları",
+  "@libraryScanSettings": {
+    "description": "Section header for scan settings"
+  },
+  "libraryFolderHint": "Klasör seçmek için dokunun",
+  "@libraryFolderHint": {
+    "description": "Placeholder when no folder selected"
+  },
+  "libraryAddFolder": "Kitaplık klasörü ekle",
+  "@libraryAddFolder": {
+    "description": "Action to add another local library source"
+  },
+  "libraryAddFolderSubtitle": "Dahili depolama, SD kart, SSD veya başka bir harici sürücü",
+  "@libraryAddFolderSubtitle": {
+    "description": "Supported storage locations for local library sources"
+  },
+  "librarySourceOffline": "Çevrimdışı. Bu parçaları geri getirmek için depolamayı yeniden bağlayın",
+  "@librarySourceOffline": {
+    "description": "Library source is temporarily disconnected"
+  },
+  "librarySourceDisabled": "Devre dışı",
+  "@librarySourceDisabled": {
+    "description": "Library source has been disabled by the user"
+  },
+  "librarySourceScanCount": "{total} dosyadan {scanned} tanesi tarandı (%{progress})",
+  "@librarySourceScanCount": {
+    "description": "Live progress for one library folder scan",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryExternalStorage": "Harici depolama",
+  "@libraryExternalStorage": {
+    "description": "Label for a removable or external library source"
+  },
+  "libraryRemoveFolder": "Kitaplık klasörünü kaldır",
+  "@libraryRemoveFolder": {
+    "description": "Action to remove one indexed library source"
+  },
+  "libraryRemoveFolderMessage": "Bu klasör ve dizinlenmiş parçaları Sistrum'dan kaldırılsın mı? Depolamadaki ses dosyaları silinmez.",
+  "@libraryRemoveFolderMessage": {
+    "description": "Confirmation shown before removing a library source"
+  },
+  "libraryUnreadableFiles": "{count, plural, =1{1 dosya okunamadı} other{{count} dosya okunamadı}}",
+  "@libraryUnreadableFiles": {
+    "description": "Count of files the last scan of a library folder skipped because it could not read them",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryUnreadableFilesTitle": "Okunamayan dosyalar",
+  "@libraryUnreadableFilesTitle": {
+    "description": "Title of the list of files a library scan could not read, and the action that opens it"
+  },
+  "libraryUnreadableFilesSubtitle": "Bu dosyalar kitaplığınızın dışında bırakıldı. Bozuk olabilirler, hâlâ indiriliyor olabilirler veya depolama uygulaması tarafından engellenmiş olabilirler.",
+  "@libraryUnreadableFilesSubtitle": {
+    "description": "Explanation above the list of files a library scan could not read"
+  },
+  "libraryUnreadableFilesAction": "Hangi dosyalar ve nedenleri",
+  "@libraryUnreadableFilesAction": {
+    "description": "Subtitle of the library folder action that lists unreadable files"
+  },
+  "libraryUnreadableFilesMore": "{count, plural, =1{1 dosya daha listelenmiyor} other{{count} dosya daha listelenmiyor}}",
+  "@libraryUnreadableFilesMore": {
+    "description": "Note below the unreadable files list when the scan skipped more files than it lists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryShowDuplicateIndicator": "Kopya Belirtecini Göster",
+  "@libraryShowDuplicateIndicator": {
+    "description": "Toggle for duplicate indicator in search"
+  },
+  "libraryShowDuplicateIndicatorSubtitle": "Mevcut parçalar aranırken göster",
+  "@libraryShowDuplicateIndicatorSubtitle": {
+    "description": "Subtitle for duplicate indicator toggle"
+  },
+  "libraryAutoScan": "Otomatik Tarama",
+  "@libraryAutoScan": {
+    "description": "Setting for automatic library scanning"
+  },
+  "libraryAutoScanSubtitle": "Kitaplığınızı yeni dosyalar için otomatik olarak tarayın",
+  "@libraryAutoScanSubtitle": {
+    "description": "Subtitle for auto scan setting"
+  },
+  "libraryAutoScanOff": "Kapalı",
+  "@libraryAutoScanOff": {
+    "description": "Auto scan disabled"
+  },
+  "libraryAutoScanOnOpen": "Her uygulama açılışında",
+  "@libraryAutoScanOnOpen": {
+    "description": "Auto scan when app opens"
+  },
+  "libraryAutoScanDaily": "Günlük",
+  "@libraryAutoScanDaily": {
+    "description": "Auto scan once per day"
+  },
+  "libraryAutoScanWeekly": "Haftalık",
+  "@libraryAutoScanWeekly": {
+    "description": "Auto scan once per week"
+  },
+  "libraryActions": "Eylemler",
+  "@libraryActions": {
+    "description": "Section header for library actions"
+  },
+  "libraryScan": "Kitaplığı Tara",
+  "@libraryScan": {
+    "description": "Button to start library scan"
+  },
+  "libraryScanSubtitle": "Ses dosyaları için tara",
+  "@libraryScanSubtitle": {
+    "description": "Subtitle for scan button"
+  },
+  "libraryScanSelectFolderFirst": "Önce bir klasör seçin",
+  "@libraryScanSelectFolderFirst": {
+    "description": "Message when trying to scan without folder"
+  },
+  "libraryCleanupMissingFiles": "Eksik Dosyaları Temizle",
+  "@libraryCleanupMissingFiles": {
+    "description": "Button to remove entries for missing files"
+  },
+  "libraryCleanupMissingFilesSubtitle": "Eski dosya kalıntılarını temizleyin",
+  "@libraryCleanupMissingFilesSubtitle": {
+    "description": "Subtitle for cleanup button"
+  },
+  "libraryClear": "Kitaplığı temizle",
+  "@libraryClear": {
+    "description": "Button to clear all library entries"
+  },
+  "libraryClearSubtitle": "Taranan tüm parçaları sil",
+  "@libraryClearSubtitle": {
+    "description": "Subtitle for clear button"
+  },
+  "libraryClearConfirmTitle": "Kütüphaneyi temizle",
+  "@libraryClearConfirmTitle": {
+    "description": "Dialog title for clear confirmation"
+  },
+  "libraryClearConfirmMessage": "Bu işlem, kitaplığınızdaki tüm taranmış parçaları siler. Asıl müzik dosyalarınız silinmez.",
+  "@libraryClearConfirmMessage": {
+    "description": "Dialog message for clear confirmation"
+  },
+  "libraryAbout": "Yerel Kütüphane Hakkında",
+  "@libraryAbout": {
+    "description": "Section header for about info"
+  },
+  "libraryAboutDescription": "Müzik klasörlerinizi tarayın ve yerel ses dosyalarında saklanan etiketlere göz atın. FLAC, ALAC, M4A, MP3, Opus, OGG, WAV, AIFF ve APE desteklenir.",
+  "libraryTracksUnit": "{count, plural, =1{parça} other{parçalar}}",
+  "@libraryTracksUnit": {
+    "description": "Unit label for tracks count (without the number itself)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryFilesUnit": "{count, plural, =1{dosya} other{dosyalar}}",
+  "@libraryFilesUnit": {
+    "description": "Unit label for files count during library scanning",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryLastScanned": "Son tarama tarihi: {time}",
+  "@libraryLastScanned": {
+    "description": "Last scan time display",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryLastScannedNever": "Asla",
+  "@libraryLastScannedNever": {
+    "description": "Shown when library has never been scanned"
+  },
+  "libraryScanning": "Taranıyor...",
+  "@libraryScanning": {
+    "description": "Status during scan"
+  },
+  "libraryScanFinalizing": "Kütüphane sonlandırılıyor...",
+  "@libraryScanFinalizing": {
+    "description": "Status shown after file scanning finishes but library persistence is still running"
+  },
+  "libraryScanPaused": "Tarama duraklatıldı",
+  "@libraryScanPaused": {
+    "description": "Status shown while a library scan is paused by the user"
+  },
+  "libraryScanProgress": "{total} dosyanın {progress}%'si",
+  "@libraryScanProgress": {
+    "description": "Scan progress display",
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryRemovedMissingFiles": "Kütüphaneden {count} adet eksik dosya kaldırıldı",
+  "@libraryRemovedMissingFiles": {
+    "description": "Snackbar after cleanup",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryCleared": "Kütüphane temizlendi",
+  "@libraryCleared": {
+    "description": "Snackbar after clearing library"
+  },
+  "libraryStorageAccessRequired": "Depolama Alanına Erişim Gereklidir",
+  "@libraryStorageAccessRequired": {
+    "description": "Dialog title for storage permission"
+  },
+  "libraryStorageAccessMessage": "Sistrum, müzik kitaplığınızı tarayabilmek için depolama alanına erişime ihtiyaç duyar. Lütfen ayarlar bölümünden izin verin.",
+  "@libraryStorageAccessMessage": {
+    "description": "Dialog message for storage permission"
+  },
+  "libraryFilterReset": "Sıfırla",
+  "@libraryFilterReset": {
+    "description": "Reset all filters button"
+  },
+  "libraryFilterFormat": "Biçim",
+  "@libraryFilterFormat": {
+    "description": "Filter section - file format"
+  },
+  "timeJustNow": "Şu anda",
+  "@timeJustNow": {
+    "description": "Relative time - less than a minute ago"
+  },
+  "timeMinutesAgo": "{count, plural, =1{1 dakika önce} other{{count} dakika önce}}",
+  "@timeMinutesAgo": {
+    "description": "Relative time - minutes ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{count, plural, =1{1 saat önce} other{{count} saat önce}}",
+  "@timeHoursAgo": {
+    "description": "Relative time - hours ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tutorialSearchTitle": "Müzik Bulma",
+  "@tutorialSearchTitle": {
+    "description": "Tutorial search page title"
+  },
+  "tutorialSearchDesc": "Kitaplığınızı taradıktan sonra yerel şarkıları, sanatçıları ve albümleri arayın.",
+  "tutorialLibraryTitle": "Kitaplığınız",
+  "@tutorialLibraryTitle": {
+    "description": "Tutorial library page title"
+  },
+  "tutorialLibraryDesc": "Taranan müziğiniz şarkılar, sanatçılar, albümler ve çalma listeleri olarak düzenlenir.",
+  "tutorialLibraryTip1": "Cihazınızdaki parçalara göz atın ve arayın",
+  "tutorialLibraryTip2": "Yerleşik oynatıcıyla çalmak için bir parçaya dokunun",
+  "@tutorialLibraryTip2": {
+    "description": "Tutorial library tip 2"
+  },
+  "tutorialLibraryTip3": "Parçalara, albümlere ve çalma listelerine liste veya ızgara görünümünde göz atın",
+  "@tutorialLibraryTip3": {
+    "description": "Tutorial library tip 3"
+  },
+  "tutorialSettingsTitle": "Deneyiminizi Özelleştirin",
+  "@tutorialSettingsTitle": {
+    "description": "Tutorial settings page title"
+  },
+  "tutorialSettingsDesc": "Oynatmayı, kitaplık taramasını, şarkı sözlerini, Sistrum görünümünü ve yerel depolamayı ayarlayın.",
+  "tutorialSettingsTip1": "Müzik klasörlerini ve yerel dosya erişimini yönetin",
+  "tutorialSettingsTip2": "Yerel kitaplık, oynatma ve görünüm tercihlerinizi ayarlayın.",
+  "@tutorialSettingsTip2": {
+    "description": "Tutorial settings tip 2"
+  },
+  "tutorialSettingsTip3": "Uygulama temasını ve görünümünü özelleştirin",
+  "@tutorialSettingsTip3": {
+    "description": "Tutorial settings tip 3"
+  },
+  "tutorialReadyMessage": "Bir müzik klasörü seçin, kitaplığınızı tarayın ve dinlemeye başlayın.",
+  "libraryForceFullScan": "Tam Taramayı Zorla",
+  "@libraryForceFullScan": {
+    "description": "Button to force a complete rescan of library"
+  },
+  "libraryForceFullScanSubtitle": "Önbelleği yok sayarak tüm dosyaları yeniden tarayın",
+  "@libraryForceFullScanSubtitle": {
+    "description": "Subtitle for force full scan button"
+  },
+  "cacheTitle": "Depolama & Önbellek",
+  "@cacheTitle": {
+    "description": "Cache management page title"
+  },
+  "cacheSummaryTitle": "Önbellek genel bakışı",
+  "@cacheSummaryTitle": {
+    "description": "Heading for cache summary card"
+  },
+  "cacheSummarySubtitle": "Önbelleği temizlemek orijinal müzik dosyalarınızı korur.",
+  "cacheEstimatedTotal": "Tahmini önbellek kullanımı: {size}",
+  "@cacheEstimatedTotal": {
+    "description": "Total cache size shown in summary",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheSectionStorage": "Önbelleğe alınmış veriler",
+  "@cacheSectionStorage": {
+    "description": "Section header for cache entries"
+  },
+  "cacheSectionMaintenance": "Bakım",
+  "@cacheSectionMaintenance": {
+    "description": "Section header for cleanup actions"
+  },
+  "cacheAppDirectory": "Uygulama önbellek dizini",
+  "@cacheAppDirectory": {
+    "description": "Cache item title for app cache directory"
+  },
+  "cacheAppDirectoryDesc": "HTTP yanıtları, WebView verileri ve diğer geçici uygulama verileri.",
+  "@cacheAppDirectoryDesc": {
+    "description": "Description of what app cache directory contains"
+  },
+  "cacheTempDirectory": "Geçici dizin",
+  "@cacheTempDirectory": {
+    "description": "Cache item title for temporary files directory"
+  },
+  "cacheTempDirectoryDesc": "Geçici yerel kapak resmi ve ses işleme dosyaları.",
+  "cacheLibraryCover": "Kütüphane kapağı önbelleği",
+  "@cacheLibraryCover": {
+    "description": "Cache item title for local library cover art images"
+  },
+  "cacheLibraryCoverDesc": "Kapak resmi yerel müzik dosyalarından çıkarıldı. Bir sonraki taramada yeniden çıkarılacaktır.",
+  "@cacheLibraryCoverDesc": {
+    "description": "Description of what library cover cache contains"
+  },
+  "libraryPlaybackNormalization": "Ses seviyesi normalizasyonu",
+  "@libraryPlaybackNormalization": {
+    "description": "Toggle title for ReplayGain playback normalization in the built-in player"
+  },
+  "libraryPlaybackNormalizationSubtitle": "Varsa ReplayGain veya R128 etiketlerini kullanarak parçalar arasındaki ses yüksekliğini eşitleyin",
+  "@libraryPlaybackNormalizationSubtitle": {
+    "description": "Subtitle explaining playback volume normalization"
+  },
+  "cacheAudioAnalysis": "Ses analizi önbelleği",
+  "@cacheAudioAnalysis": {
+    "description": "Cache item title for saved audio analysis results"
+  },
+  "cacheAudioAnalysisDesc": "Kaydedilmiş spektrogramlar ve analiz sonuçları. Sonraki açılışta yeniden analiz edilir.",
+  "@cacheAudioAnalysisDesc": {
+    "description": "Description of what audio analysis cache contains"
+  },
+  "cacheCleanupUnusedDesc": "Yerel dosyaları eksik olan kitaplık kayıtlarını kaldırın.",
+  "cacheNoData": "Önbelleğe alınmış veri yok",
+  "@cacheNoData": {
+    "description": "Label when cache category has no data"
+  },
+  "cacheSizeWithFiles": "{count} dosyada {size}",
+  "@cacheSizeWithFiles": {
+    "description": "Cache size and file count",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheClearSuccess": "Temizlendi: {target}",
+  "@cacheClearSuccess": {
+    "description": "Snackbar after clearing selected cache",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheClearConfirmTitle": "Önbellek temizlensin mi?",
+  "@cacheClearConfirmTitle": {
+    "description": "Dialog title before clearing one cache category"
+  },
+  "cacheClearConfirmMessage": "{target} için önbelleğe alınmış veriler temizlensin mi? Orijinal müzik dosyaları korunur.",
+  "cacheClearAllConfirmTitle": "Tüm önbellek temizlensin mi?",
+  "@cacheClearAllConfirmTitle": {
+    "description": "Dialog title before clearing all caches"
+  },
+  "cacheClearAllConfirmMessage": "Bu sayfadaki tüm önbellek kategorileri temizlensin mi? Orijinal müzik dosyaları korunur.",
+  "cacheClearAll": "Tüm önbelleği temizle",
+  "@cacheClearAll": {
+    "description": "Button label to clear all caches"
+  },
+  "cacheCleanupUnused": "Kullanılmayan verileri temizle",
+  "@cacheCleanupUnused": {
+    "description": "Action title for cleaning unused entries"
+  },
+  "cacheCleanupUnusedSubtitle": "Eksik yerel dosyaları kitaplık dizininden kaldırın",
+  "cacheRefreshStats": "İstatistikleri yenile",
+  "@cacheRefreshStats": {
+    "description": "Button label to refresh cache statistics"
+  },
+  "trackEditMetadata": "Meta verileri düzenle",
+  "@trackEditMetadata": {
+    "description": "Menu action - edit embedded metadata"
+  },
+  "audioBitrate": "Bit hızı",
+  "@audioBitrate": {
+    "description": "Label for bitrate selection"
+  },
+  "actionCreate": "Oluştur",
+  "@actionCreate": {
+    "description": "Generic action button - create"
+  },
+  "collectionLoved": "Sevilen şarkılar",
+  "@collectionLoved": {
+    "description": "Custom folder for favorite tracks"
+  },
+  "collectionFavoriteArtists": "Favori Sanatçılar",
+  "@collectionFavoriteArtists": {
+    "description": "Custom folder for favorite artists"
+  },
+  "collectionPlaylist": "Çalma listesi",
+  "@collectionPlaylist": {
+    "description": "Single playlist label"
+  },
+  "collectionAddToPlaylist": "Çalma listesine ekle",
+  "@collectionAddToPlaylist": {
+    "description": "Action to add a track to user playlist"
+  },
+  "collectionCreatePlaylist": "Çalma listesi oluştur",
+  "@collectionCreatePlaylist": {
+    "description": "Action to create a new playlist"
+  },
+  "collectionNoPlaylistsYet": "Henüz çalma listesi yok",
+  "@collectionNoPlaylistsYet": {
+    "description": "Empty state title when user has no playlists"
+  },
+  "collectionPlaylistTracks": "{count, plural, =1{1 parça} other{{count} parça}}",
+  "@collectionPlaylistTracks": {
+    "description": "Track count label for custom playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedToPlaylist": "\"{playlistName}\"e eklendi",
+  "@collectionAddedToPlaylist": {
+    "description": "Snackbar after adding track to playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAlreadyInPlaylist": "Zaten \"{playlistName}\" içinde",
+  "@collectionAlreadyInPlaylist": {
+    "description": "Snackbar when track already exists in playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionPlaylistNameHint": "Çalma listesi adı",
+  "@collectionPlaylistNameHint": {
+    "description": "Hint text for playlist name input"
+  },
+  "collectionPlaylistNameRequired": "Çalma listesi adı zorunludur",
+  "@collectionPlaylistNameRequired": {
+    "description": "Validation error for empty playlist name"
+  },
+  "collectionRenamePlaylist": "Çalma listesini yeniden adlandır",
+  "@collectionRenamePlaylist": {
+    "description": "Action to rename playlist"
+  },
+  "collectionDeletePlaylist": "Çalma listesini sil",
+  "@collectionDeletePlaylist": {
+    "description": "Action to delete playlist"
+  },
+  "collectionPlaylistRenamed": "Çalma listesinin adı değiştirildi",
+  "@collectionPlaylistRenamed": {
+    "description": "Snackbar after renaming playlist"
+  },
+  "collectionRemovedTracks": "{count, plural, =1{1 parça kaldırıldı} other{{count} parça kaldırıldı}}",
+  "collectionLovedEmptyTitle": "Sevilenler klasörü boş",
+  "@collectionLovedEmptyTitle": {
+    "description": "Loved empty state title"
+  },
+  "collectionLovedEmptySubtitle": "Favorilerinizi kaydetmek için parçalara beğeni bırakın",
+  "@collectionLovedEmptySubtitle": {
+    "description": "Loved empty state subtitle"
+  },
+  "collectionFavoriteArtistsEmptyTitle": "Henüz favori sanatçım yok",
+  "@collectionFavoriteArtistsEmptyTitle": {
+    "description": "Favorite artists empty state title"
+  },
+  "collectionFavoriteArtistsEmptySubtitle": "Bir sanatçının sayfasındaki kalbe dokunarak onu burada tutmaya devam edin",
+  "@collectionFavoriteArtistsEmptySubtitle": {
+    "description": "Favorite artists empty state subtitle"
+  },
+  "collectionPlaylistEmptyTitle": "Çalma listesi boş",
+  "@collectionPlaylistEmptyTitle": {
+    "description": "Playlist empty state title"
+  },
+  "collectionPlaylistEmptySubtitle": "Buraya eklemek istediğiniz herhangi bir parçaya uzun süre basılı tutun +",
+  "@collectionPlaylistEmptySubtitle": {
+    "description": "Playlist empty state subtitle"
+  },
+  "collectionRemoveFromPlaylist": "Çalma listesinden kaldır",
+  "@collectionRemoveFromPlaylist": {
+    "description": "Tooltip for removing track from playlist"
+  },
+  "collectionRemoveFromFolder": "Klasörden kaldır",
+  "@collectionRemoveFromFolder": {
+    "description": "Tooltip for removing track from Loved folder"
+  },
+  "collectionRemovedFromFavoriteArtists": "\"{artistName}\" Favori Sanatçılar'dan kaldırıldı",
+  "@collectionRemovedFromFavoriteArtists": {
+    "description": "Snackbar after removing artist from favorite artists",
+    "placeholders": {
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "trackOptionAddToLoved": "Sevilen'e ekle",
+  "@trackOptionAddToLoved": {
+    "description": "Bottom sheet action label - add track to loved folder"
+  },
+  "trackOptionRemoveFromLoved": "Sevilen'den kaldır",
+  "@trackOptionRemoveFromLoved": {
+    "description": "Bottom sheet action label - remove track from loved folder"
+  },
+  "artistOptionRemoveFromFavorites": "Favori Sanatçılar'dan kaldır",
+  "@artistOptionRemoveFromFavorites": {
+    "description": "Action label - remove artist from favorite artists"
+  },
+  "collectionPlaylistChangeCover": "Kapak resmini değiştir",
+  "@collectionPlaylistChangeCover": {
+    "description": "Bottom sheet action to pick a custom cover image for a playlist"
+  },
+  "collectionPlaylistRemoveCover": "Kapak resmini kaldır",
+  "@collectionPlaylistRemoveCover": {
+    "description": "Bottom sheet action to remove custom cover image from a playlist"
+  },
+  "settingsBackup": "Yedekle ve geri yükle",
+  "@settingsBackup": {
+    "description": "Settings menu item - backup and restore page"
+  },
+  "settingsBackupSubtitle": "Kitaplığınızı, geçmişinizi ve ayarlarınızı yeni bir cihaza taşıyın",
+  "@settingsBackupSubtitle": {
+    "description": "Subtitle for backup and restore settings item"
+  },
+  "backupTitle": "Yedekle ve geri yükle",
+  "@backupTitle": {
+    "description": "App bar title for the backup and restore page"
+  },
+  "backupExportSectionTitle": "Yedek oluştur",
+  "@backupExportSectionTitle": {
+    "description": "Section title for the export/backup card"
+  },
+  "backupExportSectionDescription": "Ayarları, yerel profilleri, koleksiyonları ve isteğe bağlı eski kitaplık kayıtlarını bir yedek dosyasına kaydedin.",
+  "backupExportButton": "Yedek dosyası oluştur",
+  "@backupExportButton": {
+    "description": "Button to create and share a backup file"
+  },
+  "backupImportSectionTitle": "Yedeği geri yükle",
+  "@backupImportSectionTitle": {
+    "description": "Section title for the import/restore card"
+  },
+  "backupImportSectionDescription": "Verilerinizi geri yüklemek için bir yedek dosyası seçin. Bu, bu cihazdaki mevcut ayarların, geçmişin ve kitaplığın yerini alır.",
+  "@backupImportSectionDescription": {
+    "description": "Description for the restore action"
+  },
+  "backupImportButton": "Yedek dosyası seç",
+  "@backupImportButton": {
+    "description": "Button to pick a backup file to restore"
+  },
+  "backupCreated": "Yedek oluşturuldu",
+  "@backupCreated": {
+    "description": "Snackbar after a backup file is created"
+  },
+  "backupCreateFailed": "Yedek oluşturulamadı",
+  "@backupCreateFailed": {
+    "description": "Snackbar when backup creation fails"
+  },
+  "backupTooLarge": "Bu yedek geri yüklemek için çok büyük olur. Daha az kategori ekleyip yeniden deneyin.",
+  "backupRestorePartiallyFailed": "Yedek geri yüklenemedi. Zaten geri yüklenenler: {categories}",
+  "backupListeningStatisticsExcluded": "Dinleme istatistikleri ve oynatma sayıları dahil edilmez.",
+  "backupRestoreConfirmTitle": "Bu yedek geri yüklensin mi?",
+  "@backupRestoreConfirmTitle": {
+    "description": "Confirmation dialog title before restoring a backup"
+  },
+  "backupRestoreConfirmButton": "Geri yükle",
+  "@backupRestoreConfirmButton": {
+    "description": "Confirm button to proceed with restore"
+  },
+  "backupRestored": "Yedek başarıyla geri yüklendi",
+  "@backupRestored": {
+    "description": "Snackbar after a successful restore"
+  },
+  "backupRestoreFailed": "Yedek geri yüklenemedi",
+  "@backupRestoreFailed": {
+    "description": "Snackbar when restore fails"
+  },
+  "backupInvalidFile": "Bu dosya geçerli bir Sistrum yedeği değil",
+  "@backupInvalidFile": {
+    "description": "Snackbar when the chosen file is not a valid backup"
+  },
+  "backupRestoreRestartHint": "Tüm değişikliklerin uygulandığından emin olmak için uygulamayı yeniden başlatın.",
+  "@backupRestoreRestartHint": {
+    "description": "Hint shown after restoring that an app restart is recommended"
+  },
+  "backupContentsTitle": "Yedek içeriği",
+  "@backupContentsTitle": {
+    "description": "Header above the list summarizing what the backup contains"
+  },
+  "backupSettingsOnly": "Yalnızca ayarlar",
+  "backupSelectCollections": "Kitaplık koleksiyonları",
+  "backupSelectCollectionsDescription": "Beğenilen parçalar, favori sanatçılar, çalma listeleri ve çalma listesi kapakları.",
+  "backupSelectedExportDescription": "Seçilen kategorileri bir yedek dosyasına kaydedin. Ses dosyaları dahil edilmez.",
+  "backupSelectAtLeastOne": "Yedek oluşturmak için en az bir kategori seçin.",
+  "backupSelectedRestoreMessage": "Yalnızca aşağıda listelenen kategoriler geri yüklenir. Bu yedeğe dahil olmayan kategoriler değişmeden kalır. Geri yükleme mevcut verilerin yerini alabilir ve geri alınamaz.",
+  "backupContentsSettings": "Uygulama ayarları",
+  "@backupContentsSettings": {
+    "description": "Backup contents row label for settings"
+  },
+  "backupContentsLiked": "{count} beğenilen {count, plural, =1{parça} other{parça}}",
+  "@backupContentsLiked": {
+    "description": "Backup contents row for liked tracks count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsPlaylists": "{count, plural, =1{1 çalma listesi} other{{count} çalma listesi}}",
+  "@backupContentsPlaylists": {
+    "description": "Backup contents row for playlist count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsArtists": "{count, plural, =1{1 favori sanatçı} other{{count} favori sanatçı}}",
+  "@backupContentsArtists": {
+    "description": "Backup contents row for favorite artists count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarRemovedTracksFromLoved": "Sevilen albümünden {count} parça kaldırıldı",
+  "@snackbarRemovedTracksFromLoved": {
+    "description": "Snackbar after removing multiple tracks from Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarAddedTracksToLoved": "Sevilen'e {count} parça eklendi",
+  "@snackbarAddedTracksToLoved": {
+    "description": "Snackbar after adding multiple tracks to Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeGoToAlbum": "Albüme Git",
+  "@homeGoToAlbum": {
+    "description": "Context menu item to navigate to the album page"
+  },
+  "snackbarMetadataSaved": "Meta veriler başarıyla kaydedildi",
+  "@snackbarMetadataSaved": {
+    "description": "Snackbar after successfully saving track metadata"
+  },
+  "snackbarError": "Hata: {error}",
+  "@snackbarError": {
+    "description": "Generic error snackbar with error detail",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTracksFoundForAlbum": "Bu albüm için hiçbir parça bulunamadı",
+  "@noTracksFoundForAlbum": {
+    "description": "Empty state message when an album has no tracks"
+  },
+  "snackbarUnsupportedAudioFormat": "Desteklenmeyen ses formatı",
+  "@snackbarUnsupportedAudioFormat": {
+    "description": "Snackbar when the audio format is not supported for the requested operation"
+  },
+  "cacheRefresh": "Yenile",
+  "@cacheRefresh": {
+    "description": "Tooltip for refresh button on cache management page"
+  },
+  "editMetadataFieldTitle": "Başlık",
+  "@editMetadataFieldTitle": {
+    "description": "Chip label for title field in auto-fill selector"
+  },
+  "editMetadataFieldArtist": "Sanatçı",
+  "@editMetadataFieldArtist": {
+    "description": "Chip label for artist field in auto-fill selector"
+  },
+  "editMetadataFieldAlbum": "Albüm",
+  "@editMetadataFieldAlbum": {
+    "description": "Chip label for album field in auto-fill selector"
+  },
+  "editMetadataFieldAlbumArtist": "Albüm Sanatçısı",
+  "@editMetadataFieldAlbumArtist": {
+    "description": "Chip label for album artist field in auto-fill selector"
+  },
+  "editMetadataFieldDate": "Tarih",
+  "@editMetadataFieldDate": {
+    "description": "Chip label for date field in auto-fill selector"
+  },
+  "editMetadataFieldTrackNum": "Parça no",
+  "@editMetadataFieldTrackNum": {
+    "description": "Chip label for track number field in auto-fill selector"
+  },
+  "editMetadataFieldDiscNum": "Disk no",
+  "@editMetadataFieldDiscNum": {
+    "description": "Chip label for disc number field in auto-fill selector"
+  },
+  "editMetadataFieldGenre": "Tür",
+  "@editMetadataFieldGenre": {
+    "description": "Chip label for genre field in auto-fill selector"
+  },
+  "editMetadataFieldIsrc": "ISRC",
+  "@editMetadataFieldIsrc": {
+    "description": "Chip label for ISRC field in auto-fill selector"
+  },
+  "editMetadataFieldLabel": "Etiket",
+  "@editMetadataFieldLabel": {
+    "description": "Chip label for label field in auto-fill selector"
+  },
+  "editMetadataFieldCopyright": "Telif hakkı",
+  "@editMetadataFieldCopyright": {
+    "description": "Chip label for copyright field in auto-fill selector"
+  },
+  "editMetadataFieldCover": "Kapak resmi",
+  "@editMetadataFieldCover": {
+    "description": "Chip label for cover art field in auto-fill selector"
+  },
+  "queueFilteringIndicator": "Filtreleniyor...",
+  "@queueFilteringIndicator": {
+    "description": "Shown while filter results are being computed"
+  },
+  "queueTrackCount": "{count, plural, =1{1 parça} other{{count} parça}}",
+  "@queueTrackCount": {
+    "description": "Track count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueAlbumCount": "{count, plural, =1{1 albüm} other{{count} albüm}}",
+  "@queueAlbumCount": {
+    "description": "Album count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyAlbums": "Yerel albüm yok",
+  "queueEmptyAlbumsSubtitle": "Albüm eklemek için bir müzik klasörü tarayın",
+  "queueEmptySingles": "Yerel single yok",
+  "queueEmptySinglesSubtitle": "Taranan tekil parçalar burada görünür",
+  "queuePlaylistCount": "{count, plural, =1{1 çalma listesi} other{{count} çalma listesi}}",
+  "@queuePlaylistCount": {
+    "description": "Playlist count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyPlaylistsSubtitle": "Parçalarınızı düzenlemek için bir çalma listesi oluşturun",
+  "@queueEmptyPlaylistsSubtitle": {
+    "description": "Empty state subtitle for the playlists library view"
+  },
+  "libraryEmpty": "Yerel parça yok",
+  "libraryEmptySubtitle": "Kitaplığınızı doldurmak için bir müzik klasörü tarayın",
+  "selectionAllPlaylistsSelected": "Tüm çalma listeleri seçildi",
+  "@selectionAllPlaylistsSelected": {
+    "description": "Shown when all playlists are selected in selection mode"
+  },
+  "selectionTapPlaylistsToSelect": "Seçmek için çalma listelerine dokunun",
+  "@selectionTapPlaylistsToSelect": {
+    "description": "Hint shown in playlist selection mode"
+  },
+  "selectionSelectPlaylistsToDelete": "Silinecek çalma listelerini seçin",
+  "@selectionSelectPlaylistsToDelete": {
+    "description": "Hint shown when no playlists are selected for deletion"
+  },
+  "audioAnalysisTitle": "Ses kalitesi analizi",
+  "@audioAnalysisTitle": {
+    "description": "Title for audio analysis section"
+  },
+  "audioAnalysisDescription": "Kayıpsız kaliteyi spektrum analiziyle doğrulayın",
+  "@audioAnalysisDescription": {
+    "description": "Description for audio analysis tap-to-analyze prompt"
+  },
+  "audioAnalysisAnalyzing": "Ses analiz ediliyor...",
+  "@audioAnalysisAnalyzing": {
+    "description": "Loading text while analyzing audio"
+  },
+  "audioAnalysisSampleRate": "Örnekleme hızı",
+  "@audioAnalysisSampleRate": {
+    "description": "Sample rate metric label"
+  },
+  "audioAnalysisCodec": "Kodek",
+  "@audioAnalysisCodec": {
+    "description": "Audio codec metric label"
+  },
+  "audioAnalysisContainer": "Kapsayıcı",
+  "@audioAnalysisContainer": {
+    "description": "Audio container metric label"
+  },
+  "audioAnalysisDecodedFormat": "Çözülen format",
+  "@audioAnalysisDecodedFormat": {
+    "description": "Decoded sample format metric label"
+  },
+  "audioAnalysisBitDepth": "Bit derinliği",
+  "@audioAnalysisBitDepth": {
+    "description": "Bit depth metric label"
+  },
+  "audioAnalysisChannels": "Kanallar",
+  "@audioAnalysisChannels": {
+    "description": "Channels metric label"
+  },
+  "audioAnalysisDuration": "Süre",
+  "@audioAnalysisDuration": {
+    "description": "Duration metric label"
+  },
+  "audioAnalysisNyquist": "Nyquist",
+  "@audioAnalysisNyquist": {
+    "description": "Nyquist frequency metric label"
+  },
+  "audioAnalysisFileSize": "Boyut",
+  "@audioAnalysisFileSize": {
+    "description": "File size metric label"
+  },
+  "audioAnalysisDynamicRange": "Dinamik aralık",
+  "@audioAnalysisDynamicRange": {
+    "description": "Dynamic range metric label"
+  },
+  "audioAnalysisPeak": "Tepe",
+  "@audioAnalysisPeak": {
+    "description": "Peak amplitude metric label"
+  },
+  "audioAnalysisRms": "RMS",
+  "@audioAnalysisRms": {
+    "description": "RMS level metric label"
+  },
+  "audioAnalysisLufs": "LUFS",
+  "@audioAnalysisLufs": {
+    "description": "Integrated loudness metric label"
+  },
+  "audioAnalysisTruePeak": "Gerçek tepe",
+  "@audioAnalysisTruePeak": {
+    "description": "True peak metric label"
+  },
+  "audioAnalysisClipping": "Kırpılma",
+  "@audioAnalysisClipping": {
+    "description": "Clipping metric label"
+  },
+  "audioAnalysisNoClipping": "Kırpılma yok",
+  "@audioAnalysisNoClipping": {
+    "description": "Displayed when no clipped samples were detected"
+  },
+  "audioAnalysisSpectralCutoff": "Spektral kesim",
+  "@audioAnalysisSpectralCutoff": {
+    "description": "Estimated spectral cutoff metric label"
+  },
+  "audioAnalysisCutoffNotDetected": "Algılanamadı",
+  "@audioAnalysisCutoffNotDetected": {
+    "description": "Displayed when no reliable broadband spectral cutoff can be detected"
+  },
+  "audioAnalysisChannelStats": "Kanal başına istatistikler",
+  "@audioAnalysisChannelStats": {
+    "description": "Per-channel audio analysis section label"
+  },
+  "audioAnalysisSamples": "Örnekler",
+  "@audioAnalysisSamples": {
+    "description": "Total samples metric label"
+  },
+  "audioAnalysisRescan": "Yeniden analiz et",
+  "@audioAnalysisRescan": {
+    "description": "Tooltip/label for the button that re-runs the audio analysis, discarding cached results"
+  },
+  "audioAnalysisSaveSpectrogram": "Spektrogramı kaydet",
+  "audioAnalysisSpectrogramSaved": "Spektrogram {fileName} dosyasına kaydedildi",
+  "audioAnalysisSpectrogramSaveFailed": "Spektrogram kaydedilemedi",
+  "audioAnalysisRescanning": "Ses yeniden analiz ediliyor...",
+  "@audioAnalysisRescanning": {
+    "description": "Loading text while audio is being re-analyzed after an explicit refresh"
+  },
+  "metadataSaveFailedFfmpeg": "Meta veriler FFmpeg ile kaydedilemedi",
+  "@metadataSaveFailedFfmpeg": {
+    "description": "Snackbar error when FFmpeg fails to write metadata"
+  },
+  "metadataSaveFailedStorage": "Meta veriler depolamaya geri yazılamadı",
+  "@metadataSaveFailedStorage": {
+    "description": "Snackbar error when writing metadata file back to storage fails"
+  },
+  "notifScanningLibrary": "Yerel kitaplık taranıyor",
+  "@notifScanningLibrary": {
+    "description": "Notification title while scanning local library"
+  },
+  "notifLibraryScanProgressWithTotal": "{scanned}/{total} dosya • %{percentage}",
+  "@notifLibraryScanProgressWithTotal": {
+    "description": "Notification body for library scan progress when total is known",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percentage": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanProgressNoTotal": "{scanned} dosya tarandı",
+  "@notifLibraryScanProgressNoTotal": {
+    "description": "Notification body for library scan progress when total is unknown",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanComplete": "Kitaplık taraması tamamlandı",
+  "@notifLibraryScanComplete": {
+    "description": "Notification title when library scan finishes"
+  },
+  "notifLibraryScanCompleteBody": "{count} parça dizinlendi",
+  "@notifLibraryScanCompleteBody": {
+    "description": "Notification body for library scan complete - number of indexed tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanErrors": "{count} hata",
+  "@notifLibraryScanErrors": {
+    "description": "Library scan complete suffix - error count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanFailed": "Kitaplık taraması başarısız oldu",
+  "@notifLibraryScanFailed": {
+    "description": "Notification title when library scan fails"
+  },
+  "notifLibraryScanInterruptedBody": "Önceki kitaplık taraması kesildi. Devam etmek için klasörü yeniden tarayın. Dizinlenmiş parçalarınız hâlâ kullanılabilir.",
+  "notifLibraryScanCancelled": "Kitaplık taraması iptal edildi",
+  "@notifLibraryScanCancelled": {
+    "description": "Notification title when library scan is cancelled by the user"
+  },
+  "notifLibraryScanStopped": "Tarama tamamlanmadan durduruldu.",
+  "@notifLibraryScanStopped": {
+    "description": "Notification body when library scan is cancelled"
+  },
+  "notifLibraryScanPaused": "Kitaplık taraması duraklatıldı",
+  "@notifLibraryScanPaused": {
+    "description": "Notification title when the user pauses a library scan"
+  },
+  "notifLibraryScanPausedBody": "{count} dosya tarandı. Buradan devam etmek için Yerel Kitaplık ayarlarından sürdürün.",
+  "@notifLibraryScanPausedBody": {
+    "description": "Notification body for a paused library scan - files scanned so far",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSearchHintDefault": "Kitaplığınızda arayın...",
+  "@homeSearchHintDefault": {
+    "description": "Default placeholder for the main search field on Home"
+  },
+  "tutorialSearchHint": "Kitaplığınızda arayın...",
+  "@tutorialSearchHint": {
+    "description": "Placeholder shown in the tutorial search demo"
+  },
+  "trackCoverNoEmbeddedArt": "Gömülü albüm kapağı bulunamadı",
+  "@trackCoverNoEmbeddedArt": {
+    "description": "Message shown when a track file has no embedded cover art"
+  },
+  "trackCoverReplace": "Kapağı değiştir",
+  "@trackCoverReplace": {
+    "description": "Button label for replacing selected cover art"
+  },
+  "trackCoverPick": "Kapak Seç",
+  "@trackCoverPick": {
+    "description": "Button label for selecting cover art"
+  },
+  "trackCoverClearSelected": "Seçilen kapağı temizle",
+  "@trackCoverClearSelected": {
+    "description": "Tooltip for clearing the newly selected cover art"
+  },
+  "trackCoverCurrent": "Geçerli kapak",
+  "@trackCoverCurrent": {
+    "description": "Label for the currently embedded cover preview"
+  },
+  "trackCoverSelected": "Seçili kapak",
+  "@trackCoverSelected": {
+    "description": "Label for the newly selected cover preview"
+  },
+  "trackCoverReplaceNotice": "Kaydet'e dokunduğunuzda seçilen kapak, geçerli gömülü kapağın yerini alacak.",
+  "@trackCoverReplaceNotice": {
+    "description": "Notice shown when a new cover has been selected but not saved yet"
+  },
+  "nowPlayingRepeatOff": "Tekrar kapalı",
+  "@nowPlayingRepeatOff": {
+    "description": "Repeat toggle tooltip when repeat is disabled"
+  },
+  "nowPlayingRepeatAll": "Tümünü tekrarla",
+  "@nowPlayingRepeatAll": {
+    "description": "Repeat toggle tooltip when the whole queue repeats"
+  },
+  "nowPlayingRepeatOne": "Birini tekrarla",
+  "@nowPlayingRepeatOne": {
+    "description": "Repeat toggle tooltip when the current track repeats"
+  },
+  "logAutoScrollOn": "Otomatik kaydırma AÇIK",
+  "@logAutoScrollOn": {
+    "description": "Tooltip when auto-scroll is enabled on the log screen"
+  },
+  "logAutoScrollOff": "Otomatik kaydırma KAPALI",
+  "@logAutoScrollOff": {
+    "description": "Tooltip when auto-scroll is disabled on the log screen"
+  },
+  "logCopyLogs": "Günlükleri kopyala",
+  "@logCopyLogs": {
+    "description": "Tooltip for copying logs"
+  },
+  "logClearSearch": "Aramayı temizle",
+  "@logClearSearch": {
+    "description": "Tooltip for clearing the log search field"
+  },
+  "clickableInformationUnavailable": "{type} bilgisi mevcut değil",
+  "@clickableInformationUnavailable": {
+    "description": "Snackbar shown when clickable metadata cannot open a destination",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yOpenAlbumByArtistTrackCount": "{artistName} sanatçısının {albumName} albümünü aç, {trackCount} parça",
+  "@a11yOpenAlbumByArtistTrackCount": {
+    "description": "Accessibility label for opening an album item with track count",
+    "placeholders": {
+      "albumName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      },
+      "trackCount": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsLyrics": "Şarkı sözleri",
+  "@settingsLyrics": {
+    "description": "Settings menu item - lyrics settings"
+  },
+  "settingsLyricsSubtitle": "Yerel şarkı sözleri, kaydetme modu ve metin boyutu",
+  "editMetadataFieldDateHint": "YYYY-AA-GG veya YYYY",
+  "@editMetadataFieldDateHint": {
+    "description": "Hint text for the edit metadata date field"
+  },
+  "editMetadataFieldTrackTotal": "Toplam parça",
+  "@editMetadataFieldTrackTotal": {
+    "description": "Label for total tracks field in the edit metadata sheet"
+  },
+  "editMetadataFieldDiscTotal": "Toplam disk",
+  "@editMetadataFieldDiscTotal": {
+    "description": "Label for total discs field in the edit metadata sheet"
+  },
+  "editMetadataFieldComposer": "Besteci",
+  "@editMetadataFieldComposer": {
+    "description": "Label for composer field in the edit metadata sheet"
+  },
+  "editMetadataFieldComment": "Yorum",
+  "@editMetadataFieldComment": {
+    "description": "Label for comment field in the edit metadata sheet"
+  },
+  "trackAlbumType": "Sürüm türü",
+  "@trackAlbumType": {
+    "description": "Label for an album or release type metadata value"
+  },
+  "editMetadataFieldAlbumTypeHint": "Albüm, single, EP, derleme...",
+  "@editMetadataFieldAlbumTypeHint": {
+    "description": "Hint for the release type metadata field"
+  },
+  "editMetadataFieldExplicit": "Açık içerik",
+  "@editMetadataFieldExplicit": {
+    "description": "Label for the explicit content metadata field"
+  },
+  "editMetadataFieldExplicitHint": "Bu parçayı explicit içerik olarak işaretle",
+  "@editMetadataFieldExplicitHint": {
+    "description": "Description for the explicit content metadata switch"
+  },
+  "metadataExplicitValue": "Açık içerik",
+  "@metadataExplicitValue": {
+    "description": "Displayed value when a track is marked explicit"
+  },
+  "editMetadataFieldUpc": "UPC / Barkod",
+  "@editMetadataFieldUpc": {
+    "description": "Label for the release barcode metadata field"
+  },
+  "editMetadataFieldUpcHint": "Sayısal UPC, EAN veya GTIN",
+  "@editMetadataFieldUpcHint": {
+    "description": "Hint for the release barcode metadata field"
+  },
+  "editMetadataAdvanced": "Gelişmiş",
+  "@editMetadataAdvanced": {
+    "description": "Expandable section label for advanced metadata fields"
+  },
+  "collectionDeletePlaylistsMessage": "{count} {count, plural, =1{çalma listesi} other{çalma listesi}} silinsin mi?",
+  "@collectionDeletePlaylistsMessage": {
+    "description": "Confirmation message for deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionPlaylistsDeleted": "{count} {count, plural, =1{çalma listesi} other{çalma listesi}} silindi",
+  "@collectionPlaylistsDeleted": {
+    "description": "Snackbar after deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylist": "{playlistName} listesine {count} {count, plural, =1{parça} other{parça}} eklendi",
+  "@collectionAddedTracksToPlaylist": {
+    "description": "Snackbar after adding multiple tracks to a playlist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylistWithExisting": "{playlistName} listesine {count} {count, plural, =1{parça} other{parça}} eklendi ({alreadyCount} tanesi zaten listedeydi)",
+  "@collectionAddedTracksToPlaylistWithExisting": {
+    "description": "Snackbar after adding multiple tracks to a playlist when some were already present",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      },
+      "alreadyCount": {
+        "type": "int"
+      }
+    }
+  },
+  "itemCount": "{count} {count, plural, =1{öğe} other{öğe}}",
+  "@itemCount": {
+    "description": "Generic item count label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionDeleteTracksCount": "{count} {count, plural, =1{parçayı} other{parçayı}} sil",
+  "@selectionDeleteTracksCount": {
+    "description": "Button label for deleting selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "a11ySelectTrack": "Parçayı seç",
+  "@a11ySelectTrack": {
+    "description": "Accessibility label for selecting a track"
+  },
+  "a11yDeselectTrack": "Parça seçimini kaldır",
+  "@a11yDeselectTrack": {
+    "description": "Accessibility label for deselecting a track"
+  },
+  "a11yPlayTrackByArtist": "{artistName} sanatçısının {trackName} parçasını çal",
+  "@a11yPlayTrackByArtist": {
+    "description": "Accessibility label for playing a local library track",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yPlayTrack": "{title} çal",
+  "a11yPauseTrack": "{title} duraklat",
+  "a11yMoreOptionsFor": "{title} için diğer seçenekler",
+  "a11yDismissMiniPlayer": "Mini oynatıcıyı kapat",
+  "a11ySelectPlaylist": "Çalma listesini seç",
+  "a11yDeselectPlaylist": "Çalma listesinin seçimini kaldır",
+  "a11yShowMore": "Daha fazla göster",
+  "a11yPlaybackPosition": "Oynatma konumu",
+  "a11ySavingTrackDetails": "Parça ayrıntıları kaydediliyor",
+  "cacheClearFor": "{target} temizle",
+  "logIssueSummary": "Sorun özeti",
+  "@logIssueSummary": {
+    "description": "Header for log issue analysis summary"
+  },
+  "logTotalErrors": "Toplam hata: {count}",
+  "@logTotalErrors": {
+    "description": "Total error count in log issue analysis",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryScanCancelled": "Tarama iptal edildi",
+  "@libraryScanCancelled": {
+    "description": "Library scan status when a scan was cancelled"
+  },
+  "libraryScanCancelledSubtitle": "Hazır olduğunuzda taramayı yeniden deneyebilirsiniz.",
+  "@libraryScanCancelledSubtitle": {
+    "description": "Library scan status subtitle after cancellation"
+  },
+  "audioAnalysisStereo": "Stereo",
+  "@audioAnalysisStereo": {
+    "description": "Audio channel layout label - stereo"
+  },
+  "audioAnalysisMono": "Mono",
+  "@audioAnalysisMono": {
+    "description": "Audio channel layout label - mono"
+  },
+  "unknownArtist": "Bilinmeyen sanatçı",
+  "@unknownArtist": {
+    "description": "Fallback artist name when metadata is missing"
+  },
+  "permissionStorage": "Depolama",
+  "@permissionStorage": {
+    "description": "Storage permission type label"
+  },
+  "permissionNotification": "Bildirim",
+  "@permissionNotification": {
+    "description": "Notification permission type label"
+  },
+  "libraryPlayback": "Oynatma",
+  "@libraryPlayback": {
+    "description": "Section header for playback settings in library settings"
+  },
+  "nowPlayingNothingPlaying": "Hiçbir şey çalmıyor",
+  "@nowPlayingNothingPlaying": {
+    "description": "Empty state when no track is currently playing"
+  },
+  "nowPlayingMinimize": "Küçült",
+  "@nowPlayingMinimize": {
+    "description": "Tooltip for minimizing the now playing screen"
+  },
+  "nowPlayingUpNext": "Sıradaki",
+  "@nowPlayingUpNext": {
+    "description": "Title for the playback queue sheet"
+  },
+  "nowPlayingAudioOutput": "Ses çıkışı",
+  "nowPlayingWrittenBy": "Yazan: {writers}",
+  "@nowPlayingWrittenBy": {
+    "placeholders": {
+      "writers": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingLyricsSource": "Şarkı sözleri: {provider}",
+  "@nowPlayingLyricsSource": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingAudioOutputUnavailable": "Ses çıkışı ayarları açılamadı.",
+  "nowPlayingPreviousTrack": "Önceki parça",
+  "@nowPlayingPreviousTrack": {
+    "description": "Tooltip for the previous-track playback control"
+  },
+  "nowPlayingNextTrack": "Sonraki parça",
+  "@nowPlayingNextTrack": {
+    "description": "Tooltip for the next-track playback control"
+  },
+  "nowPlayingDetails": "Ayrıntılar",
+  "@nowPlayingDetails": {
+    "description": "Menu item and section title for track metadata details"
+  },
+  "nowPlayingSleepTimer": "Uyku zamanlayıcısı",
+  "@nowPlayingSleepTimer": {
+    "description": "Menu item and sheet title for the playback sleep timer"
+  },
+  "nowPlayingSleepTimerActive": "{time} itibarıyla sona erer",
+  "@nowPlayingSleepTimerActive": {
+    "description": "Active sleep timer deadline shown in the player menu",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerMinutes": "{minutes, plural, =1{1 dakika} other{{minutes} dakika}}",
+  "@nowPlayingSleepTimerMinutes": {
+    "description": "Duration choice for the playback sleep timer",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "nowPlayingSleepTimerOff": "Uyku zamanlayıcısını kapat",
+  "@nowPlayingSleepTimerOff": {
+    "description": "Action to cancel the active playback sleep timer"
+  },
+  "nowPlayingSleepTimerSet": "Uyku zamanlayıcısı {duration} için ayarlandı",
+  "@nowPlayingSleepTimerSet": {
+    "description": "Confirmation after setting the playback sleep timer",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerCancelled": "Uyku zamanlayıcısı kapatıldı",
+  "@nowPlayingSleepTimerCancelled": {
+    "description": "Confirmation after cancelling the playback sleep timer"
+  },
+  "nowPlayingTabPlayer": "Oynatıcı",
+  "@nowPlayingTabPlayer": {
+    "description": "Tab label for the player view"
+  },
+  "nowPlayingTabLyrics": "Şarkı sözleri",
+  "@nowPlayingTabLyrics": {
+    "description": "Tab label for the lyrics view"
+  },
+  "nowPlayingNoLyrics": "Bu dosyada şarkı sözü yok",
+  "@nowPlayingNoLyrics": {
+    "description": "Empty state when the playing file has no embedded lyrics"
+  },
+  "nowPlayingInstrumental": "Enstrümantal",
+  "@nowPlayingInstrumental": {
+    "description": "Accessibility label for the three-dot countdown during an instrumental break before lyrics resume"
+  },
+  "nowPlayingLyricsLanguageOptions": "Şarkı sözü dili seçenekleri",
+  "@nowPlayingLyricsLanguageOptions": {
+    "description": "Tooltip for the player menu that shows or hides existing lyric pronunciation and translation"
+  },
+  "nowPlayingHidePronunciation": "Telaffuzu gizle",
+  "nowPlayingShowPronunciation": "Telaffuzu göster",
+  "nowPlayingHideTranslation": "Çeviriyi gizle",
+  "nowPlayingShowTranslation": "Çeviriyi göster",
+  "nowPlayingShuffleOn": "Karıştırma açık",
+  "@nowPlayingShuffleOn": {
+    "description": "Tooltip when shuffle mode is enabled"
+  },
+  "nowPlayingPlayInOrder": "Sırayla çal",
+  "@nowPlayingPlayInOrder": {
+    "description": "Tooltip when shuffle mode is disabled"
+  },
+  "nowPlayingQueueEmpty": "Kuyruk boş",
+  "@nowPlayingQueueEmpty": {
+    "description": "Empty state when the playback queue has no items"
+  },
+  "nowPlayingNoMetadata": "Meta veri yok",
+  "@nowPlayingNoMetadata": {
+    "description": "Empty state when track metadata cannot be loaded"
+  },
+  "selectionDeletePlaylistsCount": "{count} {count, plural, =1{çalma listesini} other{çalma listesini}} sil",
+  "@selectionDeletePlaylistsCount": {
+    "description": "Button label for deleting multiple selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionShuffle": "Karıştır",
+  "@actionShuffle": {
+    "description": "Tooltip for shuffle playback action"
+  },
+  "unknownTitle": "Bilinmeyen başlık",
+  "@unknownTitle": {
+    "description": "Fallback track title when metadata is missing"
+  },
+  "trackPlayNext": "Sırada çal",
+  "@trackPlayNext": {
+    "description": "Menu action to play a track as the next queue item"
+  },
+  "trackAddToQueue": "Kuyruğa ekle",
+  "@trackAddToQueue": {
+    "description": "Menu action to add a track to the playback queue"
+  },
+  "settingsSearchHint": "Ayarlarda ara",
+  "@settingsSearchHint": {
+    "description": "Placeholder of the search field on the Settings tab"
+  },
+  "settingsSearchNoResults": "\"{query}\" ile eşleşen ayar yok",
+  "@settingsSearchNoResults": {
+    "description": "Shown when a Settings search returns nothing",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "appSearch": "Ara",
+  "appContinuePlaying": "Çalmaya devam et",
+  "appFavorite": "Favori",
+  "@appFavorite": {
+    "description": "Compact context menu action that adds a track to Loved"
+  },
+  "appGoToArtist": "Sanatçıya git",
+  "appFavorited": "Favorilere eklendi",
+  "@appFavorited": {
+    "description": "Selected state of the compact favorite action"
+  },
+  "autoMixDescription": "Şarkıları vuruş eşleştirme ve perdeyi koruyan tempo ayarıyla birbirine karıştırır. Vuruşlar eşleştirilemediğinde çapraz geçiş kullanır.",
+  "autoMixOn": "AutoMix açık",
+  "autoMixOff": "AutoMix kapalı",
+  "autoplayOn": "Otomatik çalma açık",
+  "autoplayOff": "Otomatik çalma kapalı",
+  "autoplayFromLibrary": "Kitaplığınızdan otomatik çal",
+  "autoplayDescription": "Sıra bittiğinde kitaplığınızdaki ilgili şarkılarla devam edin.",
+  "autoplayPersonalization": "Kişisel otomatik oynatma",
+  "autoplayPersonalizationDescription": "Dinleyip atladığınız şarkılardan bu cihazda, özel olarak öğrenin. Bunu kapatmak öğrenmeyi durdurur ve normal otomatik oynatmayı geri getirir.",
+  "autoplayResetLearning": "Öneri öğrenmesini sıfırla",
+  "autoplayResetLearningConfirmTitle": "Öneri öğrenmesini sıfırla?",
+  "autoplayResetLearningConfirm": "Sıfırla",
+  "profileTitle": "Profil",
+  "profileSetUp": "Profilinizi oluşturun",
+  "profileEdit": "Adı ve fotoğrafı düzenle",
+  "backupIncludesProfile": "Profil adınızı ve fotoğrafınızı içerir",
+  "profileName": "Ad",
+  "profileNameHint": "Adınız",
+  "profileChangePhoto": "Fotoğraf seç",
+  "profileRemovePhoto": "Fotoğrafı kaldır",
+  "profilePhotoError": "20 MB'tan küçük geçerli bir görsel seçin.",
+  "profileSaveError": "Profiliniz kaydedilemedi. Lütfen tekrar deneyin.",
+  "motionArtwork": "Hareketli kapak resmi",
+  "listeningStats": "İstatistikler",
+  "listeningStatsDescription": "Yalnızca bu cihazda, şimdiden itibaren saklanır. Yalnızca yerleşik oynatıcıyı kaydeder; duraklatma, arabelleğe alma ve ileri sarma dinleme süresine eklenmez. 30 saniyeden sonra bir oynatma sayılır.",
+  "listeningStatsEmpty": "Dinleme özetinizi başlatmak için yerleşik oynatıcıyla müzik çalın. Önceki dinleme verileri geri getirilemez.",
+  "listeningStatsDays": "{days} gün",
+  "listeningStatsMinutes": "{minutes} dk",
+  "listeningStatsTotals": "{plays, plural, =1{1 oynatma} other{{plays} oynatma}} · {tracks, plural, =1{1 parça} other{{tracks} parça}} · {days, plural, =1{1 aktif gün} other{{days} aktif gün}}",
+  "listeningStatsPreviousYear": "Önceki yıl",
+  "listeningStatsNextYear": "Sonraki yıl",
+  "listeningStatsActivity": "Son dinleme günleri · dakika",
+  "listeningStatsTopArtists": "En çok dinlenen sanatçılar",
+  "listeningStatsTopTracks": "En çok dinlenen parçalar",
+  "listeningStatsLoadError": "Dinleme istatistikleri yüklenemedi",
+  "listeningStatsClear": "Dinleme istatistiklerini temizle",
+  "listeningStatsClearError": "Dinleme istatistikleri temizlenemedi. Lütfen yeniden deneyin.",
+  "listeningStatsClearDescription": "Bu cihazdaki tüm dinleme istatistikleri silinsin mi? Müziğiniz ve çalma listeleriniz korunur.",
+  "libraryLoading": "Kitaplık yükleniyor…",
+  "libraryLoadFailed": "Kitaplık yüklenemedi. Kaydedilmiş klasörleri ve parça dizinini yüklemek için yeniden deneyin.",
+  "autoMixSettingsTitle": "Karışım geçişleri",
+  "autoMixAutomaticDuration": "Otomatik süre",
+  "autoMixDuration": "Karışım süresi",
+  "autoMixEffect": "Geçiş efekti",
+  "autoMixEffectAuto": "Otomatik",
+  "autoMixEffectCrossfade": "Çapraz geçiş",
+  "autoMixEffectMuffled": "Boğuk",
+  "autoMixEffectEcho": "Yankı",
+  "autoMixEffectPitch": "Perde",
+  "autoMixEffectCustom": "Özel",
+  "autoMixEffectsHelp": "Efektler karışım sırasında çıkan şarkının sonuna uygulanır. Kısa şarkılarda daha kısa bindirme kullanılır.",
+  "autoMixSpeed": "Hız",
+  "autoMixPitch": "Perde (yarım ton)",
+  "autoMixEcho": "Yankı",
+  "autoMixLowPass": "Boğuk filtre",
+  "autoMixMixing": "Karışıyor",
+  "autoMixCrossfading": "Çapraz geçiş",
+  "playbackAutomation": "Otomatik oynatma",
+  "playbackPauseOnMute": "Sessizken duraklat",
+  "snackbarPlaybackMuted": "Medya ses seviyesi sıfır. Oynatma duraklatıldı. Devam etmek için yeniden oynat'a basın.",
+  "playbackPauseOnMuteDescription": "Medya sesi sıfırken duraklat, ses açılınca devam et. Elle duraklatılanlar duraklı kalır. Yalnızca standart ses çıkışı.",
+  "playbackOnHeadphonesConnected": "Kulaklık bağlanınca çal",
+  "playbackOnHeadphonesConnectedDescription": "Kablolu veya Bluetooth kulaklık bağlandığında geçerli şarkıyı sürdür. Bağlantı kesilince oynatma duraklar. Yalnızca yerleşik oynatıcı.",
+  "lyricsTextSize": "Şarkı sözü metin boyutu",
+  "lyricsTextPreview": "Sevdiğiniz şarkının her satırını takip edin",
+  "setupLocalPlayback": "Yerel müziğinizi çevrimdışı çalın",
+  "tutorialPlaybackTitle": "Yerel oynatma",
+  "tutorialPlaybackDesc": "Taranmış bir parça seçin, çalın ve dinleme sıranızı yönetin.",
+  "tutorialStorageTitle": "Müzik klasörleri",
+  "tutorialStorageDesc": "Yerel koleksiyonunuzu yönetmek için Android depolama erişimini kullanın.",
+  "tutorialStorageTip1": "Müziğinizin bulunduğu klasörleri seçin",
+  "tutorialStorageTip2": "Gerektiğinde Android klasör seçici üzerinden erişim verin",
+  "tutorialStorageTip3": "Yerel dosyaları ekledikten veya değiştirdikten sonra yeniden tarayın",
+  "librarySourceReady": "Hazır",
+  "tutorialPlaybackTip1": "Müziği yerleşik oynatıcıyla çalın veya duraklatın",
+  "tutorialPlaybackTip2": "Yerel parçaları sıraya ve çalma listelerine ekleyin",
+  "tutorialPlaybackTip3": "Dinlerken gömülü veya yan dosya şarkı sözlerini okuyun",
+  "cueSplitButton": "Parçalara Ayrılmış",
+  "@cueSplitButton": {
+    "description": "Button text to start CUE splitting"
+  },
+  "cueSplitConfirmMessage": "\"{album}\" albümünü {count} adet ayrı FLAC dosyasına bölmek ister misiniz?\n\nDosyalar aynı dizine kaydedilecektir.",
+  "@cueSplitConfirmMessage": {
+    "description": "CUE split confirmation dialog message",
+    "placeholders": {
+      "album": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitConfirmTitle": "Bölünmüş CUE Albümü",
+  "@cueSplitConfirmTitle": {
+    "description": "CUE split confirmation dialog title"
+  },
+  "cueSplitFailed": "CUE bölme işlemi başarısız oldu",
+  "@cueSplitFailed": {
+    "description": "Snackbar when CUE split fails"
+  },
+  "cueSplitSplitting": "CUE sayfası bölünüyor... ({current}/{total})",
+  "@cueSplitSplitting": {
+    "description": "Snackbar while splitting CUE",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitSuccess": "{count} parçaya başarıyla bölündü",
+  "@cueSplitSuccess": {
+    "description": "Snackbar after successful CUE split",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitPartialSuccess": "{count} parçaya bölündü; {failed} parça oluşturulamadı",
+  "cueSplitSavedOutsideLibrary": "Parçalar müzik kitaplığınızın dışına kaydedildi. Bunları görmek için o klasörü Yerel Kitaplık altına ekleyin.",
+  "cueSplitTitle": "Bölünmüş CUE Sayfası",
+  "@cueSplitTitle": {
+    "description": "Title for CUE split bottom sheet"
+  },
+  "snackbarAddedToQueueGeneric": "Kuyruğa eklendi",
+  "@snackbarAddedToQueueGeneric": {
+    "description": "Snackbar when a track is added to the playback queue without naming it"
+  },
+  "snackbarPlayingNext": "Sırada çalınacak",
+  "@snackbarPlayingNext": {
+    "description": "Snackbar when a track is inserted as the next queue item"
+  },
+  "trackCopyFilePath": "Dosya yolunu kopyala",
+  "@trackCopyFilePath": {
+    "description": "Action - copy file path"
+  },
+  "trackDeleteConfirmMessage": "Bu işlem yerel ses dosyasını kalıcı olarak siler ve kitaplığınızdan kaldırır.",
+  "trackDeleteConfirmTitle": "Cihazdan kaldırılsın mı?",
+  "@trackDeleteConfirmTitle": {
+    "description": "Delete confirmation title"
+  },
+  "trackRemoveFromDevice": "Cihazdan kaldır",
+  "@trackRemoveFromDevice": {
+    "description": "Action - delete downloaded file"
+  },
+  "trackReplayGain": "ReplayGain'i yeniden tara",
+  "@trackReplayGain": {
+    "description": "Three-dot menu option to scan loudness and write ReplayGain tags"
+  },
+  "playbackNormalizationMode": "Kazanç modu",
+  "playbackNormalizationModeTrack": "Parça",
+  "playbackNormalizationModeAlbum": "Albüm",
+  "playbackNormalizationPreamp": "Ön amplifikatör",
+  "playbackNormalizationPreampValue": "{gain} dB (hedef {target} LUFS)",
+  "playbackNormalizationPreampHint": "Daha düşük değerler daha sessiz çalar. Normalizasyon yalnızca parçaları kısar, bu yüzden kırpma yapmaz.",
+  "audioInfoTitle": "Ses bilgisi",
+  "audioInfoSource": "Kaynak dosya",
+  "audioInfoSignal": "Sinyal",
+  "audioInfoLoudness": "Ses yüksekliği",
+  "audioInfoProcessing": "İşleme",
+  "audioInfoOutput": "Çıkış",
+  "audioInfoAnalysis": "Spektrum ve seviye analizi",
+  "audioInfoQuality": "Kalite",
+  "audioInfoHiResLossless": "Hi-Res Kayıpsız",
+  "audioInfoLossless": "Kayıpsız",
+  "audioInfoLossy": "Kayıplı",
+  "audioInfoFormat": "Biçim",
+  "audioInfoCodec": "Kodek",
+  "audioInfoSampleRate": "Örnekleme hızı",
+  "audioInfoBitDepth": "Bit derinliği",
+  "audioInfoChannels": "Kanallar",
+  "audioInfoChannelCount": "{count, plural, =1{Mono} =2{Stereo} other{{count} kanal}}",
+  "audioInfoBitrate": "Bit hızı",
+  "audioInfoDuration": "Süre",
+  "audioInfoFileSize": "Dosya boyutu",
+  "audioInfoCompression": "Sıkıştırma",
+  "audioInfoCompressionValue": "{percent}% sıkıştırılmamış boyut",
+  "audioInfoLocation": "Konum",
+  "audioInfoLocationLocal": "Cihaz depolaması",
+  "audioInfoLocationShared": "Paylaşılan klasör",
+  "audioInfoPcmRate": "Sıkıştırılmamış veri hızı",
+  "audioInfoFrequencyRange": "Frekans aralığı",
+  "audioInfoFrequencyRangeValue": "{frequency} değerine kadar (Nyquist)",
+  "audioInfoDynamicRange": "Teorik dinamik aralık",
+  "audioInfoTrackGain": "Parça kazancı",
+  "audioInfoTrackPeak": "Parça tepe değeri",
+  "audioInfoAlbumGain": "Albüm kazancı",
+  "audioInfoAlbumPeak": "Albüm tepe değeri",
+  "audioInfoNoGainTags": "ReplayGain etiketi yok",
+  "audioInfoApplied": "{gain} uygulandı",
+  "audioInfoOn": "Açık",
+  "audioInfoOff": "Kapalı",
+  "audioInfoBypassed": "Doğrudan çıkış tarafından atlandı",
+  "audioInfoPlayer": "Oynatıcı",
+  "audioInfoPlayerValue": "Sistrum yerleşik oynatıcı",
+  "audioInfoSignalPath": "Sinyal yolu",
+  "audioInfoPathSystem": "Sistem karıştırıcısı",
+  "audioInfoPathDirect": "Doğrudan USB, sistem karıştırıcısını atlar",
+  "audioInfoPathExclusive": "Özel çıkış, sistem karıştırıcısını atlar",
+  "audioInfoDecoder": "Kod çözücü",
+  "audioInfoHardware": "Donanım",
+  "audioInfoSoftware": "Yazılım",
+  "audioInfoBands": "{count} bant",
+  "audioInfoTempo": "Tempo",
+  "audioInfoResampling": "Yeniden örnekleme",
+  "audioInfoResamplingNone": "Yok, hızlar eşleşiyor",
+  "audioInfoBitPerfect": "Bit-perfect",
+  "audioInfoBitPerfectActive": "Evet, değiştirilmemiş örnekler",
+  "audioInfoBitPerfectNo": "Hayır, sistem tarafından karıştırılır",
+  "audioInfoDevice": "Cihaz",
+  "audioInfoDeviceType": "{type, select, speaker{Telefon hoparlörü} earpiece{Ahize} wired_headphones{Kablolu kulaklık} wired_headset{Kablolu kulaklık seti} line{Hat çıkışı} bluetooth{Bluetooth} bluetooth_le{Bluetooth LE Audio} usb{USB ses} usb_headset{USB kulaklık} hdmi{HDMI} dock{Dock} cast{Cast} hearing_aid{İşitme cihazı} airplay{AirPlay} car{Araç sesi} other{Diğer}}",
+  "audioInfoOutputRate": "Çıkış örnekleme hızı",
+  "audioInfoOutputFormat": "Çıkış biçimi",
+  "audioInfoDeviceRates": "Cihaz örnekleme hızları",
+  "audioInfoDeviceFormats": "Cihaz biçimleri",
+  "audioInfoAnyRate": "Herhangi",
+  "audioInfoBuffer": "Karıştırıcı arabelleği",
+  "audioInfoLatency": "Çıkış gecikmesi",
+  "audioInfoLowLatency": "Düşük gecikmeli ses",
+  "audioInfoProAudio": "Pro ses",
+  "audioInfoSupported": "Destekleniyor",
+  "audioInfoNotSupported": "Desteklenmiyor",
+  "audioInfoSpatial": "Uzamsal ses",
+  "audioInfoHeadTracking": "Kafa takibi",
+  "audioInfoUnavailable": "Kullanılamıyor",
+  "audioInfoFixedVolume": "Cihaz tarafından denetlenir",
+  "audioInfoCopy": "Raporu kopyala",
+  "audioInfoCopied": "Ses bilgisi kopyalandı",
+  "lyricsShareTitle": "Şarkı sözlerini paylaş",
+  "lyricsShareSelectHint": "En fazla {count} satır seçin",
+  "lyricsShareLimit": "En fazla {count} satır paylaşabilirsiniz",
+  "lyricsShareAction": "Paylaş",
+  "lyricsShareError": "Şarkı sözü görseli oluşturulamadı",
+  "lyricsShareBackgroundArtwork": "Kapak resmi",
+  "lyricsShareBackgroundColor": "Kapak rengi",
+  "lyricsShareBackgroundDark": "Koyu",
+  "lyricsShareBackgroundLight": "Açık",
+  "musicHaptics": "Müzik titreşimi",
+  "musicHapticsDescription": "İndirilen ve yerel şarkıların ritmiyle titreşsin",
+  "musicHapticsSensitivity": "Hassasiyet",
+  "musicHapticsStrength": "Şiddet",
+  "listeningRewind": "Geri sar",
+  "listeningRewindDescription": "Son hafta ve aylarınızın öne çıkanlarını yeniden yaşayın",
+  "listeningRewindChoosePeriod": "Bir dönem seçin",
+  "listeningRewindLastWeeks": "Son {weeks} hafta",
+  "listeningRewindLastMonths": "Son {months} ay",
+  "listeningRewindThisYear": "{year} yılı şimdiye kadar",
+  "listeningRewindIntroTitle": "Rewind'ınız",
+  "listeningRewindIntroBody": "{start} ile {end} arasında çaldıklarınıza bir bakış.",
+  "listeningRewindMinutesTitle": "Şu kadar dinlediniz",
+  "listeningRewindMinutesUnit": "{minutes, plural, =1{dakika} other{dakika}}",
+  "listeningRewindHours": "{hours, plural, =1{Yaklaşık 1 saatlik müzik} other{Yaklaşık {hours} saatlik müzik}}",
+  "listeningRewindMore": "Önceki döneme göre {percent}% daha fazla",
+  "listeningRewindLess": "Önceki döneme göre {percent}% daha az",
+  "listeningRewindSame": "Önceki dönemle hemen hemen aynı",
+  "listeningRewindTopArtistTitle": "En çok dinlediğiniz sanatçı",
+  "listeningRewindArtistShare": "Dinleme süresinizin {percent}%'i",
+  "listeningRewindArtistsTitle": "Sık dinlenen sanatçılar",
+  "listeningRewindTopTrackTitle": "En çok dinlediğiniz şarkı",
+  "listeningRewindPlays": "{plays, plural, =1{1 oynatma} other{{plays} oynatma}}",
+  "listeningRewindTracksTitle": "Tekrar tekrar çalınanlar",
+  "listeningRewindTopAlbumTitle": "Dönüp dinlediğiniz albüm",
+  "listeningRewindNewArtistsTitle": "Yeni keşifler",
+  "listeningRewindNewArtistsBody": "{count, plural, =1{1 yeni sanatçı keşfettiniz} other{{count} yeni sanatçı keşfettiniz}}",
+  "listeningRewindRhythmTitle": "Dinleme ritminiz",
+  "listeningRewindPeakDay": "En yoğun gün",
+  "listeningRewindFavoriteDay": "Favori gün",
+  "listeningRewindStreak": "En uzun seri",
+  "listeningRewindStreakDays": "{days, plural, =1{1 gün} other{{days} gün üst üste}}",
+  "listeningRewindReplayTitle": "Çalmayı bırakamadınız",
+  "listeningRewindReplayBody": "{date} tarihinde bunu {plays} kez çaldınız",
+  "listeningRewindOutroTitle": "Rewind'ınız bu kadar",
+  "listeningRewindOutroBody": "Dinlemeye devam edin. Bir sonraki Rewind'ınız şimdiden şekilleniyor.",
+  "listeningRewindEmpty": "Bu dönemde henüz yeterli dinleme yok. Yerleşik oynatıcıyla biraz müzik çalın ve daha sonra tekrar bakın.",
+  "listeningRewindLoadError": "Rewind'ınız yüklenemedi",
+  "listeningRewindSlide": "Slayt {index} / {count}",
+  "listeningRewindShare": "Paylaş",
+  "listeningRewindShareError": "Rewind'ınız paylaşılamadı",
+  "listeningRewindNext": "İleri",
+  "listeningRewindPrevious": "Geri",
+  "listeningRewindMonthlyReady": "Son 4 haftanız tekrar dinlemeye hazır",
+  "listeningRewindYearTitle": "Müzikte {year} yılınız",
+  "listeningRewindYearEyebrow": "Yıl sonu Rewind",
+  "listeningRewindYearBanner": "Yılın en çok dinlenen sanatçıları, şarkıları ve anları",
+  "listeningRewindYearIntroBody": "Bu yıl çaldığınız her şey; ilk şarkınızdan en yoğun ayınıza kadar.",
+  "listeningRewindNumbersTitle": "Yılınız sayılarla",
+  "listeningRewindSongsLabel": "Şarkılar",
+  "listeningRewindArtistsLabel": "Sanatçılar",
+  "listeningRewindAlbumsLabel": "Albümler",
+  "listeningRewindDaysLabel": "Müzikli günler",
+  "listeningRewindDaysShare": "Günlerinizin {percent}%'inde müzik",
+  "listeningRewindMonthsTitle": "Ay ay",
+  "listeningRewindBiggestMonthLabel": "En yoğun ay",
+  "listeningRewindBiggestMonth": "En yoğun ayınız {month} oldu",
+  "listeningRewindMonthlyArtistsTitle": "Ayın sanatçısı",
+  "listeningRewindLoyalTitle": "Her zaman yanınızda",
+  "listeningRewindLoyalBody": "{days, plural, =1{Sizinle 1 günde} other{Sizinle {days} farklı günde}}",
+  "listeningRewindFirstSongTitle": "Yılınızın başladığı yer",
+  "listeningRewindFirstSongBody": "İlk dinleme gününüzde en çok çaldığınız şarkı, {date}",
+  "listeningRewindYearOutroTitle": "Bu sizin {year} yılınızdı",
+  "listeningRewindYearOutroBody": "Harika müziklerle dolu bir yıl daha olsun.",
+  "equalizerTitle": "Ekolayzır",
+  "equalizerDescription": "5–31 bant, ton denetimleri, ön amplifikatör ve dinamikler",
+  "equalizerEnable": "Ekolayzırı etkinleştir",
+  "equalizerBands": "Bantlar",
+  "equalizerTone": "Ton ve stereo",
+  "equalizerPreamp": "Ön amplifikatör",
+  "equalizerBass": "Bas",
+  "equalizerTreble": "Tiz",
+  "equalizerBalance": "Denge",
+  "equalizerDynamics": "Dinamikler",
+  "equalizerHeadroom": "Otomatik başlık payı",
+  "equalizerHeadroomDescription": "Yükseltilen frekanslara yer açmak için giriş kazancını düşürün.",
+  "equalizerLimiter": "Tepe sınırlayıcı",
+  "equalizerLimiterDescription": "Kırpmayı azaltmak için tepe değerleri −0.5 dBFS altında tutun.",
+  "equalizerCompressor": "Kompresör",
+  "equalizerCompressorDescription": "Sessiz ve yüksek bölümler arasındaki farkı azaltın.",
+  "equalizerThreshold": "Eşik",
+  "equalizerRatio": "Oran",
+  "equalizerAttack": "Atak",
+  "equalizerRelease": "Bırakma",
+  "equalizerPresets": "Ön ayarlar",
+  "equalizerSavePreset": "Ön ayarı kaydet",
+  "equalizerPresetName": "Ön ayar adı",
+  "equalizerImport": "Ön ayarı içe aktar",
+  "equalizerExport": "Ön ayarı paylaş",
+  "equalizerResetTitle": "Ekolayzır sıfırlansın mı?",
+  "equalizerResetDescription": "Düz eğri ile varsayılan ton ve dinamik ayarları geri yüklenir. Kayıtlı ön ayarlar korunur.",
+  "equalizerBypass": "Bit-perfect, Doğrudan USB ve özel Hi-Res çıkışları ekolayzırı atlar. Ekolayzırı kullanmak için bit-perfect çıkışını kapatın.",
+  "equalizerEffectivePreamp": "Başlık payından sonra giriş kazancı",
+  "equalizerDeletePreset": "Ön ayarı sil",
+  "equalizerCustom": "Özel",
+  "releaseTypeSingle": "Single",
+  "@@last_modified": "2026-04-28",
+  "updateLater": "Daha Sonra",
+  "@updateLater": {
+    "description": "Update button - dismiss"
+  },
+  "optionsCheckUpdates": "Güncelleştirmeleri Denetle",
+  "optionsCheckUpdatesSubtitle": "Yeni sürüm çıktığında bildir",
+  "optionsUpdateChannelPreview": "Önizleme sürümlerini al",
+  "optionsUpdateChannelWarning": "Önizleme sürümleri hatalar veya tamamlanmamış özellikler içerebilir",
+  "updateAvailable": "Güncelleme Mevcut",
+  "updateStartingDownload": "İndirme başlıyor...",
+  "updateDownloadFailed": "İndirme başarısız",
+  "updateFailedMessage": "Güncelleme indirilemedi",
+  "updateNewVersionReady": "Yeni bir sürüm hazır",
+  "updateRequiredTitle": "Güncelleme gerekli",
+  "updateRequiredNotice": "Bu sürüm {count} sürüm geride ve artık desteklenmiyor. Uygulamayı kullanmaya devam etmek için güncelleyin.",
+  "updateCurrent": "Şimdiki",
+  "updateNew": "Yeni",
+  "updateDownloading": "İndiriliyor...",
+  "updateWhatsNew": "Yenilikler",
+  "updateDownloadInstall": "İndir & Yükle",
+  "updateDontRemind": "Bir daha sorma",
+  "updateViewRelease": "Sürümü görüntüle",
+  "updateSeeReleaseNotes": "Ayrıntılar için sürüm notlarına bakın.",
+  "notifDownloadingUpdate": "Sistrum v{version} indiriliyor",
+  "notifUpdateProgress": "{received} / {total} MB • %{percentage}",
+  "notifUpdateReady": "Güncelleme Hazır",
+  "notifUpdateReadyBody": "Sistrum v{version} indirildi. Yüklemek için dokunun.",
+  "notifUpdateFailed": "Güncelleme başarısız",
+  "notifUpdateFailedBody": "Güncelleme indirilemedi. Daha sonra tekrar deneyin.",
+  "metadataSeparatorsDescription": "Kitaplığınızdaki sanatçı ve tür adlarını ayıran ayırıcıları seçin. Birlikte tutulan adlar asla bölünmez.",
+  "tagSeparatorsArtists": "Sanatçılar",
+  "tagSeparatorsArtistsFields": "Sanatçı, Albüm sanatçısı, Besteci",
+  "tagSeparatorsGenre": "Tür",
+  "tagSeparatorsAll": "Tümü",
+  "tagSeparatorsAdd": "Ayırıcı ekle",
+  "tagSeparatorsAddHint": "Ayırıcı",
+  "tagSeparatorsDuplicate": "Bu ayırıcı zaten listede.",
+  "tagSeparatorsRemoveTitle": "Ayırıcı kaldırılsın mı?",
+  "tagSeparatorsRemoveMessage": "Bu bölümden kaldırılır. Daha önce kaydettiğiniz etiketler değişmez.",
+  "tagKeepTogether": "Birlikte tut",
+  "tagKeepTogetherDescription": "Burada listelenen adlar, ayırıcı içerseler bile asla bölünmez.",
+  "tagKeepTogetherHint": "Ad, örneğin Tyler, The Creator",
+  "tagKeepTogetherAdd": "Ad ekle",
+  "tagKeepTogetherRemoveTooltip": "Adı kaldır",
+  "artistAppearsOn": "Yer aldığı albümler",
+  "tagKeepTogetherDuplicate": "Bu ad zaten listede.",
+  "setupChooseMusicFolder": "Müzik klasörünü seç",
+  "setupLibraryFolderDescription": "Müziğinizi içeren klasörü seçin. Sistrum bu klasöre sınırlı erişimle okur, bu yüzden tüm dosyalar için izin gerekmez.",
+  "searchAlbumArtists": "Albüm sanatçıları",
+  "tutorialGuideTitle": "Başlarken",
+  "tutorialGuideDesc": "Yerel müziğinizi bulmak, çalmak ve düzenlemek için hızlı ipuçları.",
+  "backupUnsupportedVersion": "Bu yedek, Sistrum'un farklı bir sürümüyle oluşturuldu",
+  "backupReadFailed": "Yedek dosyası okunamadı. Dosyanın hâlâ kullanılabilir olduğunu kontrol edin",
+  "snackbarMetadataSavedIndexStale": "Üst veriler kaydedildi, ancak kitaplık yenilenemedi",
+  "actionGoToComposer": "Besteciye git",
+  "autoplayResetLearningConfirmMessage": "Otomatik oynatma, dinleme ve atlama alışkanlıklarınızdan öğrendiklerini unutacak. Bu işlem geri alınamaz.",
+  "motionArtworkSubtitle": "Albüm kapaklarını ve oynatıcı kapağını yavaşça hareket ettir",
+  "lyricsAboveSeekBar": "Şarkı sözleri ilerleme çubuğunun üstünde",
+  "lyricsAboveSeekBarSubtitle": "Oynatıcıda ilerleme çubuğunun üstünde şu anda söylenen satırı göster",
+  "updateDownloadIntegrityFailed": "İndirilen güncelleme doğrulamadan geçemedi. Daha sonra tekrar deneyin.",
+  "updateDownloadNetworkFailed": "Güncelleme indirilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+  "updateInstallFailed": "Güncelleme yükleyicisi açılamadı.",
+  "settingsUpdates": "Güncellemeler",
+  "settingsUpdatesSubtitle": "Yeni sürümleri kontrol et",
+  "updateCheckNow": "Şimdi kontrol et",
+  "updateChecking": "Kontrol ediliyor…",
+  "updateUpToDate": "En son sürümü kullanıyorsunuz",
+  "updateCheckFailed": "Güncellemeler kontrol edilemedi",
+  "retry": "Yeniden dene"
+}

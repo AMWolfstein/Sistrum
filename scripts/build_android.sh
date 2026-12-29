@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Build the supported Android release APKs for Sistrum Mobile.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+OUTPUT_DIR="$PROJECT_DIR/build/app/outputs/flutter-apk"
+FLUTTER_ARGS=()
+for argument in "$@"; do
+  case "$argument" in
+    --target-platform|--target-platform=*|--split-per-abi|--no-split-per-abi)
+      echo "Error: set SISTRUM_RUST_ANDROID_ABIS to select the release APK architectures." >&2
+      exit 1
+      ;;
+    *) FLUTTER_ARGS+=("$argument") ;;
+  esac
+done
+
+ANDROID_ABIS_RAW="${SISTRUM_RUST_ANDROID_ABIS-arm64-v8a,armeabi-v7a}"
+case "$ANDROID_ABIS_RAW" in
+  arm64-v8a|armeabi-v7a|arm64-v8a,armeabi-v7a|armeabi-v7a,arm64-v8a) ;;
+  *)
+    echo "Error: SISTRUM_RUST_ANDROID_ABIS must contain arm64-v8a and/or armeabi-v7a, comma-separated without spaces or duplicates." >&2
+    exit 1
+    ;;
+esac
+export SISTRUM_RUST_ANDROID_ABIS="$ANDROID_ABIS_RAW"
+IFS=',' read -r -a ANDROID_ABIS <<< "$ANDROID_ABIS_RAW"
+TARGET_PLATFORMS=()
+for abi in "${ANDROID_ABIS[@]}"; do
+  case "$abi" in
+    arm64-v8a) TARGET_PLATFORMS+=(android-arm64) ;;
+    armeabi-v7a) TARGET_PLATFORMS+=(android-arm) ;;
+  esac
+done
+TARGET_PLATFORM_LIST="$(IFS=','; echo "${TARGET_PLATFORMS[*]}")"
+
+cd "$PROJECT_DIR"
+if [[ -x "$PROJECT_DIR/.fvm/flutter_sdk/bin/flutter" ]]; then
+  FLUTTER_COMMAND=("$PROJECT_DIR/.fvm/flutter_sdk/bin/flutter")
+  DART_COMMAND=("$PROJECT_DIR/.fvm/flutter_sdk/bin/dart")
+elif command -v fvm >/dev/null 2>&1; then
+  FLUTTER_COMMAND=(fvm flutter)
+  DART_COMMAND=(fvm dart)
+elif command -v flutter >/dev/null 2>&1; then
+  FLUTTER_COMMAND=(flutter)
+  DART_COMMAND=(dart)
+else
+  echo "Error: install the Flutter version pinned in .fvmrc with FVM." >&2
+  exit 1
+fi
+PINNED_FLUTTER_VERSION="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["flutter"])' "$PROJECT_DIR/.fvmrc")"
+FLUTTER_VERSION="$("${FLUTTER_COMMAND[@]}" --version --machine | python3 -c 'import json, sys; print(json.load(sys.stdin)["frameworkVersion"])')"
+if [[ "$FLUTTER_VERSION" != "$PINNED_FLUTTER_VERSION" ]]; then
+  echo "Error: Flutter $PINNED_FLUTTER_VERSION is required; found $FLUTTER_VERSION." >&2
+  exit 1
+fi
+"${DART_COMMAND[@]}" scripts/prepare_flutter_sdk.dart
+BUILD_GIT_COMMIT="$(git rev-parse --short=8 HEAD)"
+"${FLUTTER_COMMAND[@]}" build apk \
+  --release \
+  --obfuscate \
+  --split-debug-info "$PROJECT_DIR/build/symbols/android" \
+  --target-platform "$TARGET_PLATFORM_LIST" \
+  --dart-define="GIT_COMMIT=$BUILD_GIT_COMMIT" \
+  ${FLUTTER_ARGS[@]+"${FLUTTER_ARGS[@]}"}
+
+# One universal APK holding the selected ABIs. Per-ABI splits cannot be used:
+# android/app/build.gradle.kts sets ndk abiFilters, and Gradle rejects them
+# alongside split ABI filters.
+apk="$OUTPUT_DIR/app-release.apk"
+if [[ ! -f "$apk" ]]; then
+  echo "Error: expected APK was not created: $apk" >&2
+  exit 1
+fi
+python3 scripts/check_backend_apk.py "$apk" \
+  --backend rust --abis "$ANDROID_ABIS_RAW"
+
+echo "Built Android release APKs in $OUTPUT_DIR"

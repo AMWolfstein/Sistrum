@@ -1,0 +1,2636 @@
+{
+  "libraryFilterSortSizeLargest": "الحجم (الأكبر أولاً)",
+  "@libraryFilterSortSizeLargest": {
+    "description": "Library sort option - largest files first"
+  },
+  "libraryFilterSortSizeSmallest": "الحجم (الأصغر أولاً)",
+  "@libraryFilterSortSizeSmallest": {
+    "description": "Library sort option - smallest files first"
+  },
+  "librarySortTitle": "ترتيب",
+  "@@locale": "ar",
+  "libraryGenres": "الأنواع الموسيقية",
+  "appearancePlayerView": "عرض المشغّل",
+  "appearancePlayerViewNormal": "العرض العادي",
+  "appearancePlayerViewImmersive": "العرض الغامر",
+  "settingsPlaybackSubtitle": "المشغّل والصوت وAutoMix والمخرج الصوتي",
+  "sectionVolumeAndTransitions": "الصوت والانتقالات",
+  "sectionAudioOutput": "المخرج الصوتي",
+  "usbBitPerfect": "صوت Hi-res وbit-perfect",
+  "usbBitPerfectDescription": "يحافظ على دقة المصدر في المخرجات المتوافقة. اختر USB المباشر أو AAudio الحصري أدناه؛ وإلا يتطلب إخراج USB في Android الإصدار 14 أو أحدث.",
+  "usbHardwareVolume": "مستوى صوت الأجهزة في DAC",
+  "usbVolumeWarningTitle": "تحقق من مستوى الاستماع",
+  "usbVolumeWarning": "قد يكون الصوت المباشر عبر USB أعلى بكثير من التشغيل العادي، وقد لا تتحكم فيه أزرار صوت الهاتف. خفّض صوت DAC أو المضخم قبل البدء. عند الدعم، يضبط Sistrum الـ DAC عند الاتصال على −40 dB كحد أقصى؛ لكن هذا لا يضمن مستوى استماع آمنًا على كل مضخم أو سماعة.",
+  "usbVolumeAccept": "أفهم",
+  "usbVolumeUnavailable": "أُوقف التشغيل لأن هذا الـ DAC لا يملك تحكمًا موثّقًا في مستوى صوت الأجهزة. خفّض صوت الـ DAC أو المضخم، ثم فعّل إخراج الصوت الثابت إذا لزم الأمر.",
+  "usbFixedVolume": "السماح بإخراج USB بصوت ثابت",
+  "usbFixedVolumeDescription": "لأجهزة DAC التي لا يصل إليها التطبيق عبر تحكم بالصوت. اتركه معطّلًا لسماعات USB التي لها تحكم صوت خاص بها. يُطبَّق من المقطع التالي.",
+  "usbFixedVolumeWarning": "لا يستطيع التطبيق خفض الصوت في هذا المخرج. قد يبدأ الصوت بأقصى مستوى، ولن يفيد منزلق صوت الهاتف. تابع فقط بعد خفض الصوت.",
+  "dapExclusive": "Hi-res لمشغّل DAP (AAudio حصري)",
+  "dapExclusiveDescription": "يستخدم Oboe/AAudio بالمعدل والدقة الأصليين للمقطع لملفات FLAC/WAV PCM. يتطلب Android 8.1 أو أحدث وعتادًا متوافقًا. يُتحقَّق من الوصول الحصري؛ والصيغ غير المتاحة تُشغَّل بالتشغيل العادي. يتطلب DSD تعريف USB المباشر. يُطبَّق من المقطع التالي.",
+  "dapExclusiveUnavailable": "الوصول الحصري لـ AAudio غير متاح لهذا المقطع والمخرج الحالي. يُستخدم التشغيل العادي. مع DAC عبر USB، جرّب تعريف USB المباشر.",
+  "usbDirect": "تعريف USB المباشر",
+  "usbDirectDescription": "يستخدم صوت USB الحصري لملفات FLAC/WAV وDSF/DFF وWavPack DSD، بإذن USB من Android. يتطلب DSD الأصلي DAC متوافقًا معروفًا. تُشغَّل صيغ PCM الأخرى بالتشغيل العادي. يُطبَّق من المقطع التالي.",
+  "usbDsdOverPcm": "DSD عبر PCM (DoP)",
+  "usbDsdOverPcmDescription": "فعّله فقط إذا كان الـ DAC يدعم DoP صراحةً. يرسل DSF/DFF وWavPack DSD داخل حامل PCM عند عدم توفر DSD الأصلي. قد يشغّل جهاز غير متوافق ضوضاء؛ اتركه معطّلًا لسماعات USB العادية.",
+  "usbDsdUnsupported": "صيغة DSD هذه أو الـ DAC المتصل غير مدعومة. أُوقف التشغيل.",
+  "usbPermissionDenied": "لم يُمنح إذن USB. يُستخدم التشغيل العادي.",
+  "usbBitPerfectPending": "في انتظار المقطع التالي ومخرج USB متوافق.",
+  "usbBitPerfectNoDevice": "لا يوجد DAC عبر USB متصل. يُستخدم مخرج الصوت العادي.",
+  "usbBitPerfectFallback": "هذا الجهاز أو تنسيق الصوت لا يدعم الإخراج bit-perfect. يُستخدم التشغيل العادي.",
+  "usbBitPerfectRouteChanged": "تغيّر مسار صوت USB. أُوقف التشغيل؛ اختر مقطعًا لإعادة الاتصال.",
+  "nowPlayingVolume": "الصوت",
+  "@nowPlayingVolume": {
+    "description": "System volume control label in the Sistrum player"
+  },
+  "appearanceGlassClarity": "وضوح الزجاج",
+  "appearanceGlassOutlines": "حدود الزجاج",
+  "appearanceGlassOutlinesSubtitle": "إظهار حافة مضيئة حول زجاج Sistrum. إيقافها لا يغيّر الزجاج نفسه.",
+  "appearanceGlassClaritySubtitle": "اضبط الشفافية في قوائم Sistrum والتنقل. يُحفظ تباين النص.",
+  "appearanceGlassTinted": "ملوّن",
+  "appearanceGlassClear": "محو",
+  "appearanceGlassClearPerformance": "قد يستهلك الزجاج الشفاف جدًا طاقة أكبر ويبدو أقل سلاسة على الأجهزة القديمة. خفّض الوضوح إذا لزم الأمر.",
+  "appearanceGlassQuality": "جودة الزجاج",
+  "appearanceGlassQualityAuto": "تلقائي",
+  "appearanceGlassQualityLite": "خفيف",
+  "appearanceGlassQualityFull": "كامل",
+  "appearanceGlassQualityOff": "إيقاف",
+  "appearanceGlassQualitySubtitle": "يختار الوضع التلقائي كامل أو خفيف أو إيقاف حسب الجهاز. الوضع الخفيف يتجاوز الانكسار لتوفير الطاقة.",
+  "appearanceGlassLevelFrosted": "مُثلَّج",
+  "appearanceGlassLevelSoft": "ناعم",
+  "appearanceGlassLevelBalanced": "متوازن",
+  "appearanceGlassLevelClear": "صافٍ",
+  "appearanceGlassLevelCrystal": "كريستالي",
+  "appearanceGlassClarityOff": "الزجاج متوقف. اختر تلقائي أو خفيف أو كامل لضبط الصفاء.",
+  "appearanceGlassClarityDeviceOpaque": "الزجاج معتم على هذا الجهاز. اختر خفيف أو كامل لضبط الصفاء.",
+  "appearanceGlassClarityContrast": "يطلب نظامك تباينًا أعلى، لذا يبقى الزجاج معتمًا. اختر خفيف أو كامل لاستخدام الزجاج على أي حال؛ يبقى تباين النص محفوظًا.",
+  "appearanceGlassAutoMeasured": "بعد القياس على هذا الجهاز، يستخدم الوضع التلقائي {quality}.",
+  "appearanceGlassClarityAutoFrosted": "قاس الوضع التلقائي هذا الجهاز ويستخدم مُثلَّج. اختر خفيف أو كامل لضبط الصفاء.",
+  "appName": "Sistrum",
+  "@appName": {
+    "description": "App name - DO NOT TRANSLATE"
+  },
+  "navHome": "الرئيسية",
+  "@navHome": {
+    "description": "Bottom navigation - Home tab"
+  },
+  "navLibrary": "المكتبة",
+  "@navLibrary": {
+    "description": "Bottom navigation - Library tab"
+  },
+  "homeTitle": "الصفحة الرئيسية",
+  "@homeTitle": {
+    "description": "Home screen title"
+  },
+  "libraryKindAll": "الكل",
+  "@libraryKindAll": {
+    "description": "Filter chip - show all items"
+  },
+  "libraryKindSingles": "الأغاني",
+  "@libraryKindSingles": {
+    "description": "Filter chip - show singles only"
+  },
+  "homeLatestReleases": "أحدث الإصدارات في مكتبتك",
+  "artistPopular": "الأكثر شيوعًا",
+  "libraryRecentlyAdded": "أُضيف مؤخرًا",
+  "homeChooseLibraryFolder": "اختر مجلد موسيقى في إعدادات المكتبة المحلية.",
+  "homeLibraryEmpty": "أضف موسيقى إلى مجلدات مكتبتك، ثم افحص مكتبتك.",
+  "libraryEmptyCollection": "ستظهر موسيقاك هنا",
+  "settingsTitle": "الإعدادات",
+  "@settingsTitle": {
+    "description": "Settings screen title"
+  },
+  "settingsAppearance": "المظهر",
+  "@settingsAppearance": {
+    "description": "Settings section - visual customization"
+  },
+  "settingsAbout": "حول البرنامج",
+  "@settingsAbout": {
+    "description": "Settings section - app info"
+  },
+  "appearanceTitle": "المظهر",
+  "@appearanceTitle": {
+    "description": "Appearance settings page title"
+  },
+  "appearanceThemeSystem": "النظام",
+  "@appearanceThemeSystem": {
+    "description": "Follow system theme"
+  },
+  "appearanceThemeLight": "فاتح",
+  "@appearanceThemeLight": {
+    "description": "Light theme"
+  },
+  "appearanceThemeDark": "مظلم",
+  "@appearanceThemeDark": {
+    "description": "Dark theme"
+  },
+  "trackRemoveReplayGain": "إزالة ReplayGain",
+  "selectionRemoveReplayGainCount": "إزالة RG ({count})",
+  "@selectionRemoveReplayGainCount": {
+    "description": "Compact selection action label. RG abbreviates ReplayGain; keep this short for a two-column toolbar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionReplayGainCount": "ٌReplyGain ({count})",
+  "@selectionReplayGainCount": {
+    "description": "Batch selection action button label for ReplayGain",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchConfirmTitle": "إضافة ReplyGain",
+  "@replayGainBatchConfirmTitle": {
+    "description": "Title of the batch ReplayGain confirmation dialog"
+  },
+  "replayGainBatchConfirmMessage": "تحليل الصوت وكتابة وسوم ReplayGain إلى مسار(مسارات) {count}؟",
+  "@replayGainBatchConfirmMessage": {
+    "description": "Message of the batch ReplayGain confirmation dialog",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchAnalyzing": "تحليل ReplyGain...",
+  "@replayGainBatchAnalyzing": {
+    "description": "Progress dialog title while batch scanning ReplayGain"
+  },
+  "replayGainBatchSuccess": "تمت إضافة وسوم ReplyGain ل {success} أغنية من أصل {total}",
+  "@replayGainBatchSuccess": {
+    "description": "Snackbar after batch ReplayGain completes",
+    "placeholders": {
+      "success": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainUnsupportedDecoder": "تعذّر تحليل بعض المقاطع لأن ترميز الصوت فيها غير مدعوم من مفكك ReplayGain. لم تتغيّر ملفاتها.",
+  "metadataSeparators": "فواصل الوسوم",
+  "metadataSeparatorInvalid": "استخدم من 1 إلى 16 حرفًا بدون فواصل أسطر أو محارف تحكم.",
+  "settingDisabled": "معطَّل",
+  "@settingDisabled": {
+    "description": "Extension status - inactive"
+  },
+  "aboutTitle": "حول",
+  "@aboutTitle": {
+    "description": "About page title"
+  },
+  "aboutApp": "التطبيق",
+  "@aboutApp": {
+    "description": "Section for app info"
+  },
+  "aboutVersion": "الإصدار",
+  "@aboutVersion": {
+    "description": "Version info label"
+  },
+  "aboutDeveloperOptions": "خيارات المطور",
+  "aboutDeveloperOptionsEnabled": "تم تفعيل خيارات المطور",
+  "aboutPerformanceHud": "مؤشر الأداء",
+  "aboutPerformanceHudSubtitle": "عرض توقيتات بناء الإطارات ورسمها فوق كل شاشة.",
+  "aboutHideDeveloperOptions": "إخفاء خيارات المطور",
+  "aboutBarSampler": "تتبُّع الشريط السفلي للخلفية",
+  "aboutBarSamplerSubtitle": "يجعل الشريط السفلي يتبع سطوع الصفحة خلفه. أوقفه لقياس تكلفته.",
+  "aboutHeaderBandBlur": "تمويه شريط الترويسة",
+  "aboutHeaderBandBlurSubtitle": "يموّه الشريط خلف الترويسات عند التمرير. أوقفه لقياس تكلفته؛ يبقى اللون.",
+  "aboutRemeasureGlass": "إعادة قياس الزجاج التلقائي",
+  "aboutRemeasureGlassSubtitle": "يقيس الوضع التلقائي توقيتات الإطارات من جديد ويختار كامل أو خفيف أو خفيف مُثلَّج.",
+  "aboutAppDescription": "شغّل موسيقاك المحلية ونظّمها، مع تحرير البيانات الوصفية والكلمات.",
+  "trackMetadataShare": "مشاركة",
+  "@trackMetadataShare": {
+    "description": "Action button - share track"
+  },
+  "setupGrantPermission": "منح الصلاحيات",
+  "@setupGrantPermission": {
+    "description": "Button to request permission"
+  },
+  "setupOpenSettings": "فتح الإعدادات",
+  "@setupOpenSettings": {
+    "description": "Button to open system settings"
+  },
+  "setupPermissionDeniedMessage": "تم رفض الإذن. الرجاء منح كافة الصلاحيات للمتابعة.",
+  "@setupPermissionDeniedMessage": {
+    "description": "Error when permission denied"
+  },
+  "setupPermissionRequired": "{permissionType} مطلوب الإذن",
+  "@setupPermissionRequired": {
+    "description": "Generic permission required title",
+    "placeholders": {
+      "permissionType": {
+        "type": "String",
+        "description": "Type of permission (Storage/Notification)"
+      }
+    }
+  },
+  "setupPermissionRequiredMessage": "الإذن {permissionType} مطلوب لأفضل التجربة. يمكنك تغيير هذا لاحقاً في الإعدادات.",
+  "@setupPermissionRequiredMessage": {
+    "description": "Generic permission required message",
+    "placeholders": {
+      "permissionType": {
+        "type": "String"
+      }
+    }
+  },
+  "setupStorageGranted": "تم منح إذن التخزين!",
+  "@setupStorageGranted": {
+    "description": "Success message for storage permission"
+  },
+  "setupStorageRequired": "الإذن مطلوب للتخزين",
+  "@setupStorageRequired": {
+    "description": "Title when storage permission needed"
+  },
+  "setupStorageDescription": "اسمح بالوصول إلى التخزين لفحص ملفات الموسيقى المحلية وتحريرها.",
+  "setupNotificationGranted": "تم منح إذن الإشعارات!",
+  "@setupNotificationGranted": {
+    "description": "Success message for notification permission"
+  },
+  "setupNotificationEnable": "تمكين الإشعارات",
+  "@setupNotificationEnable": {
+    "description": "Button to enable notifications"
+  },
+  "setupEnableNotifications": "تمكين الإشعارات",
+  "@setupEnableNotifications": {
+    "description": "Button to enable notifications"
+  },
+  "setupNotificationBackgroundDescription": "اسمح بعناصر التحكم في التشغيل وإشعارات التقدم لعمليات الفحص المحلية.",
+  "setupSkipForNow": "التخطي الآن",
+  "@setupSkipForNow": {
+    "description": "Skip button text"
+  },
+  "setupNext": "التالي",
+  "@setupNext": {
+    "description": "Next button text"
+  },
+  "setupGetStarted": "إبدأ الآن",
+  "@setupGetStarted": {
+    "description": "Final setup button"
+  },
+  "setupLanguageTitle": "اِختر اللغة",
+  "@setupLanguageTitle": {
+    "description": "Title for the language selection step in setup"
+  },
+  "setupLanguageDescription": "حدد لغتك المفضلة للتطبيق. يمكنك تغيير هذا لاحقًا من الإعدادات.",
+  "@setupLanguageDescription": {
+    "description": "Description for the language selection step in setup"
+  },
+  "setupLanguageSystemDefault": "الوضع الافتراضي للنظام",
+  "@setupLanguageSystemDefault": {
+    "description": "Option to use the system language"
+  },
+  "dialogCancel": "إلغاء",
+  "@dialogCancel": {
+    "description": "Dialog button - cancel action"
+  },
+  "dialogSave": "حفظ",
+  "@dialogSave": {
+    "description": "Dialog button - save changes"
+  },
+  "dialogDelete": "حذف",
+  "@dialogDelete": {
+    "description": "Dialog button - delete item"
+  },
+  "dialogRetry": "إعادة المحاولة",
+  "@dialogRetry": {
+    "description": "Dialog button - retry action"
+  },
+  "dialogClear": "محو",
+  "@dialogClear": {
+    "description": "Dialog button - clear items"
+  },
+  "dialogDone": "تم",
+  "@dialogDone": {
+    "description": "Dialog button - action completed"
+  },
+  "dialogRemove": "إزالة",
+  "@dialogRemove": {
+    "description": "Dialog button - remove item"
+  },
+  "dialogDeleteSelectedTitle": "حذف المحدد",
+  "@dialogDeleteSelectedTitle": {
+    "description": "Dialog title - delete selected items"
+  },
+  "dialogDeleteSelectedMessage": "حذف {count} {count, plural, zero {} two {أغنيتين} few {أغانٍ} many {أغنية}=1{أغنية} other{الأغاني}} من التاريخ؟ سيؤدي هذا أيضا إلى حذف الملفات من وحدة التخزين.",
+  "@dialogDeleteSelectedMessage": {
+    "description": "Dialog message - delete selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3u": "تصدير كـ M3U8",
+  "@collectionExportM3u": {
+    "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
+  },
+  "collectionExportM3uDone": "تصدير {exported} من مسارات {total}",
+  "@collectionExportM3uDone": {
+    "description": "Snackbar after M3U8 export; tracks without a local file are not exported",
+    "placeholders": {
+      "exported": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3uNone": "لا توجد ملفات صوتية محلية للتصدير",
+  "collectionExportM3uFailed": "فشل التصدير",
+  "@collectionExportM3uFailed": {
+    "description": "Snackbar when writing or sharing the M3U8 export fails"
+  },
+  "libraryReviewDuplicates": "مراجعة التكرار",
+  "@libraryReviewDuplicates": {
+    "description": "Library settings row opening the duplicate review sheet"
+  },
+  "libraryReviewDuplicatesSubtitle": "العثور على المسارات المخزنة أكثر من مرة",
+  "@libraryReviewDuplicatesSubtitle": {
+    "description": "Subtitle for the duplicate review settings row"
+  },
+  "duplicatesTitle": "مكرر",
+  "@duplicatesTitle": {
+    "description": "Title of the duplicate review sheet"
+  },
+  "duplicatesEmpty": "لم يتم العثور على مسارات مكررة.",
+  "@duplicatesEmpty": {
+    "description": "Shown when the duplicate review sheet finds nothing"
+  },
+  "duplicatesKeepBest": "احتفظ بأفضل",
+  "@duplicatesKeepBest": {
+    "description": "Button that deletes all but the highest-quality copy in a duplicate group"
+  },
+  "duplicatesKeepBestAll": "الاحتفاظ بالأفضل للكل",
+  "@duplicatesKeepBestAll": {
+    "description": "Button that keeps the highest-quality copy in every duplicate group and deletes the rest"
+  },
+  "duplicatesKeepBestAllMessage": "الاحتفاظ بأفضل نسخة من {groupCount} {groupCount, plural, =1{مقطع} other{مقطع}} وحذف {count} نسخة أقل جودة؟",
+  "@duplicatesKeepBestAllMessage": {
+    "description": "Confirmation message for keeping the best copy across every duplicate group",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "groupCount": {
+        "type": "int"
+      }
+    }
+  },
+  "duplicatesKeepBestMessage": "حذف {count} نسخ أقل جودة من \"{trackName}\"؟",
+  "@duplicatesKeepBestMessage": {
+    "description": "Confirmation message for the keep-best action",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicatesDeleteCopyMessage": "حذف هذه النسخة من \"{trackName}\"؟",
+  "@duplicatesDeleteCopyMessage": {
+    "description": "Confirmation message for deleting one duplicate copy",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarDeletedTracks": "تم حذف {count} {count, plural, zero {} two {أغنيتين} few {أغانٍ} many {أغنية}=1{أغنية} other{أغانٍ}}",
+  "@snackbarDeletedTracks": {
+    "description": "Snackbar - tracks deleted",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarCannotOpenFile": "تعذر فتح الملف: {error}",
+  "@snackbarCannotOpenFile": {
+    "description": "Snackbar - file open error",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarFileNotFound": "لم يتم العثور على الملف",
+  "@snackbarFileNotFound": {
+    "description": "Snackbar - file doesn't exist"
+  },
+  "errorRateLimited": "تم الوصول للحد الأقصى",
+  "@errorRateLimited": {
+    "description": "Error title - too many requests"
+  },
+  "errorRateLimitedMessage": "طلبات كثيرة جداً. الرجاء الانتظار قليلاً قبل البحث مرة أخرى.",
+  "@errorRateLimitedMessage": {
+    "description": "Error message - rate limit explanation"
+  },
+  "searchEmptyResultSubtitle": "جرّب كلمة مفتاحية أخرى",
+  "@searchEmptyResultSubtitle": {
+    "description": "Subtitle shown under the empty search result state on the home screen"
+  },
+  "actionPause": "إيقاف مؤقت",
+  "@actionPause": {
+    "description": "Action button - pause download"
+  },
+  "actionResume": "استئناف",
+  "@actionResume": {
+    "description": "Action button - resume download"
+  },
+  "actionCancel": "إلغاء",
+  "@actionCancel": {
+    "description": "Action button - cancel operation"
+  },
+  "actionSelectAll": "تحديد الكل",
+  "@actionSelectAll": {
+    "description": "Action button - select all items"
+  },
+  "actionDeselect": "إلغاء التحديد",
+  "@actionDeselect": {
+    "description": "Action button - deselect all"
+  },
+  "selectionSelected": "تم تحديد {count}",
+  "@selectionSelected": {
+    "description": "Selection count indicator",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionAllSelected": "تم اختيار جميع الأغاني",
+  "@selectionAllSelected": {
+    "description": "Status - all items selected"
+  },
+  "selectionSelectToDelete": "حدد الأغاني المراد حذفها",
+  "@selectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "searchSongs": "أغاني",
+  "@searchSongs": {
+    "description": "Search result category - songs"
+  },
+  "searchArtists": "فنانون",
+  "@searchArtists": {
+    "description": "Search result category - artists"
+  },
+  "searchAlbums": "ألبومات",
+  "@searchAlbums": {
+    "description": "Search result category - albums"
+  },
+  "searchPlaylists": "قوائم التشغيل",
+  "@searchPlaylists": {
+    "description": "Search result category - playlists"
+  },
+  "searchSortTitle": "فرز النتائج",
+  "@searchSortTitle": {
+    "description": "Bottom sheet title for search sort options"
+  },
+  "searchSortTitleAZ": "العنوان (أ-ي)",
+  "@searchSortTitleAZ": {
+    "description": "Sort option - title ascending"
+  },
+  "searchSortTitleZA": "العنوان (ي-أ)",
+  "@searchSortTitleZA": {
+    "description": "Sort option - title descending"
+  },
+  "searchSortArtistAZ": "الفنان (أ-ي)",
+  "@searchSortArtistAZ": {
+    "description": "Sort option - artist ascending"
+  },
+  "searchSortArtistZA": "الفنان (ي-أ)",
+  "@searchSortArtistZA": {
+    "description": "Sort option - artist descending"
+  },
+  "searchSortDateOldest": "تاريخ الإصدار (الأقدم)",
+  "@searchSortDateOldest": {
+    "description": "Sort option - oldest release first"
+  },
+  "searchSortDateNewest": "تاريخ الإصدار (الأحدث)",
+  "@searchSortDateNewest": {
+    "description": "Sort option - newest release first"
+  },
+  "tooltipPlay": "تشغيل",
+  "@tooltipPlay": {
+    "description": "Tooltip - play button"
+  },
+  "logTitle": "السجلات",
+  "@logTitle": {
+    "description": "Logs screen title"
+  },
+  "logCopied": "تم نسخ السجلات إلى الحافظة",
+  "@logCopied": {
+    "description": "Snackbar - logs copied"
+  },
+  "logSearchHint": "البحث في السجلات...",
+  "@logSearchHint": {
+    "description": "Log search placeholder"
+  },
+  "logFilterLevel": "المستوى",
+  "@logFilterLevel": {
+    "description": "Filter by log level"
+  },
+  "logFilterSection": "فرز",
+  "@logFilterSection": {
+    "description": "Filter section title"
+  },
+  "logShareLogs": "مشاركة السجلات",
+  "@logShareLogs": {
+    "description": "Share button tooltip"
+  },
+  "logClearLogs": "حذف السجل",
+  "@logClearLogs": {
+    "description": "Clear button tooltip"
+  },
+  "logClearLogsTitle": "حذف السجل",
+  "@logClearLogsTitle": {
+    "description": "Clear logs dialog title"
+  },
+  "logClearLogsMessage": "هل أنت متأكد من رغبتك في مسح جميع السجلات؟",
+  "@logClearLogsMessage": {
+    "description": "Clear logs confirmation message"
+  },
+  "logFilterBySeverity": "تصفية السجلات حسب الخطورة",
+  "@logFilterBySeverity": {
+    "description": "Filter dialog title"
+  },
+  "logNoLogsYet": "لا توجد سجلات بعد",
+  "@logNoLogsYet": {
+    "description": "Empty state title"
+  },
+  "logNoLogsYetSubtitle": "ستظهر السجلات هنا عند استخدام التطبيق",
+  "@logNoLogsYetSubtitle": {
+    "description": "Empty state subtitle"
+  },
+  "logEntriesFiltered": "الإدخالات ({count} تم تصفيتها)",
+  "@logEntriesFiltered": {
+    "description": "Log count with filter active",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logEntries": "الإدخالات ({count})",
+  "@logEntries": {
+    "description": "Total log count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionLyrics": "كلمات الاغنية",
+  "@sectionLyrics": {
+    "description": "Settings section header"
+  },
+  "lyricsKeepScreenOn": "إبقاء الشاشة مفعّلة أثناء عرض الكلمات",
+  "lyricsKeepScreenOnSubtitle": "يمنع إطفاء الشاشة أثناء فتح الكلمات، حتى عند إيقاف التشغيل مؤقتًا.",
+  "sectionColor": "اللون",
+  "@sectionColor": {
+    "description": "Settings section header"
+  },
+  "sectionTheme": "الثيم",
+  "@sectionTheme": {
+    "description": "Settings section header"
+  },
+  "sectionLanguage": "اللّغة",
+  "@sectionLanguage": {
+    "description": "Settings section header for language"
+  },
+  "appearanceLanguage": "لغة التطبيق",
+  "@appearanceLanguage": {
+    "description": "Language setting title"
+  },
+  "settingsAppearanceSubtitle": "السمة والألوان والعرض",
+  "@settingsAppearanceSubtitle": {
+    "description": "Appearance settings description"
+  },
+  "settingsLogsSubtitle": "عرض سجلات التطبيقات لتصحيح الأخطاء",
+  "@settingsLogsSubtitle": {
+    "description": "Logs settings description"
+  },
+  "pressBackAgainToExit": "اضغط رجوع مجددًا للخروج",
+  "@pressBackAgainToExit": {
+    "description": "Exit confirmation message"
+  },
+  "tracksCount": "{count, plural, zero {لا توجد أغاني محددة} two {أغنيتين} few {{count} أغانٍ} many {{count} أغانٍ}=1{أغنية واحدة} other{{count} أغانٍ}}",
+  "@tracksCount": {
+    "description": "Track count display",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trackMetadata": "البيانات الوصفية (Metadata)",
+  "@trackMetadata": {
+    "description": "Tab title - track metadata"
+  },
+  "trackLyrics": "كلمات الاغنية",
+  "@trackLyrics": {
+    "description": "Tab title - lyrics"
+  },
+  "trackAlbum": "الألبوم",
+  "@trackAlbum": {
+    "description": "Metadata label - album name"
+  },
+  "trackCopiedToClipboard": "تم النسخ إلى الحافظة",
+  "@trackCopiedToClipboard": {
+    "description": "Snackbar - content copied"
+  },
+  "snackbarDeleteTracksFailed": "تعذّر حذف {count} {count, plural, =1{مقطع} other{مقاطع}}. تحقق من إذن الوصول إلى التخزين وحاول مرة أخرى.",
+  "dateDaysAgo": "قبل {count} أيام",
+  "@dateDaysAgo": {
+    "description": "Relative date - days ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionDeleteSelected": "حذف المحدد",
+  "@collectionDeleteSelected": {
+    "description": "Button - delete selected tracks"
+  },
+  "collectionDeleteMessage": "حذف {count} {count, plural, zero {} one {أغنية} two {أغنيتين} few {أغانٍ} many {أغنية} other{الأغاني}} من التاريخ؟\n\nسيؤدي هذا أيضا إلى حذف الملفات من وحدة التخزين.",
+  "@collectionDeleteMessage": {
+    "description": "Delete confirmation with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionTapToSelect": "اضغط على المسارات لتحديد",
+  "@collectionTapToSelect": {
+    "description": "Selection hint"
+  },
+  "collectionDeleteCount": "تم حذف {count} {count, plural, zero {} one {أغنية} two {أغنيتين} few {أغانٍ} many {أغنية} other{أغانٍ}}",
+  "@collectionDeleteCount": {
+    "description": "Delete button text with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionSelectToDelete": "حدد الأغاني المراد حذفها",
+  "@collectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "collectionDiscHeader": "قرص {discNumber}",
+  "@collectionDiscHeader": {
+    "description": "Header for disc separator in multi-disc albums",
+    "placeholders": {
+      "discNumber": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "settingsLocalLibrary": "المكتبة المحلية",
+  "@settingsLocalLibrary": {
+    "description": "Settings menu item - local library"
+  },
+  "settingsLocalLibrarySubtitle": "فحص الموسيقى واكتشاف التكرارات",
+  "@settingsLocalLibrarySubtitle": {
+    "description": "Subtitle for local library settings"
+  },
+  "settingsCache": "التخزين والذاكرة المؤقتة",
+  "@settingsCache": {
+    "description": "Settings menu item - cache management"
+  },
+  "settingsCacheSubtitle": "عرض الحجم ومسح البيانات المخزنة مؤقتًا",
+  "@settingsCacheSubtitle": {
+    "description": "Subtitle for cache management menu"
+  },
+  "libraryTitle": "المكتبة المحلية",
+  "@libraryTitle": {
+    "description": "Library settings page title"
+  },
+  "libraryScanSettings": "إعدادات الفحص",
+  "@libraryScanSettings": {
+    "description": "Section header for scan settings"
+  },
+  "libraryFolderHint": "اضغط لاختيار المجلد",
+  "@libraryFolderHint": {
+    "description": "Placeholder when no folder selected"
+  },
+  "libraryAddFolder": "إضافة مجلد إلى المكتبة",
+  "@libraryAddFolder": {
+    "description": "Action to add another local library source"
+  },
+  "libraryAddFolderSubtitle": "التخزين الداخلي أو بطاقة SD أو SSD أو قرص خارجي آخر",
+  "@libraryAddFolderSubtitle": {
+    "description": "Supported storage locations for local library sources"
+  },
+  "librarySourceOffline": "غير متصل. أعد توصيل التخزين لاستعادة هذه المقاطع",
+  "@librarySourceOffline": {
+    "description": "Library source is temporarily disconnected"
+  },
+  "librarySourceDisabled": "معطَّل",
+  "@librarySourceDisabled": {
+    "description": "Library source has been disabled by the user"
+  },
+  "librarySourceScanCount": "تم فحص {scanned} من {total} ملفًا ({progress}%)",
+  "@librarySourceScanCount": {
+    "description": "Live progress for one library folder scan",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryExternalStorage": "تخزين خارجي",
+  "@libraryExternalStorage": {
+    "description": "Label for a removable or external library source"
+  },
+  "libraryRemoveFolder": "إزالة مجلد المكتبة",
+  "@libraryRemoveFolder": {
+    "description": "Action to remove one indexed library source"
+  },
+  "libraryRemoveFolderMessage": "إزالة هذا المجلد ومقاطعه المفهرسة من Sistrum؟ لن تُحذف ملفات الصوت من التخزين.",
+  "@libraryRemoveFolderMessage": {
+    "description": "Confirmation shown before removing a library source"
+  },
+  "libraryUnreadableFiles": "{count, plural, =1{تعذّرت قراءة ملف واحد} few{تعذّرت قراءة {count} ملفات} many{تعذّرت قراءة {count} ملفًا} other{تعذّرت قراءة {count} ملف}}",
+  "@libraryUnreadableFiles": {
+    "description": "Count of files the last scan of a library folder skipped because it could not read them",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryUnreadableFilesTitle": "ملفات تعذّرت قراءتها",
+  "@libraryUnreadableFilesTitle": {
+    "description": "Title of the list of files a library scan could not read, and the action that opens it"
+  },
+  "libraryUnreadableFilesSubtitle": "تم استبعاد هذه الملفات من مكتبتك. قد تكون تالفة أو ما زالت قيد التنزيل أو محجوبة من تطبيق التخزين.",
+  "@libraryUnreadableFilesSubtitle": {
+    "description": "Explanation above the list of files a library scan could not read"
+  },
+  "libraryUnreadableFilesAction": "عرض الملفات وأسباب تعذّرها",
+  "@libraryUnreadableFilesAction": {
+    "description": "Subtitle of the library folder action that lists unreadable files"
+  },
+  "libraryUnreadableFilesMore": "{count, plural, =1{ملف واحد آخر غير مدرج} other{{count} ملفات أخرى غير مدرجة}}",
+  "@libraryUnreadableFilesMore": {
+    "description": "Note below the unreadable files list when the scan skipped more files than it lists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryShowDuplicateIndicator": "إظهار مؤشر التكرار",
+  "@libraryShowDuplicateIndicator": {
+    "description": "Toggle for duplicate indicator in search"
+  },
+  "libraryShowDuplicateIndicatorSubtitle": "إظهار عند البحث عن المسارات الموجودة",
+  "@libraryShowDuplicateIndicatorSubtitle": {
+    "description": "Subtitle for duplicate indicator toggle"
+  },
+  "libraryAutoScan": "فحص تلقائي",
+  "@libraryAutoScan": {
+    "description": "Setting for automatic library scanning"
+  },
+  "libraryAutoScanSubtitle": "مسح مكتبتك تلقائياً للملفات الجديدة",
+  "@libraryAutoScanSubtitle": {
+    "description": "Subtitle for auto scan setting"
+  },
+  "libraryAutoScanOff": "إيقاف",
+  "@libraryAutoScanOff": {
+    "description": "Auto scan disabled"
+  },
+  "libraryAutoScanOnOpen": "كل مرة يتم فيها فتح التطبيق",
+  "@libraryAutoScanOnOpen": {
+    "description": "Auto scan when app opens"
+  },
+  "libraryAutoScanDaily": "يومياً",
+  "@libraryAutoScanDaily": {
+    "description": "Auto scan once per day"
+  },
+  "libraryAutoScanWeekly": "أسبوعيًا",
+  "@libraryAutoScanWeekly": {
+    "description": "Auto scan once per week"
+  },
+  "libraryActions": "الإجراءات",
+  "@libraryActions": {
+    "description": "Section header for library actions"
+  },
+  "libraryScan": "تفحص المكتبة",
+  "@libraryScan": {
+    "description": "Button to start library scan"
+  },
+  "libraryScanSubtitle": "البحث عن الملفات الصوتية",
+  "@libraryScanSubtitle": {
+    "description": "Subtitle for scan button"
+  },
+  "libraryScanSelectFolderFirst": "حدد مجلد أولاً",
+  "@libraryScanSelectFolderFirst": {
+    "description": "Message when trying to scan without folder"
+  },
+  "libraryCleanupMissingFiles": "تنظيف الملفات المفقودة",
+  "@libraryCleanupMissingFiles": {
+    "description": "Button to remove entries for missing files"
+  },
+  "libraryCleanupMissingFilesSubtitle": "إزالة المدخلات للملفات التي لم تعد موجودة",
+  "@libraryCleanupMissingFilesSubtitle": {
+    "description": "Subtitle for cleanup button"
+  },
+  "libraryClear": "مسح المكتبة",
+  "@libraryClear": {
+    "description": "Button to clear all library entries"
+  },
+  "libraryClearSubtitle": "إزالة جميع المسارات الممسوحة ضوئيا",
+  "@libraryClearSubtitle": {
+    "description": "Subtitle for clear button"
+  },
+  "libraryClearConfirmTitle": "مسح المكتبة",
+  "@libraryClearConfirmTitle": {
+    "description": "Dialog title for clear confirmation"
+  },
+  "libraryClearConfirmMessage": "سيؤدي هذا إلى إزالة جميع المسارات التي تم فحصها من مكتبتك. لن يتم حذف ملفات الموسيقى الفعلية الخاصة بك.",
+  "@libraryClearConfirmMessage": {
+    "description": "Dialog message for clear confirmation"
+  },
+  "libraryAbout": "حول المكتبة المحلية",
+  "@libraryAbout": {
+    "description": "Section header for about info"
+  },
+  "libraryAboutDescription": "افحص مجلدات موسيقاك واستعرض الوسوم المخزنة في ملفات الصوت المحلية. يدعم FLAC وALAC وM4A وMP3 وOpus وOGG وWAV وAIFF وAPE.",
+  "libraryTracksUnit": "{count, plural, zero {لا توجد أغاني محددة} one {أغنية واحدة} two {أغنيتين} few {{count} أغانٍ} many {{count} أغانٍ} other{{count} أغانٍ}}",
+  "@libraryTracksUnit": {
+    "description": "Unit label for tracks count (without the number itself)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryFilesUnit": "{count, plural, zero {} one {ملف} two {ملفات} few {ملفات} many {ملفات} other{ملفات}}",
+  "@libraryFilesUnit": {
+    "description": "Unit label for files count during library scanning",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryLastScanned": "آخر مسح: {time}",
+  "@libraryLastScanned": {
+    "description": "Last scan time display",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryLastScannedNever": "مطلقًا",
+  "@libraryLastScannedNever": {
+    "description": "Shown when library has never been scanned"
+  },
+  "libraryScanning": "جارٍ الفحص...",
+  "@libraryScanning": {
+    "description": "Status during scan"
+  },
+  "libraryScanFinalizing": "الانتهاء من المكتبة...",
+  "@libraryScanFinalizing": {
+    "description": "Status shown after file scanning finishes but library persistence is still running"
+  },
+  "libraryScanPaused": "الفحص متوقف مؤقتًا",
+  "@libraryScanPaused": {
+    "description": "Status shown while a library scan is paused by the user"
+  },
+  "libraryScanProgress": "{progress}% من ملفات {total}",
+  "@libraryScanProgress": {
+    "description": "Scan progress display",
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryRemovedMissingFiles": "إزالة الملفات المفقودة {count} من المكتبة",
+  "@libraryRemovedMissingFiles": {
+    "description": "Snackbar after cleanup",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryCleared": "تم مسح السجل",
+  "@libraryCleared": {
+    "description": "Snackbar after clearing library"
+  },
+  "libraryStorageAccessRequired": "إذن دخول وحدة التخزين مطلوب",
+  "@libraryStorageAccessRequired": {
+    "description": "Dialog title for storage permission"
+  },
+  "libraryStorageAccessMessage": "Sistrum يحتاج إلى الوصول إلى التخزين لمسح مكتبة الموسيقى الخاصة بك. الرجاء منح الإذن في الإعدادات.",
+  "@libraryStorageAccessMessage": {
+    "description": "Dialog message for storage permission"
+  },
+  "libraryFilterReset": "إعادة الضبط",
+  "@libraryFilterReset": {
+    "description": "Reset all filters button"
+  },
+  "libraryFilterFormat": "التنسيق",
+  "@libraryFilterFormat": {
+    "description": "Filter section - file format"
+  },
+  "timeJustNow": "الآن",
+  "@timeJustNow": {
+    "description": "Relative time - less than a minute ago"
+  },
+  "timeMinutesAgo": "{count, plural, =1{منذ دقيقة} other{منذ {count} دقيقة}}",
+  "@timeMinutesAgo": {
+    "description": "Relative time - minutes ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{count, plural, =1{منذ ساعة} other{منذ {count} ساعات}}",
+  "@timeHoursAgo": {
+    "description": "Relative time - hours ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tutorialSearchTitle": "البحث عن الموسيقى",
+  "@tutorialSearchTitle": {
+    "description": "Tutorial search page title"
+  },
+  "tutorialSearchDesc": "ابحث في الأغاني والفنانين والألبومات المحلية بعد فحص مكتبتك.",
+  "tutorialLibraryTitle": "مكتبتك",
+  "@tutorialLibraryTitle": {
+    "description": "Tutorial library page title"
+  },
+  "tutorialLibraryDesc": "تُنظَّم موسيقاك المفحوصة في أغانٍ وفنانين وألبومات وقوائم تشغيل.",
+  "tutorialLibraryTip1": "تصفّح المقاطع الموجودة على جهازك وابحث فيها",
+  "tutorialLibraryTip2": "اضغط على مقطع لتشغيله بالمشغّل المدمج",
+  "@tutorialLibraryTip2": {
+    "description": "Tutorial library tip 2"
+  },
+  "tutorialLibraryTip3": "تصفّح المقاطع والألبومات وقوائم التشغيل في العرض القائمة أو الشبكة",
+  "@tutorialLibraryTip3": {
+    "description": "Tutorial library tip 3"
+  },
+  "tutorialSettingsTitle": "خصّص تجربتك",
+  "@tutorialSettingsTitle": {
+    "description": "Tutorial settings page title"
+  },
+  "tutorialSettingsDesc": "اضبط التشغيل وفحص المكتبة والكلمات ومظهر Sistrum والتخزين المحلي.",
+  "tutorialSettingsTip1": "أدر مجلدات الموسيقى والوصول إلى الملفات المحلية",
+  "tutorialSettingsTip2": "اضبط تفضيلات المكتبة المحلية والتشغيل والمظهر.",
+  "@tutorialSettingsTip2": {
+    "description": "Tutorial settings tip 2"
+  },
+  "tutorialSettingsTip3": "خصّص سمة التطبيق ومظهره",
+  "@tutorialSettingsTip3": {
+    "description": "Tutorial settings tip 3"
+  },
+  "tutorialReadyMessage": "اختر مجلد موسيقى، وافحص مكتبتك، وابدأ الاستماع.",
+  "libraryForceFullScan": "فرض فحص كامل",
+  "@libraryForceFullScan": {
+    "description": "Button to force a complete rescan of library"
+  },
+  "libraryForceFullScanSubtitle": "إعادة فحص كل الملفات متجاهلًا الذاكرة المؤقتة",
+  "@libraryForceFullScanSubtitle": {
+    "description": "Subtitle for force full scan button"
+  },
+  "cacheTitle": "التخزين والذاكرة المؤقتة",
+  "@cacheTitle": {
+    "description": "Cache management page title"
+  },
+  "cacheSummaryTitle": "نظرة عامة على الذاكرة المؤقتة",
+  "@cacheSummaryTitle": {
+    "description": "Heading for cache summary card"
+  },
+  "cacheSummarySubtitle": "مسح الذاكرة المؤقتة يُبقي ملفات موسيقاك الأصلية.",
+  "cacheEstimatedTotal": "الاستخدام التقديري للذاكرة المؤقتة: {size}",
+  "@cacheEstimatedTotal": {
+    "description": "Total cache size shown in summary",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheSectionStorage": "البيانات المخزنة مؤقتًا",
+  "@cacheSectionStorage": {
+    "description": "Section header for cache entries"
+  },
+  "cacheSectionMaintenance": "الصيانة",
+  "@cacheSectionMaintenance": {
+    "description": "Section header for cleanup actions"
+  },
+  "cacheAppDirectory": "مجلد الذاكرة المؤقتة للتطبيق",
+  "@cacheAppDirectory": {
+    "description": "Cache item title for app cache directory"
+  },
+  "cacheAppDirectoryDesc": "استجابات HTTP وبيانات WebView وبيانات مؤقتة أخرى للتطبيق.",
+  "@cacheAppDirectoryDesc": {
+    "description": "Description of what app cache directory contains"
+  },
+  "cacheTempDirectory": "مجلد مؤقت",
+  "@cacheTempDirectory": {
+    "description": "Cache item title for temporary files directory"
+  },
+  "cacheTempDirectoryDesc": "ملفات مؤقتة للصور المصغرة المحلية ومعالجة الصوت.",
+  "cacheLibraryCover": "ذاكرة أغلفة المكتبة",
+  "@cacheLibraryCover": {
+    "description": "Cache item title for local library cover art images"
+  },
+  "cacheLibraryCoverDesc": "أغلفة مستخرجة من ملفات الموسيقى المحلية. ستُستخرج مجددًا عند الفحص التالي.",
+  "@cacheLibraryCoverDesc": {
+    "description": "Description of what library cover cache contains"
+  },
+  "libraryPlaybackNormalization": "تسوية مستوى الصوت",
+  "@libraryPlaybackNormalization": {
+    "description": "Toggle title for ReplayGain playback normalization in the built-in player"
+  },
+  "libraryPlaybackNormalizationSubtitle": "يوازن مستوى الصوت بين المقاطع باستخدام وسوم ReplayGain أو R128 عند وجودها",
+  "@libraryPlaybackNormalizationSubtitle": {
+    "description": "Subtitle explaining playback volume normalization"
+  },
+  "cacheAudioAnalysis": "ذاكرة تحليل الصوت",
+  "@cacheAudioAnalysis": {
+    "description": "Cache item title for saved audio analysis results"
+  },
+  "cacheAudioAnalysisDesc": "المخططات الطيفية ونتائج التحليل المحفوظة. ستُعاد عند الفتح التالي.",
+  "@cacheAudioAnalysisDesc": {
+    "description": "Description of what audio analysis cache contains"
+  },
+  "cacheCleanupUnusedDesc": "أزل إدخالات المكتبة التي لم تعد ملفاتها المحلية موجودة.",
+  "cacheNoData": "لا توجد بيانات مخزنة مؤقتًا",
+  "@cacheNoData": {
+    "description": "Label when cache category has no data"
+  },
+  "cacheSizeWithFiles": "{size} في {count} ملفًا",
+  "@cacheSizeWithFiles": {
+    "description": "Cache size and file count",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheClearSuccess": "تم المسح: {target}",
+  "@cacheClearSuccess": {
+    "description": "Snackbar after clearing selected cache",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheClearConfirmTitle": "مسح الذاكرة المؤقتة؟",
+  "@cacheClearConfirmTitle": {
+    "description": "Dialog title before clearing one cache category"
+  },
+  "cacheClearConfirmMessage": "هل تريد مسح البيانات المخزنة مؤقتًا لـ {target}؟ ستبقى ملفات الموسيقى الأصلية.",
+  "cacheClearAllConfirmTitle": "مسح كل الذاكرة المؤقتة؟",
+  "@cacheClearAllConfirmTitle": {
+    "description": "Dialog title before clearing all caches"
+  },
+  "cacheClearAllConfirmMessage": "هل تريد مسح جميع فئات الذاكرة المؤقتة في هذه الصفحة؟ ستبقى ملفات الموسيقى الأصلية.",
+  "cacheClearAll": "مسح كل الذاكرة المؤقتة",
+  "@cacheClearAll": {
+    "description": "Button label to clear all caches"
+  },
+  "cacheCleanupUnused": "تنظيف البيانات غير المستخدمة",
+  "@cacheCleanupUnused": {
+    "description": "Action title for cleaning unused entries"
+  },
+  "cacheCleanupUnusedSubtitle": "أزل الملفات المحلية المفقودة من فهرس المكتبة",
+  "cacheRefreshStats": "تحديث الإحصاءات",
+  "@cacheRefreshStats": {
+    "description": "Button label to refresh cache statistics"
+  },
+  "trackEditMetadata": "تعديل البيانات الوصفية",
+  "@trackEditMetadata": {
+    "description": "Menu action - edit embedded metadata"
+  },
+  "audioBitrate": "معدل البت",
+  "@audioBitrate": {
+    "description": "Label for bitrate selection"
+  },
+  "actionCreate": "إنشاء",
+  "@actionCreate": {
+    "description": "Generic action button - create"
+  },
+  "collectionLoved": "الأغاني المحبوبة",
+  "@collectionLoved": {
+    "description": "Custom folder for favorite tracks"
+  },
+  "collectionFavoriteArtists": "الفنانون المفضّلون",
+  "@collectionFavoriteArtists": {
+    "description": "Custom folder for favorite artists"
+  },
+  "collectionPlaylist": "قائمة تشغيل",
+  "@collectionPlaylist": {
+    "description": "Single playlist label"
+  },
+  "collectionAddToPlaylist": "إضافة إلى قائمة التشغيل",
+  "@collectionAddToPlaylist": {
+    "description": "Action to add a track to user playlist"
+  },
+  "collectionCreatePlaylist": "إنشاء قائمة تشغيل",
+  "@collectionCreatePlaylist": {
+    "description": "Action to create a new playlist"
+  },
+  "collectionNoPlaylistsYet": "لا توجد قوائم تشغيل بعد",
+  "@collectionNoPlaylistsYet": {
+    "description": "Empty state title when user has no playlists"
+  },
+  "collectionPlaylistTracks": "{count, plural, zero {لا توجد أغاني محددة} one {{count} مسارات} two {أغنيتين} few {{count} أغانٍ} many {{count} أغانٍ}=1{أغنية واحدة} other{{count} أغانٍ}}",
+  "@collectionPlaylistTracks": {
+    "description": "Track count label for custom playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedToPlaylist": "أُضيف إلى «{playlistName}»",
+  "@collectionAddedToPlaylist": {
+    "description": "Snackbar after adding track to playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAlreadyInPlaylist": "موجود بالفعل في «{playlistName}»",
+  "@collectionAlreadyInPlaylist": {
+    "description": "Snackbar when track already exists in playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionPlaylistNameHint": "اسم قائمة التشغيل",
+  "@collectionPlaylistNameHint": {
+    "description": "Hint text for playlist name input"
+  },
+  "collectionPlaylistNameRequired": "اسم قائمة التشغيل مطلوب",
+  "@collectionPlaylistNameRequired": {
+    "description": "Validation error for empty playlist name"
+  },
+  "collectionRenamePlaylist": "إعادة تسمية قائمة التشغيل",
+  "@collectionRenamePlaylist": {
+    "description": "Action to rename playlist"
+  },
+  "collectionDeletePlaylist": "حذف قائمة التشغيل",
+  "@collectionDeletePlaylist": {
+    "description": "Action to delete playlist"
+  },
+  "collectionPlaylistRenamed": "أُعيدت تسمية قائمة التشغيل",
+  "@collectionPlaylistRenamed": {
+    "description": "Snackbar after renaming playlist"
+  },
+  "collectionRemovedTracks": "{count, plural, =1{تمت إزالة مقطع واحد} other{تمت إزالة {count} مقاطع}}",
+  "collectionLovedEmptyTitle": "لا توجد أغانٍ مفضلة بعد",
+  "@collectionLovedEmptyTitle": {
+    "description": "Loved empty state title"
+  },
+  "collectionLovedEmptySubtitle": "اضغط على القلب في المقاطع لحفظ مفضلاتك",
+  "@collectionLovedEmptySubtitle": {
+    "description": "Loved empty state subtitle"
+  },
+  "collectionFavoriteArtistsEmptyTitle": "لا يوجد فنانون مفضلون بعد",
+  "@collectionFavoriteArtistsEmptyTitle": {
+    "description": "Favorite artists empty state title"
+  },
+  "collectionFavoriteArtistsEmptySubtitle": "اضغط على القلب في صفحة الفنان لتظهر هنا",
+  "@collectionFavoriteArtistsEmptySubtitle": {
+    "description": "Favorite artists empty state subtitle"
+  },
+  "collectionPlaylistEmptyTitle": "قائمة التشغيل فارغة",
+  "@collectionPlaylistEmptyTitle": {
+    "description": "Playlist empty state title"
+  },
+  "collectionPlaylistEmptySubtitle": "اضغط مطولًا على + في أي مقطع لإضافته هنا",
+  "@collectionPlaylistEmptySubtitle": {
+    "description": "Playlist empty state subtitle"
+  },
+  "collectionRemoveFromPlaylist": "إزالة من قائمة التشغيل",
+  "@collectionRemoveFromPlaylist": {
+    "description": "Tooltip for removing track from playlist"
+  },
+  "collectionRemoveFromFolder": "إزالة من المجلد",
+  "@collectionRemoveFromFolder": {
+    "description": "Tooltip for removing track from Loved folder"
+  },
+  "collectionRemovedFromFavoriteArtists": "أُزيل «{artistName}» من الفنانين المفضلين",
+  "@collectionRemovedFromFavoriteArtists": {
+    "description": "Snackbar after removing artist from favorite artists",
+    "placeholders": {
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "trackOptionAddToLoved": "إضافة إلى المفضلة",
+  "@trackOptionAddToLoved": {
+    "description": "Bottom sheet action label - add track to loved folder"
+  },
+  "trackOptionRemoveFromLoved": "إزالة من المفضلة",
+  "@trackOptionRemoveFromLoved": {
+    "description": "Bottom sheet action label - remove track from loved folder"
+  },
+  "artistOptionRemoveFromFavorites": "إزالة من الفنانين المفضلين",
+  "@artistOptionRemoveFromFavorites": {
+    "description": "Action label - remove artist from favorite artists"
+  },
+  "collectionPlaylistChangeCover": "تغيير صورة الغلاف",
+  "@collectionPlaylistChangeCover": {
+    "description": "Bottom sheet action to pick a custom cover image for a playlist"
+  },
+  "collectionPlaylistRemoveCover": "إزالة صورة الغلاف",
+  "@collectionPlaylistRemoveCover": {
+    "description": "Bottom sheet action to remove custom cover image from a playlist"
+  },
+  "settingsBackup": "النسخ الاحتياطي والاستعادة",
+  "@settingsBackup": {
+    "description": "Settings menu item - backup and restore page"
+  },
+  "settingsBackupSubtitle": "انقل مكتبتك وسجلك وإعداداتك إلى جهاز جديد",
+  "@settingsBackupSubtitle": {
+    "description": "Subtitle for backup and restore settings item"
+  },
+  "backupTitle": "النسخ الاحتياطي والاستعادة",
+  "@backupTitle": {
+    "description": "App bar title for the backup and restore page"
+  },
+  "backupExportSectionTitle": "إنشاء نسخة احتياطية",
+  "@backupExportSectionTitle": {
+    "description": "Section title for the export/backup card"
+  },
+  "backupExportSectionDescription": "احفظ الإعدادات والملفات الشخصية المحلية والمجموعات وسجلات المكتبة القديمة الاختيارية في ملف نسخ احتياطي.",
+  "backupExportButton": "إنشاء ملف نسخة احتياطية",
+  "@backupExportButton": {
+    "description": "Button to create and share a backup file"
+  },
+  "backupImportSectionTitle": "استعادة نسخة احتياطية",
+  "@backupImportSectionTitle": {
+    "description": "Section title for the import/restore card"
+  },
+  "backupImportSectionDescription": "اختر ملف نسخة احتياطية لاستعادة بياناتك. سيستبدل هذا الإعدادات والسجل والمكتبة الحالية على هذا الجهاز.",
+  "@backupImportSectionDescription": {
+    "description": "Description for the restore action"
+  },
+  "backupImportButton": "اختيار ملف النسخة الاحتياطية",
+  "@backupImportButton": {
+    "description": "Button to pick a backup file to restore"
+  },
+  "backupCreated": "تم إنشاء النسخة الاحتياطية",
+  "@backupCreated": {
+    "description": "Snackbar after a backup file is created"
+  },
+  "backupCreateFailed": "تعذّر إنشاء النسخة الاحتياطية",
+  "@backupCreateFailed": {
+    "description": "Snackbar when backup creation fails"
+  },
+  "backupTooLarge": "هذه النسخة الاحتياطية كبيرة جدًا للاستعادة. ضمّن فئات أقل وحاول مرة أخرى.",
+  "backupRestorePartiallyFailed": "فشلت استعادة النسخة الاحتياطية. تمت استعادة: {categories}",
+  "backupListeningStatisticsExcluded": "لا تتضمن إحصاءات الاستماع وعدد مرات التشغيل.",
+  "backupRestoreConfirmTitle": "استعادة هذه النسخة الاحتياطية؟",
+  "@backupRestoreConfirmTitle": {
+    "description": "Confirmation dialog title before restoring a backup"
+  },
+  "backupRestoreConfirmButton": "استعادة",
+  "@backupRestoreConfirmButton": {
+    "description": "Confirm button to proceed with restore"
+  },
+  "backupRestored": "تمت استعادة النسخة الاحتياطية بنجاح",
+  "@backupRestored": {
+    "description": "Snackbar after a successful restore"
+  },
+  "backupRestoreFailed": "تعذّرت استعادة النسخة الاحتياطية",
+  "@backupRestoreFailed": {
+    "description": "Snackbar when restore fails"
+  },
+  "backupInvalidFile": "هذا الملف ليس نسخة احتياطية صالحة من Sistrum",
+  "@backupInvalidFile": {
+    "description": "Snackbar when the chosen file is not a valid backup"
+  },
+  "backupRestoreRestartHint": "أعد تشغيل التطبيق للتأكد من تطبيق كل التغييرات.",
+  "@backupRestoreRestartHint": {
+    "description": "Hint shown after restoring that an app restart is recommended"
+  },
+  "backupContentsTitle": "محتويات النسخة الاحتياطية",
+  "@backupContentsTitle": {
+    "description": "Header above the list summarizing what the backup contains"
+  },
+  "backupSettingsOnly": "الإعدادات فقط",
+  "backupSelectCollections": "مجموعات المكتبة",
+  "backupSelectCollectionsDescription": "المقاطع المفضلة والفنانون المفضلون وقوائم التشغيل وأغلفتها.",
+  "backupSelectedExportDescription": "احفظ الفئات المحددة في ملف نسخة احتياطية. لا تتضمن ملفات الصوت.",
+  "backupSelectAtLeastOne": "حدّد فئة واحدة على الأقل لإنشاء نسخة احتياطية.",
+  "backupSelectedRestoreMessage": "ستُستعاد الفئات المدرجة أدناه فقط. ستبقى الفئات غير المتضمنة في هذه النسخة دون تغيير.",
+  "backupContentsSettings": "إعدادات التطبيق",
+  "@backupContentsSettings": {
+    "description": "Backup contents row label for settings"
+  },
+  "backupContentsLiked": "{count} {count, plural, =1{مقطع مفضّل} other{مقطعًا مفضّلًا}}",
+  "@backupContentsLiked": {
+    "description": "Backup contents row for liked tracks count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsPlaylists": "{count, plural, =1{قائمة تشغيل واحدة} other{{count} قوائم تشغيل}}",
+  "@backupContentsPlaylists": {
+    "description": "Backup contents row for playlist count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsArtists": "{count, plural, =1{فنان مفضّل واحد} other{{count} فنانين مفضلين}}",
+  "@backupContentsArtists": {
+    "description": "Backup contents row for favorite artists count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarRemovedTracksFromLoved": "أُزيلت {count} مقاطع من المفضلة",
+  "@snackbarRemovedTracksFromLoved": {
+    "description": "Snackbar after removing multiple tracks from Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarAddedTracksToLoved": "أُضيفت {count} مقاطع إلى المفضلة",
+  "@snackbarAddedTracksToLoved": {
+    "description": "Snackbar after adding multiple tracks to Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeGoToAlbum": "الانتقال إلى الألبوم",
+  "@homeGoToAlbum": {
+    "description": "Context menu item to navigate to the album page"
+  },
+  "snackbarMetadataSaved": "تم حفظ البيانات الوصفية بنجاح",
+  "@snackbarMetadataSaved": {
+    "description": "Snackbar after successfully saving track metadata"
+  },
+  "snackbarError": "خطأ: {error}",
+  "@snackbarError": {
+    "description": "Generic error snackbar with error detail",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTracksFoundForAlbum": "لم يُعثر على مقاطع لهذا الألبوم",
+  "@noTracksFoundForAlbum": {
+    "description": "Empty state message when an album has no tracks"
+  },
+  "snackbarUnsupportedAudioFormat": "تنسيق صوت غير مدعوم",
+  "@snackbarUnsupportedAudioFormat": {
+    "description": "Snackbar when the audio format is not supported for the requested operation"
+  },
+  "cacheRefresh": "تحديث",
+  "@cacheRefresh": {
+    "description": "Tooltip for refresh button on cache management page"
+  },
+  "editMetadataFieldTitle": "العنوان",
+  "@editMetadataFieldTitle": {
+    "description": "Chip label for title field in auto-fill selector"
+  },
+  "editMetadataFieldArtist": "الفنان",
+  "@editMetadataFieldArtist": {
+    "description": "Chip label for artist field in auto-fill selector"
+  },
+  "editMetadataFieldAlbum": "الألبوم",
+  "@editMetadataFieldAlbum": {
+    "description": "Chip label for album field in auto-fill selector"
+  },
+  "editMetadataFieldAlbumArtist": "فنان الألبوم",
+  "@editMetadataFieldAlbumArtist": {
+    "description": "Chip label for album artist field in auto-fill selector"
+  },
+  "editMetadataFieldDate": "التاريخ",
+  "@editMetadataFieldDate": {
+    "description": "Chip label for date field in auto-fill selector"
+  },
+  "editMetadataFieldTrackNum": "رقم المقطع",
+  "@editMetadataFieldTrackNum": {
+    "description": "Chip label for track number field in auto-fill selector"
+  },
+  "editMetadataFieldDiscNum": "رقم القرص",
+  "@editMetadataFieldDiscNum": {
+    "description": "Chip label for disc number field in auto-fill selector"
+  },
+  "editMetadataFieldGenre": "النوع",
+  "@editMetadataFieldGenre": {
+    "description": "Chip label for genre field in auto-fill selector"
+  },
+  "editMetadataFieldIsrc": "ISRC",
+  "@editMetadataFieldIsrc": {
+    "description": "Chip label for ISRC field in auto-fill selector"
+  },
+  "editMetadataFieldLabel": "تصنيف",
+  "@editMetadataFieldLabel": {
+    "description": "Chip label for label field in auto-fill selector"
+  },
+  "editMetadataFieldCopyright": "حقوق الطبع و النشر",
+  "@editMetadataFieldCopyright": {
+    "description": "Chip label for copyright field in auto-fill selector"
+  },
+  "editMetadataFieldCover": "غلاف الألبوم",
+  "@editMetadataFieldCover": {
+    "description": "Chip label for cover art field in auto-fill selector"
+  },
+  "queueFilteringIndicator": "جارٍ التصفية...",
+  "@queueFilteringIndicator": {
+    "description": "Shown while filter results are being computed"
+  },
+  "queueTrackCount": "{count, plural, zero {لا توجد أغاني محددة} one {{count} مسارات} two {أغنيتين} few {{count} أغانٍ} many {{count} أغانٍ}=1{أغنية واحدة} other{{count} أغانٍ}}",
+  "@queueTrackCount": {
+    "description": "Track count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueAlbumCount": "{count, plural, =1{ألبوم واحد} other{{count} ألبومات}}",
+  "@queueAlbumCount": {
+    "description": "Album count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyAlbums": "لا توجد ألبومات محلية",
+  "queueEmptyAlbumsSubtitle": "افحص مجلد موسيقى لإضافة ألبومات",
+  "queueEmptySingles": "لا توجد أغانٍ منفردة محلية",
+  "queueEmptySinglesSubtitle": "تظهر هنا المقاطع المنفردة المفحوصة",
+  "queuePlaylistCount": "{count, plural, =1{قائمة تشغيل واحدة} other{{count} قوائم تشغيل}}",
+  "@queuePlaylistCount": {
+    "description": "Playlist count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyPlaylistsSubtitle": "أنشئ قائمة تشغيل لتنظيم مقاطعك",
+  "@queueEmptyPlaylistsSubtitle": {
+    "description": "Empty state subtitle for the playlists library view"
+  },
+  "libraryEmpty": "لا توجد مقاطع محلية",
+  "libraryEmptySubtitle": "افحص مجلد موسيقى لملء مكتبتك",
+  "selectionAllPlaylistsSelected": "تم تحديد كل قوائم التشغيل",
+  "@selectionAllPlaylistsSelected": {
+    "description": "Shown when all playlists are selected in selection mode"
+  },
+  "selectionTapPlaylistsToSelect": "اضغط على قوائم التشغيل لتحديدها",
+  "@selectionTapPlaylistsToSelect": {
+    "description": "Hint shown in playlist selection mode"
+  },
+  "selectionSelectPlaylistsToDelete": "حدّد قوائم التشغيل لحذفها",
+  "@selectionSelectPlaylistsToDelete": {
+    "description": "Hint shown when no playlists are selected for deletion"
+  },
+  "audioAnalysisTitle": "تحليل جودة الصوت",
+  "@audioAnalysisTitle": {
+    "description": "Title for audio analysis section"
+  },
+  "audioAnalysisDescription": "تحقّق من الجودة بلا فقد عبر تحليل الطيف",
+  "@audioAnalysisDescription": {
+    "description": "Description for audio analysis tap-to-analyze prompt"
+  },
+  "audioAnalysisAnalyzing": "جارٍ تحليل الصوت...",
+  "@audioAnalysisAnalyzing": {
+    "description": "Loading text while analyzing audio"
+  },
+  "audioAnalysisSampleRate": "معدل العينة",
+  "@audioAnalysisSampleRate": {
+    "description": "Sample rate metric label"
+  },
+  "audioAnalysisCodec": "الترميز",
+  "@audioAnalysisCodec": {
+    "description": "Audio codec metric label"
+  },
+  "audioAnalysisContainer": "الحاوية",
+  "@audioAnalysisContainer": {
+    "description": "Audio container metric label"
+  },
+  "audioAnalysisDecodedFormat": "التنسيق بعد فك الترميز",
+  "@audioAnalysisDecodedFormat": {
+    "description": "Decoded sample format metric label"
+  },
+  "audioAnalysisBitDepth": "عمق البت",
+  "@audioAnalysisBitDepth": {
+    "description": "Bit depth metric label"
+  },
+  "audioAnalysisChannels": "القنوات",
+  "@audioAnalysisChannels": {
+    "description": "Channels metric label"
+  },
+  "audioAnalysisDuration": "المدة",
+  "@audioAnalysisDuration": {
+    "description": "Duration metric label"
+  },
+  "audioAnalysisNyquist": "Nyquist",
+  "@audioAnalysisNyquist": {
+    "description": "Nyquist frequency metric label"
+  },
+  "audioAnalysisFileSize": "الحجم",
+  "@audioAnalysisFileSize": {
+    "description": "File size metric label"
+  },
+  "audioAnalysisDynamicRange": "المدى الديناميكي",
+  "@audioAnalysisDynamicRange": {
+    "description": "Dynamic range metric label"
+  },
+  "audioAnalysisPeak": "الذروة",
+  "@audioAnalysisPeak": {
+    "description": "Peak amplitude metric label"
+  },
+  "audioAnalysisRms": "RMS",
+  "@audioAnalysisRms": {
+    "description": "RMS level metric label"
+  },
+  "audioAnalysisLufs": "LUFS",
+  "@audioAnalysisLufs": {
+    "description": "Integrated loudness metric label"
+  },
+  "audioAnalysisTruePeak": "الذروة الحقيقية",
+  "@audioAnalysisTruePeak": {
+    "description": "True peak metric label"
+  },
+  "audioAnalysisClipping": "القص",
+  "@audioAnalysisClipping": {
+    "description": "Clipping metric label"
+  },
+  "audioAnalysisNoClipping": "لا يوجد قص",
+  "@audioAnalysisNoClipping": {
+    "description": "Displayed when no clipped samples were detected"
+  },
+  "audioAnalysisSpectralCutoff": "قطع الطيف",
+  "@audioAnalysisSpectralCutoff": {
+    "description": "Estimated spectral cutoff metric label"
+  },
+  "audioAnalysisCutoffNotDetected": "غير مكتشف",
+  "@audioAnalysisCutoffNotDetected": {
+    "description": "Displayed when no reliable broadband spectral cutoff can be detected"
+  },
+  "audioAnalysisChannelStats": "إحصاءات لكل قناة",
+  "@audioAnalysisChannelStats": {
+    "description": "Per-channel audio analysis section label"
+  },
+  "audioAnalysisSamples": "العينات",
+  "@audioAnalysisSamples": {
+    "description": "Total samples metric label"
+  },
+  "audioAnalysisRescan": "إعادة التحليل",
+  "@audioAnalysisRescan": {
+    "description": "Tooltip/label for the button that re-runs the audio analysis, discarding cached results"
+  },
+  "audioAnalysisSaveSpectrogram": "حفظ مخطط الطيف",
+  "audioAnalysisSpectrogramSaved": "تم حفظ مخطط الطيف في {fileName}",
+  "audioAnalysisSpectrogramSaveFailed": "تعذّر حفظ مخطط الطيف",
+  "audioAnalysisRescanning": "جارٍ إعادة تحليل الصوت...",
+  "@audioAnalysisRescanning": {
+    "description": "Loading text while audio is being re-analyzed after an explicit refresh"
+  },
+  "metadataSaveFailedFfmpeg": "تعذّر حفظ البيانات الوصفية عبر FFmpeg",
+  "@metadataSaveFailedFfmpeg": {
+    "description": "Snackbar error when FFmpeg fails to write metadata"
+  },
+  "metadataSaveFailedStorage": "تعذّرت كتابة البيانات الوصفية إلى التخزين",
+  "@metadataSaveFailedStorage": {
+    "description": "Snackbar error when writing metadata file back to storage fails"
+  },
+  "notifScanningLibrary": "جارٍ فحص المكتبة المحلية",
+  "@notifScanningLibrary": {
+    "description": "Notification title while scanning local library"
+  },
+  "notifLibraryScanProgressWithTotal": "{scanned}/{total} ملفًا • {percentage}%",
+  "@notifLibraryScanProgressWithTotal": {
+    "description": "Notification body for library scan progress when total is known",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percentage": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanProgressNoTotal": "تم فحص {scanned} ملفًا",
+  "@notifLibraryScanProgressNoTotal": {
+    "description": "Notification body for library scan progress when total is unknown",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanComplete": "اكتمل فحص المكتبة",
+  "@notifLibraryScanComplete": {
+    "description": "Notification title when library scan finishes"
+  },
+  "notifLibraryScanCompleteBody": "تمت فهرسة {count} مقاطع",
+  "@notifLibraryScanCompleteBody": {
+    "description": "Notification body for library scan complete - number of indexed tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanErrors": "{count} أخطاء",
+  "@notifLibraryScanErrors": {
+    "description": "Library scan complete suffix - error count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanFailed": "فشل فحص المكتبة",
+  "@notifLibraryScanFailed": {
+    "description": "Notification title when library scan fails"
+  },
+  "notifLibraryScanInterruptedBody": "توقف فحص المكتبة السابق. افحص المجلد مرة أخرى للمتابعة. المقاطع المفهرسة ما تزال متاحة.",
+  "notifLibraryScanCancelled": "أُلغي فحص المكتبة",
+  "@notifLibraryScanCancelled": {
+    "description": "Notification title when library scan is cancelled by the user"
+  },
+  "notifLibraryScanStopped": "توقّف الفحص قبل الاكتمال.",
+  "@notifLibraryScanStopped": {
+    "description": "Notification body when library scan is cancelled"
+  },
+  "notifLibraryScanPaused": "الفحص متوقف مؤقتًا",
+  "@notifLibraryScanPaused": {
+    "description": "Notification title when the user pauses a library scan"
+  },
+  "notifLibraryScanPausedBody": "تم فحص {count} ملفًا. استأنف من إعدادات المكتبة المحلية للمتابعة من هنا.",
+  "@notifLibraryScanPausedBody": {
+    "description": "Notification body for a paused library scan - files scanned so far",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSearchHintDefault": "ابحث في مكتبتك...",
+  "@homeSearchHintDefault": {
+    "description": "Default placeholder for the main search field on Home"
+  },
+  "tutorialSearchHint": "ابحث في مكتبتك...",
+  "@tutorialSearchHint": {
+    "description": "Placeholder shown in the tutorial search demo"
+  },
+  "trackCoverNoEmbeddedArt": "لم يُعثر على غلاف ألبوم مضمّن",
+  "@trackCoverNoEmbeddedArt": {
+    "description": "Message shown when a track file has no embedded cover art"
+  },
+  "trackCoverReplace": "استبدال الغلاف",
+  "@trackCoverReplace": {
+    "description": "Button label for replacing selected cover art"
+  },
+  "trackCoverPick": "اختيار غلاف",
+  "@trackCoverPick": {
+    "description": "Button label for selecting cover art"
+  },
+  "trackCoverClearSelected": "مسح الغلاف المحدد",
+  "@trackCoverClearSelected": {
+    "description": "Tooltip for clearing the newly selected cover art"
+  },
+  "trackCoverCurrent": "الغلاف الحالي",
+  "@trackCoverCurrent": {
+    "description": "Label for the currently embedded cover preview"
+  },
+  "trackCoverSelected": "الغلاف المحدد",
+  "@trackCoverSelected": {
+    "description": "Label for the newly selected cover preview"
+  },
+  "trackCoverReplaceNotice": "سيحل الغلاف المحدد محل الغلاف الحالي عند النقر على حفظ.",
+  "@trackCoverReplaceNotice": {
+    "description": "Notice shown when a new cover has been selected but not saved yet"
+  },
+  "nowPlayingRepeatOff": "التكرار متوقف",
+  "@nowPlayingRepeatOff": {
+    "description": "Repeat toggle tooltip when repeat is disabled"
+  },
+  "nowPlayingRepeatAll": "تكرار الكل",
+  "@nowPlayingRepeatAll": {
+    "description": "Repeat toggle tooltip when the whole queue repeats"
+  },
+  "nowPlayingRepeatOne": "تكرار مقطع واحد",
+  "@nowPlayingRepeatOne": {
+    "description": "Repeat toggle tooltip when the current track repeats"
+  },
+  "logAutoScrollOn": "التمرير التلقائي مفعّل",
+  "@logAutoScrollOn": {
+    "description": "Tooltip when auto-scroll is enabled on the log screen"
+  },
+  "logAutoScrollOff": "التمرير التلقائي متوقف",
+  "@logAutoScrollOff": {
+    "description": "Tooltip when auto-scroll is disabled on the log screen"
+  },
+  "logCopyLogs": "نسخ السجلات",
+  "@logCopyLogs": {
+    "description": "Tooltip for copying logs"
+  },
+  "logClearSearch": "مسح البحث",
+  "@logClearSearch": {
+    "description": "Tooltip for clearing the log search field"
+  },
+  "clickableInformationUnavailable": "معلومات {type} غير متاحة",
+  "@clickableInformationUnavailable": {
+    "description": "Snackbar shown when clickable metadata cannot open a destination",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yOpenAlbumByArtistTrackCount": "فتح الألبوم {albumName} للفنان {artistName}، {trackCount} مقاطع",
+  "@a11yOpenAlbumByArtistTrackCount": {
+    "description": "Accessibility label for opening an album item with track count",
+    "placeholders": {
+      "albumName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      },
+      "trackCount": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsLyrics": "كلمات الأغنية",
+  "@settingsLyrics": {
+    "description": "Settings menu item - lyrics settings"
+  },
+  "settingsLyricsSubtitle": "الكلمات المحلية ووضع الحفظ وحجم النص",
+  "editMetadataFieldDateHint": "YYYY-MM-DD أو YYYY",
+  "@editMetadataFieldDateHint": {
+    "description": "Hint text for the edit metadata date field"
+  },
+  "editMetadataFieldTrackTotal": "إجمالي المقاطع",
+  "@editMetadataFieldTrackTotal": {
+    "description": "Label for total tracks field in the edit metadata sheet"
+  },
+  "editMetadataFieldDiscTotal": "إجمالي الأقراص",
+  "@editMetadataFieldDiscTotal": {
+    "description": "Label for total discs field in the edit metadata sheet"
+  },
+  "editMetadataFieldComposer": "الملحن",
+  "@editMetadataFieldComposer": {
+    "description": "Label for composer field in the edit metadata sheet"
+  },
+  "editMetadataFieldComment": "تعليق",
+  "@editMetadataFieldComment": {
+    "description": "Label for comment field in the edit metadata sheet"
+  },
+  "trackAlbumType": "نوع الإصدار",
+  "@trackAlbumType": {
+    "description": "Label for an album or release type metadata value"
+  },
+  "editMetadataFieldAlbumTypeHint": "ألبوم، سингل، EP، مجموعة...",
+  "@editMetadataFieldAlbumTypeHint": {
+    "description": "Hint for the release type metadata field"
+  },
+  "editMetadataFieldExplicit": "صريح",
+  "@editMetadataFieldExplicit": {
+    "description": "Label for the explicit content metadata field"
+  },
+  "editMetadataFieldExplicitHint": "حدّد أن هذا المقطع يحتوي على محتوى صريح",
+  "@editMetadataFieldExplicitHint": {
+    "description": "Description for the explicit content metadata switch"
+  },
+  "metadataExplicitValue": "صريح",
+  "@metadataExplicitValue": {
+    "description": "Displayed value when a track is marked explicit"
+  },
+  "editMetadataFieldUpc": "UPC / الباركود",
+  "@editMetadataFieldUpc": {
+    "description": "Label for the release barcode metadata field"
+  },
+  "editMetadataFieldUpcHint": "UPC أو EAN أو GTIN رقمي",
+  "@editMetadataFieldUpcHint": {
+    "description": "Hint for the release barcode metadata field"
+  },
+  "editMetadataAdvanced": "متقدم",
+  "@editMetadataAdvanced": {
+    "description": "Expandable section label for advanced metadata fields"
+  },
+  "collectionDeletePlaylistsMessage": "حذف {count} {count, plural, =1{قائمة تشغيل} other{قوائم تشغيل}}؟",
+  "@collectionDeletePlaylistsMessage": {
+    "description": "Confirmation message for deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionPlaylistsDeleted": "تم حذف {count} {count, plural, =1{قائمة تشغيل} other{قوائم تشغيل}}",
+  "@collectionPlaylistsDeleted": {
+    "description": "Snackbar after deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylist": "أُضيف {count} {count, plural, =1{مقطع} other{مقطعًا}} إلى {playlistName}",
+  "@collectionAddedTracksToPlaylist": {
+    "description": "Snackbar after adding multiple tracks to a playlist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylistWithExisting": "أُضيف {count} {count, plural, =1{مقطع} other{مقطعًا}} إلى {playlistName} ({alreadyCount} موجود بالفعل في قائمة التشغيل)",
+  "@collectionAddedTracksToPlaylistWithExisting": {
+    "description": "Snackbar after adding multiple tracks to a playlist when some were already present",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      },
+      "alreadyCount": {
+        "type": "int"
+      }
+    }
+  },
+  "itemCount": "{count} {count, plural, =1{عنصر} other{عناصر}}",
+  "@itemCount": {
+    "description": "Generic item count label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionDeleteTracksCount": "تم حذف {count} {count, plural, zero {} one {أغنيتين} two {أغنيتين} few {أغانٍ} many {أغنية}=1{أغنية} other{أغانٍ}}",
+  "@selectionDeleteTracksCount": {
+    "description": "Button label for deleting selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "a11ySelectTrack": "تحديد المقطع",
+  "@a11ySelectTrack": {
+    "description": "Accessibility label for selecting a track"
+  },
+  "a11yDeselectTrack": "إلغاء تحديد المقطع",
+  "@a11yDeselectTrack": {
+    "description": "Accessibility label for deselecting a track"
+  },
+  "a11yPlayTrackByArtist": "تشغيل {trackName} للفنان {artistName}",
+  "@a11yPlayTrackByArtist": {
+    "description": "Accessibility label for playing a local library track",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yPlayTrack": "تشغيل {title}",
+  "a11yPauseTrack": "إيقاف {title} مؤقتًا",
+  "a11yMoreOptionsFor": "خيارات إضافية لـ {title}",
+  "a11yDismissMiniPlayer": "إغلاق المشغّل المصغّر",
+  "a11ySelectPlaylist": "تحديد قائمة التشغيل",
+  "a11yDeselectPlaylist": "إلغاء تحديد قائمة التشغيل",
+  "a11yShowMore": "عرض المزيد",
+  "a11yPlaybackPosition": "موضع التشغيل",
+  "a11ySavingTrackDetails": "جارٍ حفظ تفاصيل المقطع",
+  "cacheClearFor": "مسح {target}",
+  "logIssueSummary": "ملخص المشكلات",
+  "@logIssueSummary": {
+    "description": "Header for log issue analysis summary"
+  },
+  "logTotalErrors": "إجمالي الأخطاء: {count}",
+  "@logTotalErrors": {
+    "description": "Total error count in log issue analysis",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryScanCancelled": "أُلغي الفحص",
+  "@libraryScanCancelled": {
+    "description": "Library scan status when a scan was cancelled"
+  },
+  "libraryScanCancelledSubtitle": "يمكنك إعادة الفحص عندما تكون جاهزًا.",
+  "@libraryScanCancelledSubtitle": {
+    "description": "Library scan status subtitle after cancellation"
+  },
+  "audioAnalysisStereo": "ستيريو",
+  "@audioAnalysisStereo": {
+    "description": "Audio channel layout label - stereo"
+  },
+  "audioAnalysisMono": "أحادي",
+  "@audioAnalysisMono": {
+    "description": "Audio channel layout label - mono"
+  },
+  "unknownArtist": "فنان غير معروف",
+  "@unknownArtist": {
+    "description": "Fallback artist name when metadata is missing"
+  },
+  "permissionStorage": "التخزين",
+  "@permissionStorage": {
+    "description": "Storage permission type label"
+  },
+  "permissionNotification": "الإشعارات",
+  "@permissionNotification": {
+    "description": "Notification permission type label"
+  },
+  "libraryPlayback": "التشغيل",
+  "@libraryPlayback": {
+    "description": "Section header for playback settings in library settings"
+  },
+  "nowPlayingNothingPlaying": "لا يوجد تشغيل",
+  "@nowPlayingNothingPlaying": {
+    "description": "Empty state when no track is currently playing"
+  },
+  "nowPlayingMinimize": "تصغير",
+  "@nowPlayingMinimize": {
+    "description": "Tooltip for minimizing the now playing screen"
+  },
+  "nowPlayingUpNext": "التالي",
+  "@nowPlayingUpNext": {
+    "description": "Title for the playback queue sheet"
+  },
+  "nowPlayingAudioOutput": "المخرج الصوتي",
+  "nowPlayingWrittenBy": "كتبه: {writers}",
+  "@nowPlayingWrittenBy": {
+    "placeholders": {
+      "writers": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingLyricsSource": "الكلمات: {provider}",
+  "@nowPlayingLyricsSource": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingAudioOutputUnavailable": "تعذّر فتح إعدادات المخرج الصوتي.",
+  "nowPlayingPreviousTrack": "المقطع السابق",
+  "@nowPlayingPreviousTrack": {
+    "description": "Tooltip for the previous-track playback control"
+  },
+  "nowPlayingNextTrack": "المقطع التالي",
+  "@nowPlayingNextTrack": {
+    "description": "Tooltip for the next-track playback control"
+  },
+  "nowPlayingDetails": "التفاصيل",
+  "@nowPlayingDetails": {
+    "description": "Menu item and section title for track metadata details"
+  },
+  "nowPlayingSleepTimer": "مؤقت النوم",
+  "@nowPlayingSleepTimer": {
+    "description": "Menu item and sheet title for the playback sleep timer"
+  },
+  "nowPlayingSleepTimerActive": "ينتهي عند {time}",
+  "@nowPlayingSleepTimerActive": {
+    "description": "Active sleep timer deadline shown in the player menu",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerMinutes": "{minutes, plural, =1{دقيقة واحدة} other{{minutes} دقيقة}}",
+  "@nowPlayingSleepTimerMinutes": {
+    "description": "Duration choice for the playback sleep timer",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "nowPlayingSleepTimerOff": "إيقاف مؤقت النوم",
+  "@nowPlayingSleepTimerOff": {
+    "description": "Action to cancel the active playback sleep timer"
+  },
+  "nowPlayingSleepTimerSet": "تم ضبط مؤقت النوم على {duration}",
+  "@nowPlayingSleepTimerSet": {
+    "description": "Confirmation after setting the playback sleep timer",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerCancelled": "تم إيقاف مؤقت النوم",
+  "@nowPlayingSleepTimerCancelled": {
+    "description": "Confirmation after cancelling the playback sleep timer"
+  },
+  "nowPlayingTabPlayer": "المشغّل",
+  "@nowPlayingTabPlayer": {
+    "description": "Tab label for the player view"
+  },
+  "nowPlayingTabLyrics": "كلمات الأغنية",
+  "@nowPlayingTabLyrics": {
+    "description": "Tab label for the lyrics view"
+  },
+  "nowPlayingNoLyrics": "لا توجد كلمات في هذا الملف",
+  "@nowPlayingNoLyrics": {
+    "description": "Empty state when the playing file has no embedded lyrics"
+  },
+  "nowPlayingInstrumental": "موسيقى بدون كلمات",
+  "@nowPlayingInstrumental": {
+    "description": "Accessibility label for the three-dot countdown during an instrumental break before lyrics resume"
+  },
+  "nowPlayingLyricsLanguageOptions": "خيارات لغة الكلمات",
+  "@nowPlayingLyricsLanguageOptions": {
+    "description": "Tooltip for the player menu that shows or hides existing lyric pronunciation and translation"
+  },
+  "nowPlayingHidePronunciation": "إخفاء النطق",
+  "nowPlayingShowPronunciation": "إظهار النطق",
+  "nowPlayingHideTranslation": "إخفاء الترجمة",
+  "nowPlayingShowTranslation": "إظهار الترجمة",
+  "nowPlayingShuffleOn": "التشغيل العشوائي مفعّل",
+  "@nowPlayingShuffleOn": {
+    "description": "Tooltip when shuffle mode is enabled"
+  },
+  "nowPlayingPlayInOrder": "التشغيل بالترتيب",
+  "@nowPlayingPlayInOrder": {
+    "description": "Tooltip when shuffle mode is disabled"
+  },
+  "nowPlayingQueueEmpty": "قائمة الانتظار فارغة",
+  "@nowPlayingQueueEmpty": {
+    "description": "Empty state when the playback queue has no items"
+  },
+  "nowPlayingNoMetadata": "لا توجد بيانات وصفية متاحة",
+  "@nowPlayingNoMetadata": {
+    "description": "Empty state when track metadata cannot be loaded"
+  },
+  "selectionDeletePlaylistsCount": "حذف {count} {count, plural, =1{قائمة تشغيل} other{قوائم تشغيل}}",
+  "@selectionDeletePlaylistsCount": {
+    "description": "Button label for deleting multiple selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionShuffle": "تشغيل عشوائي",
+  "@actionShuffle": {
+    "description": "Tooltip for shuffle playback action"
+  },
+  "unknownTitle": "عنوان غير معروف",
+  "@unknownTitle": {
+    "description": "Fallback track title when metadata is missing"
+  },
+  "trackPlayNext": "تشغيل التالي",
+  "@trackPlayNext": {
+    "description": "Menu action to play a track as the next queue item"
+  },
+  "trackAddToQueue": "إضافة إلى قائمة الانتظار",
+  "@trackAddToQueue": {
+    "description": "Menu action to add a track to the playback queue"
+  },
+  "settingsSearchHint": "بحث في الإعدادات",
+  "@settingsSearchHint": {
+    "description": "Placeholder of the search field on the Settings tab"
+  },
+  "settingsSearchNoResults": "لا توجد إعدادات تطابق «{query}»",
+  "@settingsSearchNoResults": {
+    "description": "Shown when a Settings search returns nothing",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "appSearch": "بحث",
+  "appContinuePlaying": "متابعة التشغيل",
+  "appFavorite": "مفضّل",
+  "@appFavorite": {
+    "description": "Compact context menu action that adds a track to Loved"
+  },
+  "appGoToArtist": "الانتقال إلى الفنان",
+  "appFavorited": "أُضيف إلى المفضلة",
+  "@appFavorited": {
+    "description": "Selected state of the compact favorite action"
+  },
+  "autoMixDescription": "يمزج الأغاني بمطابقة الإيقاع وضبط السرعة مع الحفاظ على درجة الصوت. يستخدم Crossfade عندما تتعذر مطابقة الإيقاعات.",
+  "autoMixOn": "AutoMix مفعّل",
+  "autoMixOff": "AutoMix متوقف",
+  "autoplayOn": "التشغيل التلقائي مفعّل",
+  "autoplayOff": "التشغيل التلقائي متوقف",
+  "autoplayFromLibrary": "التشغيل التلقائي من مكتبتك",
+  "autoplayDescription": "تابع بأغانٍ ذات صلة من مكتبتك عند انتهاء قائمة الانتظار.",
+  "autoplayPersonalization": "التشغيل التلقائي المخصص",
+  "autoplayPersonalizationDescription": "تعلّم من الأغاني التي تستمع إليها وتتخطاها، بخصوصية على هذا الجهاز. إيقاف هذا الخيار يوقف التعلم ويعيد التشغيل التلقائي العادي.",
+  "autoplayResetLearning": "إعادة ضبط تعلّم التوصيات",
+  "autoplayResetLearningConfirm": "إعادة الضبط",
+  "profileTitle": "الملف الشخصي",
+  "profileSetUp": "إعداد ملفك الشخصي",
+  "profileEdit": "تعديل الاسم والصورة",
+  "backupIncludesProfile": "يتضمن اسم ملفك الشخصي وصورته",
+  "profileName": "الاسم",
+  "profileNameHint": "اسمك",
+  "profileChangePhoto": "اختيار صورة",
+  "profileRemovePhoto": "إزالة الصورة",
+  "profilePhotoError": "اختر صورة صالحة أصغر من 20 ميغابايت.",
+  "profileSaveError": "تعذّر حفظ ملفك الشخصي. حاول مرة أخرى.",
+  "motionArtwork": "الصور المتحركة",
+  "listeningStats": "الإحصاءات",
+  "listeningStatsDescription": "تُخزَّن على هذا الجهاز فقط، ابتداءً من الآن. تُسجَّل بيانات المشغّل المدمج فقط؛ الإيقاف المؤقت والتخزين المؤقت والتقديم لا تضيف وقت استماع. تُحتسب مرة التشغيل بعد 30 ثانية.",
+  "listeningStatsEmpty": "شغّل موسيقى بالمشغّل المدمج لبدء ملخص استماعك. لا يمكن استرداد الاستماع السابق.",
+  "listeningStatsDays": "{days} يومًا",
+  "listeningStatsMinutes": "{minutes} د",
+  "listeningStatsTotals": "{plays, plural, =1{تشغيل واحد} other{{plays} تشغيلات}} · {tracks, plural, =1{مقطع واحد} other{{tracks} مقاطع}} · {days, plural, =1{يوم نشط واحد} other{{days} أيام نشطة}}",
+  "listeningStatsPreviousYear": "السنة السابقة",
+  "listeningStatsNextYear": "السنة التالية",
+  "listeningStatsActivity": "أيام الاستماع الأخيرة · الدقائق",
+  "listeningStatsTopArtists": "أكثر الفنانين استماعًا",
+  "listeningStatsTopTracks": "أكثر المقاطع استماعًا",
+  "listeningStatsLoadError": "تعذّر تحميل إحصاءات الاستماع",
+  "listeningStatsClear": "مسح إحصاءات الاستماع",
+  "listeningStatsClearError": "تعذّر مسح إحصاءات الاستماع. يُرجى المحاولة مرة أخرى.",
+  "listeningStatsClearDescription": "هل تريد حذف جميع إحصاءات الاستماع على هذا الجهاز؟ ستبقى موسيقاك وقوائم تشغيلك.",
+  "libraryLoading": "جارٍ تحميل المكتبة…",
+  "libraryLoadFailed": "تعذّر تحميل المكتبة. أعد المحاولة لتحميل المجلدات المحفوظة وفهرس المقاطع.",
+  "autoMixSettingsTitle": "انتقالات المزج",
+  "autoMixAutomaticDuration": "المدة التلقائية",
+  "autoMixDuration": "مدة المزج",
+  "autoMixEffect": "تأثير الانتقال",
+  "autoMixEffectAuto": "تلقائي",
+  "autoMixEffectCrossfade": "تلاشٍ متداخل",
+  "autoMixEffectMuffled": "مكتوم",
+  "autoMixEffectEcho": "صدى",
+  "autoMixEffectPitch": "درجة الصوت",
+  "autoMixEffectCustom": "مخصص",
+  "autoMixEffectsHelp": "تُطبَّق التأثيرات على نهاية الأغنية الخارجة أثناء المزج. الأغاني القصيرة تستخدم تداخلًا أقصر.",
+  "autoMixSpeed": "السرعة",
+  "autoMixPitch": "درجة الصوت (أنصاف النغمات)",
+  "autoMixEcho": "صدى",
+  "autoMixLowPass": "مرشح الكتم",
+  "autoMixMixing": "جارٍ المزج",
+  "autoMixCrossfading": "تلاشٍ متداخل",
+  "playbackAutomation": "التشغيل التلقائي",
+  "playbackPauseOnMute": "إيقاف مؤقت عند كتم الصوت",
+  "snackbarPlaybackMuted": "مستوى صوت الوسائط صفر. تم إيقاف التشغيل مؤقتًا. اضغط تشغيل مرة أخرى للمتابعة.",
+  "playbackPauseOnMuteDescription": "إيقاف مؤقت عند صفر مستوى الوسائط، والاستئناف عند رفعه. الإيقاف اليدوي يبقى متوقفًا. مخرج الصوت القياسي فقط.",
+  "playbackOnHeadphonesConnected": "التشغيل عند توصيل سماعات الرأس",
+  "playbackOnHeadphonesConnectedDescription": "استئناف الأغنية الحالية عند توصيل سماعات سلكية أو بلوتوث. فصل السماعات يوقف التشغيل مؤقتًا. المشغّل المدمج فقط.",
+  "lyricsTextSize": "حجم نص الكلمات",
+  "lyricsTextPreview": "تابع كل سطر من أغنيتك المفضلة",
+  "setupLocalPlayback": "شغّل موسيقاك المحلية بدون اتصال",
+  "tutorialPlaybackTitle": "التشغيل المحلي",
+  "tutorialPlaybackDesc": "اختر مقطعًا مفحوصًا، وشغّله، وأدر قائمة انتظار الاستماع.",
+  "tutorialStorageTitle": "مجلدات الموسيقى",
+  "tutorialStorageDesc": "استخدم وصول التخزين في Android لإدارة مجموعتك المحلية.",
+  "tutorialStorageTip1": "اختر المجلدات التي تحتوي على موسيقاك",
+  "tutorialStorageTip2": "امنح الوصول عبر منتقي مجلدات Android عند الحاجة",
+  "tutorialStorageTip3": "أعد الفحص بعد إضافة ملفات محلية أو تغييرها",
+  "librarySourceReady": "جاهز",
+  "tutorialPlaybackTip1": "شغّل الموسيقى أو أوقفها مؤقتًا بالمشغّل المدمج",
+  "tutorialPlaybackTip2": "أضف المقاطع المحلية إلى قائمة الانتظار وقوائم التشغيل",
+  "tutorialPlaybackTip3": "اقرأ الكلمات المضمنة أو المرافقة أثناء الاستماع",
+  "cueSplitButton": "تقسيم إلى مقاطع",
+  "@cueSplitButton": {
+    "description": "Button text to start CUE splitting"
+  },
+  "cueSplitConfirmMessage": "Split \"{album}\" into {count} individual FLAC files?\n\nFiles will be saved to the same directory.",
+  "@cueSplitConfirmMessage": {
+    "description": "CUE split confirmation dialog message",
+    "placeholders": {
+      "album": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitConfirmTitle": "تقسيم ألبوم CUE",
+  "@cueSplitConfirmTitle": {
+    "description": "CUE split confirmation dialog title"
+  },
+  "cueSplitFailed": "فشل تقسيم CUE",
+  "@cueSplitFailed": {
+    "description": "Snackbar when CUE split fails"
+  },
+  "cueSplitSplitting": "جارٍ تقسيم ملف CUE... ({current}/{total})",
+  "@cueSplitSplitting": {
+    "description": "Snackbar while splitting CUE",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitSuccess": "تم التقسيم إلى {count} مقاطع بنجاح",
+  "@cueSplitSuccess": {
+    "description": "Snackbar after successful CUE split",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitPartialSuccess": "تم التقسيم إلى {count} من المقاطع؛ تعذّر إنشاء {failed}",
+  "cueSplitSavedOutsideLibrary": "حُفظت المقاطع خارج مكتبة موسيقاك. أضف ذلك المجلد ضمن المكتبة المحلية لرؤيتها.",
+  "cueSplitTitle": "تقسيم ملف CUE",
+  "@cueSplitTitle": {
+    "description": "Title for CUE split bottom sheet"
+  },
+  "snackbarAddedToQueueGeneric": "أُضيف إلى قائمة الانتظار",
+  "@snackbarAddedToQueueGeneric": {
+    "description": "Snackbar when a track is added to the playback queue without naming it"
+  },
+  "snackbarPlayingNext": "سيُشغَّل التالي",
+  "@snackbarPlayingNext": {
+    "description": "Snackbar when a track is inserted as the next queue item"
+  },
+  "trackCopyFilePath": "نسخ مسار الملف",
+  "@trackCopyFilePath": {
+    "description": "Action - copy file path"
+  },
+  "trackDeleteConfirmMessage": "يحذف هذا نهائيًا ملف الصوت المحلي ويزيله من مكتبتك.",
+  "trackDeleteConfirmTitle": "حذف من الجهاز؟",
+  "@trackDeleteConfirmTitle": {
+    "description": "Delete confirmation title"
+  },
+  "trackRemoveFromDevice": "حذف من الجهاز",
+  "@trackRemoveFromDevice": {
+    "description": "Action - delete downloaded file"
+  },
+  "trackReplayGain": "إعادة مسح ReplyGain",
+  "@trackReplayGain": {
+    "description": "Three-dot menu option to scan loudness and write ReplayGain tags"
+  },
+  "playbackNormalizationMode": "وضع الكسب",
+  "playbackNormalizationModeTrack": "المقطع",
+  "playbackNormalizationModeAlbum": "الألبوم",
+  "playbackNormalizationPreamp": "المضخم المسبق",
+  "playbackNormalizationPreampValue": "{gain} dB (الهدف {target} LUFS)",
+  "playbackNormalizationPreampHint": "القيم الأقل تعني تشغيلًا أهدأ. التسوية تخفض المقاطع فقط، لذلك لا تسبب تشويهًا.",
+  "audioInfoTitle": "معلومات الصوت",
+  "audioInfoSource": "الملف المصدر",
+  "audioInfoSignal": "الإشارة",
+  "audioInfoLoudness": "مستوى الصوت",
+  "audioInfoProcessing": "المعالجة",
+  "audioInfoOutput": "المخرج",
+  "audioInfoAnalysis": "تحليل الطيف والمستوى",
+  "audioInfoQuality": "الجودة",
+  "audioInfoHiResLossless": "Hi-Res بلا فقد",
+  "audioInfoLossless": "بدون فقد",
+  "audioInfoLossy": "مع فقد",
+  "audioInfoFormat": "التنسيق",
+  "audioInfoCodec": "الترميز",
+  "audioInfoSampleRate": "معدل العينات",
+  "audioInfoBitDepth": "عمق البت",
+  "audioInfoChannels": "القنوات",
+  "audioInfoChannelCount": "{count, plural, =1{أحادي} =2{ستيريو} other{{count} قنوات}}",
+  "audioInfoBitrate": "معدل البت",
+  "audioInfoDuration": "المدة",
+  "audioInfoFileSize": "حجم الملف",
+  "audioInfoCompression": "الضغط",
+  "audioInfoCompressionValue": "{percent}% من الحجم غير المضغوط",
+  "audioInfoLocation": "الموقع",
+  "audioInfoLocationLocal": "تخزين الجهاز",
+  "audioInfoLocationShared": "مجلد مشترك",
+  "audioInfoPcmRate": "معدل البيانات غير المضغوطة",
+  "audioInfoFrequencyRange": "نطاق التردد",
+  "audioInfoFrequencyRangeValue": "حتى {frequency} (نايكويست)",
+  "audioInfoDynamicRange": "مدى الديناميكية النظري",
+  "audioInfoTrackGain": "كسب المقطع",
+  "audioInfoTrackPeak": "ذروة المقطع",
+  "audioInfoAlbumGain": "كسب الألبوم",
+  "audioInfoAlbumPeak": "ذروة الألبوم",
+  "audioInfoNoGainTags": "لا توجد وسوم ReplayGain",
+  "audioInfoApplied": "مُطبَّق {gain}",
+  "audioInfoOn": "مفعّل",
+  "audioInfoOff": "متوقف",
+  "audioInfoBypassed": "متجاوَز بالإخراج المباشر",
+  "audioInfoPlayer": "المشغّل",
+  "audioInfoPlayerValue": "المشغّل المدمج في Sistrum",
+  "audioInfoSignalPath": "مسار الإشارة",
+  "audioInfoPathSystem": "خلاط النظام",
+  "audioInfoPathDirect": "USB مباشر، يتجاوز خلاط النظام",
+  "audioInfoPathExclusive": "مخرج حصري، يتجاوز خلاط النظام",
+  "audioInfoDecoder": "أداة فك الترميز",
+  "audioInfoHardware": "العتاد",
+  "audioInfoSoftware": "البرنامج",
+  "audioInfoBands": "{count} نطاقات",
+  "audioInfoTempo": "السرعة الإيقاعية",
+  "audioInfoResampling": "إعادة أخذ العينات",
+  "audioInfoResamplingNone": "لا يوجد، المعدلات متطابقة",
+  "audioInfoBitPerfect": "Bit-perfect",
+  "audioInfoBitPerfectActive": "نعم، عينات بدون تغيير",
+  "audioInfoBitPerfectNo": "لا، يمزجها النظام",
+  "audioInfoDevice": "الجهاز",
+  "audioInfoDeviceType": "{type, select, speaker{سماعة الهاتف} earpiece{سماعة الأذن} wired_headphones{سماعات سلكية} wired_headset{سماعة رأس سلكية} line{خرج خطي} bluetooth{بلوتوث} bluetooth_le{بلوتوث LE Audio} usb{صوت USB} usb_headset{سماعة رأس USB} hdmi{HDMI} dock{محطة الإرساء} cast{Cast} hearing_aid{سماعة طبية} airplay{AirPlay} car{صوت السيارة} other{أخرى}}",
+  "audioInfoOutputRate": "معدل عينات المخرج",
+  "audioInfoOutputFormat": "تنسيق المخرج",
+  "audioInfoDeviceRates": "معدلات عينات الجهاز",
+  "audioInfoDeviceFormats": "تنسيقات الجهاز",
+  "audioInfoAnyRate": "أي معدل",
+  "audioInfoBuffer": "ذاكرة الخلاط المؤقتة",
+  "audioInfoLatency": "تأخير المخرج",
+  "audioInfoLowLatency": "صوت منخفض التأخير",
+  "audioInfoProAudio": "صوت احترافي",
+  "audioInfoSupported": "مدعوم",
+  "audioInfoNotSupported": "غير مدعوم",
+  "audioInfoSpatial": "الصوت المكاني",
+  "audioInfoHeadTracking": "تتبع الرأس",
+  "audioInfoUnavailable": "غير متاح",
+  "audioInfoFixedVolume": "يتحكم فيه الجهاز",
+  "audioInfoCopy": "نسخ التقرير",
+  "audioInfoCopied": "تم نسخ معلومات الصوت",
+  "lyricsShareTitle": "مشاركة الكلمات",
+  "lyricsShareSelectHint": "حدّد حتى {count} من الأسطر",
+  "lyricsShareLimit": "يمكنك مشاركة حتى {count} من الأسطر",
+  "lyricsShareAction": "مشاركة",
+  "lyricsShareError": "تعذّر إنشاء صورة الكلمات",
+  "lyricsShareBackgroundArtwork": "الغلاف",
+  "lyricsShareBackgroundColor": "لون الغلاف",
+  "lyricsShareBackgroundDark": "داكن",
+  "lyricsShareBackgroundLight": "فاتح",
+  "musicHaptics": "الاهتزاز مع الموسيقى",
+  "musicHapticsDescription": "الاهتزاز مع إيقاع الأغاني المنزّلة والمحلية",
+  "musicHapticsSensitivity": "الحساسية",
+  "musicHapticsStrength": "القوة",
+  "listeningRewind": "الاسترجاع",
+  "listeningRewindDescription": "أعِش أبرز لحظات أسابيعك وشهورك الأخيرة",
+  "listeningRewindChoosePeriod": "اختر فترة",
+  "listeningRewindLastWeeks": "آخر {weeks} من الأسابيع",
+  "listeningRewindLastMonths": "آخر {months} من الأشهر",
+  "listeningRewindThisYear": "حتى الآن في {year}",
+  "listeningRewindIntroTitle": "استرجاعك",
+  "listeningRewindIntroBody": "نظرة إلى الماضي على ما شغّلته من {start} إلى {end}.",
+  "listeningRewindMinutesTitle": "استمعت لمدة",
+  "listeningRewindMinutesUnit": "{minutes, plural, =1{دقيقة} other{دقائق}}",
+  "listeningRewindHours": "{hours, plural, =1{هذا يعادل تقريبًا ساعة من الموسيقى} other{هذا يعادل تقريبًا {hours} ساعات من الموسيقى}}",
+  "listeningRewindMore": "أكثر بنسبة {percent}% مما في الفترة السابقة",
+  "listeningRewindLess": "أقل بنسبة {percent}% مما في الفترة السابقة",
+  "listeningRewindSame": "تقريبًا نفس الفترة السابقة",
+  "listeningRewindTopArtistTitle": "أفضل فنان لديك",
+  "listeningRewindArtistShare": "{percent}% من وقت استماعك",
+  "listeningRewindArtistsTitle": "فنانون في التداول",
+  "listeningRewindTopTrackTitle": "أفضل أغنية لديك",
+  "listeningRewindPlays": "{plays, plural, =1{تشغيل واحد} other{{plays} تشغيلات}}",
+  "listeningRewindTracksTitle": "أغانٍ على التكرار",
+  "listeningRewindTopAlbumTitle": "الألبوم الذي عدت إليه مرارًا",
+  "listeningRewindNewArtistsTitle": "اكتشافات جديدة",
+  "listeningRewindNewArtistsBody": "{count, plural, =1{اكتشفت فنانًا جديدًا واحدًا} other{اكتشفت {count} من الفنانين الجدد}}",
+  "listeningRewindRhythmTitle": "إيقاع استماعك",
+  "listeningRewindPeakDay": "أكثر يوم",
+  "listeningRewindFavoriteDay": "يومك المفضل",
+  "listeningRewindStreak": "أطول سلسلة",
+  "listeningRewindStreakDays": "{days, plural, =1{يوم واحد} other{{days} أيام متتالية}}",
+  "listeningRewindReplayTitle": "لم أستطع التوقف",
+  "listeningRewindReplayBody": "شغّلتها {plays} مرة في {date}",
+  "listeningRewindOutroTitle": "هذا هو استرجاعك",
+  "listeningRewindOutroBody": "واصل الاستماع. استرجاعك التالي يتشكل بالفعل.",
+  "listeningRewindEmpty": "لا يوجد استماع كافٍ في هذه الفترة بعد. شغّل بعض الموسيقى بالمشغّل المدمج وعُد لاحقًا.",
+  "listeningRewindLoadError": "تعذّر تحميل الاسترجاع الخاص بك",
+  "listeningRewindSlide": "الشريحة {index} من {count}",
+  "listeningRewindShare": "مشاركة",
+  "listeningRewindShareError": "تعذّرت مشاركة الاسترجاع",
+  "listeningRewindNext": "التالي",
+  "listeningRewindPrevious": "السابق",
+  "listeningRewindMonthlyReady": "آخر 4 أسابيع جاهزة لإعادة التشغيل",
+  "listeningRewindYearTitle": "سنتك {year} في الموسيقى",
+  "listeningRewindYearEyebrow": "استرجاع نهاية السنة",
+  "listeningRewindYearBanner": "أفضل فنانيك وأغانيك ولحظاتك في العام",
+  "listeningRewindYearIntroBody": "كل ما شغّلته هذا العام، من أول أغنية إلى أكبر شهر لديك.",
+  "listeningRewindNumbersTitle": "سنتك بالأرقام",
+  "listeningRewindSongsLabel": "الأغاني",
+  "listeningRewindArtistsLabel": "الفنانون",
+  "listeningRewindAlbumsLabel": "الألبومات",
+  "listeningRewindDaysLabel": "أيام مع الموسيقى",
+  "listeningRewindDaysShare": "موسيقى في {percent}% من أيامك",
+  "listeningRewindMonthsTitle": "شهرًا بشهر",
+  "listeningRewindBiggestMonthLabel": "أكبر شهر",
+  "listeningRewindBiggestMonth": "كان أكبر شهر لديك {month}",
+  "listeningRewindMonthlyArtistsTitle": "فنان الشهر",
+  "listeningRewindLoyalTitle": "دائمًا بجانبك",
+  "listeningRewindLoyalBody": "{days, plural, =1{كنت معك في يوم واحد} other{كنت معك في {days} من الأيام المختلفة}}",
+  "listeningRewindFirstSongTitle": "من أين بدأت سنتك",
+  "listeningRewindFirstSongBody": "أكثر أغنية شغّلتها في أول يوم استماع لك، {date}",
+  "listeningRewindYearOutroTitle": "كانت هذه سنتك {year}",
+  "listeningRewindYearOutroBody": "نخب سنة أخرى من الموسيقى الرائعة.",
+  "equalizerTitle": "المعادل",
+  "equalizerDescription": "من 5 إلى 31 نطاقًا، وضبط النغمة، والمضخم المسبق والديناميكيات",
+  "equalizerEnable": "تفعيل المعادل",
+  "equalizerBands": "النطاقات",
+  "equalizerTone": "النغمة والستيريو",
+  "equalizerPreamp": "المضخم المسبق",
+  "equalizerBass": "الجهير",
+  "equalizerTreble": "الحاد",
+  "equalizerBalance": "التوازن",
+  "equalizerDynamics": "الديناميكيات",
+  "equalizerHeadroom": "هامش تلقائي",
+  "equalizerHeadroomDescription": "خفّض كسب الإدخال لإفساح مجال للترددات المعززة.",
+  "equalizerLimiter": "محدد الذروة",
+  "equalizerLimiterDescription": "أبقِ الذروات تحت −0.5 dBFS لتقليل التشويه.",
+  "equalizerCompressor": "الضاغط",
+  "equalizerCompressorDescription": "قلّل الفرق بين المقاطع الهادئة والصاخبة.",
+  "equalizerThreshold": "العتبة",
+  "equalizerRatio": "النسبة",
+  "equalizerAttack": "الهجوم",
+  "equalizerRelease": "الإفلات",
+  "equalizerPresets": "الإعدادات المسبقة",
+  "equalizerSavePreset": "حفظ الإعداد المسبق",
+  "equalizerPresetName": "اسم الإعداد المسبق",
+  "equalizerImport": "استيراد إعداد مسبق",
+  "equalizerExport": "مشاركة إعداد مسبق",
+  "equalizerResetTitle": "إعادة ضبط المعادل؟",
+  "equalizerResetDescription": "استعادة منحنى مسطح وإعدادات النغمة والديناميكيات الافتراضية. الإعدادات المسبقة المحفوظة تبقى.",
+  "equalizerBypass": "الإخراج Bit-perfect وDirect USB وHi-Res الحصري يتجاوز المعادل. عطّل إخراج Bit-perfect لاستخدام المعادل.",
+  "equalizerEffectivePreamp": "كسب الإدخال بعد الهامش",
+  "equalizerDeletePreset": "حذف الإعداد المسبق",
+  "equalizerCustom": "مخصص",
+  "releaseTypeSingle": "أغنية منفردة",
+  "@@last_modified": "2026-04-28",
+  "updateLater": "ذكرني لاحقا",
+  "@updateLater": {
+    "description": "Update button - dismiss"
+  },
+  "optionsCheckUpdates": "التحقق من وجود تحديثات",
+  "optionsCheckUpdatesSubtitle": "إعلام عند توفر إصدار جديد",
+  "optionsUpdateChannelPreview": "الحصول على إصدارات تجريبية",
+  "optionsUpdateChannelWarning": "قد تحتوي الإصدارات التجريبية أخطاءً أو ميزات غير مكتملة",
+  "updateAvailable": "هناك تحديث متاح",
+  "updateStartingDownload": "جاري بدء التنزيل...",
+  "updateDownloadFailed": "فشل التنزيل",
+  "updateFailedMessage": "فشل تنزيل التحديث",
+  "updateNewVersionReady": "إصدار جديد جاهز",
+  "updateRequiredTitle": "التحديث مطلوب",
+  "updateRequiredNotice": "هذا الإصدار هو إصدارات {count} وراءه ولم يعد مدعوماً. قم بالتحديث لمواصلة استخدام التطبيق.",
+  "updateCurrent": "الحالي",
+  "updateNew": "جديد",
+  "updateDownloading": "جاري التنزيل...",
+  "updateWhatsNew": "ما الجديد",
+  "updateDownloadInstall": "تحميل وتثبيت",
+  "updateDontRemind": "لا تذكّرني",
+  "updateViewRelease": "عرض الإصدار",
+  "updateSeeReleaseNotes": "راجع ملاحظات الإصدار للتفاصيل.",
+  "notifDownloadingUpdate": "جارٍ تنزيل Sistrum v{version}",
+  "notifUpdateProgress": "{received} / {total} ميغابايت • {percentage}%",
+  "notifUpdateReady": "التحديث جاهز",
+  "notifUpdateReadyBody": "تم تنزيل Sistrum v{version}. اضغط للتثبيت.",
+  "notifUpdateFailed": "فشل التحديث",
+  "notifUpdateFailedBody": "تعذّر تنزيل التحديث. حاول لاحقًا.",
+  "settingsUpdates": "التحديثات",
+  "settingsUpdatesSubtitle": "ابحث عن إصدارات جديدة",
+  "updateCheckNow": "تحقق الآن",
+  "updateChecking": "جارٍ التحقق…",
+  "updateUpToDate": "أنت على أحدث إصدار",
+  "metadataSeparatorsDescription": "اختر الفواصل التي تفصل أسماء الفنانين والأنواع في مكتبتك. الأسماء المحفوظة معًا لا تُفصل أبدًا.",
+  "tagSeparatorsArtists": "الفنانون",
+  "tagSeparatorsArtistsFields": "الفنان، فنان الألبوم، الملحن",
+  "tagSeparatorsGenre": "النوع",
+  "tagSeparatorsAll": "الكل",
+  "tagSeparatorsAdd": "إضافة فاصل",
+  "tagSeparatorsAddHint": "الفاصل",
+  "tagSeparatorsDuplicate": "هذا الفاصل موجود في القائمة بالفعل.",
+  "tagSeparatorsRemoveTitle": "إزالة الفاصل؟",
+  "tagSeparatorsRemoveMessage": "سيُزال من هذا القسم. الوسوم التي حفظتها لن تتغير.",
+  "tagKeepTogether": "احتفظ معًا",
+  "tagKeepTogetherDescription": "الأسماء المدرجة هنا لا تُفصل أبدًا، حتى لو احتوت على فاصل.",
+  "tagKeepTogetherHint": "الاسم، مثلًا Tyler, The Creator",
+  "tagKeepTogetherAdd": "إضافة اسم",
+  "tagKeepTogetherRemoveTooltip": "إزالة الاسم",
+  "artistAppearsOn": "يظهر في",
+  "tagKeepTogetherDuplicate": "هذا الاسم موجود في القائمة بالفعل.",
+  "setupChooseMusicFolder": "اختيار مجلد الموسيقى",
+  "setupLibraryFolderDescription": "اختر المجلد الذي يحتوي على موسيقاك. يقرأ Sistrum منه عبر إذن وصول محدد للمجلد، لذا لا يلزم إذن الوصول إلى كل الملفات.",
+  "searchAlbumArtists": "فنانو الألبومات",
+  "tutorialGuideTitle": "البداية",
+  "tutorialGuideDesc": "نصائح سريعة للبحث عن موسيقاك المحلية وتشغيلها وتنظيمها.",
+  "backupUnsupportedVersion": "أُنشئت هذه النسخة الاحتياطية بإصدار مختلف من Sistrum",
+  "backupReadFailed": "تعذّرت قراءة ملف النسخة الاحتياطية. تأكد من أنه ما زال متاحًا",
+  "snackbarMetadataSavedIndexStale": "تم حفظ البيانات الوصفية، لكن تعذّر تحديث المكتبة",
+  "actionGoToComposer": "الانتقال إلى الملحن",
+  "autoplayResetLearningConfirmTitle": "إعادة تعيين تعلّم الاقتراحات؟",
+  "autoplayResetLearningConfirmMessage": "ينسى التشغيل التلقائي ما تعلّمه من استماعك وتخطياتك. لا يمكن التراجع عن ذلك.",
+  "motionArtworkSubtitle": "تحريك أغلفة الألبومات وغلاف المشغّل ببطء، وتشغيل الأغلفة المصوّرة المحفوظة",
+  "lyricsAboveSeekBar": "الكلمات فوق شريط التقدم",
+  "lyricsAboveSeekBarSubtitle": "عرض السطر المغنّى فوق شريط التقدم في المشغّل",
+  "updateDownloadIntegrityFailed": "فشل التحقق من التحديث الذي تم تنزيله. حاول لاحقًا.",
+  "updateDownloadNetworkFailed": "تعذّر تنزيل التحديث. تحقق من اتصالك وحاول مرة أخرى.",
+  "updateInstallFailed": "تعذّر فتح مثبّت التحديث.",
+  "updateCheckFailed": "تعذّر التحقق من التحديثات",
+  "retry": "إعادة المحاولة",
+  "replayGainAutoWriteDescription": "كتابة بيانات مستوى صوت الأغاني والألبومات عند الحاجة.",
+  "replayGainPreparing": "جارٍ تجهيز المكتبة…",
+  "replayGainMeasuringTracks": "جارٍ قياس مستوى صوت الأغاني…",
+  "replayGainMeasuringAlbums": "جارٍ قياس مستوى صوت الألبومات…",
+  "replayGainWritingTags": "جارٍ كتابة بيانات مستوى الصوت والتحقق منها…",
+  "replayGainWaitingForCharging": "في انتظار توصيل الشاحن",
+  "replayGainWaitingForPlayback": "في انتظار الملفات الجاري تشغيلها أو التي تغيّرت؛ ستتم إعادة المحاولة",
+  "replayGainFinished": "اكتمل فحص ReplayGain",
+  "replayGainFinishedWithErrors": "اكتمل فحص ReplayGain مع وجود أخطاء",
+  "replayGainStoppedWithError": "توقف ReplayGain بسبب خطأ. أوقفه وشغّله لإعادة المحاولة.",
+  "replayGainOutcomeCounts": "تمت كتابة {written} · دون تغيير {unchanged} · فشل {failed} · مؤجّل {deferred}",
+  "replayGainAutoWrite": "ReplayGain تلقائي",
+  "replayGainWrittenCount": "تمت كتابة {count}",
+  "replayGainUnchangedCount": "دون تغيير {count}",
+  "replayGainFailedCount": "فشل {count}",
+  "replayGainDeferredCount": "مؤجّل {count}",
+  "artistImageSaveFailed": "تعذّر حفظ تغيير الصورة. تم الاحتفاظ بالصورة السابقة.",
+  "videoArtworkEntryTitle": "تنزيل الأغلفة المتحركة",
+  "videoArtworkEntrySubtitle": "أغلفة فيديو متكررة من Apple Music للألبومات والفنانين",
+  "videoArtworkSettingsTitle": "الأغلفة المتحركة",
+  "videoArtworkAutoTitle": "التنزيل في الخلفية",
+  "videoArtworkAutoSubtitle": "يبحث عن الألبومات والفنانين طالما هذا الخيار مفعّل. إيقافه لا يحذف أي فيديو محفوظ.",
+  "videoArtworkNetworkWifi": "Wi-Fi فقط",
+  "videoArtworkNetworkMobile": "بيانات الجوال فقط",
+  "videoArtworkNetworkBoth": "Wi-Fi وبيانات الجوال",
+  "videoArtworkProgress": "تم فحص {completed} من {total}",
+  "videoArtworkCounts": "تم حفظ {saved}، لم يُعثر على {notFound}، فشل {failed}",
+  "videoArtworkIdle": "لم يُنفَّذ بحث في الخلفية بعد",
+  "cacheVideoArtwork": "الأغلفة المتحركة",
+  "cacheVideoArtworkDesc": "أغلفة متكررة محفوظة من Apple Music. الحذف يزيلها، ويمكن للتنزيل التلقائي جلبها مرة أخرى.",
+  "cacheVideoArtworkSize": "المستخدم: {size}",
+  "animatedArtworkMenuFind": "البحث عن غلاف متحرك",
+  "animatedArtworkMenuReset": "إعادة ضبط الغلاف المتحرك",
+  "animatedArtworkSheetTitle": "البحث عن غلاف متحرك",
+  "animatedArtworkFieldTitle": "الألبوم",
+  "animatedArtworkFieldArtist": "الفنان",
+  "animatedArtworkLinkHint": "ابحث بالاسم، أو الصق رابط ألبوم أو فنان من Apple Music.",
+  "animatedArtworkSearch": "بحث",
+  "animatedArtworkPickFile": "اختيار ملف فيديو",
+  "animatedArtworkNoResults": "لا توجد نتائج على Apple Music",
+  "animatedArtworkNoVideo": "هذه النتيجة لا تحتوي على غلاف متحرك",
+  "animatedArtworkSearchFailed": "تعذّر الوصول إلى Apple Music. حاول لاحقاً.",
+  "animatedArtworkUse": "استخدام هذا الغلاف",
+  "animatedArtworkSaveFailed": "تعذّر حفظ الفيديو. تم الاحتفاظ بالغلاف السابق.",
+  "animatedArtworkSuperseded": "تم اختيار شيء آخر أولاً، فلم يُحفظ هذا الفيديو.",
+  "animatedArtworkDownloadFailed": "تعذّر تنزيل الفيديو.",
+  "animatedArtworkImportFailed": "هذا الملف ليس فيديو MP4 أو MOV صالحاً.",
+  "animatedArtworkTooLarge": "هذا الفيديو كبير جداً.",
+  "animatedArtworkResetDone": "تمت إعادة ضبط الغلاف المتحرك. يظهر الغلاف الثابت."
+}

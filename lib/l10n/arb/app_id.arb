@@ -1,0 +1,2596 @@
+{
+  "libraryFilterSortSizeLargest": "Ukuran (Terbesar dahulu)",
+  "@libraryFilterSortSizeLargest": {
+    "description": "Library sort option - largest files first"
+  },
+  "libraryFilterSortSizeSmallest": "Ukuran (Terkecil dahulu)",
+  "@libraryFilterSortSizeSmallest": {
+    "description": "Library sort option - smallest files first"
+  },
+  "@@locale": "id",
+  "libraryGenres": "Genre",
+  "appearancePlayerView": "Tampilan pemutar",
+  "appearancePlayerViewNormal": "Tampilan normal",
+  "appearancePlayerViewImmersive": "Tampilan imersif",
+  "settingsPlaybackSubtitle": "Pemutar, volume, AutoMix, dan output audio",
+  "sectionVolumeAndTransitions": "Volume dan transisi",
+  "sectionAudioOutput": "Output audio",
+  "usbBitPerfect": "Audio Hi-Res dan Bit-Perfect",
+  "usbBitPerfectDescription": "Pertahankan kualitas audio di perangkat output yang didukung. Pilih Direct USB atau AAudio Exclusive di bawah; juga, output USB Android butuh Android 14+. Berlaku di lagu selanjutnya, tanpa AutoMix & normalisasi. Mungkin Anda tidak dapat mengatur volume.",
+  "usbHardwareVolume": "Volume hardware DAC",
+  "usbVolumeWarningTitle": "Periksa volume Anda",
+  "usbVolumeWarning": "Memutar dengan Direct USB akan membuat suara lebih keras dari biasanya, dan tombol volume mungkin tidak akan berfungsi. Pelankan volume DAC atau amplifier Anda sebelum mendengar. Bila mendukung, Sistrum mengatur volume DAC pada -40dB saat terhubung; tapi ini tidak menjamin suara akan berada di batas aman.",
+  "usbVolumeAccept": "Saya paham",
+  "usbVolumeUnavailable": "Pemutaran dijeda karena kontrol volume pada hardware DAC tidak dapat diverifikasi. Turunkan volume DAC atau Amplifier, lalu hidupkan volume output tetap bila dibutuhkan lalu putar lagi.",
+  "usbFixedVolume": "Izinkan volume tetap output USB",
+  "usbFixedVolumeDescription": "Untuk DAC yang tidak dapat dikontrol volume oleh aplikasi. Matikan bila menggunakan headset USB yang tidak punya kontrol volume. Berlaku di lagu selanjutnya.",
+  "usbFixedVolumeWarning": "Aplikasi tidak dapat menurunkan volume output ini. Audio mungkin terdengar sangat kencang, dan kontrol volume perangkat tidak dapat berfungsi. Lanjutkan setelan menurunkan volume DAC/Amplifier Anda. Jangan hidupkan bila headset Anda tidak punya kontrol volume.",
+  "dapExclusive": "Hi-Res DAP (eksklusif AAudio)",
+  "dapExclusiveDescription": "Gunakan Oboe/AAudio pada sample rate dan presisi asli FLAC/WAV PCM. Butuh Android 8.1+ dan hardware didukung. Akses eksklusif diperiksa; format tak didukung akan gunakan pemutaran normal. DSD butuh driver Direct USB. Berlaku di lagu selanjutnya.",
+  "dapExclusiveUnavailable": "Akses eksklusif AAudio tidak tersedia di lagu dan output ini. Lagu akan diputar normal. Jika pakai DAC USB, coba pakai driver Direct USB.",
+  "usbDirect": "Driver Direct USB",
+  "usbDirectDescription": "Gunakan audio USB eksklusif pada FLAC/WAV, DSF/DFF, dan WavPack DSD dengan izin USB Android. DSD Native butuh DAC yang didukung dan dikenali. Format PCM lain akan diputar normal. Berlaku di lagu selanjutnya.",
+  "usbDsdOverPcm": "DSD melalui PCM (DoP)",
+  "usbDsdOverPcmDescription": "Hidupkan bila DAC Anda mendukung DoP. Mengirim DSF/DFF & WavPack DSD dalam carrier PCM saat DSD native tidak tersedia. Bila tak didukung mungkin membuat suara desis; biarkan mati bila menggunakan headset USB biasa.",
+  "usbDsdUnsupported": "Format DSD/DAC terhubung tidak didukung. Pemutaran berhenti.",
+  "usbPermissionDenied": "Izin USB tidak diberikan. Menggunakan pemutaran normal.",
+  "usbBitPerfectPending": "Menunggu lagu selanjutnya dan output USB yang didukung.",
+  "usbBitPerfectNoDevice": "Tiada DAC USB terhubung. Menggunakan pemutaran normal.",
+  "usbBitPerfectFallback": "Perangkat atau format audio tidak mendukung output Bit-Perfect. Menggunakan pemutaran normal.",
+  "usbBitPerfectRouteChanged": "Rute audio USB berubah. Pemutaran dijeda; pilih lagu untuk menghubungkan ulang.",
+  "nowPlayingVolume": "Volume",
+  "@nowPlayingVolume": {
+    "description": "System volume control label in the Sistrum player"
+  },
+  "appearanceGlassClarity": "Kebeningan kaca",
+  "appearanceGlassOutlines": "Garis tepi kaca",
+  "appearanceGlassOutlinesSubtitle": "Tampilkan garis dekoratif di tepi kaca Sistrum. Mematikannya tetap mempertahankan blur dan pembiasan.",
+  "appearanceGlassClaritySubtitle": "Atur kebeningan kaca menu dan navigasi Sistrum. Kontras teks tetap terjaga.",
+  "appearanceGlassTinted": "Berwarna",
+  "appearanceGlassClear": "Bening",
+  "appearanceGlassClearPerformance": "Kaca sangat bening dapat memakai lebih banyak daya dan terasa kurang lancar di perangkat lama. Kurangi kebeningan jika perlu.",
+  "appearanceGlassQuality": "Kualitas kaca",
+  "appearanceGlassQualityAuto": "Otomatis",
+  "appearanceGlassQualityLite": "Lite",
+  "appearanceGlassQualityFull": "Penuh",
+  "appearanceGlassQualityOff": "Mati",
+  "appearanceGlassQualitySubtitle": "Otomatis memilih Full, Lite, atau Mati untuk perangkat ini. Lite melewatkan refraksi untuk menghemat daya.",
+  "appearanceGlassLevelFrosted": "Buram",
+  "appearanceGlassLevelSoft": "Lembut",
+  "appearanceGlassLevelBalanced": "Seimbang",
+  "appearanceGlassLevelClear": "Jernih",
+  "appearanceGlassLevelCrystal": "Kristal",
+  "appearanceGlassClarityOff": "Kaca nonaktif. Pilih Otomatis, Lite, atau Full untuk mengatur kejernihan.",
+  "appearanceGlassClarityDeviceOpaque": "Kaca buram di perangkat ini. Pilih Lite atau Full untuk mengatur kejernihan.",
+  "appearanceGlassClarityContrast": "Sistem Anda meminta kontras tinggi, sehingga kaca tetap buram. Pilih Lite atau Full untuk tetap memakai kaca; kontras teks tetap terjaga.",
+  "appearanceGlassAutoMeasured": "Diukur di perangkat ini: Otomatis memakai {quality}.",
+  "appearanceGlassClarityAutoFrosted": "Otomatis mengukur perangkat ini dan memakai Buram. Pilih Lite atau Full untuk mengatur kejernihan.",
+  "appName": "Sistrum",
+  "@appName": {
+    "description": "App name - DO NOT TRANSLATE"
+  },
+  "navHome": "Beranda",
+  "@navHome": {
+    "description": "Bottom navigation - Home tab"
+  },
+  "navLibrary": "Koleksi",
+  "@navLibrary": {
+    "description": "Bottom navigation - Library tab"
+  },
+  "homeTitle": "Beranda",
+  "@homeTitle": {
+    "description": "Home screen title"
+  },
+  "libraryKindAll": "Semua",
+  "@libraryKindAll": {
+    "description": "Filter chip - show all items"
+  },
+  "libraryKindSingles": "Single",
+  "@libraryKindSingles": {
+    "description": "Filter chip - show singles only"
+  },
+  "homeLatestReleases": "Rilisan Terbaru di Pustaka Anda",
+  "artistPopular": "Populer",
+  "libraryRecentlyAdded": "Baru Ditambahkan",
+  "homeChooseLibraryFolder": "Pilih folder musik di pengaturan Pustaka Lokal.",
+  "homeLibraryEmpty": "Tambahkan musik ke folder pustaka Anda, lalu pindai pustaka.",
+  "libraryEmptyCollection": "Musik Anda akan muncul di sini",
+  "settingsTitle": "Setelan",
+  "@settingsTitle": {
+    "description": "Settings screen title"
+  },
+  "settingsAppearance": "Tampilan",
+  "@settingsAppearance": {
+    "description": "Settings section - visual customization"
+  },
+  "settingsAbout": "Tentang",
+  "@settingsAbout": {
+    "description": "Settings section - app info"
+  },
+  "appearanceTitle": "Tampilan",
+  "@appearanceTitle": {
+    "description": "Appearance settings page title"
+  },
+  "appearanceThemeSystem": "Sistem",
+  "@appearanceThemeSystem": {
+    "description": "Follow system theme"
+  },
+  "appearanceThemeLight": "Terang",
+  "@appearanceThemeLight": {
+    "description": "Light theme"
+  },
+  "appearanceThemeDark": "Gelap",
+  "@appearanceThemeDark": {
+    "description": "Dark theme"
+  },
+  "trackRemoveReplayGain": "Hapus ReplayGain",
+  "selectionRemoveReplayGainCount": "Hapus RG ({count})",
+  "@selectionRemoveReplayGainCount": {
+    "description": "Compact selection action label. RG abbreviates ReplayGain; keep this short for a two-column toolbar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionReplayGainCount": "ReplayGain ({count})",
+  "@selectionReplayGainCount": {
+    "description": "Batch selection action button label for ReplayGain",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchConfirmTitle": "Tambah ReplayGain",
+  "@replayGainBatchConfirmTitle": {
+    "description": "Title of the batch ReplayGain confirmation dialog"
+  },
+  "replayGainBatchConfirmMessage": "Analisis kenyaringan dan tambah tag ReplayGain ke {count} lagu?",
+  "@replayGainBatchConfirmMessage": {
+    "description": "Message of the batch ReplayGain confirmation dialog",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchAnalyzing": "Menganalisis ReplayGain...",
+  "@replayGainBatchAnalyzing": {
+    "description": "Progress dialog title while batch scanning ReplayGain"
+  },
+  "replayGainBatchSuccess": "ReplayGain ditambah ke {success} dari {total} lagu",
+  "@replayGainBatchSuccess": {
+    "description": "Snackbar after batch ReplayGain completes",
+    "placeholders": {
+      "success": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainUnsupportedDecoder": "Beberapa lagu tidak dapat dianalisis karena decoder ReplayGain tidak mendukung codec audio-nya. File tidak diubah.",
+  "metadataSeparators": "Pemisah tag",
+  "metadataSeparatorInvalid": "Gunakan 1–16 karakter tanpa baris baru atau karakter kontrol.",
+  "settingDisabled": "Mati",
+  "@settingDisabled": {
+    "description": "Extension status - inactive"
+  },
+  "aboutTitle": "Tentang",
+  "@aboutTitle": {
+    "description": "About page title"
+  },
+  "aboutApp": "Aplikasi",
+  "@aboutApp": {
+    "description": "Section for app info"
+  },
+  "aboutVersion": "Versi",
+  "@aboutVersion": {
+    "description": "Version info label"
+  },
+  "aboutDeveloperOptions": "Opsi pengembang",
+  "aboutDeveloperOptionsEnabled": "Opsi pengembang aktif",
+  "aboutPerformanceHud": "HUD performa",
+  "aboutPerformanceHudSubtitle": "Tampilkan waktu frame build dan raster di atas setiap layar.",
+  "aboutHideDeveloperOptions": "Sembunyikan opsi pengembang",
+  "aboutBarSampler": "Sampling bilah bawah",
+  "aboutBarSamplerSubtitle": "Biarkan bilah bawah mengikuti kecerahan halaman di belakangnya. Matikan untuk mengukur bebannya.",
+  "aboutHeaderBandBlur": "Blur pita header",
+  "aboutHeaderBandBlurSubtitle": "Blur pita di belakang header yang digulir. Matikan untuk mengukur bebannya; tintnya tetap.",
+  "aboutRemeasureGlass": "Ukur ulang kaca Otomatis",
+  "aboutRemeasureGlassSubtitle": "Otomatis mengambil sampel waktu frame lagi dan memilih Full, Lite, atau Lite Buram.",
+  "aboutAppDescription": "Putar dan atur musik lokal Anda, dengan pengeditan metadata dan lirik.",
+  "trackMetadataShare": "Bagikan",
+  "@trackMetadataShare": {
+    "description": "Action button - share track"
+  },
+  "setupGrantPermission": "Berikan Izin",
+  "@setupGrantPermission": {
+    "description": "Button to request permission"
+  },
+  "setupOpenSettings": "Buka Setelan",
+  "@setupOpenSettings": {
+    "description": "Button to open system settings"
+  },
+  "setupPermissionDeniedMessage": "Izin ditolak. Harap berikan semua izin untuk melanjutkan.",
+  "@setupPermissionDeniedMessage": {
+    "description": "Error when permission denied"
+  },
+  "setupPermissionRequired": "Izin {permissionType} Diperlukan",
+  "@setupPermissionRequired": {
+    "description": "Generic permission required title",
+    "placeholders": {
+      "permissionType": {
+        "type": "String",
+        "description": "Type of permission (Storage/Notification)"
+      }
+    }
+  },
+  "setupPermissionRequiredMessage": "Izin {permissionType} diperlukan untuk pengalaman terbaik. Anda dapat mengubahnya nanti di Setelan.",
+  "@setupPermissionRequiredMessage": {
+    "description": "Generic permission required message",
+    "placeholders": {
+      "permissionType": {
+        "type": "String"
+      }
+    }
+  },
+  "setupStorageGranted": "Akses Penyimpanan Diberikan!",
+  "@setupStorageGranted": {
+    "description": "Success message for storage permission"
+  },
+  "setupStorageRequired": "Butuh Akses Penyimpanan",
+  "@setupStorageRequired": {
+    "description": "Title when storage permission needed"
+  },
+  "setupStorageDescription": "Izinkan akses penyimpanan untuk memindai dan mengedit file musik lokal Anda.",
+  "setupNotificationGranted": "Akses Notifikasi Diberikan!",
+  "@setupNotificationGranted": {
+    "description": "Success message for notification permission"
+  },
+  "setupNotificationEnable": "Aktifkan Akses Notifikasi",
+  "@setupNotificationEnable": {
+    "description": "Button to enable notifications"
+  },
+  "setupEnableNotifications": "Aktifkan Akses Notifikasi",
+  "@setupEnableNotifications": {
+    "description": "Button to enable notifications"
+  },
+  "setupNotificationBackgroundDescription": "Izinkan kontrol pemutaran dan notifikasi progres untuk pemindaian lokal.",
+  "setupSkipForNow": "Lewati saja",
+  "@setupSkipForNow": {
+    "description": "Skip button text"
+  },
+  "setupNext": "Lanjut",
+  "@setupNext": {
+    "description": "Next button text"
+  },
+  "setupGetStarted": "Mulai",
+  "@setupGetStarted": {
+    "description": "Final setup button"
+  },
+  "setupLanguageTitle": "Pilih Bahasa",
+  "@setupLanguageTitle": {
+    "description": "Title for the language selection step in setup"
+  },
+  "setupLanguageDescription": "Pilih bahasa pilihan Anda untuk aplikasi ini. Anda dapat mengubahnya nanti di Setelan.",
+  "@setupLanguageDescription": {
+    "description": "Description for the language selection step in setup"
+  },
+  "setupLanguageSystemDefault": "Default Sistem",
+  "@setupLanguageSystemDefault": {
+    "description": "Option to use the system language"
+  },
+  "dialogCancel": "Batal",
+  "@dialogCancel": {
+    "description": "Dialog button - cancel action"
+  },
+  "dialogSave": "Simpan",
+  "@dialogSave": {
+    "description": "Dialog button - save changes"
+  },
+  "dialogDelete": "Hapus",
+  "@dialogDelete": {
+    "description": "Dialog button - delete item"
+  },
+  "dialogRetry": "Coba Lagi",
+  "@dialogRetry": {
+    "description": "Dialog button - retry action"
+  },
+  "dialogClear": "Hapus",
+  "@dialogClear": {
+    "description": "Dialog button - clear items"
+  },
+  "dialogDone": "Selesai",
+  "@dialogDone": {
+    "description": "Dialog button - action completed"
+  },
+  "dialogRemove": "Hapus",
+  "@dialogRemove": {
+    "description": "Dialog button - remove item"
+  },
+  "dialogDeleteSelectedTitle": "Hapus Terpilih",
+  "@dialogDeleteSelectedTitle": {
+    "description": "Dialog title - delete selected items"
+  },
+  "dialogDeleteSelectedMessage": "Hapus {count} {count, plural, =1{lagu} other{lagu}} dari histori?\n\nIni juga akan menghapus file dari penyimpanan.",
+  "@dialogDeleteSelectedMessage": {
+    "description": "Dialog message - delete selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3u": "Ekspor sebagai M3U8",
+  "@collectionExportM3u": {
+    "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
+  },
+  "collectionExportM3uDone": "Mengekspor {exported} dari {total} lagu",
+  "@collectionExportM3uDone": {
+    "description": "Snackbar after M3U8 export; tracks without a local file are not exported",
+    "placeholders": {
+      "exported": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3uNone": "Tidak ada file audio lokal untuk diekspor",
+  "collectionExportM3uFailed": "Ekspor gagal",
+  "@collectionExportM3uFailed": {
+    "description": "Snackbar when writing or sharing the M3U8 export fails"
+  },
+  "libraryReviewDuplicates": "Tinjau duplikat",
+  "@libraryReviewDuplicates": {
+    "description": "Library settings row opening the duplicate review sheet"
+  },
+  "libraryReviewDuplicatesSubtitle": "Tinjau file lagu ganda di perangkat",
+  "@libraryReviewDuplicatesSubtitle": {
+    "description": "Subtitle for the duplicate review settings row"
+  },
+  "duplicatesTitle": "Duplikat",
+  "@duplicatesTitle": {
+    "description": "Title of the duplicate review sheet"
+  },
+  "duplicatesEmpty": "Tidak menemukan lagu duplikat.",
+  "@duplicatesEmpty": {
+    "description": "Shown when the duplicate review sheet finds nothing"
+  },
+  "duplicatesKeepBest": "Simpan kualitas terbaik",
+  "@duplicatesKeepBest": {
+    "description": "Button that deletes all but the highest-quality copy in a duplicate group"
+  },
+  "duplicatesKeepBestAll": "Simpan semua kualitas terbaik",
+  "@duplicatesKeepBestAll": {
+    "description": "Button that keeps the highest-quality copy in every duplicate group and deletes the rest"
+  },
+  "duplicatesKeepBestAllMessage": "Simpan kualitas terbaik dari {groupCount} {groupCount, plural, =1{lagu} other{lagu}} dan hapus {count} kualitas terendah dari {count, plural, =1{lagu} other{lagu}}?\n\nFile terhapus akan dihapus dari penyimpanan.",
+  "@duplicatesKeepBestAllMessage": {
+    "description": "Confirmation message for keeping the best copy across every duplicate group",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "groupCount": {
+        "type": "int"
+      }
+    }
+  },
+  "duplicatesKeepBestMessage": "Hapus {count} salinan kualitas rendah lagu \"{trackName}\"?",
+  "@duplicatesKeepBestMessage": {
+    "description": "Confirmation message for the keep-best action",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicatesDeleteCopyMessage": "Hapus salinan lagu \"{trackName}\"?",
+  "@duplicatesDeleteCopyMessage": {
+    "description": "Confirmation message for deleting one duplicate copy",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarDeletedTracks": "Menghapus {count} {count, plural, =1{lagu} other{lagu}}",
+  "@snackbarDeletedTracks": {
+    "description": "Snackbar - tracks deleted",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarCannotOpenFile": "Tidak dapat membuka file: {error}",
+  "@snackbarCannotOpenFile": {
+    "description": "Snackbar - file open error",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarFileNotFound": "File tidak ditemukan",
+  "@snackbarFileNotFound": {
+    "description": "Snackbar - file doesn't exist"
+  },
+  "errorRateLimited": "Dibatasi",
+  "@errorRateLimited": {
+    "description": "Error title - too many requests"
+  },
+  "errorRateLimitedMessage": "Terlalu banyak permintaan. Tunggu sebentar sebelum menelusuri lagi.",
+  "@errorRateLimitedMessage": {
+    "description": "Error message - rate limit explanation"
+  },
+  "searchEmptyResultSubtitle": "Coba kata kunci lain",
+  "@searchEmptyResultSubtitle": {
+    "description": "Subtitle shown under the empty search result state on the home screen"
+  },
+  "actionPause": "Jeda",
+  "@actionPause": {
+    "description": "Action button - pause download"
+  },
+  "actionResume": "Lanjutkan",
+  "@actionResume": {
+    "description": "Action button - resume download"
+  },
+  "actionCancel": "Batal",
+  "@actionCancel": {
+    "description": "Action button - cancel operation"
+  },
+  "actionSelectAll": "Pilih Semua",
+  "@actionSelectAll": {
+    "description": "Action button - select all items"
+  },
+  "actionDeselect": "Batal Pilih",
+  "@actionDeselect": {
+    "description": "Action button - deselect all"
+  },
+  "selectionSelected": "{count} dipilih",
+  "@selectionSelected": {
+    "description": "Selection count indicator",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionAllSelected": "Semua lagu dipilih",
+  "@selectionAllSelected": {
+    "description": "Status - all items selected"
+  },
+  "selectionSelectToDelete": "Pilih lagu untuk dihapus",
+  "@selectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "searchSongs": "Lagu",
+  "@searchSongs": {
+    "description": "Search result category - songs"
+  },
+  "searchArtists": "Artis",
+  "@searchArtists": {
+    "description": "Search result category - artists"
+  },
+  "searchAlbums": "Album",
+  "@searchAlbums": {
+    "description": "Search result category - albums"
+  },
+  "searchPlaylists": "Playlist",
+  "@searchPlaylists": {
+    "description": "Search result category - playlists"
+  },
+  "searchSortTitle": "Urutkan Hasil",
+  "@searchSortTitle": {
+    "description": "Bottom sheet title for search sort options"
+  },
+  "searchSortTitleAZ": "Judul (A-Z)",
+  "@searchSortTitleAZ": {
+    "description": "Sort option - title ascending"
+  },
+  "searchSortTitleZA": "Judul (Z-A)",
+  "@searchSortTitleZA": {
+    "description": "Sort option - title descending"
+  },
+  "searchSortArtistAZ": "Artis (A-Z)",
+  "@searchSortArtistAZ": {
+    "description": "Sort option - artist ascending"
+  },
+  "searchSortArtistZA": "Artis (Z-A)",
+  "@searchSortArtistZA": {
+    "description": "Sort option - artist descending"
+  },
+  "searchSortDateOldest": "Tanggal Rilis (Terlama)",
+  "@searchSortDateOldest": {
+    "description": "Sort option - oldest release first"
+  },
+  "searchSortDateNewest": "Tanggal Rilis (Terbaru)",
+  "@searchSortDateNewest": {
+    "description": "Sort option - newest release first"
+  },
+  "tooltipPlay": "Putar",
+  "@tooltipPlay": {
+    "description": "Tooltip - play button"
+  },
+  "logTitle": "Log",
+  "@logTitle": {
+    "description": "Logs screen title"
+  },
+  "logCopied": "Log disalin ke clipboard",
+  "@logCopied": {
+    "description": "Snackbar - logs copied"
+  },
+  "logSearchHint": "Telusuri log...",
+  "@logSearchHint": {
+    "description": "Log search placeholder"
+  },
+  "logFilterLevel": "Level",
+  "@logFilterLevel": {
+    "description": "Filter by log level"
+  },
+  "logFilterSection": "Filter",
+  "@logFilterSection": {
+    "description": "Filter section title"
+  },
+  "logShareLogs": "Bagikan log",
+  "@logShareLogs": {
+    "description": "Share button tooltip"
+  },
+  "logClearLogs": "Hapus log",
+  "@logClearLogs": {
+    "description": "Clear button tooltip"
+  },
+  "logClearLogsTitle": "Hapus Log",
+  "@logClearLogsTitle": {
+    "description": "Clear logs dialog title"
+  },
+  "logClearLogsMessage": "Apakah Anda yakin ingin menghapus semua log?",
+  "@logClearLogsMessage": {
+    "description": "Clear logs confirmation message"
+  },
+  "logFilterBySeverity": "Filter log menurut keparahan",
+  "@logFilterBySeverity": {
+    "description": "Filter dialog title"
+  },
+  "logNoLogsYet": "Tidak ada log",
+  "@logNoLogsYet": {
+    "description": "Empty state title"
+  },
+  "logNoLogsYetSubtitle": "Log akan muncul di sini saat Anda menggunakan aplikasi",
+  "@logNoLogsYetSubtitle": {
+    "description": "Empty state subtitle"
+  },
+  "logEntriesFiltered": "Entri ({count} difilter)",
+  "@logEntriesFiltered": {
+    "description": "Log count with filter active",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logEntries": "Entri ({count})",
+  "@logEntries": {
+    "description": "Total log count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionLyrics": "Lirik",
+  "@sectionLyrics": {
+    "description": "Settings section header"
+  },
+  "lyricsKeepScreenOn": "Cegah layar mati saat melihat lirik",
+  "lyricsKeepScreenOnSubtitle": "Mencegah layar mati saat sedang membuka layar lirik, berlaku saat pemutaran dijeda.",
+  "sectionColor": "Warna",
+  "@sectionColor": {
+    "description": "Settings section header"
+  },
+  "sectionTheme": "Tema",
+  "@sectionTheme": {
+    "description": "Settings section header"
+  },
+  "sectionLanguage": "Bahasa",
+  "@sectionLanguage": {
+    "description": "Settings section header for language"
+  },
+  "appearanceLanguage": "Bahasa Aplikasi",
+  "@appearanceLanguage": {
+    "description": "Language setting title"
+  },
+  "settingsAppearanceSubtitle": "Tema, warna, tampilan",
+  "@settingsAppearanceSubtitle": {
+    "description": "Appearance settings description"
+  },
+  "settingsLogsSubtitle": "Lihat log aplikasi untuk debugging",
+  "@settingsLogsSubtitle": {
+    "description": "Logs settings description"
+  },
+  "pressBackAgainToExit": "Tekan kembali sekali lagi untuk keluar",
+  "@pressBackAgainToExit": {
+    "description": "Exit confirmation message"
+  },
+  "tracksCount": "{count, plural, =1{1 lagu} other{{count} lagu}}",
+  "@tracksCount": {
+    "description": "Track count display",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trackMetadata": "Metadata",
+  "@trackMetadata": {
+    "description": "Tab title - track metadata"
+  },
+  "trackLyrics": "Lirik",
+  "@trackLyrics": {
+    "description": "Tab title - lyrics"
+  },
+  "trackAlbum": "Album",
+  "@trackAlbum": {
+    "description": "Metadata label - album name"
+  },
+  "trackCopiedToClipboard": "Tersalin ke clipboard",
+  "@trackCopiedToClipboard": {
+    "description": "Snackbar - content copied"
+  },
+  "snackbarDeleteTracksFailed": "Gagal menghapus {count} lagu. Periksa izin akses penyimpanan dan coba lagi.",
+  "@snackbarDeleteTracksFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dateDaysAgo": "{count} hari lalu",
+  "@dateDaysAgo": {
+    "description": "Relative date - days ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionDeleteSelected": "Hapus yang Dipilih",
+  "@collectionDeleteSelected": {
+    "description": "Button - delete selected tracks"
+  },
+  "collectionDeleteMessage": "Hapus {count} {count, plural, =1{lagu} other{lagu}} dari album ini?\n\nIni juga akan menghapus file dari penyimpanan.",
+  "@collectionDeleteMessage": {
+    "description": "Delete confirmation with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionTapToSelect": "Ketuk lagu untuk memilih",
+  "@collectionTapToSelect": {
+    "description": "Selection hint"
+  },
+  "collectionDeleteCount": "Hapus {count} {count, plural, =1{lagu} other{lagu}}",
+  "@collectionDeleteCount": {
+    "description": "Delete button text with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionSelectToDelete": "Pilih lagu untuk dihapus",
+  "@collectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "collectionDiscHeader": "Disk {discNumber}",
+  "@collectionDiscHeader": {
+    "description": "Header for disc separator in multi-disc albums",
+    "placeholders": {
+      "discNumber": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "settingsLocalLibrary": "Koleksi Lokal",
+  "@settingsLocalLibrary": {
+    "description": "Settings menu item - local library"
+  },
+  "settingsLocalLibrarySubtitle": "Pindai musik & deteksi file ganda",
+  "@settingsLocalLibrarySubtitle": {
+    "description": "Subtitle for local library settings"
+  },
+  "settingsCache": "Penyimpanan & Cache",
+  "@settingsCache": {
+    "description": "Settings menu item - cache management"
+  },
+  "settingsCacheSubtitle": "Lihat total dan bersihkan cache",
+  "@settingsCacheSubtitle": {
+    "description": "Subtitle for cache management menu"
+  },
+  "libraryTitle": "Koleksi Lokal",
+  "@libraryTitle": {
+    "description": "Library settings page title"
+  },
+  "libraryScanSettings": "Setelan Pemindaian",
+  "@libraryScanSettings": {
+    "description": "Section header for scan settings"
+  },
+  "libraryFolderHint": "Ketuk untuk memilih folder",
+  "@libraryFolderHint": {
+    "description": "Placeholder when no folder selected"
+  },
+  "libraryAddFolder": "Tambahkan folder koleksi",
+  "@libraryAddFolder": {
+    "description": "Action to add another local library source"
+  },
+  "libraryAddFolderSubtitle": "Penyimpanan internal, kartu SD, SSD, atau penyimpanan eksternal lain",
+  "@libraryAddFolderSubtitle": {
+    "description": "Supported storage locations for local library sources"
+  },
+  "librarySourceOffline": "Offline. Hubungkan penyimpanan ke ponsel untuk mengakses lagu",
+  "@librarySourceOffline": {
+    "description": "Library source is temporarily disconnected"
+  },
+  "librarySourceDisabled": "Dimatikan",
+  "@librarySourceDisabled": {
+    "description": "Library source has been disabled by the user"
+  },
+  "librarySourceScanCount": "{scanned} dari {total} file dipindai ({progress}%)",
+  "@librarySourceScanCount": {
+    "description": "Live progress for one library folder scan",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryExternalStorage": "Penyimpanan eksternal",
+  "@libraryExternalStorage": {
+    "description": "Label for a removable or external library source"
+  },
+  "libraryRemoveFolder": "Hapus folder koleksi",
+  "@libraryRemoveFolder": {
+    "description": "Action to remove one indexed library source"
+  },
+  "libraryRemoveFolderMessage": "Hapus folder ini dan lagu di dalamnya dari Sistrum? File audio di perangkat tidak akan dihapus.",
+  "@libraryRemoveFolderMessage": {
+    "description": "Confirmation shown before removing a library source"
+  },
+  "libraryUnreadableFiles": "{count, plural, =1{1 file tidak dapat dibaca} other{{count} file tidak dapat dibaca}}",
+  "@libraryUnreadableFiles": {
+    "description": "Count of files the last scan of a library folder skipped because it could not read them",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryUnreadableFilesTitle": "File tidak dapat dibaca",
+  "@libraryUnreadableFilesTitle": {
+    "description": "Title of the list of files a library scan could not read, and the action that opens it"
+  },
+  "libraryUnreadableFilesSubtitle": "File ini tidak dimasukkan ke pustaka Anda. File mungkin rusak, masih diunduh, atau diblokir oleh aplikasi penyimpanan.",
+  "@libraryUnreadableFilesSubtitle": {
+    "description": "Explanation above the list of files a library scan could not read"
+  },
+  "libraryUnreadableFilesAction": "Lihat file dan alasannya",
+  "@libraryUnreadableFilesAction": {
+    "description": "Subtitle of the library folder action that lists unreadable files"
+  },
+  "libraryUnreadableFilesMore": "{count, plural, =1{1 file lain tidak ditampilkan} other{{count} file lain tidak ditampilkan}}",
+  "@libraryUnreadableFilesMore": {
+    "description": "Note below the unreadable files list when the scan skipped more files than it lists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryShowDuplicateIndicator": "Tampilkan Tanda File Ganda",
+  "@libraryShowDuplicateIndicator": {
+    "description": "Toggle for duplicate indicator in search"
+  },
+  "libraryShowDuplicateIndicatorSubtitle": "Tampilkan saat menelusuri lagu",
+  "@libraryShowDuplicateIndicatorSubtitle": {
+    "description": "Subtitle for duplicate indicator toggle"
+  },
+  "libraryAutoScan": "Pindai Otomatis",
+  "@libraryAutoScan": {
+    "description": "Setting for automatic library scanning"
+  },
+  "libraryAutoScanSubtitle": "Otomatis memindai file baru di koleksi Anda",
+  "@libraryAutoScanSubtitle": {
+    "description": "Subtitle for auto scan setting"
+  },
+  "libraryAutoScanOff": "Mati",
+  "@libraryAutoScanOff": {
+    "description": "Auto scan disabled"
+  },
+  "libraryAutoScanOnOpen": "Setiap dibuka",
+  "@libraryAutoScanOnOpen": {
+    "description": "Auto scan when app opens"
+  },
+  "libraryAutoScanDaily": "Harian",
+  "@libraryAutoScanDaily": {
+    "description": "Auto scan once per day"
+  },
+  "libraryAutoScanWeekly": "Mingguan",
+  "@libraryAutoScanWeekly": {
+    "description": "Auto scan once per week"
+  },
+  "libraryActions": "Tindakan",
+  "@libraryActions": {
+    "description": "Section header for library actions"
+  },
+  "libraryScan": "Pindai Koleksi",
+  "@libraryScan": {
+    "description": "Button to start library scan"
+  },
+  "libraryScanSubtitle": "Pindai file audio",
+  "@libraryScanSubtitle": {
+    "description": "Subtitle for scan button"
+  },
+  "libraryScanSelectFolderFirst": "Pilih folder dahulu",
+  "@libraryScanSelectFolderFirst": {
+    "description": "Message when trying to scan without folder"
+  },
+  "libraryCleanupMissingFiles": "Bersihkan file yang hilang",
+  "@libraryCleanupMissingFiles": {
+    "description": "Button to remove entries for missing files"
+  },
+  "libraryCleanupMissingFilesSubtitle": "Bersihkan lagu yang sudah tidak ada",
+  "@libraryCleanupMissingFilesSubtitle": {
+    "description": "Subtitle for cleanup button"
+  },
+  "libraryClear": "Bersihkan Koleksi",
+  "@libraryClear": {
+    "description": "Button to clear all library entries"
+  },
+  "libraryClearSubtitle": "Hapus semua lagu terpindai",
+  "@libraryClearSubtitle": {
+    "description": "Subtitle for clear button"
+  },
+  "libraryClearConfirmTitle": "Bersihkan Koleksi",
+  "@libraryClearConfirmTitle": {
+    "description": "Dialog title for clear confirmation"
+  },
+  "libraryClearConfirmMessage": "Tindakan ini akan menghapus lagu terpindai dari Koleksi Anda. File asli akan tetap berada di ponsel Anda.",
+  "@libraryClearConfirmMessage": {
+    "description": "Dialog message for clear confirmation"
+  },
+  "libraryAbout": "Tentang Koleksi Lokal",
+  "@libraryAbout": {
+    "description": "Section header for about info"
+  },
+  "libraryAboutDescription": "Pindai folder musik Anda dan telusuri tag yang tersimpan di file audio lokal. Mendukung FLAC, ALAC, M4A, MP3, Opus, OGG, WAV, AIFF dan APE.",
+  "libraryTracksUnit": "{count, plural, =1{lagu} other{lagu}}",
+  "@libraryTracksUnit": {
+    "description": "Unit label for tracks count (without the number itself)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryFilesUnit": "{count, plural, =1{file} other{file}}",
+  "@libraryFilesUnit": {
+    "description": "Unit label for files count during library scanning",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryLastScanned": "Terakhir dipindai: {time}",
+  "@libraryLastScanned": {
+    "description": "Last scan time display",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryLastScannedNever": "Belum",
+  "@libraryLastScannedNever": {
+    "description": "Shown when library has never been scanned"
+  },
+  "libraryScanning": "Memindai...",
+  "@libraryScanning": {
+    "description": "Status during scan"
+  },
+  "libraryScanFinalizing": "Menyelesaikan koleksi...",
+  "@libraryScanFinalizing": {
+    "description": "Status shown after file scanning finishes but library persistence is still running"
+  },
+  "libraryScanPaused": "Pindai terjeda",
+  "@libraryScanPaused": {
+    "description": "Status shown while a library scan is paused by the user"
+  },
+  "libraryScanProgress": "{progress}% dari {total} file",
+  "@libraryScanProgress": {
+    "description": "Scan progress display",
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryRemovedMissingFiles": "Menghapus {count} file hilang dari Koleksi",
+  "@libraryRemovedMissingFiles": {
+    "description": "Snackbar after cleanup",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryCleared": "Koleksi dibersihkan",
+  "@libraryCleared": {
+    "description": "Snackbar after clearing library"
+  },
+  "libraryStorageAccessRequired": "Butuh Akses Penyimpanan",
+  "@libraryStorageAccessRequired": {
+    "description": "Dialog title for storage permission"
+  },
+  "libraryStorageAccessMessage": "Sistrum butuh akses penyimpanan untuk memindai Koleksi musik Anda. Mohon berikan perizinan di Setelan.",
+  "@libraryStorageAccessMessage": {
+    "description": "Dialog message for storage permission"
+  },
+  "libraryFilterReset": "Atur ulang",
+  "@libraryFilterReset": {
+    "description": "Reset all filters button"
+  },
+  "libraryFilterFormat": "Format",
+  "@libraryFilterFormat": {
+    "description": "Filter section - file format"
+  },
+  "timeJustNow": "Baru saja",
+  "@timeJustNow": {
+    "description": "Relative time - less than a minute ago"
+  },
+  "timeMinutesAgo": "{count, plural, =1{1 menit lalu} other{{count} menit lalu}}",
+  "@timeMinutesAgo": {
+    "description": "Relative time - minutes ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{count, plural, =1{1 jam lalu} other{{count} jam lalu}}",
+  "@timeHoursAgo": {
+    "description": "Relative time - hours ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tutorialSearchTitle": "Menemukan Musik",
+  "@tutorialSearchTitle": {
+    "description": "Tutorial search page title"
+  },
+  "tutorialSearchDesc": "Cari lagu, artis, dan album lokal setelah memindai pustaka Anda.",
+  "tutorialLibraryTitle": "Koleksi Anda",
+  "@tutorialLibraryTitle": {
+    "description": "Tutorial library page title"
+  },
+  "tutorialLibraryDesc": "Musik yang dipindai diatur menjadi lagu, artis, album, dan playlist.",
+  "tutorialLibraryTip1": "Telusuri dan cari lagu yang sudah ada di perangkat Anda",
+  "tutorialLibraryTip2": "Ketuk lagu untuk memutarnya dengan pemutar bawaan",
+  "@tutorialLibraryTip2": {
+    "description": "Tutorial library tip 2"
+  },
+  "tutorialLibraryTip3": "Jelajahi lagu, album, dan playlist dalam tampilan daftar atau kisi",
+  "@tutorialLibraryTip3": {
+    "description": "Tutorial library tip 3"
+  },
+  "tutorialSettingsTitle": "Sesuaikan Selera Anda",
+  "@tutorialSettingsTitle": {
+    "description": "Tutorial settings page title"
+  },
+  "tutorialSettingsDesc": "Atur pemutaran, pemindaian pustaka, lirik, tampilan Sistrum, dan penyimpanan lokal.",
+  "tutorialSettingsTip1": "Kelola folder musik dan akses file lokal",
+  "tutorialSettingsTip2": "Atur pustaka lokal, pemutaran, dan tampilan.",
+  "@tutorialSettingsTip2": {
+    "description": "Tutorial settings tip 2"
+  },
+  "tutorialSettingsTip3": "Sesuaikan tampilan dan tema aplikasi",
+  "@tutorialSettingsTip3": {
+    "description": "Tutorial settings tip 3"
+  },
+  "tutorialReadyMessage": "Pilih folder musik, pindai pustaka, dan mulai mendengarkan.",
+  "libraryForceFullScan": "Paksa Pindai Ulang",
+  "@libraryForceFullScan": {
+    "description": "Button to force a complete rescan of library"
+  },
+  "libraryForceFullScanSubtitle": "Pindah ulang semua file, tanpa cache",
+  "@libraryForceFullScanSubtitle": {
+    "description": "Subtitle for force full scan button"
+  },
+  "cacheTitle": "Penyimpanan & Cache",
+  "@cacheTitle": {
+    "description": "Cache management page title"
+  },
+  "cacheSummaryTitle": "Penggunaan cache",
+  "@cacheSummaryTitle": {
+    "description": "Heading for cache summary card"
+  },
+  "cacheSummarySubtitle": "Menghapus cache tidak menghapus file musik asli Anda.",
+  "cacheEstimatedTotal": "Total cache yang digunakan: {size}",
+  "@cacheEstimatedTotal": {
+    "description": "Total cache size shown in summary",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheSectionStorage": "Data Cache",
+  "@cacheSectionStorage": {
+    "description": "Section header for cache entries"
+  },
+  "cacheSectionMaintenance": "Perawatan",
+  "@cacheSectionMaintenance": {
+    "description": "Section header for cleanup actions"
+  },
+  "cacheAppDirectory": "Folder cache aplikasi",
+  "@cacheAppDirectory": {
+    "description": "Cache item title for app cache directory"
+  },
+  "cacheAppDirectoryDesc": "Respons HTTP, data WebView, dan data aplikasi sementara lain.",
+  "@cacheAppDirectoryDesc": {
+    "description": "Description of what app cache directory contains"
+  },
+  "cacheTempDirectory": "Folder sementara",
+  "@cacheTempDirectory": {
+    "description": "Cache item title for temporary files directory"
+  },
+  "cacheTempDirectoryDesc": "File sementara untuk artwork lokal dan pemrosesan audio.",
+  "cacheLibraryCover": "Cache cover koleksi",
+  "@cacheLibraryCover": {
+    "description": "Cache item title for local library cover art images"
+  },
+  "cacheLibraryCoverDesc": "Foto cover yang diekstrak dari file musik lokal. Diekstrak ulang saat memindai.",
+  "@cacheLibraryCoverDesc": {
+    "description": "Description of what library cover cache contains"
+  },
+  "libraryPlaybackNormalization": "Normalisasi kenyaringan",
+  "@libraryPlaybackNormalization": {
+    "description": "Toggle title for ReplayGain playback normalization in the built-in player"
+  },
+  "libraryPlaybackNormalizationSubtitle": "Atur kenyaringan antar lagu menggunakan tag ReplayGain atau R128, jika ada",
+  "@libraryPlaybackNormalizationSubtitle": {
+    "description": "Subtitle explaining playback volume normalization"
+  },
+  "cacheAudioAnalysis": "Cache analisis audio",
+  "@cacheAudioAnalysis": {
+    "description": "Cache item title for saved audio analysis results"
+  },
+  "cacheAudioAnalysisDesc": "Spektogram dan hasil analisis yang tersimpan. Akan dianalisis lagi jika dibuka.",
+  "@cacheAudioAnalysisDesc": {
+    "description": "Description of what audio analysis cache contains"
+  },
+  "cacheCleanupUnusedDesc": "Hapus entri pustaka yang file lokalnya hilang.",
+  "cacheNoData": "Tidak ada cache",
+  "@cacheNoData": {
+    "description": "Label when cache category has no data"
+  },
+  "cacheSizeWithFiles": "{size} di {count} file",
+  "@cacheSizeWithFiles": {
+    "description": "Cache size and file count",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheClearSuccess": "Terhapus: {target}",
+  "@cacheClearSuccess": {
+    "description": "Snackbar after clearing selected cache",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheClearConfirmTitle": "Hapus cache?",
+  "@cacheClearConfirmTitle": {
+    "description": "Dialog title before clearing one cache category"
+  },
+  "cacheClearConfirmMessage": "Hapus data cache untuk {target}? File musik asli akan tetap disimpan.",
+  "cacheClearAllConfirmTitle": "Hapus semua cache?",
+  "@cacheClearAllConfirmTitle": {
+    "description": "Dialog title before clearing all caches"
+  },
+  "cacheClearAllConfirmMessage": "Hapus semua kategori cache di halaman ini? File musik asli akan tetap disimpan.",
+  "cacheClearAll": "Hapus semua cache",
+  "@cacheClearAll": {
+    "description": "Button label to clear all caches"
+  },
+  "cacheCleanupUnused": "Bersihkan data tak terpakai",
+  "@cacheCleanupUnused": {
+    "description": "Action title for cleaning unused entries"
+  },
+  "cacheCleanupUnusedSubtitle": "Hapus file lokal yang hilang dari indeks pustaka",
+  "cacheRefreshStats": "Refresh",
+  "@cacheRefreshStats": {
+    "description": "Button label to refresh cache statistics"
+  },
+  "trackEditMetadata": "Edit Metadata",
+  "@trackEditMetadata": {
+    "description": "Menu action - edit embedded metadata"
+  },
+  "audioBitrate": "Bitrate",
+  "@audioBitrate": {
+    "description": "Label for bitrate selection"
+  },
+  "actionCreate": "Buat",
+  "@actionCreate": {
+    "description": "Generic action button - create"
+  },
+  "collectionLoved": "Lagu yang Disukai",
+  "@collectionLoved": {
+    "description": "Custom folder for favorite tracks"
+  },
+  "collectionFavoriteArtists": "Artis Favorit",
+  "@collectionFavoriteArtists": {
+    "description": "Custom folder for favorite artists"
+  },
+  "collectionPlaylist": "Daftar putar",
+  "@collectionPlaylist": {
+    "description": "Single playlist label"
+  },
+  "collectionAddToPlaylist": "Tambah ke playlist",
+  "@collectionAddToPlaylist": {
+    "description": "Action to add a track to user playlist"
+  },
+  "collectionCreatePlaylist": "Buat playlist",
+  "@collectionCreatePlaylist": {
+    "description": "Action to create a new playlist"
+  },
+  "collectionNoPlaylistsYet": "Tidak ada playlist",
+  "@collectionNoPlaylistsYet": {
+    "description": "Empty state title when user has no playlists"
+  },
+  "collectionPlaylistTracks": "{count, plural,=1{1 lagu} other{{count} lagu}}",
+  "@collectionPlaylistTracks": {
+    "description": "Track count label for custom playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedToPlaylist": "Ditambahkan ke \"{playlistName}\"",
+  "@collectionAddedToPlaylist": {
+    "description": "Snackbar after adding track to playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAlreadyInPlaylist": "Sudah ada di \"{playlistName}\"",
+  "@collectionAlreadyInPlaylist": {
+    "description": "Snackbar when track already exists in playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionPlaylistNameHint": "Nama playlist",
+  "@collectionPlaylistNameHint": {
+    "description": "Hint text for playlist name input"
+  },
+  "collectionPlaylistNameRequired": "Butuh nama playlist",
+  "@collectionPlaylistNameRequired": {
+    "description": "Validation error for empty playlist name"
+  },
+  "collectionRenamePlaylist": "Ubah nama playlist",
+  "@collectionRenamePlaylist": {
+    "description": "Action to rename playlist"
+  },
+  "collectionDeletePlaylist": "Hapus playlist",
+  "@collectionDeletePlaylist": {
+    "description": "Action to delete playlist"
+  },
+  "collectionPlaylistRenamed": "Playlist diubah nama",
+  "@collectionPlaylistRenamed": {
+    "description": "Snackbar after renaming playlist"
+  },
+  "collectionRemovedTracks": "{count, plural, =1{1 lagu dihapus} other{{count} lagu dihapus}}",
+  "collectionLovedEmptyTitle": "Folder disukai kosong",
+  "@collectionLovedEmptyTitle": {
+    "description": "Loved empty state title"
+  },
+  "collectionLovedEmptySubtitle": "Ketuk hati di lagu untuk menyimpan lagu favorit Anda",
+  "@collectionLovedEmptySubtitle": {
+    "description": "Loved empty state subtitle"
+  },
+  "collectionFavoriteArtistsEmptyTitle": "Tidak ada artis favorit",
+  "@collectionFavoriteArtistsEmptyTitle": {
+    "description": "Favorite artists empty state title"
+  },
+  "collectionFavoriteArtistsEmptySubtitle": "Ketuk hati di halaman artist untuk menyimpannya di sini",
+  "@collectionFavoriteArtistsEmptySubtitle": {
+    "description": "Favorite artists empty state subtitle"
+  },
+  "collectionPlaylistEmptyTitle": "Playlist kosong",
+  "@collectionPlaylistEmptyTitle": {
+    "description": "Playlist empty state title"
+  },
+  "collectionPlaylistEmptySubtitle": "Tekan lama + untuk menambahkan lagu ke sini",
+  "@collectionPlaylistEmptySubtitle": {
+    "description": "Playlist empty state subtitle"
+  },
+  "collectionRemoveFromPlaylist": "Hapus dari playlist",
+  "@collectionRemoveFromPlaylist": {
+    "description": "Tooltip for removing track from playlist"
+  },
+  "collectionRemoveFromFolder": "Hapus dari folder",
+  "@collectionRemoveFromFolder": {
+    "description": "Tooltip for removing track from Loved folder"
+  },
+  "collectionRemovedFromFavoriteArtists": "\"{artistName}\" dihapus dari Artis Favorit",
+  "@collectionRemovedFromFavoriteArtists": {
+    "description": "Snackbar after removing artist from favorite artists",
+    "placeholders": {
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "trackOptionAddToLoved": "Tambah ke Disukai",
+  "@trackOptionAddToLoved": {
+    "description": "Bottom sheet action label - add track to loved folder"
+  },
+  "trackOptionRemoveFromLoved": "Hapus dari Disukai",
+  "@trackOptionRemoveFromLoved": {
+    "description": "Bottom sheet action label - remove track from loved folder"
+  },
+  "artistOptionRemoveFromFavorites": "Hapus dari Artis Favorit",
+  "@artistOptionRemoveFromFavorites": {
+    "description": "Action label - remove artist from favorite artists"
+  },
+  "collectionPlaylistChangeCover": "Ubah foto cover",
+  "@collectionPlaylistChangeCover": {
+    "description": "Bottom sheet action to pick a custom cover image for a playlist"
+  },
+  "collectionPlaylistRemoveCover": "Hapus foto cover",
+  "@collectionPlaylistRemoveCover": {
+    "description": "Bottom sheet action to remove custom cover image from a playlist"
+  },
+  "settingsBackup": "Cadangan & Pemulihan",
+  "@settingsBackup": {
+    "description": "Settings menu item - backup and restore page"
+  },
+  "settingsBackupSubtitle": "Pindahkan koleksi, histori, dan setelan Anda ke perangkat baru",
+  "@settingsBackupSubtitle": {
+    "description": "Subtitle for backup and restore settings item"
+  },
+  "backupTitle": "Cadangan & Pemulihan",
+  "@backupTitle": {
+    "description": "App bar title for the backup and restore page"
+  },
+  "backupExportSectionTitle": "Buat cadangan",
+  "@backupExportSectionTitle": {
+    "description": "Section title for the export/backup card"
+  },
+  "backupExportSectionDescription": "Simpan pengaturan, profil lokal, koleksi, dan rekaman pustaka lama (opsional) dalam file cadangan.",
+  "backupExportButton": "Buat file cadangan",
+  "@backupExportButton": {
+    "description": "Button to create and share a backup file"
+  },
+  "backupImportSectionTitle": "Pulihkan cadangan",
+  "@backupImportSectionTitle": {
+    "description": "Section title for the import/restore card"
+  },
+  "backupImportSectionDescription": "Pilih file cadangan untuk memulihkan data Anda. Ini akan mengubah setelan sekarang, histori, dan koleksi di perangkat ini.",
+  "@backupImportSectionDescription": {
+    "description": "Description for the restore action"
+  },
+  "backupImportButton": "Pilih file cadangan",
+  "@backupImportButton": {
+    "description": "Button to pick a backup file to restore"
+  },
+  "backupCreated": "Cadangan dibuat",
+  "@backupCreated": {
+    "description": "Snackbar after a backup file is created"
+  },
+  "backupCreateFailed": "Gagal membuat cadangan",
+  "@backupCreateFailed": {
+    "description": "Snackbar when backup creation fails"
+  },
+  "backupTooLarge": "Cadangan ini terlalu besar untuk dipulihkan. Sertakan lebih sedikit kategori dan coba lagi.",
+  "backupRestorePartiallyFailed": "Gagal memulihkan cadangan. Sudah dipulihkan: {categories}",
+  "backupListeningStatisticsExcluded": "Statistik mendengarkan dan jumlah putar tidak disertakan.",
+  "backupRestoreConfirmTitle": "Pulihkan cadangan ini?",
+  "@backupRestoreConfirmTitle": {
+    "description": "Confirmation dialog title before restoring a backup"
+  },
+  "backupRestoreConfirmButton": "Pulihkan",
+  "@backupRestoreConfirmButton": {
+    "description": "Confirm button to proceed with restore"
+  },
+  "backupRestored": "Cadangan berhasil dipulihkan",
+  "@backupRestored": {
+    "description": "Snackbar after a successful restore"
+  },
+  "backupRestoreFailed": "Gagal memulihkan cadangan",
+  "@backupRestoreFailed": {
+    "description": "Snackbar when restore fails"
+  },
+  "backupInvalidFile": "File ini bukan cadangan Sistrum yang valid",
+  "@backupInvalidFile": {
+    "description": "Snackbar when the chosen file is not a valid backup"
+  },
+  "backupRestoreRestartHint": "Restart aplikasi untuk memastikan setiap perubahan diterapkan.",
+  "@backupRestoreRestartHint": {
+    "description": "Hint shown after restoring that an app restart is recommended"
+  },
+  "backupContentsTitle": "Akan dipulihkan",
+  "@backupContentsTitle": {
+    "description": "Header above the list summarizing what the backup contains"
+  },
+  "backupSettingsOnly": "Setelan saja",
+  "backupSelectCollections": "Koleksi saya",
+  "backupSelectCollectionsDescription": "Lagu, artis favorit, playlist, dan cover playlist yang disukai.",
+  "backupSelectedExportDescription": "Buat file cadangan dari kategori terpilih. Tidak termasuk file audio.",
+  "backupSelectAtLeastOne": "Pilih setidaknya satu kategori untuk dicadangkan.",
+  "backupSelectedRestoreMessage": "Hanya kategori di bawah yang akan dipulihkan. Yang tidak ada di daftar tidak akan diubah. Pemulihan akan mengganti data yang sudah ada dan tidak dapat diurungkan.",
+  "backupContentsSettings": "Setelan aplikasi",
+  "@backupContentsSettings": {
+    "description": "Backup contents row label for settings"
+  },
+  "backupContentsLiked": "{count} lagu {count, plural, =1{disukai} other{disukai}}",
+  "@backupContentsLiked": {
+    "description": "Backup contents row for liked tracks count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsPlaylists": "{count, plural, =1{1 playlist} other{{count} playlist}}",
+  "@backupContentsPlaylists": {
+    "description": "Backup contents row for playlist count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsArtists": "{count, plural, =1{1 artis favorit} other{{count} artis favorit}}",
+  "@backupContentsArtists": {
+    "description": "Backup contents row for favorite artists count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarRemovedTracksFromLoved": "Menghapus {count} lagu dari Disukai",
+  "@snackbarRemovedTracksFromLoved": {
+    "description": "Snackbar after removing multiple tracks from Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarAddedTracksToLoved": "Menambahkan {count} lagu ke Disukai",
+  "@snackbarAddedTracksToLoved": {
+    "description": "Snackbar after adding multiple tracks to Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeGoToAlbum": "Ke Album",
+  "@homeGoToAlbum": {
+    "description": "Context menu item to navigate to the album page"
+  },
+  "snackbarMetadataSaved": "Berhasil menyimpan metadata",
+  "@snackbarMetadataSaved": {
+    "description": "Snackbar after successfully saving track metadata"
+  },
+  "snackbarError": "Eror: {error}",
+  "@snackbarError": {
+    "description": "Generic error snackbar with error detail",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTracksFoundForAlbum": "Tidak ada lagu di album ini",
+  "@noTracksFoundForAlbum": {
+    "description": "Empty state message when an album has no tracks"
+  },
+  "snackbarUnsupportedAudioFormat": "Format audio tidak didukung",
+  "@snackbarUnsupportedAudioFormat": {
+    "description": "Snackbar when the audio format is not supported for the requested operation"
+  },
+  "cacheRefresh": "Muat Ulang",
+  "@cacheRefresh": {
+    "description": "Tooltip for refresh button on cache management page"
+  },
+  "editMetadataFieldTitle": "Judul",
+  "@editMetadataFieldTitle": {
+    "description": "Chip label for title field in auto-fill selector"
+  },
+  "editMetadataFieldArtist": "Artis",
+  "@editMetadataFieldArtist": {
+    "description": "Chip label for artist field in auto-fill selector"
+  },
+  "editMetadataFieldAlbum": "Album",
+  "@editMetadataFieldAlbum": {
+    "description": "Chip label for album field in auto-fill selector"
+  },
+  "editMetadataFieldAlbumArtist": "Artis Album",
+  "@editMetadataFieldAlbumArtist": {
+    "description": "Chip label for album artist field in auto-fill selector"
+  },
+  "editMetadataFieldDate": "Tanggal",
+  "@editMetadataFieldDate": {
+    "description": "Chip label for date field in auto-fill selector"
+  },
+  "editMetadataFieldTrackNum": "Trek #",
+  "@editMetadataFieldTrackNum": {
+    "description": "Chip label for track number field in auto-fill selector"
+  },
+  "editMetadataFieldDiscNum": "Disk #",
+  "@editMetadataFieldDiscNum": {
+    "description": "Chip label for disc number field in auto-fill selector"
+  },
+  "editMetadataFieldGenre": "Genre",
+  "@editMetadataFieldGenre": {
+    "description": "Chip label for genre field in auto-fill selector"
+  },
+  "editMetadataFieldIsrc": "ISRC",
+  "@editMetadataFieldIsrc": {
+    "description": "Chip label for ISRC field in auto-fill selector"
+  },
+  "editMetadataFieldLabel": "Label",
+  "@editMetadataFieldLabel": {
+    "description": "Chip label for label field in auto-fill selector"
+  },
+  "editMetadataFieldCopyright": "Hak Cipta",
+  "@editMetadataFieldCopyright": {
+    "description": "Chip label for copyright field in auto-fill selector"
+  },
+  "editMetadataFieldCover": "Foto Cover",
+  "@editMetadataFieldCover": {
+    "description": "Chip label for cover art field in auto-fill selector"
+  },
+  "queueFilteringIndicator": "Memfilter...",
+  "@queueFilteringIndicator": {
+    "description": "Shown while filter results are being computed"
+  },
+  "queueTrackCount": "{count, plural, =1{1 lagu} other{{count} lagu}}",
+  "@queueTrackCount": {
+    "description": "Track count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueAlbumCount": "{count, plural, =1{1 album} other{{count} album}}",
+  "@queueAlbumCount": {
+    "description": "Album count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyAlbums": "Tidak ada album lokal",
+  "queueEmptyAlbumsSubtitle": "Pindai folder musik untuk menambahkan album",
+  "queueEmptySingles": "Tidak ada single lokal",
+  "queueEmptySinglesSubtitle": "Lagu single yang dipindai akan muncul di sini",
+  "queuePlaylistCount": "{count, plural, =1{1 playlist} other{{count} playlist}}",
+  "@queuePlaylistCount": {
+    "description": "Playlist count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyPlaylistsSubtitle": "Buat playlist untuk menata lagu Anda",
+  "@queueEmptyPlaylistsSubtitle": {
+    "description": "Empty state subtitle for the playlists library view"
+  },
+  "libraryEmpty": "Tidak ada lagu lokal",
+  "libraryEmptySubtitle": "Pindai folder musik untuk mengisi pustaka Anda",
+  "selectionAllPlaylistsSelected": "Semua playlist terpilih",
+  "@selectionAllPlaylistsSelected": {
+    "description": "Shown when all playlists are selected in selection mode"
+  },
+  "selectionTapPlaylistsToSelect": "Ketuk playlist untuk memilih",
+  "@selectionTapPlaylistsToSelect": {
+    "description": "Hint shown in playlist selection mode"
+  },
+  "selectionSelectPlaylistsToDelete": "Pilih playlist untuk dihapus",
+  "@selectionSelectPlaylistsToDelete": {
+    "description": "Hint shown when no playlists are selected for deletion"
+  },
+  "audioAnalysisTitle": "Analisis Kualitas Audio",
+  "@audioAnalysisTitle": {
+    "description": "Title for audio analysis section"
+  },
+  "audioAnalysisDescription": "Verifikasi kualitas lossless dengan analisis spektrum",
+  "@audioAnalysisDescription": {
+    "description": "Description for audio analysis tap-to-analyze prompt"
+  },
+  "audioAnalysisAnalyzing": "Menganalisis audio...",
+  "@audioAnalysisAnalyzing": {
+    "description": "Loading text while analyzing audio"
+  },
+  "audioAnalysisSampleRate": "Sample rate",
+  "@audioAnalysisSampleRate": {
+    "description": "Sample rate metric label"
+  },
+  "audioAnalysisCodec": "Codec",
+  "@audioAnalysisCodec": {
+    "description": "Audio codec metric label"
+  },
+  "audioAnalysisContainer": "Kontainer",
+  "@audioAnalysisContainer": {
+    "description": "Audio container metric label"
+  },
+  "audioAnalysisDecodedFormat": "Format Terdekode",
+  "@audioAnalysisDecodedFormat": {
+    "description": "Decoded sample format metric label"
+  },
+  "audioAnalysisBitDepth": "Kedalaman bit",
+  "@audioAnalysisBitDepth": {
+    "description": "Bit depth metric label"
+  },
+  "audioAnalysisChannels": "Channel",
+  "@audioAnalysisChannels": {
+    "description": "Channels metric label"
+  },
+  "audioAnalysisDuration": "Durasi",
+  "@audioAnalysisDuration": {
+    "description": "Duration metric label"
+  },
+  "audioAnalysisNyquist": "Nyquist",
+  "@audioAnalysisNyquist": {
+    "description": "Nyquist frequency metric label"
+  },
+  "audioAnalysisFileSize": "Ukuran",
+  "@audioAnalysisFileSize": {
+    "description": "File size metric label"
+  },
+  "audioAnalysisDynamicRange": "Rentang Dinamis",
+  "@audioAnalysisDynamicRange": {
+    "description": "Dynamic range metric label"
+  },
+  "audioAnalysisPeak": "Puncak",
+  "@audioAnalysisPeak": {
+    "description": "Peak amplitude metric label"
+  },
+  "audioAnalysisRms": "RMS",
+  "@audioAnalysisRms": {
+    "description": "RMS level metric label"
+  },
+  "audioAnalysisLufs": "LUFS",
+  "@audioAnalysisLufs": {
+    "description": "Integrated loudness metric label"
+  },
+  "audioAnalysisTruePeak": "True Peak",
+  "@audioAnalysisTruePeak": {
+    "description": "True peak metric label"
+  },
+  "audioAnalysisClipping": "Slipping",
+  "@audioAnalysisClipping": {
+    "description": "Clipping metric label"
+  },
+  "audioAnalysisNoClipping": "Tak clipping",
+  "@audioAnalysisNoClipping": {
+    "description": "Displayed when no clipped samples were detected"
+  },
+  "audioAnalysisSpectralCutoff": "Cutoff Spectral",
+  "@audioAnalysisSpectralCutoff": {
+    "description": "Estimated spectral cutoff metric label"
+  },
+  "audioAnalysisCutoffNotDetected": "Tak terdeteksi",
+  "@audioAnalysisCutoffNotDetected": {
+    "description": "Displayed when no reliable broadband spectral cutoff can be detected"
+  },
+  "audioAnalysisChannelStats": "Stat Per-channel",
+  "@audioAnalysisChannelStats": {
+    "description": "Per-channel audio analysis section label"
+  },
+  "audioAnalysisSamples": "Sampel",
+  "@audioAnalysisSamples": {
+    "description": "Total samples metric label"
+  },
+  "audioAnalysisRescan": "Analisis Ulang",
+  "@audioAnalysisRescan": {
+    "description": "Tooltip/label for the button that re-runs the audio analysis, discarding cached results"
+  },
+  "audioAnalysisSaveSpectrogram": "Simpan spektrogram",
+  "audioAnalysisSpectrogramSaved": "Spektrogram disimpan ke {fileName}",
+  "audioAnalysisSpectrogramSaveFailed": "Spektrogram tidak dapat disimpan",
+  "audioAnalysisRescanning": "Menganalisis ulang audio...",
+  "@audioAnalysisRescanning": {
+    "description": "Loading text while audio is being re-analyzed after an explicit refresh"
+  },
+  "metadataSaveFailedFfmpeg": "Gagal menyimpan metadata lewat FFmpeg",
+  "@metadataSaveFailedFfmpeg": {
+    "description": "Snackbar error when FFmpeg fails to write metadata"
+  },
+  "metadataSaveFailedStorage": "Gagal mengedit metadata ke penyimpanan",
+  "@metadataSaveFailedStorage": {
+    "description": "Snackbar error when writing metadata file back to storage fails"
+  },
+  "notifScanningLibrary": "Memindai koleksi lokal",
+  "@notifScanningLibrary": {
+    "description": "Notification title while scanning local library"
+  },
+  "notifLibraryScanProgressWithTotal": "{scanned}/{total} file • {percentage}%",
+  "@notifLibraryScanProgressWithTotal": {
+    "description": "Notification body for library scan progress when total is known",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percentage": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanProgressNoTotal": "{scanned} file terpindai",
+  "@notifLibraryScanProgressNoTotal": {
+    "description": "Notification body for library scan progress when total is unknown",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanComplete": "Pindai koleksi selesai",
+  "@notifLibraryScanComplete": {
+    "description": "Notification title when library scan finishes"
+  },
+  "notifLibraryScanCompleteBody": "{count} lagu terpindai",
+  "@notifLibraryScanCompleteBody": {
+    "description": "Notification body for library scan complete - number of indexed tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanErrors": "{count} eror",
+  "@notifLibraryScanErrors": {
+    "description": "Library scan complete suffix - error count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanFailed": "Pindai koleksi gagal",
+  "@notifLibraryScanFailed": {
+    "description": "Notification title when library scan fails"
+  },
+  "notifLibraryScanInterruptedBody": "Pemindaian koleksi sebelumnya terputus. Pindai ulang folder untuk melanjutkan. Lagu yang sudah terindeks tetap tersedia.",
+  "@notifLibraryScanInterruptedBody": {
+    "description": "Recovery notice after the app stops during a library scan"
+  },
+  "notifLibraryScanCancelled": "Pindai koleksi dibatalkan",
+  "@notifLibraryScanCancelled": {
+    "description": "Notification title when library scan is cancelled by the user"
+  },
+  "notifLibraryScanStopped": "Pindai dihentikan sebelum selesai.",
+  "@notifLibraryScanStopped": {
+    "description": "Notification body when library scan is cancelled"
+  },
+  "notifLibraryScanPaused": "Pindai koleksi terjeda",
+  "@notifLibraryScanPaused": {
+    "description": "Notification title when the user pauses a library scan"
+  },
+  "notifLibraryScanPausedBody": "{count} file dipindai. Lanjutkan pemindaian lewat setelan Koleksi Lokal.",
+  "@notifLibraryScanPausedBody": {
+    "description": "Notification body for a paused library scan - files scanned so far",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSearchHintDefault": "Telusuri pustaka Anda...",
+  "@homeSearchHintDefault": {
+    "description": "Default placeholder for the main search field on Home"
+  },
+  "tutorialSearchHint": "Telusuri pustaka Anda...",
+  "@tutorialSearchHint": {
+    "description": "Placeholder shown in the tutorial search demo"
+  },
+  "trackCoverNoEmbeddedArt": "Tidak ada foto cover tersemat",
+  "@trackCoverNoEmbeddedArt": {
+    "description": "Message shown when a track file has no embedded cover art"
+  },
+  "trackCoverReplace": "Ubah Cover",
+  "@trackCoverReplace": {
+    "description": "Button label for replacing selected cover art"
+  },
+  "trackCoverPick": "Pilih Cover",
+  "@trackCoverPick": {
+    "description": "Button label for selecting cover art"
+  },
+  "trackCoverClearSelected": "Hapus cover terpilih",
+  "@trackCoverClearSelected": {
+    "description": "Tooltip for clearing the newly selected cover art"
+  },
+  "trackCoverCurrent": "Cover sekarang",
+  "@trackCoverCurrent": {
+    "description": "Label for the currently embedded cover preview"
+  },
+  "trackCoverSelected": "Cover terpilih",
+  "@trackCoverSelected": {
+    "description": "Label for the newly selected cover preview"
+  },
+  "trackCoverReplaceNotice": "Cover terpilih akan mengganti cover tersemat bila Anda mengetuk Simpan.",
+  "@trackCoverReplaceNotice": {
+    "description": "Notice shown when a new cover has been selected but not saved yet"
+  },
+  "nowPlayingRepeatOff": "Ulangi mati",
+  "@nowPlayingRepeatOff": {
+    "description": "Repeat toggle tooltip when repeat is disabled"
+  },
+  "nowPlayingRepeatAll": "Ulangi semua",
+  "@nowPlayingRepeatAll": {
+    "description": "Repeat toggle tooltip when the whole queue repeats"
+  },
+  "nowPlayingRepeatOne": "Ulangi ini",
+  "@nowPlayingRepeatOne": {
+    "description": "Repeat toggle tooltip when the current track repeats"
+  },
+  "logAutoScrollOn": "Gulir otomatis HIDUP",
+  "@logAutoScrollOn": {
+    "description": "Tooltip when auto-scroll is enabled on the log screen"
+  },
+  "logAutoScrollOff": "Gulir otomatis MATI",
+  "@logAutoScrollOff": {
+    "description": "Tooltip when auto-scroll is disabled on the log screen"
+  },
+  "logCopyLogs": "Salin log",
+  "@logCopyLogs": {
+    "description": "Tooltip for copying logs"
+  },
+  "logClearSearch": "Hapus penelusuran",
+  "@logClearSearch": {
+    "description": "Tooltip for clearing the log search field"
+  },
+  "clickableInformationUnavailable": "{type} informasi tidak tersedia",
+  "@clickableInformationUnavailable": {
+    "description": "Snackbar shown when clickable metadata cannot open a destination",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yOpenAlbumByArtistTrackCount": "Buka album {albumName} oleh {artistName}, {trackCount} lagu",
+  "@a11yOpenAlbumByArtistTrackCount": {
+    "description": "Accessibility label for opening an album item with track count",
+    "placeholders": {
+      "albumName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      },
+      "trackCount": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsLyrics": "Lirik",
+  "@settingsLyrics": {
+    "description": "Settings menu item - lyrics settings"
+  },
+  "settingsLyricsSubtitle": "Lirik lokal, mode penyimpanan, dan ukuran teks",
+  "editMetadataFieldDateHint": "TTTT-BB-HH atau TTTT",
+  "@editMetadataFieldDateHint": {
+    "description": "Hint text for the edit metadata date field"
+  },
+  "editMetadataFieldTrackTotal": "Total Lagu",
+  "@editMetadataFieldTrackTotal": {
+    "description": "Label for total tracks field in the edit metadata sheet"
+  },
+  "editMetadataFieldDiscTotal": "Total Disk",
+  "@editMetadataFieldDiscTotal": {
+    "description": "Label for total discs field in the edit metadata sheet"
+  },
+  "editMetadataFieldComposer": "Komposer",
+  "@editMetadataFieldComposer": {
+    "description": "Label for composer field in the edit metadata sheet"
+  },
+  "editMetadataFieldComment": "Komentar",
+  "@editMetadataFieldComment": {
+    "description": "Label for comment field in the edit metadata sheet"
+  },
+  "trackAlbumType": "Jenis Rilisan",
+  "@trackAlbumType": {
+    "description": "Label for an album or release type metadata value"
+  },
+  "editMetadataFieldAlbumTypeHint": "Album, single, EP, kompilasi...",
+  "@editMetadataFieldAlbumTypeHint": {
+    "description": "Hint for the release type metadata field"
+  },
+  "editMetadataFieldExplicit": "Eksplisit",
+  "@editMetadataFieldExplicit": {
+    "description": "Label for the explicit content metadata field"
+  },
+  "editMetadataFieldExplicitHint": "Tandai lagu mengandung konten eksplisit",
+  "@editMetadataFieldExplicitHint": {
+    "description": "Description for the explicit content metadata switch"
+  },
+  "metadataExplicitValue": "Eksplisit",
+  "@metadataExplicitValue": {
+    "description": "Displayed value when a track is marked explicit"
+  },
+  "editMetadataFieldUpc": "UPC/Barcode",
+  "@editMetadataFieldUpc": {
+    "description": "Label for the release barcode metadata field"
+  },
+  "editMetadataFieldUpcHint": "Numerik UPC, EAN, atau GTIN",
+  "@editMetadataFieldUpcHint": {
+    "description": "Hint for the release barcode metadata field"
+  },
+  "editMetadataAdvanced": "Lanjutan",
+  "@editMetadataAdvanced": {
+    "description": "Expandable section label for advanced metadata fields"
+  },
+  "collectionDeletePlaylistsMessage": "Hapus {count} {count, plural, =1{playlist} other{playlist}}?",
+  "@collectionDeletePlaylistsMessage": {
+    "description": "Confirmation message for deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionPlaylistsDeleted": "{count} {count, plural, =1{playlist} other{playlist}} terhapus",
+  "@collectionPlaylistsDeleted": {
+    "description": "Snackbar after deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylist": "Menambahkan {count} {count, plural, =1{lagu} other{lagu}} ke {playlistName}",
+  "@collectionAddedTracksToPlaylist": {
+    "description": "Snackbar after adding multiple tracks to a playlist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylistWithExisting": "Menambahkan {count} {count, plural, =1{lagu} other{lagu}} ke {playlistName} ({alreadyCount} sudah ada di playlist)",
+  "@collectionAddedTracksToPlaylistWithExisting": {
+    "description": "Snackbar after adding multiple tracks to a playlist when some were already present",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      },
+      "alreadyCount": {
+        "type": "int"
+      }
+    }
+  },
+  "itemCount": "{count} {count, plural, =1{item} other{item}}",
+  "@itemCount": {
+    "description": "Generic item count label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionDeleteTracksCount": "Hapus {count} {count, plural, =1{lagu} other{lagu}}",
+  "@selectionDeleteTracksCount": {
+    "description": "Button label for deleting selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "a11ySelectTrack": "Pilih lagu",
+  "@a11ySelectTrack": {
+    "description": "Accessibility label for selecting a track"
+  },
+  "a11yDeselectTrack": "Batal pilih lagu",
+  "@a11yDeselectTrack": {
+    "description": "Accessibility label for deselecting a track"
+  },
+  "a11yPlayTrackByArtist": "Putar {trackName} oleh {artistName}",
+  "@a11yPlayTrackByArtist": {
+    "description": "Accessibility label for playing a local library track",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yPlayTrack": "Putar {title}",
+  "a11yPauseTrack": "Jeda {title}",
+  "a11yMoreOptionsFor": "Opsi lainnya untuk {title}",
+  "a11yDismissMiniPlayer": "Tutup mini player",
+  "a11ySelectPlaylist": "Pilih playlist",
+  "a11yDeselectPlaylist": "Batalkan pilihan playlist",
+  "a11yShowMore": "Tampilkan lainnya",
+  "a11yPlaybackPosition": "Posisi pemutaran",
+  "a11ySavingTrackDetails": "Menyimpan detail lagu",
+  "cacheClearFor": "Hapus {target}",
+  "logIssueSummary": "Ringkasan Masalah",
+  "@logIssueSummary": {
+    "description": "Header for log issue analysis summary"
+  },
+  "logTotalErrors": "Total eror: {count}",
+  "@logTotalErrors": {
+    "description": "Total error count in log issue analysis",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryScanCancelled": "Pindai dibatalkan",
+  "@libraryScanCancelled": {
+    "description": "Library scan status when a scan was cancelled"
+  },
+  "libraryScanCancelledSubtitle": "Anda dapat mencoba lagi saat siap.",
+  "@libraryScanCancelledSubtitle": {
+    "description": "Library scan status subtitle after cancellation"
+  },
+  "audioAnalysisStereo": "Stereo",
+  "@audioAnalysisStereo": {
+    "description": "Audio channel layout label - stereo"
+  },
+  "audioAnalysisMono": "Mono",
+  "@audioAnalysisMono": {
+    "description": "Audio channel layout label - mono"
+  },
+  "unknownArtist": "Artis Tak Dikenal",
+  "@unknownArtist": {
+    "description": "Fallback artist name when metadata is missing"
+  },
+  "permissionStorage": "Penyimpanan",
+  "@permissionStorage": {
+    "description": "Storage permission type label"
+  },
+  "permissionNotification": "Notifikasi",
+  "@permissionNotification": {
+    "description": "Notification permission type label"
+  },
+  "libraryPlayback": "Pemutaran",
+  "@libraryPlayback": {
+    "description": "Section header for playback settings in library settings"
+  },
+  "nowPlayingNothingPlaying": "Tidak memutar apapun",
+  "@nowPlayingNothingPlaying": {
+    "description": "Empty state when no track is currently playing"
+  },
+  "nowPlayingMinimize": "Perkecil",
+  "@nowPlayingMinimize": {
+    "description": "Tooltip for minimizing the now playing screen"
+  },
+  "nowPlayingUpNext": "Selanjutnya",
+  "@nowPlayingUpNext": {
+    "description": "Title for the playback queue sheet"
+  },
+  "nowPlayingAudioOutput": "Output Audio",
+  "nowPlayingWrittenBy": "Ditulis oleh: {writers}",
+  "@nowPlayingWrittenBy": {
+    "placeholders": {
+      "writers": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingLyricsSource": "Lirik: {provider}",
+  "@nowPlayingLyricsSource": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingAudioOutputUnavailable": "Tidak dapat membuka setelan output audio.",
+  "nowPlayingPreviousTrack": "Lagu Sebelumnya",
+  "@nowPlayingPreviousTrack": {
+    "description": "Tooltip for the previous-track playback control"
+  },
+  "nowPlayingNextTrack": "Lagu Selanjutnya",
+  "@nowPlayingNextTrack": {
+    "description": "Tooltip for the next-track playback control"
+  },
+  "nowPlayingDetails": "Detail",
+  "@nowPlayingDetails": {
+    "description": "Menu item and section title for track metadata details"
+  },
+  "nowPlayingSleepTimer": "Timer Tidur",
+  "@nowPlayingSleepTimer": {
+    "description": "Menu item and sheet title for the playback sleep timer"
+  },
+  "nowPlayingSleepTimerActive": "Berhenti pada {time}",
+  "@nowPlayingSleepTimerActive": {
+    "description": "Active sleep timer deadline shown in the player menu",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerMinutes": "{minutes, plural, =1{1 menit} other{{minutes} menit}}",
+  "@nowPlayingSleepTimerMinutes": {
+    "description": "Duration choice for the playback sleep timer",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "nowPlayingSleepTimerOff": "Matikan timer tidur",
+  "@nowPlayingSleepTimerOff": {
+    "description": "Action to cancel the active playback sleep timer"
+  },
+  "nowPlayingSleepTimerSet": "Timer tidur diatur selama {duration}",
+  "@nowPlayingSleepTimerSet": {
+    "description": "Confirmation after setting the playback sleep timer",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerCancelled": "Timer tidur dimatikan",
+  "@nowPlayingSleepTimerCancelled": {
+    "description": "Confirmation after cancelling the playback sleep timer"
+  },
+  "nowPlayingTabPlayer": "Pemutar",
+  "@nowPlayingTabPlayer": {
+    "description": "Tab label for the player view"
+  },
+  "nowPlayingTabLyrics": "Lirik",
+  "@nowPlayingTabLyrics": {
+    "description": "Tab label for the lyrics view"
+  },
+  "nowPlayingNoLyrics": "Tidak ada lirik",
+  "@nowPlayingNoLyrics": {
+    "description": "Empty state when the playing file has no embedded lyrics"
+  },
+  "nowPlayingInstrumental": "Jeda instrumental",
+  "@nowPlayingInstrumental": {
+    "description": "Accessibility label for the three-dot countdown during an instrumental break before lyrics resume"
+  },
+  "nowPlayingLyricsLanguageOptions": "Opsi bahasa lirik",
+  "@nowPlayingLyricsLanguageOptions": {
+    "description": "Tooltip for the player menu that shows or hides existing lyric pronunciation and translation"
+  },
+  "nowPlayingHidePronunciation": "Sembunyikan Pengucapan",
+  "nowPlayingShowPronunciation": "Tampilkan Pengucapan",
+  "nowPlayingHideTranslation": "Sembunyikan Terjemahan",
+  "nowPlayingShowTranslation": "Tampilkan Terjemahan",
+  "nowPlayingShuffleOn": "Acak hidup",
+  "@nowPlayingShuffleOn": {
+    "description": "Tooltip when shuffle mode is enabled"
+  },
+  "nowPlayingPlayInOrder": "Putar berurutan",
+  "@nowPlayingPlayInOrder": {
+    "description": "Tooltip when shuffle mode is disabled"
+  },
+  "nowPlayingQueueEmpty": "Antrean kosong",
+  "@nowPlayingQueueEmpty": {
+    "description": "Empty state when the playback queue has no items"
+  },
+  "nowPlayingNoMetadata": "Metadata tidak tersedia",
+  "@nowPlayingNoMetadata": {
+    "description": "Empty state when track metadata cannot be loaded"
+  },
+  "selectionDeletePlaylistsCount": "Hapus {count} {count, plural, =1{playlist} other{playlist}}",
+  "@selectionDeletePlaylistsCount": {
+    "description": "Button label for deleting multiple selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionShuffle": "Acak",
+  "@actionShuffle": {
+    "description": "Tooltip for shuffle playback action"
+  },
+  "unknownTitle": "Judul tidak diketahui",
+  "@unknownTitle": {
+    "description": "Fallback track title when metadata is missing"
+  },
+  "trackPlayNext": "Putar selanjutnya",
+  "@trackPlayNext": {
+    "description": "Menu action to play a track as the next queue item"
+  },
+  "trackAddToQueue": "Tambah ke antrean",
+  "@trackAddToQueue": {
+    "description": "Menu action to add a track to the playback queue"
+  },
+  "settingsSearchHint": "Telusuri setelan",
+  "@settingsSearchHint": {
+    "description": "Placeholder of the search field on the Settings tab"
+  },
+  "settingsSearchNoResults": "Tidak ada setelan \"{query}\"",
+  "@settingsSearchNoResults": {
+    "description": "Shown when a Settings search returns nothing",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "appSearch": "Telusuri",
+  "appContinuePlaying": "Lanjut Memutar",
+  "appFavorite": "Favorit",
+  "@appFavorite": {
+    "description": "Compact context menu action that adds a track to Loved"
+  },
+  "appGoToArtist": "Buka Artis",
+  "appFavorited": "Terfavorit",
+  "@appFavorited": {
+    "description": "Selected state of the compact favorite action"
+  },
+  "autoMixDescription": "Padukan musik dengan pencocokan bit dan penyesuaian tempo. Menggunakan crossfade bila beat tidak dapat dicocokkan.",
+  "autoMixOn": "AutoMix hidup",
+  "autoMixOff": "AutoMix mati",
+  "autoplayOn": "Autoplay hidup",
+  "autoplayOff": "Autoplay mati",
+  "autoplayFromLibrary": "Autoplay dari Koleksi Anda",
+  "autoplayDescription": "Lanjutkan dengan lagu terkait dari Koleksi saat antrean berakhir.",
+  "autoplayPersonalization": "Autoplay personal",
+  "autoplayPersonalizationDescription": "Pelajari lagu yang kamu dengarkan dan lewati secara privat di perangkat ini. Mematikannya menghentikan pembelajaran dan mengembalikan autoplay biasa.",
+  "autoplayResetLearning": "Reset pembelajaran rekomendasi",
+  "autoplayResetLearningConfirmTitle": "Reset pembelajaran rekomendasi?",
+  "autoplayResetLearningConfirmMessage": "Autoplay akan melupakan apa yang dipelajari dari lagu yang kamu dengar dan lewati. Tindakan ini tidak bisa dibatalkan.",
+  "profileTitle": "Profil",
+  "profileSetUp": "Atur profil Anda",
+  "profileEdit": "Edit nama dan foto",
+  "backupIncludesProfile": "Termasuk nama dan foto profil",
+  "profileName": "Nama",
+  "profileNameHint": "Nama Anda",
+  "profileChangePhoto": "Pilih foto",
+  "profileRemovePhoto": "Hapus foto",
+  "profilePhotoError": "Pilih foto yang di bawah 20MB.",
+  "profileSaveError": "Tidak dapat menyimpan profil Anda. Coba lagi.",
+  "motionArtwork": "Artwork bergerak",
+  "listeningStats": "Wawasan",
+  "listeningStatsDescription": "Disimpan hanya di perangkat ini, mulai sekarang. Hanya mencatat player bawaan; pause, buffering, dan seek tidak menambah waktu dengar. Pemutaran dihitung setelah 30 detik.",
+  "listeningStatsEmpty": "Putar musik dengan player bawaan untuk memulai ringkasan mendengarkan. Riwayat sebelumnya tidak dapat dipulihkan.",
+  "listeningStatsDays": "{days} hari",
+  "listeningStatsMinutes": "{minutes} menit",
+  "listeningStatsTotals": "{plays} pemutaran · {tracks} lagu · {days} hari aktif",
+  "listeningStatsPreviousYear": "Tahun sebelumnya",
+  "listeningStatsNextYear": "Tahun berikutnya",
+  "listeningStatsActivity": "Hari mendengarkan terbaru · menit",
+  "listeningStatsTopArtists": "Artis teratas",
+  "listeningStatsTopTracks": "Lagu teratas",
+  "listeningStatsLoadError": "Statistik mendengarkan tidak dapat dimuat",
+  "listeningStatsClear": "Hapus statistik mendengarkan",
+  "listeningStatsClearError": "Statistik mendengarkan tidak dapat dihapus. Silakan coba lagi.",
+  "listeningStatsClearDescription": "Hapus semua statistik mendengarkan di perangkat ini? Musik dan playlist tetap tersimpan.",
+  "libraryLoading": "Memuat Library…",
+  "libraryLoadFailed": "Library tidak dapat dimuat. Coba lagi untuk memuat folder tersimpan dan indeks lagu.",
+  "autoMixSettingsTitle": "Transisi mix",
+  "autoMixAutomaticDuration": "Durasi otomatis",
+  "autoMixDuration": "Durasi mix",
+  "autoMixEffect": "Efek transisi",
+  "autoMixEffectAuto": "Otomatis",
+  "autoMixEffectCrossfade": "Crassfade",
+  "autoMixEffectMuffled": "Redam",
+  "autoMixEffectEcho": "Gema",
+  "autoMixEffectPitch": "Nada",
+  "autoMixEffectCustom": "Kustom",
+  "autoMixEffectsHelp": "Efek diterapkan pada akhir lagu yang keluar selama mix. Lagu pendek memakai overlap yang lebih singkat.",
+  "autoMixSpeed": "Kecepatan",
+  "autoMixPitch": "Nada (semitone)",
+  "autoMixEcho": "Gema",
+  "autoMixLowPass": "Filter redam",
+  "autoMixMixing": "Mixing",
+  "autoMixCrossfading": "Crossfade",
+  "playbackAutomation": "Pemutaran otomatis",
+  "playbackPauseOnMute": "Jeda saat volume nol",
+  "snackbarPlaybackMuted": "Volume media nol. Lagu dijeda. Tekan play lagi untuk tetap memutar.",
+  "playbackPauseOnMuteDescription": "Jeda saat volume media nol dan lanjutkan saat dinaikkan. Jeda manual tetap dihormati. Hanya untuk keluaran audio standar.",
+  "playbackOnHeadphonesConnected": "Putar saat earphone terhubung",
+  "playbackOnHeadphonesConnectedDescription": "Lanjutkan lagu saat earphone kabel atau Bluetooth terhubung. Pemutaran dijeda saat dilepas. Hanya untuk pemutar bawaan.",
+  "lyricsTextSize": "Ukuran teks lirik",
+  "lyricsTextPreview": "Ikuti setiap baris lagu favoritmu",
+  "setupLocalPlayback": "Putar musik lokal Anda secara offline",
+  "tutorialPlaybackTitle": "Pemutaran lokal",
+  "tutorialPlaybackDesc": "Pilih lagu yang sudah dipindai, putar, dan kelola antrean Anda.",
+  "tutorialStorageTitle": "Folder musik",
+  "tutorialStorageDesc": "Gunakan akses penyimpanan Android untuk mengelola koleksi lokal Anda.",
+  "tutorialStorageTip1": "Pilih folder yang berisi musik Anda",
+  "tutorialStorageTip2": "Berikan akses lewat pemilih folder Android bila diperlukan",
+  "tutorialStorageTip3": "Pindai ulang setelah menambah atau mengubah file lokal",
+  "librarySourceReady": "Siap",
+  "tutorialPlaybackTip1": "Putar atau jeda musik dengan pemutar bawaan",
+  "tutorialPlaybackTip2": "Tambahkan lagu lokal ke antrean dan playlist",
+  "tutorialPlaybackTip3": "Baca lirik tertanam atau sidecar saat mendengarkan",
+  "cueSplitButton": "Pisah menjadi Lagu",
+  "@cueSplitButton": {
+    "description": "Button text to start CUE splitting"
+  },
+  "cueSplitConfirmMessage": "Pisahkan \"{album}\" menjadi {count} file FLAC?\n\nFile akan disimpan ke folder yang sama.",
+  "@cueSplitConfirmMessage": {
+    "description": "CUE split confirmation dialog message",
+    "placeholders": {
+      "album": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitConfirmTitle": "Pisahkan Album CUE",
+  "@cueSplitConfirmTitle": {
+    "description": "CUE split confirmation dialog title"
+  },
+  "cueSplitFailed": "Gagal memisahkan CUE",
+  "@cueSplitFailed": {
+    "description": "Snackbar when CUE split fails"
+  },
+  "cueSplitSplitting": "Memisahkan lembar CUE... ({current}/{total})",
+  "@cueSplitSplitting": {
+    "description": "Snackbar while splitting CUE",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitSuccess": "Berhasil memisah menjadi {count} lagu",
+  "@cueSplitSuccess": {
+    "description": "Snackbar after successful CUE split",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitPartialSuccess": "Dipisah menjadi {count} lagu; {failed} tidak dapat dibuat",
+  "cueSplitSavedOutsideLibrary": "Lagu disimpan di luar pustaka musik Anda. Tambahkan folder itu di Pustaka Lokal untuk melihatnya.",
+  "cueSplitTitle": "Pisahkan Lembar CUE",
+  "@cueSplitTitle": {
+    "description": "Title for CUE split bottom sheet"
+  },
+  "snackbarAddedToQueueGeneric": "Ditambahkan ke antrean",
+  "@snackbarAddedToQueueGeneric": {
+    "description": "Snackbar when a track is added to the playback queue without naming it"
+  },
+  "snackbarPlayingNext": "Memutar lagu berikutnya",
+  "@snackbarPlayingNext": {
+    "description": "Snackbar when a track is inserted as the next queue item"
+  },
+  "trackCopyFilePath": "Salin lokasi file",
+  "@trackCopyFilePath": {
+    "description": "Action - copy file path"
+  },
+  "trackDeleteConfirmMessage": "Ini menghapus file audio lokal secara permanen dan menghapusnya dari pustaka Anda.",
+  "trackDeleteConfirmTitle": "Hapus dari perangkat?",
+  "@trackDeleteConfirmTitle": {
+    "description": "Delete confirmation title"
+  },
+  "trackRemoveFromDevice": "Hapus dari perangkat",
+  "@trackRemoveFromDevice": {
+    "description": "Action - delete downloaded file"
+  },
+  "trackReplayGain": "Pindai ulang ReplayGain",
+  "@trackReplayGain": {
+    "description": "Three-dot menu option to scan loudness and write ReplayGain tags"
+  },
+  "playbackNormalizationMode": "Mode gain",
+  "playbackNormalizationModeTrack": "Lagu",
+  "playbackNormalizationModeAlbum": "Album",
+  "playbackNormalizationPreamp": "Pra-penguat",
+  "playbackNormalizationPreampValue": "{gain} dB (target {target} LUFS)",
+  "playbackNormalizationPreampHint": "Nilai lebih rendah membuat pemutaran lebih pelan. Normalisasi hanya menurunkan lagu, jadi tidak pernah clipping.",
+  "audioInfoTitle": "Info audio",
+  "audioInfoSource": "File sumber",
+  "audioInfoSignal": "Sinyal",
+  "audioInfoLoudness": "Kenyaringan",
+  "audioInfoProcessing": "Pemrosesan",
+  "audioInfoOutput": "Output",
+  "audioInfoAnalysis": "Analisis spektrum dan level",
+  "audioInfoQuality": "Kualitas",
+  "audioInfoHiResLossless": "Hi-Res Lossless",
+  "audioInfoLossless": "Lossless",
+  "audioInfoLossy": "Lossy",
+  "audioInfoFormat": "Format",
+  "audioInfoCodec": "Codec",
+  "audioInfoSampleRate": "Sample rate",
+  "audioInfoBitDepth": "Kedalaman bit",
+  "audioInfoChannels": "Kanal",
+  "audioInfoChannelCount": "{count, plural, =1{Mono} =2{Stereo} other{{count} kanal}}",
+  "audioInfoBitrate": "Bitrate",
+  "audioInfoDuration": "Durasi",
+  "audioInfoFileSize": "Ukuran file",
+  "audioInfoCompression": "Kompresi",
+  "audioInfoCompressionValue": "{percent}% dari ukuran tanpa kompresi",
+  "audioInfoLocation": "Lokasi",
+  "audioInfoLocationLocal": "Penyimpanan perangkat",
+  "audioInfoLocationShared": "Folder bersama",
+  "audioInfoPcmRate": "Laju data tanpa kompresi",
+  "audioInfoFrequencyRange": "Rentang frekuensi",
+  "audioInfoFrequencyRangeValue": "Hingga {frequency} (Nyquist)",
+  "audioInfoDynamicRange": "Rentang dinamis teoretis",
+  "audioInfoTrackGain": "Gain lagu",
+  "audioInfoTrackPeak": "Peak lagu",
+  "audioInfoAlbumGain": "Gain album",
+  "audioInfoAlbumPeak": "Peak album",
+  "audioInfoNoGainTags": "Tidak ada tag ReplayGain",
+  "audioInfoApplied": "Diterapkan {gain}",
+  "audioInfoOn": "Aktif",
+  "audioInfoOff": "Nonaktif",
+  "audioInfoBypassed": "Dilewati oleh output langsung",
+  "audioInfoPlayer": "Pemutar",
+  "audioInfoPlayerValue": "Pemutar bawaan Sistrum",
+  "audioInfoSignalPath": "Jalur sinyal",
+  "audioInfoPathSystem": "Mixer sistem",
+  "audioInfoPathDirect": "USB langsung, melewati mixer sistem",
+  "audioInfoPathExclusive": "Output eksklusif, melewati mixer sistem",
+  "audioInfoDecoder": "Decoder",
+  "audioInfoHardware": "Perangkat keras",
+  "audioInfoSoftware": "Perangkat lunak",
+  "audioInfoBands": "{count} pita",
+  "audioInfoTempo": "Tempo",
+  "audioInfoResampling": "Resampling",
+  "audioInfoResamplingNone": "Tidak ada, laju sama",
+  "audioInfoBitPerfect": "Bit-perfect",
+  "audioInfoBitPerfectActive": "Ya, sampel tidak diubah",
+  "audioInfoBitPerfectNo": "Tidak, dicampur oleh sistem",
+  "audioInfoDevice": "Perangkat",
+  "audioInfoDeviceType": "{type, select, speaker{Speaker ponsel} earpiece{Earpiece} wired_headphones{Headphone kabel} wired_headset{Headset kabel} line{Line out} bluetooth{Bluetooth} bluetooth_le{Bluetooth LE Audio} usb{Audio USB} usb_headset{Headset USB} hdmi{HDMI} dock{Dock} cast{Cast} hearing_aid{Alat bantu dengar} airplay{AirPlay} car{Audio mobil} other{Lainnya}}",
+  "audioInfoOutputRate": "Sample rate output",
+  "audioInfoOutputFormat": "Format output",
+  "audioInfoDeviceRates": "Sample rate perangkat",
+  "audioInfoDeviceFormats": "Format perangkat",
+  "audioInfoAnyRate": "Semua",
+  "audioInfoBuffer": "Buffer mixer",
+  "audioInfoLatency": "Latensi output",
+  "audioInfoLowLatency": "Audio latensi rendah",
+  "audioInfoProAudio": "Audio pro",
+  "audioInfoSupported": "Didukung",
+  "audioInfoNotSupported": "Tidak didukung",
+  "audioInfoSpatial": "Audio spasial",
+  "audioInfoHeadTracking": "Pelacakan kepala",
+  "audioInfoUnavailable": "Tidak tersedia",
+  "audioInfoFixedVolume": "Dikontrol oleh perangkat",
+  "audioInfoCopy": "Salin laporan",
+  "audioInfoCopied": "Info audio disalin",
+  "lyricsShareTitle": "Bagikan lirik",
+  "lyricsShareSelectHint": "Pilih hingga {count} baris",
+  "lyricsShareLimit": "Anda dapat membagikan hingga {count} baris",
+  "lyricsShareAction": "Bagikan",
+  "lyricsShareError": "Gambar lirik tidak dapat dibuat",
+  "lyricsShareBackgroundArtwork": "Foto cover",
+  "lyricsShareBackgroundColor": "Warna sampul",
+  "lyricsShareBackgroundDark": "Gelap",
+  "lyricsShareBackgroundLight": "Terang",
+  "musicHaptics": "Haptik musik",
+  "musicHapticsDescription": "Bergetar mengikuti ketukan lagu unduhan dan lokal",
+  "musicHapticsSensitivity": "Sensitivitas",
+  "musicHapticsStrength": "Kekuatan",
+  "listeningRewind": "Mundur",
+  "listeningRewindDescription": "Nikmati kembali sorotan beberapa minggu dan bulan terakhir Anda",
+  "listeningRewindChoosePeriod": "Pilih periode",
+  "listeningRewindLastWeeks": "{weeks} minggu terakhir",
+  "listeningRewindLastMonths": "{months} bulan terakhir",
+  "listeningRewindThisYear": "Sejauh {year}",
+  "listeningRewindIntroTitle": "Rewind Anda",
+  "listeningRewindIntroBody": "Melihat kembali apa yang Anda putar dari {start} sampai {end}.",
+  "listeningRewindMinutesTitle": "Anda mendengarkan selama",
+  "listeningRewindMinutesUnit": "{minutes, plural, =1{menit} other{menit}}",
+  "listeningRewindHours": "{hours, plural, =1{Sekitar 1 jam musik} other{Sekitar {hours} jam musik}}",
+  "listeningRewindMore": "{percent}% lebih banyak dari periode sebelumnya",
+  "listeningRewindLess": "{percent}% lebih sedikit dari periode sebelumnya",
+  "listeningRewindSame": "Kurang lebih sama dengan periode sebelumnya",
+  "listeningRewindTopArtistTitle": "Artis teratas Anda",
+  "listeningRewindArtistShare": "{percent}% dari waktu mendengarkan Anda",
+  "listeningRewindArtistsTitle": "Artis yang sering diputar",
+  "listeningRewindTopTrackTitle": "Lagu teratas Anda",
+  "listeningRewindPlays": "{plays, plural, =1{1 putaran} other{{plays} putaran}}",
+  "listeningRewindTracksTitle": "Lagu yang terus diputar",
+  "listeningRewindTopAlbumTitle": "Album yang terus Anda putar",
+  "listeningRewindNewArtistsTitle": "Penemuan baru",
+  "listeningRewindNewArtistsBody": "{count, plural, =1{Anda menemukan 1 artis baru} other{Anda menemukan {count} artis baru}}",
+  "listeningRewindRhythmTitle": "Ritme mendengarkan Anda",
+  "listeningRewindPeakDay": "Hari terbanyak",
+  "listeningRewindFavoriteDay": "Hari favorit",
+  "listeningRewindStreak": "Rentetan terpanjang",
+  "listeningRewindStreakDays": "{days, plural, =1{1 hari} other{{days} hari berturut-turut}}",
+  "listeningRewindReplayTitle": "Tak bisa berhenti memutarnya",
+  "listeningRewindReplayBody": "Anda memutarnya {plays} kali pada {date}",
+  "listeningRewindOutroTitle": "Itulah Rewind Anda",
+  "listeningRewindOutroBody": "Terus dengarkan. Rewind berikutnya sudah mulai terbentuk.",
+  "listeningRewindEmpty": "Belum cukup pemutaran di periode ini. Putar musik dengan pemutar bawaan dan kembali lagi nanti.",
+  "listeningRewindLoadError": "Rewind tidak dapat dimuat",
+  "listeningRewindSlide": "Slide {index} dari {count}",
+  "listeningRewindShare": "Bagikan",
+  "listeningRewindShareError": "Rewind tidak dapat dibagikan",
+  "listeningRewindNext": "Berikutnya",
+  "listeningRewindPrevious": "Sebelumnya",
+  "listeningRewindMonthlyReady": "4 minggu terakhir Anda siap diputar ulang",
+  "listeningRewindYearTitle": "{year} Anda dalam Musik",
+  "listeningRewindYearEyebrow": "Rewind akhir tahun",
+  "listeningRewindYearBanner": "Artis, lagu, dan momen teratas Anda sepanjang tahun",
+  "listeningRewindYearIntroBody": "Semua yang Anda putar tahun ini, dari lagu pertama sampai bulan terbesar Anda.",
+  "listeningRewindNumbersTitle": "Tahun Anda dalam angka",
+  "listeningRewindSongsLabel": "Lagu",
+  "listeningRewindArtistsLabel": "Artis",
+  "listeningRewindAlbumsLabel": "Album",
+  "listeningRewindDaysLabel": "Hari dengan musik",
+  "listeningRewindDaysShare": "Musik di {percent}% hari Anda",
+  "listeningRewindMonthsTitle": "Bulan demi bulan",
+  "listeningRewindBiggestMonthLabel": "Bulan terbesar",
+  "listeningRewindBiggestMonth": "Bulan terbesar Anda adalah {month}",
+  "listeningRewindMonthlyArtistsTitle": "Artis bulan ini",
+  "listeningRewindLoyalTitle": "Selalu menemani Anda",
+  "listeningRewindLoyalBody": "{days, plural, =1{Menemani Anda di 1 hari} other{Menemani Anda di {days} hari berbeda}}",
+  "listeningRewindFirstSongTitle": "Awal tahun Anda",
+  "listeningRewindFirstSongBody": "Lagu paling sering diputar pada hari pertama Anda mendengarkan, {date}",
+  "listeningRewindYearOutroTitle": "Itulah {year} Anda",
+  "listeningRewindYearOutroBody": "Selamat untuk tahun lain penuh musik hebat.",
+  "equalizerTitle": "Equalizer",
+  "equalizerDescription": "5–31 pita, kontrol nada, pra-penguat, dan dinamika",
+  "equalizerEnable": "Aktifkan equalizer",
+  "equalizerBands": "Pita",
+  "equalizerTone": "Nada & stereo",
+  "equalizerPreamp": "Pra-penguat",
+  "equalizerBass": "Bass",
+  "equalizerTreble": "Treble",
+  "equalizerBalance": "Keseimbangan",
+  "equalizerDynamics": "Dinamika",
+  "equalizerHeadroom": "Headroom otomatis",
+  "equalizerHeadroomDescription": "Kurangi gain input untuk memberi ruang pada frekuensi yang dikuatkan.",
+  "equalizerLimiter": "Limiter puncak",
+  "equalizerLimiterDescription": "Jaga puncak di bawah −0.5 dBFS untuk mengurangi clipping.",
+  "equalizerCompressor": "Kompresor",
+  "equalizerCompressorDescription": "Kurangi selisih antara bagian pelan dan keras.",
+  "equalizerThreshold": "Threshold",
+  "equalizerRatio": "Rasio",
+  "equalizerAttack": "Attack",
+  "equalizerRelease": "Release",
+  "equalizerPresets": "Preset",
+  "equalizerSavePreset": "Simpan preset",
+  "equalizerPresetName": "Nama preset",
+  "equalizerImport": "Impor preset",
+  "equalizerExport": "Bagikan preset",
+  "equalizerResetTitle": "Atur ulang equalizer?",
+  "equalizerResetDescription": "Kembalikan kurva datar dan pengaturan nada serta dinamika default. Preset yang disimpan tetap dipertahankan.",
+  "equalizerBypass": "Bit-perfect, USB langsung, dan output Hi-Res eksklusif melewati EQ. Nonaktifkan output bit-perfect untuk memakai EQ.",
+  "equalizerEffectivePreamp": "Gain input setelah headroom",
+  "equalizerDeletePreset": "Hapus preset",
+  "equalizerCustom": "Kustom",
+  "releaseTypeSingle": "SIngle",
+  "@@last_modified": "2026-04-28",
+  "updateLater": "Nanti",
+  "@updateLater": {
+    "description": "Update button - dismiss"
+  },
+  "optionsCheckUpdates": "Periksa Update",
+  "optionsCheckUpdatesSubtitle": "Beritahu saat versi baru tersedia",
+  "optionsUpdateChannelPreview": "Versi Preview",
+  "optionsUpdateChannelWarning": "Mungkin ada bug atau fitur belum selesai di versi Preview",
+  "updateAvailable": "Update Tersedia",
+  "updateStartingDownload": "Memulai download...",
+  "updateDownloadFailed": "Download gagal",
+  "updateFailedMessage": "Gagal mendownload update",
+  "updateNewVersionReady": "Versi baru tersedia",
+  "updateRequiredTitle": "Harus update",
+  "updateRequiredNotice": "Versi yang Anda gunakan, {count} sudah tidak didukung. Update untuk terus menggunakan aplikasi.",
+  "updateCurrent": "Saat ini",
+  "updateNew": "Baru",
+  "updateDownloading": "Mendownload...",
+  "updateWhatsNew": "Yang Baru",
+  "updateDownloadInstall": "Download & Instal",
+  "updateDontRemind": "Tidak usah",
+  "updateViewRelease": "Lihat Rilisan",
+  "updateSeeReleaseNotes": "Lihat catatan yang baru untuk detail.",
+  "notifDownloadingUpdate": "Mendownload Sistrum v{version}",
+  "notifUpdateProgress": "{received}/{total}MB • {percentage}%",
+  "notifUpdateReady": "Update Siap",
+  "notifUpdateReadyBody": "Sistrum v{version} didownload. Ketuk untuk instal.",
+  "notifUpdateFailed": "Update Gagal",
+  "notifUpdateFailedBody": "Tidak dapat mendownload update. Coba lagi nanti.",
+  "metadataSeparatorsDescription": "Pilih pemisah yang memisahkan nama artis dan genre di pustaka Anda. Nama yang disimpan bersama tidak pernah dipisah.",
+  "tagSeparatorsArtists": "Artis",
+  "tagSeparatorsArtistsFields": "Artis, Artis Album, Komposer",
+  "tagSeparatorsGenre": "Genre",
+  "tagSeparatorsAll": "Semua",
+  "tagSeparatorsAdd": "Tambah pemisah",
+  "tagSeparatorsAddHint": "Pemisah",
+  "tagSeparatorsDuplicate": "Pemisah ini sudah ada di daftar.",
+  "tagSeparatorsRemoveTitle": "Hapus pemisah?",
+  "tagSeparatorsRemoveMessage": "Pemisah akan dihapus dari bagian ini. Tag yang sudah disimpan tidak berubah.",
+  "tagKeepTogether": "Simpan bersama",
+  "tagKeepTogetherDescription": "Nama yang tercantum di sini tidak pernah dipisah, meskipun mengandung pemisah.",
+  "tagKeepTogetherHint": "Nama, misalnya Tyler, The Creator",
+  "tagKeepTogetherAdd": "Tambah nama",
+  "tagKeepTogetherRemoveTooltip": "Hapus nama",
+  "artistAppearsOn": "Tampil di",
+  "tagKeepTogetherDuplicate": "Nama ini sudah ada di daftar.",
+  "setupChooseMusicFolder": "Pilih Folder Musik",
+  "setupLibraryFolderDescription": "Pilih folder yang berisi musik Anda. Sistrum membacanya melalui akses folder terbatas, jadi izin untuk semua file tidak diperlukan.",
+  "searchAlbumArtists": "Artis Album",
+  "tutorialGuideTitle": "Memulai",
+  "tutorialGuideDesc": "Tips singkat untuk mencari, memutar, dan mengatur musik lokal Anda.",
+  "backupUnsupportedVersion": "Cadangan ini dibuat dengan versi Sistrum yang berbeda",
+  "backupReadFailed": "File cadangan tidak dapat dibaca. Pastikan file masih tersedia",
+  "snackbarMetadataSavedIndexStale": "Metadata disimpan, tetapi pustaka tidak dapat diperbarui",
+  "actionGoToComposer": "Buka Komposer",
+  "autoplayResetLearningConfirm": "Atur ulang",
+  "motionArtworkSubtitle": "Gerakkan sampul album dan sampul pemutar perlahan",
+  "lyricsAboveSeekBar": "Lirik di atas bilah progres",
+  "lyricsAboveSeekBarSubtitle": "Tampilkan baris yang sedang dinyanyikan di atas bilah progres pemutar",
+  "updateDownloadIntegrityFailed": "Pembaruan yang diunduh gagal diverifikasi. Coba lagi nanti.",
+  "updateDownloadNetworkFailed": "Pembaruan tidak dapat diunduh. Periksa koneksi Anda dan coba lagi.",
+  "updateInstallFailed": "Tidak dapat membuka penginstal pembaruan.",
+  "settingsUpdates": "Pembaruan",
+  "settingsUpdatesSubtitle": "Periksa versi baru",
+  "updateCheckNow": "Periksa sekarang",
+  "updateChecking": "Memeriksa…",
+  "updateUpToDate": "Anda menggunakan versi terbaru",
+  "updateCheckFailed": "Tidak dapat memeriksa pembaruan",
+  "retry": "Coba lagi"
+}

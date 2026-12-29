@@ -1,0 +1,2586 @@
+{
+  "libraryFilterSortSizeLargest": "サイズ（大きい順）",
+  "@libraryFilterSortSizeLargest": {
+    "description": "Library sort option - largest files first"
+  },
+  "libraryFilterSortSizeSmallest": "サイズ（小さい順）",
+  "@libraryFilterSortSizeSmallest": {
+    "description": "Library sort option - smallest files first"
+  },
+  "@@locale": "ja",
+  "libraryGenres": "ジャンル",
+  "appearancePlayerView": "プレイヤー表示",
+  "appearancePlayerViewNormal": "通常表示",
+  "appearancePlayerViewImmersive": "没入表示",
+  "settingsPlaybackSubtitle": "プレーヤー、音量、AutoMix、オーディオ出力",
+  "sectionVolumeAndTransitions": "音量とトランジション",
+  "sectionAudioOutput": "オーディオ出力",
+  "usbBitPerfect": "Hi-Res とビットパーフェクトのオーディオ",
+  "usbBitPerfectDescription": "対応する出力では元の精度を保ちます。下の直接 USB または AAudio 排他を選んでください。そうしないと、Android の USB 出力には Android 14 以降が必要です。",
+  "usbHardwareVolume": "DAC のハードウェア音量",
+  "usbVolumeWarningTitle": "聴取音量を確認してください",
+  "usbVolumeWarning": "直接 USB オーディオは通常の再生より大幅に大きくなることがあり、スマートフォンの音量ボタンでは制御できない場合があります。開始前に DAC またはアンプの音量を下げてください。対応している場合、Sistrum は接続時に DAC を最大 −40 dB に設定しますが、どのアンプやヘッドホンでも安全な音量になることは保証されません。",
+  "usbVolumeAccept": "理解しました",
+  "usbVolumeUnavailable": "この DAC には確認済みのハードウェア音量調整がないため、再生を一時停止しました。DAC またはアンプの音量を下げてから、必要に応じて固定音量の出力を有効にしてください。",
+  "usbFixedVolume": "固定音量の USB 出力を許可",
+  "usbFixedVolumeDescription": "アプリから音量を調整できない DAC 向けです。独自の音量調整がない USB ヘッドセットではオフのままにしてください。次のトラックから適用されます。",
+  "usbFixedVolumeWarning": "アプリはこの出力の音量を下げられません。音声が最大音量で始まることがあり、スマートフォンの音量スライダーは効果がありません。音量を下げてからのみ続行してください。",
+  "dapExclusive": "DAP Hi-Res（AAudio 排他）",
+  "dapExclusiveDescription": "FLAC/WAV PCM では、トラック本来のレートと精度で Oboe/AAudio を使用します。Android 8.1 以降と対応ハードウェアが必要です。排他アクセスを確認し、利用できない形式は通常再生になります。DSD には直接 USB ドライバーが必要です。次のトラックから適用されます。",
+  "dapExclusiveUnavailable": "このトラックと現在の出力では AAudio の排他アクセスを利用できません。通常の再生を使用します。USB DAC の場合は、直接 USB ドライバーをお試しください。",
+  "usbDirect": "直接 USB ドライバー",
+  "usbDirectDescription": "Android の USB 権限のもとで、FLAC/WAV、DSF/DFF、WavPack DSD に排他 USB オーディオを使用します。ネイティブ DSD には認識された対応 DAC が必要です。その他の PCM 形式は通常再生になります。次のトラックから適用されます。",
+  "usbDsdOverPcm": "PCM 上の DSD（DoP）",
+  "usbDsdOverPcmDescription": "DAC が DoP を明示的にサポートしている場合のみ有効にしてください。ネイティブ DSD が使えないとき、DSF/DFF と WavPack DSD を PCM キャリア内で送信します。非対応機器ではノイズが再生されることがあります。通常の USB ヘッドセットではオフのままにしてください。",
+  "usbDsdUnsupported": "この DSD 形式または接続された DAC はサポートされていません。再生を停止しました。",
+  "usbPermissionDenied": "USB の許可が与えられませんでした。通常再生を使用します。",
+  "usbBitPerfectPending": "次のトラックと対応する USB 出力を待機しています。",
+  "usbBitPerfectNoDevice": "USB DAC が接続されていません。通常のオーディオ出力を使用します。",
+  "usbBitPerfectFallback": "この機器またはオーディオ形式はビットパーフェクト出力に対応していません。通常再生を使用します。",
+  "usbBitPerfectRouteChanged": "USB オーディオの経路が変わりました。再生を一時停止しました。再接続するにはトラックを選択してください。",
+  "nowPlayingVolume": "音量",
+  "@nowPlayingVolume": {
+    "description": "System volume control label in the Sistrum player"
+  },
+  "appearanceGlassClarity": "ガラスの透明度",
+  "appearanceGlassOutlines": "ガラスの輪郭",
+  "appearanceGlassOutlinesSubtitle": "Sistrum のガラスの周りに薄い縁を表示します。オフにしてもガラス自体は変わりません。",
+  "appearanceGlassClaritySubtitle": "Sistrum のメニューとナビゲーションの透明度を調整します。テキストのコントラストは維持されます。",
+  "appearanceGlassTinted": "色付き",
+  "appearanceGlassClear": "消去",
+  "appearanceGlassClearPerformance": "透明度を高いガラスは、古い端末では消費電力が増え、動きがなめらかでなく感じられることがあります。必要に応じて透明度を下げてください。",
+  "appearanceGlassQuality": "ガラスの品質",
+  "appearanceGlassQualityAuto": "自動",
+  "appearanceGlassQualityLite": "軽量",
+  "appearanceGlassQualityFull": "フル",
+  "appearanceGlassQualityOff": "オフ",
+  "appearanceGlassQualitySubtitle": "自動では、この端末に合わせてフル、軽量、オフのいずれかを選びます。軽量では屈折を省き、電力を節約します。",
+  "appearanceGlassLevelFrosted": "すりガラス",
+  "appearanceGlassLevelSoft": "ソフト",
+  "appearanceGlassLevelBalanced": "バランス",
+  "appearanceGlassLevelClear": "クリア",
+  "appearanceGlassLevelCrystal": "クリスタル",
+  "appearanceGlassClarityOff": "ガラスはオフです。透明度を調整するには、自動、軽量またはフルを選んでください。",
+  "appearanceGlassClarityDeviceOpaque": "この端末ではガラスは不透明です。透明度を調整するには、軽量またはフルを選んでください。",
+  "appearanceGlassClarityContrast": "システムでコントラストの強調が要求されているため、ガラスは不透明のままです。それでもガラスを使うには、軽量またはフルを選んでください。文字のコントラストは保たれます。",
+  "appearanceGlassAutoMeasured": "この端末で測定済み: 自動では {quality} を使用します。",
+  "appearanceGlassClarityAutoFrosted": "自動がこの端末を測定し、すりガラスを使用しています。透明度を設定するには、軽量またはフルを選んでください。",
+  "appName": "Sistrum",
+  "@appName": {
+    "description": "App name - DO NOT TRANSLATE"
+  },
+  "navHome": "ホーム",
+  "@navHome": {
+    "description": "Bottom navigation - Home tab"
+  },
+  "navLibrary": "ライブラリ",
+  "@navLibrary": {
+    "description": "Bottom navigation - Library tab"
+  },
+  "homeTitle": "ホーム",
+  "@homeTitle": {
+    "description": "Home screen title"
+  },
+  "libraryKindAll": "すべて",
+  "@libraryKindAll": {
+    "description": "Filter chip - show all items"
+  },
+  "libraryKindSingles": "シングル",
+  "@libraryKindSingles": {
+    "description": "Filter chip - show singles only"
+  },
+  "homeLatestReleases": "ライブラリの最新リリース",
+  "artistPopular": "人気",
+  "libraryRecentlyAdded": "最近追加",
+  "homeChooseLibraryFolder": "ローカルライブラリの設定で音楽フォルダを選択してください。",
+  "homeLibraryEmpty": "ライブラリのフォルダに音楽を追加してから、ライブラリをスキャンしてください。",
+  "libraryEmptyCollection": "ここに音楽が表示されます",
+  "settingsTitle": "設定",
+  "@settingsTitle": {
+    "description": "Settings screen title"
+  },
+  "settingsAppearance": "外観",
+  "@settingsAppearance": {
+    "description": "Settings section - visual customization"
+  },
+  "settingsAbout": "アプリについて",
+  "@settingsAbout": {
+    "description": "Settings section - app info"
+  },
+  "appearanceTitle": "外観",
+  "@appearanceTitle": {
+    "description": "Appearance settings page title"
+  },
+  "appearanceThemeSystem": "システム",
+  "@appearanceThemeSystem": {
+    "description": "Follow system theme"
+  },
+  "appearanceThemeLight": "ライト",
+  "@appearanceThemeLight": {
+    "description": "Light theme"
+  },
+  "appearanceThemeDark": "ダーク",
+  "@appearanceThemeDark": {
+    "description": "Dark theme"
+  },
+  "trackRemoveReplayGain": "ReplayGain を削除",
+  "selectionRemoveReplayGainCount": "RG を削除（{count}）",
+  "@selectionRemoveReplayGainCount": {
+    "description": "Compact selection action label. RG abbreviates ReplayGain; keep this short for a two-column toolbar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionReplayGainCount": "ReplayGain（{count}）",
+  "@selectionReplayGainCount": {
+    "description": "Batch selection action button label for ReplayGain",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchConfirmTitle": "ReplayGain を追加",
+  "@replayGainBatchConfirmTitle": {
+    "description": "Title of the batch ReplayGain confirmation dialog"
+  },
+  "replayGainBatchConfirmMessage": "{count} 曲のラウドネスを解析し、ReplayGain タグを書き込みますか？",
+  "@replayGainBatchConfirmMessage": {
+    "description": "Message of the batch ReplayGain confirmation dialog",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainBatchAnalyzing": "ReplayGain を解析しています...",
+  "@replayGainBatchAnalyzing": {
+    "description": "Progress dialog title while batch scanning ReplayGain"
+  },
+  "replayGainBatchSuccess": "{total} 曲中 {success} 曲に ReplayGain を追加しました",
+  "@replayGainBatchSuccess": {
+    "description": "Snackbar after batch ReplayGain completes",
+    "placeholders": {
+      "success": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainUnsupportedDecoder": "一部のトラックは、オーディオコーデックが ReplayGain デコーダーで未対応のため解析できませんでした。それらのファイルは変更されていません。",
+  "metadataSeparators": "タグの区切り文字",
+  "metadataSeparatorInvalid": "改行や制御文字を含まない 1～16 文字を使用してください。",
+  "settingDisabled": "無効",
+  "@settingDisabled": {
+    "description": "Extension status - inactive"
+  },
+  "aboutTitle": "アプリについて",
+  "@aboutTitle": {
+    "description": "About page title"
+  },
+  "aboutApp": "アプリ",
+  "@aboutApp": {
+    "description": "Section for app info"
+  },
+  "aboutVersion": "バージョン",
+  "@aboutVersion": {
+    "description": "Version info label"
+  },
+  "aboutDeveloperOptions": "開発者向けオプション",
+  "aboutDeveloperOptionsEnabled": "開発者向けオプションが有効です",
+  "aboutPerformanceHud": "パフォーマンス HUD",
+  "aboutPerformanceHudSubtitle": "すべての画面に、ビルドとラスターのフレーム時間を表示します。",
+  "aboutHideDeveloperOptions": "開発者向けオプションを非表示",
+  "aboutBarSampler": "下部バーのサンプリング",
+  "aboutBarSamplerSubtitle": "下部バーを、背後のページの明るさに合わせます。コストを測るにはオフにしてください。",
+  "aboutHeaderBandBlur": "ヘッダー帯のぼかし",
+  "aboutHeaderBandBlurSubtitle": "スクロールされたヘッダーの背後の帯をぼかします。コストを測るにはオフにしてください。色合いは残ります。",
+  "aboutRemeasureGlass": "自動のガラスを再測定",
+  "aboutRemeasureGlassSubtitle": "自動はフレーム時間を再度測定し、フル、軽量またはすりガラス軽量のいずれかを選びます。",
+  "aboutAppDescription": "ローカルの音楽を再生・整理し、タグや歌詞を編集できます。",
+  "trackMetadataShare": "共有",
+  "@trackMetadataShare": {
+    "description": "Action button - share track"
+  },
+  "setupGrantPermission": "権限を許可",
+  "@setupGrantPermission": {
+    "description": "Button to request permission"
+  },
+  "setupOpenSettings": "設定を開く",
+  "@setupOpenSettings": {
+    "description": "Button to open system settings"
+  },
+  "setupPermissionDeniedMessage": "許可が拒否されました。続行するにはすべての許可を与えてください。",
+  "@setupPermissionDeniedMessage": {
+    "description": "Error when permission denied"
+  },
+  "setupPermissionRequired": "{permissionType} の権限が必要です",
+  "@setupPermissionRequired": {
+    "description": "Generic permission required title",
+    "placeholders": {
+      "permissionType": {
+        "type": "String",
+        "description": "Type of permission (Storage/Notification)"
+      }
+    }
+  },
+  "setupPermissionRequiredMessage": "最適な体験を得るには {permissionType} の権限が必要です。この権限は設定で後から変更できます。",
+  "@setupPermissionRequiredMessage": {
+    "description": "Generic permission required message",
+    "placeholders": {
+      "permissionType": {
+        "type": "String"
+      }
+    }
+  },
+  "setupStorageGranted": "ストレージの権限が許可されました！",
+  "@setupStorageGranted": {
+    "description": "Success message for storage permission"
+  },
+  "setupStorageRequired": "ストレージの権限が必要です",
+  "@setupStorageRequired": {
+    "description": "Title when storage permission needed"
+  },
+  "setupStorageDescription": "ローカルの音楽ファイルをスキャン・編集するため、ストレージへのアクセスを許可してください。",
+  "setupNotificationGranted": "通知の権限が許可されました！",
+  "@setupNotificationGranted": {
+    "description": "Success message for notification permission"
+  },
+  "setupNotificationEnable": "通知を有効化する",
+  "@setupNotificationEnable": {
+    "description": "Button to enable notifications"
+  },
+  "setupEnableNotifications": "通知を有効化する",
+  "@setupEnableNotifications": {
+    "description": "Button to enable notifications"
+  },
+  "setupNotificationBackgroundDescription": "ローカルのスキャンについて、再生操作と進行状況の通知を許可してください。",
+  "setupSkipForNow": "今はスキップ",
+  "@setupSkipForNow": {
+    "description": "Skip button text"
+  },
+  "setupNext": "次へ",
+  "@setupNext": {
+    "description": "Next button text"
+  },
+  "setupGetStarted": "はじめる",
+  "@setupGetStarted": {
+    "description": "Final setup button"
+  },
+  "setupLanguageTitle": "言語を選択",
+  "@setupLanguageTitle": {
+    "description": "Title for the language selection step in setup"
+  },
+  "setupLanguageDescription": "アプリで使用する言語を選択してください。後から設定で変更できます。",
+  "@setupLanguageDescription": {
+    "description": "Description for the language selection step in setup"
+  },
+  "setupLanguageSystemDefault": "システムのデフォルト",
+  "@setupLanguageSystemDefault": {
+    "description": "Option to use the system language"
+  },
+  "dialogCancel": "キャンセル",
+  "@dialogCancel": {
+    "description": "Dialog button - cancel action"
+  },
+  "dialogSave": "保存",
+  "@dialogSave": {
+    "description": "Dialog button - save changes"
+  },
+  "dialogDelete": "削除",
+  "@dialogDelete": {
+    "description": "Dialog button - delete item"
+  },
+  "dialogRetry": "再試行",
+  "@dialogRetry": {
+    "description": "Dialog button - retry action"
+  },
+  "dialogClear": "消去",
+  "@dialogClear": {
+    "description": "Dialog button - clear items"
+  },
+  "dialogDone": "完了",
+  "@dialogDone": {
+    "description": "Dialog button - action completed"
+  },
+  "dialogRemove": "削除",
+  "@dialogRemove": {
+    "description": "Dialog button - remove item"
+  },
+  "dialogDeleteSelectedTitle": "選択済みを削除",
+  "@dialogDeleteSelectedTitle": {
+    "description": "Dialog title - delete selected items"
+  },
+  "dialogDeleteSelectedMessage": "履歴から {count} 曲を削除しますか？\n\nストレージからファイルも削除されます。",
+  "@dialogDeleteSelectedMessage": {
+    "description": "Dialog message - delete selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3u": "M3U8 としてエクスポート",
+  "@collectionExportM3u": {
+    "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
+  },
+  "collectionExportM3uDone": "{total} 曲中 {exported} 曲をエクスポートしました",
+  "@collectionExportM3uDone": {
+    "description": "Snackbar after M3U8 export; tracks without a local file are not exported",
+    "placeholders": {
+      "exported": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionExportM3uNone": "書き出せるローカルの音声ファイルがありません",
+  "collectionExportM3uFailed": "エクスポートに失敗しました",
+  "@collectionExportM3uFailed": {
+    "description": "Snackbar when writing or sharing the M3U8 export fails"
+  },
+  "libraryReviewDuplicates": "重複を確認",
+  "@libraryReviewDuplicates": {
+    "description": "Library settings row opening the duplicate review sheet"
+  },
+  "libraryReviewDuplicatesSubtitle": "複数回保存されているトラックを探す",
+  "@libraryReviewDuplicatesSubtitle": {
+    "description": "Subtitle for the duplicate review settings row"
+  },
+  "duplicatesTitle": "重複",
+  "@duplicatesTitle": {
+    "description": "Title of the duplicate review sheet"
+  },
+  "duplicatesEmpty": "重複したトラックは見つかりませんでした。",
+  "@duplicatesEmpty": {
+    "description": "Shown when the duplicate review sheet finds nothing"
+  },
+  "duplicatesKeepBest": "最良を残す",
+  "@duplicatesKeepBest": {
+    "description": "Button that deletes all but the highest-quality copy in a duplicate group"
+  },
+  "duplicatesKeepBestAll": "すべてで最良を残す",
+  "@duplicatesKeepBestAll": {
+    "description": "Button that keeps the highest-quality copy in every duplicate group and deletes the rest"
+  },
+  "duplicatesKeepBestAllMessage": "{groupCount} 曲の最良のコピーを残し、画質の低い {count} 件のコピーを削除しますか？",
+  "@duplicatesKeepBestAllMessage": {
+    "description": "Confirmation message for keeping the best copy across every duplicate group",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "groupCount": {
+        "type": "int"
+      }
+    }
+  },
+  "duplicatesKeepBestMessage": "「{trackName}」の画質の低いコピー {count} 件を削除しますか？",
+  "@duplicatesKeepBestMessage": {
+    "description": "Confirmation message for the keep-best action",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicatesDeleteCopyMessage": "「{trackName}」のこのコピーを削除しますか？",
+  "@duplicatesDeleteCopyMessage": {
+    "description": "Confirmation message for deleting one duplicate copy",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarDeletedTracks": "{count} {count, plural, =1{個のトラック} other{個のトラック}}を削除",
+  "@snackbarDeletedTracks": {
+    "description": "Snackbar - tracks deleted",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarCannotOpenFile": "ファイルが開けません: {error}",
+  "@snackbarCannotOpenFile": {
+    "description": "Snackbar - file open error",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarFileNotFound": "ファイルがありません",
+  "@snackbarFileNotFound": {
+    "description": "Snackbar - file doesn't exist"
+  },
+  "errorRateLimited": "レート制限",
+  "@errorRateLimited": {
+    "description": "Error title - too many requests"
+  },
+  "errorRateLimitedMessage": "リクエストが多すぎます。少し待ってから再検索してください。",
+  "@errorRateLimitedMessage": {
+    "description": "Error message - rate limit explanation"
+  },
+  "searchEmptyResultSubtitle": "別のキーワードをお試しください",
+  "@searchEmptyResultSubtitle": {
+    "description": "Subtitle shown under the empty search result state on the home screen"
+  },
+  "actionPause": "一時停止",
+  "@actionPause": {
+    "description": "Action button - pause download"
+  },
+  "actionResume": "再開",
+  "@actionResume": {
+    "description": "Action button - resume download"
+  },
+  "actionCancel": "キャンセル",
+  "@actionCancel": {
+    "description": "Action button - cancel operation"
+  },
+  "actionSelectAll": "すべて選択",
+  "@actionSelectAll": {
+    "description": "Action button - select all items"
+  },
+  "actionDeselect": "選択を解除",
+  "@actionDeselect": {
+    "description": "Action button - deselect all"
+  },
+  "selectionSelected": "{count} 個を選択済み",
+  "@selectionSelected": {
+    "description": "Selection count indicator",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionAllSelected": "すべてのトラックを選択済み",
+  "@selectionAllSelected": {
+    "description": "Status - all items selected"
+  },
+  "selectionSelectToDelete": "トラックを選択で削除",
+  "@selectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "searchSongs": "曲",
+  "@searchSongs": {
+    "description": "Search result category - songs"
+  },
+  "searchArtists": "アーティスト",
+  "@searchArtists": {
+    "description": "Search result category - artists"
+  },
+  "searchAlbums": "アルバム",
+  "@searchAlbums": {
+    "description": "Search result category - albums"
+  },
+  "searchPlaylists": "プレイリスト",
+  "@searchPlaylists": {
+    "description": "Search result category - playlists"
+  },
+  "searchSortTitle": "結果の並べ替え",
+  "@searchSortTitle": {
+    "description": "Bottom sheet title for search sort options"
+  },
+  "searchSortTitleAZ": "タイトル（A-Z）",
+  "@searchSortTitleAZ": {
+    "description": "Sort option - title ascending"
+  },
+  "searchSortTitleZA": "タイトル（Z-A）",
+  "@searchSortTitleZA": {
+    "description": "Sort option - title descending"
+  },
+  "searchSortArtistAZ": "アーティスト（A-Z）",
+  "@searchSortArtistAZ": {
+    "description": "Sort option - artist ascending"
+  },
+  "searchSortArtistZA": "アーティスト（Z-A）",
+  "@searchSortArtistZA": {
+    "description": "Sort option - artist descending"
+  },
+  "searchSortDateOldest": "リリース日（古い順）",
+  "@searchSortDateOldest": {
+    "description": "Sort option - oldest release first"
+  },
+  "searchSortDateNewest": "リリース日（新しい順）",
+  "@searchSortDateNewest": {
+    "description": "Sort option - newest release first"
+  },
+  "tooltipPlay": "再生",
+  "@tooltipPlay": {
+    "description": "Tooltip - play button"
+  },
+  "logTitle": "ログ",
+  "@logTitle": {
+    "description": "Logs screen title"
+  },
+  "logCopied": "ログをクリップボードにコピーしました",
+  "@logCopied": {
+    "description": "Snackbar - logs copied"
+  },
+  "logSearchHint": "ログを検索...",
+  "@logSearchHint": {
+    "description": "Log search placeholder"
+  },
+  "logFilterLevel": "レベル",
+  "@logFilterLevel": {
+    "description": "Filter by log level"
+  },
+  "logFilterSection": "フィルター",
+  "@logFilterSection": {
+    "description": "Filter section title"
+  },
+  "logShareLogs": "ログを共有",
+  "@logShareLogs": {
+    "description": "Share button tooltip"
+  },
+  "logClearLogs": "ログを消去",
+  "@logClearLogs": {
+    "description": "Clear button tooltip"
+  },
+  "logClearLogsTitle": "ログを消去",
+  "@logClearLogsTitle": {
+    "description": "Clear logs dialog title"
+  },
+  "logClearLogsMessage": "すべてのログを消去してもよろしいですか？",
+  "@logClearLogsMessage": {
+    "description": "Clear logs confirmation message"
+  },
+  "logFilterBySeverity": "重大度でログを絞り込む",
+  "@logFilterBySeverity": {
+    "description": "Filter dialog title"
+  },
+  "logNoLogsYet": "まだログはありません",
+  "@logNoLogsYet": {
+    "description": "Empty state title"
+  },
+  "logNoLogsYetSubtitle": "アプリを使うと、ここにログが表示されます",
+  "@logNoLogsYetSubtitle": {
+    "description": "Empty state subtitle"
+  },
+  "logEntriesFiltered": "エントリー ({count} 個をフィルター済み)",
+  "@logEntriesFiltered": {
+    "description": "Log count with filter active",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logEntries": "エントリー ({count})",
+  "@logEntries": {
+    "description": "Total log count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionLyrics": "歌詞",
+  "@sectionLyrics": {
+    "description": "Settings section header"
+  },
+  "lyricsKeepScreenOn": "歌詞の表示中は画面をオンのままにする",
+  "lyricsKeepScreenOnSubtitle": "歌詞を開いている間は、再生が一時停止中でも画面がスリープしないようにします。",
+  "sectionColor": "カラー",
+  "@sectionColor": {
+    "description": "Settings section header"
+  },
+  "sectionTheme": "テーマ",
+  "@sectionTheme": {
+    "description": "Settings section header"
+  },
+  "sectionLanguage": "言語",
+  "@sectionLanguage": {
+    "description": "Settings section header for language"
+  },
+  "appearanceLanguage": "アプリの言語",
+  "@appearanceLanguage": {
+    "description": "Language setting title"
+  },
+  "settingsAppearanceSubtitle": "テーマ、カラー、画面",
+  "@settingsAppearanceSubtitle": {
+    "description": "Appearance settings description"
+  },
+  "settingsLogsSubtitle": "デバッグのためのアプリログを表示",
+  "@settingsLogsSubtitle": {
+    "description": "Logs settings description"
+  },
+  "pressBackAgainToExit": "終了するには、もう一度戻るを押してください",
+  "@pressBackAgainToExit": {
+    "description": "Exit confirmation message"
+  },
+  "tracksCount": "{count, plural, =1{1 個のトラック} other{{count} 個のトラック}}",
+  "@tracksCount": {
+    "description": "Track count display",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trackMetadata": "メタデータ",
+  "@trackMetadata": {
+    "description": "Tab title - track metadata"
+  },
+  "trackLyrics": "歌詞",
+  "@trackLyrics": {
+    "description": "Tab title - lyrics"
+  },
+  "trackAlbum": "アルバム",
+  "@trackAlbum": {
+    "description": "Metadata label - album name"
+  },
+  "trackCopiedToClipboard": "クリップボードにコピーしました",
+  "@trackCopiedToClipboard": {
+    "description": "Snackbar - content copied"
+  },
+  "snackbarDeleteTracksFailed": "{count, plural, =1{1 曲を削除できませんでした} other{{count} 曲を削除できませんでした}}。ストレージへのアクセスを確認して、もう一度お試しください。",
+  "dateDaysAgo": "{count} 日前",
+  "@dateDaysAgo": {
+    "description": "Relative date - days ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionDeleteSelected": "選択済みを削除",
+  "@collectionDeleteSelected": {
+    "description": "Button - delete selected tracks"
+  },
+  "collectionDeleteMessage": "このアルバムから {count} 曲を削除しますか？\n\nストレージからファイルも削除されます。",
+  "@collectionDeleteMessage": {
+    "description": "Delete confirmation with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionTapToSelect": "トラックをタップで選択",
+  "@collectionTapToSelect": {
+    "description": "Selection hint"
+  },
+  "collectionDeleteCount": "{count} {count, plural, =1{個のトラック} other{個のトラック}}を削除",
+  "@collectionDeleteCount": {
+    "description": "Delete button text with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionSelectToDelete": "トラックを選択で削除",
+  "@collectionSelectToDelete": {
+    "description": "Placeholder when nothing selected"
+  },
+  "collectionDiscHeader": "ディスク {discNumber}",
+  "@collectionDiscHeader": {
+    "description": "Header for disc separator in multi-disc albums",
+    "placeholders": {
+      "discNumber": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "settingsLocalLibrary": "ローカルライブラリ",
+  "@settingsLocalLibrary": {
+    "description": "Settings menu item - local library"
+  },
+  "settingsLocalLibrarySubtitle": "音楽をスキャンし、重複を検出",
+  "@settingsLocalLibrarySubtitle": {
+    "description": "Subtitle for local library settings"
+  },
+  "settingsCache": "ストレージとキャッシュ",
+  "@settingsCache": {
+    "description": "Settings menu item - cache management"
+  },
+  "settingsCacheSubtitle": "キャッシュのサイズを確認し、キャッシュデータを消去",
+  "@settingsCacheSubtitle": {
+    "description": "Subtitle for cache management menu"
+  },
+  "libraryTitle": "ローカルライブラリ",
+  "@libraryTitle": {
+    "description": "Library settings page title"
+  },
+  "libraryScanSettings": "スキャン設定",
+  "@libraryScanSettings": {
+    "description": "Section header for scan settings"
+  },
+  "libraryFolderHint": "タップでフォルダを選択",
+  "@libraryFolderHint": {
+    "description": "Placeholder when no folder selected"
+  },
+  "libraryAddFolder": "ライブラリのフォルダを追加",
+  "@libraryAddFolder": {
+    "description": "Action to add another local library source"
+  },
+  "libraryAddFolderSubtitle": "内部ストレージ、SD カード、SSD、その他の外部ドライブ",
+  "@libraryAddFolderSubtitle": {
+    "description": "Supported storage locations for local library sources"
+  },
+  "librarySourceOffline": "オフライン。これらのトラックを復元するにはストレージを再接続してください",
+  "@librarySourceOffline": {
+    "description": "Library source is temporarily disconnected"
+  },
+  "librarySourceDisabled": "無効",
+  "@librarySourceDisabled": {
+    "description": "Library source has been disabled by the user"
+  },
+  "librarySourceScanCount": "{total} ファイル中 {scanned} ファイルをスキャン（{progress}%）",
+  "@librarySourceScanCount": {
+    "description": "Live progress for one library folder scan",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryExternalStorage": "外部ストレージ",
+  "@libraryExternalStorage": {
+    "description": "Label for a removable or external library source"
+  },
+  "libraryRemoveFolder": "ライブラリのフォルダを削除",
+  "@libraryRemoveFolder": {
+    "description": "Action to remove one indexed library source"
+  },
+  "libraryRemoveFolderMessage": "このフォルダとそのインデックス済みのトラックを Sistrum から削除しますか？ストレージ上のオーディオファイルは削除されません。",
+  "@libraryRemoveFolderMessage": {
+    "description": "Confirmation shown before removing a library source"
+  },
+  "libraryUnreadableFiles": "{count, plural, =1{1 個のファイルを読み取れませんでした} other{{count} 個のファイルを読み取れませんでした}}",
+  "@libraryUnreadableFiles": {
+    "description": "Count of files the last scan of a library folder skipped because it could not read them",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryUnreadableFilesTitle": "読み取れないファイル",
+  "@libraryUnreadableFilesTitle": {
+    "description": "Title of the list of files a library scan could not read, and the action that opens it"
+  },
+  "libraryUnreadableFilesSubtitle": "これらのファイルはライブラリから除外されました。破損しているか、まだダウンロード中か、ストレージアプリによってブロックされている可能性があります。",
+  "@libraryUnreadableFilesSubtitle": {
+    "description": "Explanation above the list of files a library scan could not read"
+  },
+  "libraryUnreadableFilesAction": "読み取れないファイルと理由を表示",
+  "@libraryUnreadableFilesAction": {
+    "description": "Subtitle of the library folder action that lists unreadable files"
+  },
+  "libraryUnreadableFilesMore": "{count, plural, =1{さらに1個のファイルは表示されていません} other{さらに{count}個のファイルは表示されていません}}",
+  "@libraryUnreadableFilesMore": {
+    "description": "Note below the unreadable files list when the scan skipped more files than it lists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryShowDuplicateIndicator": "重複インジケーターを表示",
+  "@libraryShowDuplicateIndicator": {
+    "description": "Toggle for duplicate indicator in search"
+  },
+  "libraryShowDuplicateIndicatorSubtitle": "既存のトラックを検索するときに表示",
+  "@libraryShowDuplicateIndicatorSubtitle": {
+    "description": "Subtitle for duplicate indicator toggle"
+  },
+  "libraryAutoScan": "自動スキャン",
+  "@libraryAutoScan": {
+    "description": "Setting for automatic library scanning"
+  },
+  "libraryAutoScanSubtitle": "ライブラリを自動でスキャンして新しいファイルを探します",
+  "@libraryAutoScanSubtitle": {
+    "description": "Subtitle for auto scan setting"
+  },
+  "libraryAutoScanOff": "オフ",
+  "@libraryAutoScanOff": {
+    "description": "Auto scan disabled"
+  },
+  "libraryAutoScanOnOpen": "アプリを開くたび",
+  "@libraryAutoScanOnOpen": {
+    "description": "Auto scan when app opens"
+  },
+  "libraryAutoScanDaily": "毎日",
+  "@libraryAutoScanDaily": {
+    "description": "Auto scan once per day"
+  },
+  "libraryAutoScanWeekly": "毎週",
+  "@libraryAutoScanWeekly": {
+    "description": "Auto scan once per week"
+  },
+  "libraryActions": "アクション",
+  "@libraryActions": {
+    "description": "Section header for library actions"
+  },
+  "libraryScan": "ライブラリをスキャン",
+  "@libraryScan": {
+    "description": "Button to start library scan"
+  },
+  "libraryScanSubtitle": "オーディオファイルをスキャン",
+  "@libraryScanSubtitle": {
+    "description": "Subtitle for scan button"
+  },
+  "libraryScanSelectFolderFirst": "先にフォルダを選択してください",
+  "@libraryScanSelectFolderFirst": {
+    "description": "Message when trying to scan without folder"
+  },
+  "libraryCleanupMissingFiles": "見つからないファイルを整理",
+  "@libraryCleanupMissingFiles": {
+    "description": "Button to remove entries for missing files"
+  },
+  "libraryCleanupMissingFilesSubtitle": "存在しなくなったファイルの項目を削除します",
+  "@libraryCleanupMissingFilesSubtitle": {
+    "description": "Subtitle for cleanup button"
+  },
+  "libraryClear": "ライブラリを消去",
+  "@libraryClear": {
+    "description": "Button to clear all library entries"
+  },
+  "libraryClearSubtitle": "スキャン済みのトラックをすべて削除",
+  "@libraryClearSubtitle": {
+    "description": "Subtitle for clear button"
+  },
+  "libraryClearConfirmTitle": "ライブラリを消去",
+  "@libraryClearConfirmTitle": {
+    "description": "Dialog title for clear confirmation"
+  },
+  "libraryClearConfirmMessage": "ライブラリからスキャン済みのトラックをすべて削除します。実際の音楽ファイルは削除されません。",
+  "@libraryClearConfirmMessage": {
+    "description": "Dialog message for clear confirmation"
+  },
+  "libraryAbout": "ローカルライブラリについて",
+  "@libraryAbout": {
+    "description": "Section header for about info"
+  },
+  "libraryAboutDescription": "音楽フォルダをスキャンし、ローカルの音声ファイルに保存されたタグを表示します。FLAC、ALAC、M4A、MP3、Opus、OGG、WAV、AIFF、APE に対応しています。",
+  "libraryTracksUnit": "{count} 曲",
+  "@libraryTracksUnit": {
+    "description": "Unit label for tracks count (without the number itself)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryFilesUnit": "{count} ファイル",
+  "@libraryFilesUnit": {
+    "description": "Unit label for files count during library scanning",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryLastScanned": "最終スキャン: {time}",
+  "@libraryLastScanned": {
+    "description": "Last scan time display",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryLastScannedNever": "なし",
+  "@libraryLastScannedNever": {
+    "description": "Shown when library has never been scanned"
+  },
+  "libraryScanning": "スキャン中...",
+  "@libraryScanning": {
+    "description": "Status during scan"
+  },
+  "libraryScanFinalizing": "ライブラリを仕上げています...",
+  "@libraryScanFinalizing": {
+    "description": "Status shown after file scanning finishes but library persistence is still running"
+  },
+  "libraryScanPaused": "スキャンを一時停止中",
+  "@libraryScanPaused": {
+    "description": "Status shown while a library scan is paused by the user"
+  },
+  "libraryScanProgress": "{total} ファイル中 {progress}%",
+  "@libraryScanProgress": {
+    "description": "Scan progress display",
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryRemovedMissingFiles": "ライブラリから見つからないファイルを {count} 件削除しました",
+  "@libraryRemovedMissingFiles": {
+    "description": "Snackbar after cleanup",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryCleared": "ライブラリを消去しました",
+  "@libraryCleared": {
+    "description": "Snackbar after clearing library"
+  },
+  "libraryStorageAccessRequired": "ストレージアクセスが必要です",
+  "@libraryStorageAccessRequired": {
+    "description": "Dialog title for storage permission"
+  },
+  "libraryStorageAccessMessage": "Sistrum は音楽ライブラリをスキャンするためにストレージへのアクセスが必要です。設定で許可してください。",
+  "@libraryStorageAccessMessage": {
+    "description": "Dialog message for storage permission"
+  },
+  "libraryFilterReset": "リセット",
+  "@libraryFilterReset": {
+    "description": "Reset all filters button"
+  },
+  "libraryFilterFormat": "形式",
+  "@libraryFilterFormat": {
+    "description": "Filter section - file format"
+  },
+  "timeJustNow": "たった今",
+  "@timeJustNow": {
+    "description": "Relative time - less than a minute ago"
+  },
+  "timeMinutesAgo": "{count, plural, =1{1 分前} other{{count} 分前}}",
+  "@timeMinutesAgo": {
+    "description": "Relative time - minutes ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{count, plural, =1{1 時間前} other{{count} 時間前}}",
+  "@timeHoursAgo": {
+    "description": "Relative time - hours ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tutorialSearchTitle": "音楽を探す",
+  "@tutorialSearchTitle": {
+    "description": "Tutorial search page title"
+  },
+  "tutorialSearchDesc": "ライブラリをスキャンした後、ローカルの曲、アーティスト、アルバムを検索できます。",
+  "tutorialLibraryTitle": "あなたのライブラリ",
+  "@tutorialLibraryTitle": {
+    "description": "Tutorial library page title"
+  },
+  "tutorialLibraryDesc": "スキャンした音楽は、曲、アーティスト、アルバム、プレイリストに整理されます。",
+  "tutorialLibraryTip1": "端末にある曲を閲覧・検索できます",
+  "tutorialLibraryTip2": "トラックをタップすると、内蔵プレーヤーで再生します",
+  "@tutorialLibraryTip2": {
+    "description": "Tutorial library tip 2"
+  },
+  "tutorialLibraryTip3": "リストまたはグリッド表示で、トラック、アルバム、プレイリストを閲覧できます",
+  "@tutorialLibraryTip3": {
+    "description": "Tutorial library tip 3"
+  },
+  "tutorialSettingsTitle": "体験をカスタマイズ",
+  "@tutorialSettingsTitle": {
+    "description": "Tutorial settings page title"
+  },
+  "tutorialSettingsDesc": "再生、ライブラリのスキャン、歌詞、Sistrum の外観、ローカルストレージを調整できます。",
+  "tutorialSettingsTip1": "音楽フォルダとローカルファイルへのアクセスを管理します",
+  "tutorialSettingsTip2": "ローカルライブラリ、再生、外観の設定を調整してください。",
+  "@tutorialSettingsTip2": {
+    "description": "Tutorial settings tip 2"
+  },
+  "tutorialSettingsTip3": "アプリのテーマと外観をカスタマイズ",
+  "@tutorialSettingsTip3": {
+    "description": "Tutorial settings tip 3"
+  },
+  "tutorialReadyMessage": "音楽フォルダを選び、ライブラリをスキャンして、聴き始めましょう。",
+  "libraryForceFullScan": "強制フルスキャン",
+  "@libraryForceFullScan": {
+    "description": "Button to force a complete rescan of library"
+  },
+  "libraryForceFullScanSubtitle": "キャッシュを無視して全ファイルを再スキャンします",
+  "@libraryForceFullScanSubtitle": {
+    "description": "Subtitle for force full scan button"
+  },
+  "cacheTitle": "ストレージとキャッシュ",
+  "@cacheTitle": {
+    "description": "Cache management page title"
+  },
+  "cacheSummaryTitle": "キャッシュの概要",
+  "@cacheSummaryTitle": {
+    "description": "Heading for cache summary card"
+  },
+  "cacheSummarySubtitle": "キャッシュを消去しても、元の音楽ファイルは残ります。",
+  "cacheEstimatedTotal": "推定キャッシュ使用量：{size}",
+  "@cacheEstimatedTotal": {
+    "description": "Total cache size shown in summary",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheSectionStorage": "キャッシュ済みデータ",
+  "@cacheSectionStorage": {
+    "description": "Section header for cache entries"
+  },
+  "cacheSectionMaintenance": "メンテナンス",
+  "@cacheSectionMaintenance": {
+    "description": "Section header for cleanup actions"
+  },
+  "cacheAppDirectory": "アプリキャッシュのディレクトリ",
+  "@cacheAppDirectory": {
+    "description": "Cache item title for app cache directory"
+  },
+  "cacheAppDirectoryDesc": "HTTP 応答、WebView のデータ、その他の一時的なアプリデータ。",
+  "@cacheAppDirectoryDesc": {
+    "description": "Description of what app cache directory contains"
+  },
+  "cacheTempDirectory": "一時ディレクトリ",
+  "@cacheTempDirectory": {
+    "description": "Cache item title for temporary files directory"
+  },
+  "cacheTempDirectoryDesc": "一時的なローカルのアートワークと音声処理ファイルです。",
+  "cacheLibraryCover": "ライブラリのカバーキャッシュ",
+  "@cacheLibraryCover": {
+    "description": "Cache item title for local library cover art images"
+  },
+  "cacheLibraryCoverDesc": "ローカルの音楽ファイルから抽出されたカバーアート。次回のスキャンで再抽出されます。",
+  "@cacheLibraryCoverDesc": {
+    "description": "Description of what library cover cache contains"
+  },
+  "libraryPlaybackNormalization": "音量の正規化",
+  "@libraryPlaybackNormalization": {
+    "description": "Toggle title for ReplayGain playback normalization in the built-in player"
+  },
+  "libraryPlaybackNormalizationSubtitle": "ReplayGain または R128 タグがあれば、それを使ってトラック間のラウドネスをそろえます",
+  "@libraryPlaybackNormalizationSubtitle": {
+    "description": "Subtitle explaining playback volume normalization"
+  },
+  "cacheAudioAnalysis": "オーディオ解析のキャッシュ",
+  "@cacheAudioAnalysis": {
+    "description": "Cache item title for saved audio analysis results"
+  },
+  "cacheAudioAnalysisDesc": "保存されたスペクトログラムと解析結果。次回開くときに再解析されます。",
+  "@cacheAudioAnalysisDesc": {
+    "description": "Description of what audio analysis cache contains"
+  },
+  "cacheCleanupUnusedDesc": "ローカルファイルが見つからないライブラリの項目を削除します。",
+  "cacheNoData": "キャッシュデータはありません",
+  "@cacheNoData": {
+    "description": "Label when cache category has no data"
+  },
+  "cacheSizeWithFiles": "{count} ファイル、{size}",
+  "@cacheSizeWithFiles": {
+    "description": "Cache size and file count",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheClearSuccess": "消去済み: {target}",
+  "@cacheClearSuccess": {
+    "description": "Snackbar after clearing selected cache",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheClearConfirmTitle": "キャッシュを消去しますか？",
+  "@cacheClearConfirmTitle": {
+    "description": "Dialog title before clearing one cache category"
+  },
+  "cacheClearConfirmMessage": "{target} のキャッシュデータを消去しますか？元の音楽ファイルは残ります。",
+  "cacheClearAllConfirmTitle": "すべてのキャッシュを消去しますか？",
+  "@cacheClearAllConfirmTitle": {
+    "description": "Dialog title before clearing all caches"
+  },
+  "cacheClearAllConfirmMessage": "このページのすべてのキャッシュカテゴリを消去しますか？元の音楽ファイルは残ります。",
+  "cacheClearAll": "すべてのキャッシュを消去",
+  "@cacheClearAll": {
+    "description": "Button label to clear all caches"
+  },
+  "cacheCleanupUnused": "未使用のデータを削除",
+  "@cacheCleanupUnused": {
+    "description": "Action title for cleaning unused entries"
+  },
+  "cacheCleanupUnusedSubtitle": "見つからないローカルファイルをライブラリの索引から削除します",
+  "cacheRefreshStats": "状態を更新",
+  "@cacheRefreshStats": {
+    "description": "Button label to refresh cache statistics"
+  },
+  "trackEditMetadata": "メタデータを編集",
+  "@trackEditMetadata": {
+    "description": "Menu action - edit embedded metadata"
+  },
+  "audioBitrate": "ビットレート",
+  "@audioBitrate": {
+    "description": "Label for bitrate selection"
+  },
+  "actionCreate": "作成",
+  "@actionCreate": {
+    "description": "Generic action button - create"
+  },
+  "collectionLoved": "お気に入りの曲",
+  "@collectionLoved": {
+    "description": "Custom folder for favorite tracks"
+  },
+  "collectionFavoriteArtists": "お気に入りのアーティスト",
+  "@collectionFavoriteArtists": {
+    "description": "Custom folder for favorite artists"
+  },
+  "collectionPlaylist": "プレイリスト",
+  "@collectionPlaylist": {
+    "description": "Single playlist label"
+  },
+  "collectionAddToPlaylist": "プレイリストに追加",
+  "@collectionAddToPlaylist": {
+    "description": "Action to add a track to user playlist"
+  },
+  "collectionCreatePlaylist": "プレイリストを作成",
+  "@collectionCreatePlaylist": {
+    "description": "Action to create a new playlist"
+  },
+  "collectionNoPlaylistsYet": "まだプレイリストがありません",
+  "@collectionNoPlaylistsYet": {
+    "description": "Empty state title when user has no playlists"
+  },
+  "collectionPlaylistTracks": "{count, plural, =1{1 個のトラック} other{{count} 個のトラック}}",
+  "@collectionPlaylistTracks": {
+    "description": "Track count label for custom playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedToPlaylist": "「{playlistName}」に追加しました",
+  "@collectionAddedToPlaylist": {
+    "description": "Snackbar after adding track to playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAlreadyInPlaylist": "「{playlistName}」にすでにあります",
+  "@collectionAlreadyInPlaylist": {
+    "description": "Snackbar when track already exists in playlist",
+    "placeholders": {
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionPlaylistNameHint": "プレイリスト名",
+  "@collectionPlaylistNameHint": {
+    "description": "Hint text for playlist name input"
+  },
+  "collectionPlaylistNameRequired": "プレイリスト名は必須です",
+  "@collectionPlaylistNameRequired": {
+    "description": "Validation error for empty playlist name"
+  },
+  "collectionRenamePlaylist": "プレイリスト名を変更",
+  "@collectionRenamePlaylist": {
+    "description": "Action to rename playlist"
+  },
+  "collectionDeletePlaylist": "プレイリストを削除",
+  "@collectionDeletePlaylist": {
+    "description": "Action to delete playlist"
+  },
+  "collectionPlaylistRenamed": "プレイリスト名を変更しました",
+  "@collectionPlaylistRenamed": {
+    "description": "Snackbar after renaming playlist"
+  },
+  "collectionRemovedTracks": "{count, plural, =1{1 曲を削除しました} other{{count} 曲を削除しました}}",
+  "collectionLovedEmptyTitle": "お気に入りの曲はまだありません",
+  "@collectionLovedEmptyTitle": {
+    "description": "Loved empty state title"
+  },
+  "collectionLovedEmptySubtitle": "トラックのハートをタップして、お気に入りを保存します",
+  "@collectionLovedEmptySubtitle": {
+    "description": "Loved empty state subtitle"
+  },
+  "collectionFavoriteArtistsEmptyTitle": "お気に入りのアーティストはまだありません",
+  "@collectionFavoriteArtistsEmptyTitle": {
+    "description": "Favorite artists empty state title"
+  },
+  "collectionFavoriteArtistsEmptySubtitle": "アーティストのページでハートをタップすると、ここに表示されます",
+  "@collectionFavoriteArtistsEmptySubtitle": {
+    "description": "Favorite artists empty state subtitle"
+  },
+  "collectionPlaylistEmptyTitle": "プレイリストは空です",
+  "@collectionPlaylistEmptyTitle": {
+    "description": "Playlist empty state title"
+  },
+  "collectionPlaylistEmptySubtitle": "任意のトラックの + を長押しして、ここに追加します",
+  "@collectionPlaylistEmptySubtitle": {
+    "description": "Playlist empty state subtitle"
+  },
+  "collectionRemoveFromPlaylist": "プレイリストから削除",
+  "@collectionRemoveFromPlaylist": {
+    "description": "Tooltip for removing track from playlist"
+  },
+  "collectionRemoveFromFolder": "フォルダから削除",
+  "@collectionRemoveFromFolder": {
+    "description": "Tooltip for removing track from Loved folder"
+  },
+  "collectionRemovedFromFavoriteArtists": "「{artistName}」をお気に入りのアーティストから削除しました",
+  "@collectionRemovedFromFavoriteArtists": {
+    "description": "Snackbar after removing artist from favorite artists",
+    "placeholders": {
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "trackOptionAddToLoved": "お気に入りに追加",
+  "@trackOptionAddToLoved": {
+    "description": "Bottom sheet action label - add track to loved folder"
+  },
+  "trackOptionRemoveFromLoved": "お気に入りから削除",
+  "@trackOptionRemoveFromLoved": {
+    "description": "Bottom sheet action label - remove track from loved folder"
+  },
+  "artistOptionRemoveFromFavorites": "お気に入りのアーティストから削除",
+  "@artistOptionRemoveFromFavorites": {
+    "description": "Action label - remove artist from favorite artists"
+  },
+  "collectionPlaylistChangeCover": "カバー画像を変更",
+  "@collectionPlaylistChangeCover": {
+    "description": "Bottom sheet action to pick a custom cover image for a playlist"
+  },
+  "collectionPlaylistRemoveCover": "カバー画像を削除",
+  "@collectionPlaylistRemoveCover": {
+    "description": "Bottom sheet action to remove custom cover image from a playlist"
+  },
+  "settingsBackup": "バックアップと復元",
+  "@settingsBackup": {
+    "description": "Settings menu item - backup and restore page"
+  },
+  "settingsBackupSubtitle": "ライブラリ、履歴、設定を新しい端末に移行します",
+  "@settingsBackupSubtitle": {
+    "description": "Subtitle for backup and restore settings item"
+  },
+  "backupTitle": "バックアップと復元",
+  "@backupTitle": {
+    "description": "App bar title for the backup and restore page"
+  },
+  "backupExportSectionTitle": "バックアップを作成",
+  "@backupExportSectionTitle": {
+    "description": "Section title for the export/backup card"
+  },
+  "backupExportSectionDescription": "設定、ローカルプロフィール、コレクション、任意の旧ライブラリ記録を、バックアップファイルに保存します。",
+  "backupExportButton": "バックアップファイルを作成",
+  "@backupExportButton": {
+    "description": "Button to create and share a backup file"
+  },
+  "backupImportSectionTitle": "バックアップを復元",
+  "@backupImportSectionTitle": {
+    "description": "Section title for the import/restore card"
+  },
+  "backupImportSectionDescription": "データを復元するバックアップファイルを選んでください。この端末の現在の設定、履歴、ライブラリは置き換えられます。",
+  "@backupImportSectionDescription": {
+    "description": "Description for the restore action"
+  },
+  "backupImportButton": "バックアップファイルを選択",
+  "@backupImportButton": {
+    "description": "Button to pick a backup file to restore"
+  },
+  "backupCreated": "バックアップを作成しました",
+  "@backupCreated": {
+    "description": "Snackbar after a backup file is created"
+  },
+  "backupCreateFailed": "バックアップの作成に失敗しました",
+  "@backupCreateFailed": {
+    "description": "Snackbar when backup creation fails"
+  },
+  "backupTooLarge": "このバックアップは大きすぎて復元できません。項目を減らして、もう一度お試しください。",
+  "backupRestorePartiallyFailed": "バックアップの復元に失敗しました。復元済み: {categories}",
+  "backupListeningStatisticsExcluded": "再生統計と再生回数は含まれません。",
+  "backupRestoreConfirmTitle": "このバックアップを復元しますか？",
+  "@backupRestoreConfirmTitle": {
+    "description": "Confirmation dialog title before restoring a backup"
+  },
+  "backupRestoreConfirmButton": "復元",
+  "@backupRestoreConfirmButton": {
+    "description": "Confirm button to proceed with restore"
+  },
+  "backupRestored": "バックアップを復元しました",
+  "@backupRestored": {
+    "description": "Snackbar after a successful restore"
+  },
+  "backupRestoreFailed": "バックアップの復元に失敗しました",
+  "@backupRestoreFailed": {
+    "description": "Snackbar when restore fails"
+  },
+  "backupInvalidFile": "このファイルは有効な Sistrum のバックアップではありません",
+  "@backupInvalidFile": {
+    "description": "Snackbar when the chosen file is not a valid backup"
+  },
+  "backupRestoreRestartHint": "すべての変更が適用されるように、アプリを再起動してください。",
+  "@backupRestoreRestartHint": {
+    "description": "Hint shown after restoring that an app restart is recommended"
+  },
+  "backupContentsTitle": "バックアップの内容",
+  "@backupContentsTitle": {
+    "description": "Header above the list summarizing what the backup contains"
+  },
+  "backupSettingsOnly": "設定のみ",
+  "backupSelectCollections": "ライブラリのコレクション",
+  "backupSelectCollectionsDescription": "お気に入りのトラック、お気に入りのアーティスト、プレイリスト、プレイリストのカバー。",
+  "backupSelectedExportDescription": "選択したカテゴリをバックアップファイルに保存します。オーディオファイルは含まれません。",
+  "backupSelectAtLeastOne": "バックアップを作成するには、カテゴリを 1 つ以上選択してください。",
+  "backupSelectedRestoreMessage": "以下に示すカテゴリのみ復元されます。このバックアップに含まれないカテゴリは変更されません。",
+  "backupContentsSettings": "アプリの設定",
+  "@backupContentsSettings": {
+    "description": "Backup contents row label for settings"
+  },
+  "backupContentsLiked": "お気に入りのトラック {count} 曲",
+  "@backupContentsLiked": {
+    "description": "Backup contents row for liked tracks count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsPlaylists": "{count} 件のプレイリスト",
+  "@backupContentsPlaylists": {
+    "description": "Backup contents row for playlist count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupContentsArtists": "お気に入りのアーティスト {count} 件",
+  "@backupContentsArtists": {
+    "description": "Backup contents row for favorite artists count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarRemovedTracksFromLoved": "お気に入りから {count} 曲を削除しました",
+  "@snackbarRemovedTracksFromLoved": {
+    "description": "Snackbar after removing multiple tracks from Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackbarAddedTracksToLoved": "お気に入りに {count} 曲を追加しました",
+  "@snackbarAddedTracksToLoved": {
+    "description": "Snackbar after adding multiple tracks to Loved folder",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeGoToAlbum": "アルバムへ移動",
+  "@homeGoToAlbum": {
+    "description": "Context menu item to navigate to the album page"
+  },
+  "snackbarMetadataSaved": "メタデータを保存しました",
+  "@snackbarMetadataSaved": {
+    "description": "Snackbar after successfully saving track metadata"
+  },
+  "snackbarError": "エラー: {error}",
+  "@snackbarError": {
+    "description": "Generic error snackbar with error detail",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTracksFoundForAlbum": "このアルバムのトラックは見つかりませんでした",
+  "@noTracksFoundForAlbum": {
+    "description": "Empty state message when an album has no tracks"
+  },
+  "snackbarUnsupportedAudioFormat": "未対応のオーディオ形式です",
+  "@snackbarUnsupportedAudioFormat": {
+    "description": "Snackbar when the audio format is not supported for the requested operation"
+  },
+  "cacheRefresh": "更新",
+  "@cacheRefresh": {
+    "description": "Tooltip for refresh button on cache management page"
+  },
+  "editMetadataFieldTitle": "タイトル",
+  "@editMetadataFieldTitle": {
+    "description": "Chip label for title field in auto-fill selector"
+  },
+  "editMetadataFieldArtist": "アーティスト",
+  "@editMetadataFieldArtist": {
+    "description": "Chip label for artist field in auto-fill selector"
+  },
+  "editMetadataFieldAlbum": "アルバム",
+  "@editMetadataFieldAlbum": {
+    "description": "Chip label for album field in auto-fill selector"
+  },
+  "editMetadataFieldAlbumArtist": "アルバムアーティスト",
+  "@editMetadataFieldAlbumArtist": {
+    "description": "Chip label for album artist field in auto-fill selector"
+  },
+  "editMetadataFieldDate": "日付",
+  "@editMetadataFieldDate": {
+    "description": "Chip label for date field in auto-fill selector"
+  },
+  "editMetadataFieldTrackNum": "トラック #",
+  "@editMetadataFieldTrackNum": {
+    "description": "Chip label for track number field in auto-fill selector"
+  },
+  "editMetadataFieldDiscNum": "ディスク番号",
+  "@editMetadataFieldDiscNum": {
+    "description": "Chip label for disc number field in auto-fill selector"
+  },
+  "editMetadataFieldGenre": "ジャンル",
+  "@editMetadataFieldGenre": {
+    "description": "Chip label for genre field in auto-fill selector"
+  },
+  "editMetadataFieldIsrc": "ISRC",
+  "@editMetadataFieldIsrc": {
+    "description": "Chip label for ISRC field in auto-fill selector"
+  },
+  "editMetadataFieldLabel": "レーベル",
+  "@editMetadataFieldLabel": {
+    "description": "Chip label for label field in auto-fill selector"
+  },
+  "editMetadataFieldCopyright": "著作権",
+  "@editMetadataFieldCopyright": {
+    "description": "Chip label for copyright field in auto-fill selector"
+  },
+  "editMetadataFieldCover": "カバーアート",
+  "@editMetadataFieldCover": {
+    "description": "Chip label for cover art field in auto-fill selector"
+  },
+  "queueFilteringIndicator": "絞り込み中...",
+  "@queueFilteringIndicator": {
+    "description": "Shown while filter results are being computed"
+  },
+  "queueTrackCount": "{count, plural, =1{1 個のトラック} other{{count} 個のトラック}}",
+  "@queueTrackCount": {
+    "description": "Track count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueAlbumCount": "{count, plural, =1{1 個のアルバム} other{{count} 個のアルバム}}",
+  "@queueAlbumCount": {
+    "description": "Album count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyAlbums": "ローカルのアルバムはありません",
+  "queueEmptyAlbumsSubtitle": "音楽フォルダをスキャンして、アルバムを追加してください",
+  "queueEmptySingles": "ローカルのシングルはありません",
+  "queueEmptySinglesSubtitle": "スキャンした単独の曲がここに表示されます",
+  "queuePlaylistCount": "{count, plural, other{{count} 件のプレイリスト}}",
+  "@queuePlaylistCount": {
+    "description": "Playlist count label with plural support",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmptyPlaylistsSubtitle": "プレイリストを作成して、トラックを整理しましょう",
+  "@queueEmptyPlaylistsSubtitle": {
+    "description": "Empty state subtitle for the playlists library view"
+  },
+  "libraryEmpty": "ローカルの曲はありません",
+  "libraryEmptySubtitle": "音楽フォルダをスキャンして、ライブラリを埋めてください",
+  "selectionAllPlaylistsSelected": "すべてのプレイリストを選択しました",
+  "@selectionAllPlaylistsSelected": {
+    "description": "Shown when all playlists are selected in selection mode"
+  },
+  "selectionTapPlaylistsToSelect": "プレイリストをタップして選択",
+  "@selectionTapPlaylistsToSelect": {
+    "description": "Hint shown in playlist selection mode"
+  },
+  "selectionSelectPlaylistsToDelete": "削除するプレイリストを選択",
+  "@selectionSelectPlaylistsToDelete": {
+    "description": "Hint shown when no playlists are selected for deletion"
+  },
+  "audioAnalysisTitle": "オーディオ品質の解析",
+  "@audioAnalysisTitle": {
+    "description": "Title for audio analysis section"
+  },
+  "audioAnalysisDescription": "スペクトラム解析でロスレス品質を確認します",
+  "@audioAnalysisDescription": {
+    "description": "Description for audio analysis tap-to-analyze prompt"
+  },
+  "audioAnalysisAnalyzing": "オーディオを解析しています...",
+  "@audioAnalysisAnalyzing": {
+    "description": "Loading text while analyzing audio"
+  },
+  "audioAnalysisSampleRate": "サンプルレート",
+  "@audioAnalysisSampleRate": {
+    "description": "Sample rate metric label"
+  },
+  "audioAnalysisCodec": "コーデック",
+  "@audioAnalysisCodec": {
+    "description": "Audio codec metric label"
+  },
+  "audioAnalysisContainer": "コンテナ",
+  "@audioAnalysisContainer": {
+    "description": "Audio container metric label"
+  },
+  "audioAnalysisDecodedFormat": "デコード後の形式",
+  "@audioAnalysisDecodedFormat": {
+    "description": "Decoded sample format metric label"
+  },
+  "audioAnalysisBitDepth": "ビット深度",
+  "@audioAnalysisBitDepth": {
+    "description": "Bit depth metric label"
+  },
+  "audioAnalysisChannels": "チャンネル",
+  "@audioAnalysisChannels": {
+    "description": "Channels metric label"
+  },
+  "audioAnalysisDuration": "再生時間",
+  "@audioAnalysisDuration": {
+    "description": "Duration metric label"
+  },
+  "audioAnalysisNyquist": "ナイキスト",
+  "@audioAnalysisNyquist": {
+    "description": "Nyquist frequency metric label"
+  },
+  "audioAnalysisFileSize": "サイズ",
+  "@audioAnalysisFileSize": {
+    "description": "File size metric label"
+  },
+  "audioAnalysisDynamicRange": "ダイナミックレンジ",
+  "@audioAnalysisDynamicRange": {
+    "description": "Dynamic range metric label"
+  },
+  "audioAnalysisPeak": "ピーク",
+  "@audioAnalysisPeak": {
+    "description": "Peak amplitude metric label"
+  },
+  "audioAnalysisRms": "RMS",
+  "@audioAnalysisRms": {
+    "description": "RMS level metric label"
+  },
+  "audioAnalysisLufs": "LUFS",
+  "@audioAnalysisLufs": {
+    "description": "Integrated loudness metric label"
+  },
+  "audioAnalysisTruePeak": "トゥルーピーク",
+  "@audioAnalysisTruePeak": {
+    "description": "True peak metric label"
+  },
+  "audioAnalysisClipping": "クリッピング",
+  "@audioAnalysisClipping": {
+    "description": "Clipping metric label"
+  },
+  "audioAnalysisNoClipping": "クリッピングなし",
+  "@audioAnalysisNoClipping": {
+    "description": "Displayed when no clipped samples were detected"
+  },
+  "audioAnalysisSpectralCutoff": "スペクトルのカットオフ",
+  "@audioAnalysisSpectralCutoff": {
+    "description": "Estimated spectral cutoff metric label"
+  },
+  "audioAnalysisCutoffNotDetected": "検出されませんでした",
+  "@audioAnalysisCutoffNotDetected": {
+    "description": "Displayed when no reliable broadband spectral cutoff can be detected"
+  },
+  "audioAnalysisChannelStats": "チャンネルごとの統計",
+  "@audioAnalysisChannelStats": {
+    "description": "Per-channel audio analysis section label"
+  },
+  "audioAnalysisSamples": "サンプル数",
+  "@audioAnalysisSamples": {
+    "description": "Total samples metric label"
+  },
+  "audioAnalysisRescan": "再解析",
+  "@audioAnalysisRescan": {
+    "description": "Tooltip/label for the button that re-runs the audio analysis, discarding cached results"
+  },
+  "audioAnalysisSaveSpectrogram": "スペクトログラムを保存",
+  "audioAnalysisSpectrogramSaved": "スペクトログラムを {fileName} に保存しました",
+  "audioAnalysisSpectrogramSaveFailed": "スペクトログラムを保存できませんでした",
+  "audioAnalysisRescanning": "オーディオを再解析しています...",
+  "@audioAnalysisRescanning": {
+    "description": "Loading text while audio is being re-analyzed after an explicit refresh"
+  },
+  "metadataSaveFailedFfmpeg": "FFmpeg でメタデータを保存できませんでした",
+  "@metadataSaveFailedFfmpeg": {
+    "description": "Snackbar error when FFmpeg fails to write metadata"
+  },
+  "metadataSaveFailedStorage": "メタデータをストレージに書き戻せませんでした",
+  "@metadataSaveFailedStorage": {
+    "description": "Snackbar error when writing metadata file back to storage fails"
+  },
+  "notifScanningLibrary": "ローカルライブラリをスキャンしています",
+  "@notifScanningLibrary": {
+    "description": "Notification title while scanning local library"
+  },
+  "notifLibraryScanProgressWithTotal": "{scanned}/{total} ファイル • {percentage}%",
+  "@notifLibraryScanProgressWithTotal": {
+    "description": "Notification body for library scan progress when total is known",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percentage": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanProgressNoTotal": "{scanned} ファイルをスキャンしました",
+  "@notifLibraryScanProgressNoTotal": {
+    "description": "Notification body for library scan progress when total is unknown",
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanComplete": "ライブラリのスキャンが完了しました",
+  "@notifLibraryScanComplete": {
+    "description": "Notification title when library scan finishes"
+  },
+  "notifLibraryScanCompleteBody": "{count} 曲をインデックスしました",
+  "@notifLibraryScanCompleteBody": {
+    "description": "Notification body for library scan complete - number of indexed tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanErrors": "{count} 件のエラー",
+  "@notifLibraryScanErrors": {
+    "description": "Library scan complete suffix - error count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifLibraryScanFailed": "ライブラリのスキャンに失敗しました",
+  "@notifLibraryScanFailed": {
+    "description": "Notification title when library scan fails"
+  },
+  "notifLibraryScanInterruptedBody": "前回のライブラリのスキャンが中断されました。続けるには、もう一度フォルダをスキャンしてください。索引に登録された曲は引き続き利用できます。",
+  "notifLibraryScanCancelled": "ライブラリのスキャンをキャンセルしました",
+  "@notifLibraryScanCancelled": {
+    "description": "Notification title when library scan is cancelled by the user"
+  },
+  "notifLibraryScanStopped": "完了前にスキャンが停止しました。",
+  "@notifLibraryScanStopped": {
+    "description": "Notification body when library scan is cancelled"
+  },
+  "notifLibraryScanPaused": "ライブラリのスキャンを一時停止中",
+  "@notifLibraryScanPaused": {
+    "description": "Notification title when the user pauses a library scan"
+  },
+  "notifLibraryScanPausedBody": "{count} ファイルをスキャンしました。ここから続けるには、ローカルライブラリの設定で再開してください。",
+  "@notifLibraryScanPausedBody": {
+    "description": "Notification body for a paused library scan - files scanned so far",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSearchHintDefault": "ライブラリを検索...",
+  "@homeSearchHintDefault": {
+    "description": "Default placeholder for the main search field on Home"
+  },
+  "tutorialSearchHint": "ライブラリを検索...",
+  "@tutorialSearchHint": {
+    "description": "Placeholder shown in the tutorial search demo"
+  },
+  "trackCoverNoEmbeddedArt": "埋め込みのアルバムアートが見つかりません",
+  "@trackCoverNoEmbeddedArt": {
+    "description": "Message shown when a track file has no embedded cover art"
+  },
+  "trackCoverReplace": "カバーを置き換え",
+  "@trackCoverReplace": {
+    "description": "Button label for replacing selected cover art"
+  },
+  "trackCoverPick": "カバーを選択",
+  "@trackCoverPick": {
+    "description": "Button label for selecting cover art"
+  },
+  "trackCoverClearSelected": "選択したカバーを消去",
+  "@trackCoverClearSelected": {
+    "description": "Tooltip for clearing the newly selected cover art"
+  },
+  "trackCoverCurrent": "現在のカバー",
+  "@trackCoverCurrent": {
+    "description": "Label for the currently embedded cover preview"
+  },
+  "trackCoverSelected": "選択したカバー",
+  "@trackCoverSelected": {
+    "description": "Label for the newly selected cover preview"
+  },
+  "trackCoverReplaceNotice": "保存をタップすると、選択したカバーが現在の埋め込みカバーに置き換わります。",
+  "@trackCoverReplaceNotice": {
+    "description": "Notice shown when a new cover has been selected but not saved yet"
+  },
+  "nowPlayingRepeatOff": "リピートオフ",
+  "@nowPlayingRepeatOff": {
+    "description": "Repeat toggle tooltip when repeat is disabled"
+  },
+  "nowPlayingRepeatAll": "すべてリピート",
+  "@nowPlayingRepeatAll": {
+    "description": "Repeat toggle tooltip when the whole queue repeats"
+  },
+  "nowPlayingRepeatOne": "1 曲をリピート",
+  "@nowPlayingRepeatOne": {
+    "description": "Repeat toggle tooltip when the current track repeats"
+  },
+  "logAutoScrollOn": "自動スクロール オン",
+  "@logAutoScrollOn": {
+    "description": "Tooltip when auto-scroll is enabled on the log screen"
+  },
+  "logAutoScrollOff": "自動スクロール オフ",
+  "@logAutoScrollOff": {
+    "description": "Tooltip when auto-scroll is disabled on the log screen"
+  },
+  "logCopyLogs": "ログをコピー",
+  "@logCopyLogs": {
+    "description": "Tooltip for copying logs"
+  },
+  "logClearSearch": "検索をクリア",
+  "@logClearSearch": {
+    "description": "Tooltip for clearing the log search field"
+  },
+  "clickableInformationUnavailable": "{type} の情報は利用できません",
+  "@clickableInformationUnavailable": {
+    "description": "Snackbar shown when clickable metadata cannot open a destination",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yOpenAlbumByArtistTrackCount": "{artistName} のアルバム {albumName} を開く（{trackCount} 曲）",
+  "@a11yOpenAlbumByArtistTrackCount": {
+    "description": "Accessibility label for opening an album item with track count",
+    "placeholders": {
+      "albumName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      },
+      "trackCount": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsLyrics": "歌詞",
+  "@settingsLyrics": {
+    "description": "Settings menu item - lyrics settings"
+  },
+  "settingsLyricsSubtitle": "ローカルの歌詞、保存方法、文字サイズ",
+  "editMetadataFieldDateHint": "YYYY-MM-DD または YYYY",
+  "@editMetadataFieldDateHint": {
+    "description": "Hint text for the edit metadata date field"
+  },
+  "editMetadataFieldTrackTotal": "トラック総数",
+  "@editMetadataFieldTrackTotal": {
+    "description": "Label for total tracks field in the edit metadata sheet"
+  },
+  "editMetadataFieldDiscTotal": "ディスク総数",
+  "@editMetadataFieldDiscTotal": {
+    "description": "Label for total discs field in the edit metadata sheet"
+  },
+  "editMetadataFieldComposer": "作曲者",
+  "@editMetadataFieldComposer": {
+    "description": "Label for composer field in the edit metadata sheet"
+  },
+  "editMetadataFieldComment": "コメント",
+  "@editMetadataFieldComment": {
+    "description": "Label for comment field in the edit metadata sheet"
+  },
+  "trackAlbumType": "リリース形式",
+  "@trackAlbumType": {
+    "description": "Label for an album or release type metadata value"
+  },
+  "editMetadataFieldAlbumTypeHint": "アルバム、シングル、EP、コンピレーション...",
+  "@editMetadataFieldAlbumTypeHint": {
+    "description": "Hint for the release type metadata field"
+  },
+  "editMetadataFieldExplicit": "露骨な表現",
+  "@editMetadataFieldExplicit": {
+    "description": "Label for the explicit content metadata field"
+  },
+  "editMetadataFieldExplicitHint": "このトラックに露骨な表現が含まれることを示します",
+  "@editMetadataFieldExplicitHint": {
+    "description": "Description for the explicit content metadata switch"
+  },
+  "metadataExplicitValue": "露骨な表現",
+  "@metadataExplicitValue": {
+    "description": "Displayed value when a track is marked explicit"
+  },
+  "editMetadataFieldUpc": "UPC / バーコード",
+  "@editMetadataFieldUpc": {
+    "description": "Label for the release barcode metadata field"
+  },
+  "editMetadataFieldUpcHint": "数字の UPC、EAN、GTIN",
+  "@editMetadataFieldUpcHint": {
+    "description": "Hint for the release barcode metadata field"
+  },
+  "editMetadataAdvanced": "詳細設定",
+  "@editMetadataAdvanced": {
+    "description": "Expandable section label for advanced metadata fields"
+  },
+  "collectionDeletePlaylistsMessage": "{count} 件のプレイリストを削除しますか？",
+  "@collectionDeletePlaylistsMessage": {
+    "description": "Confirmation message for deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionPlaylistsDeleted": "{count} 件のプレイリストを削除しました",
+  "@collectionPlaylistsDeleted": {
+    "description": "Snackbar after deleting selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylist": "{playlistName} に {count} 曲を追加しました",
+  "@collectionAddedTracksToPlaylist": {
+    "description": "Snackbar after adding multiple tracks to a playlist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionAddedTracksToPlaylistWithExisting": "{playlistName} に {count} 曲を追加しました（{alreadyCount} 曲はすでにプレイリストにあります）",
+  "@collectionAddedTracksToPlaylistWithExisting": {
+    "description": "Snackbar after adding multiple tracks to a playlist when some were already present",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlistName": {
+        "type": "String"
+      },
+      "alreadyCount": {
+        "type": "int"
+      }
+    }
+  },
+  "itemCount": "{count} 件",
+  "@itemCount": {
+    "description": "Generic item count label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionDeleteTracksCount": "{count} {count, plural, =1{個のトラック} other{個のトラック}}を削除",
+  "@selectionDeleteTracksCount": {
+    "description": "Button label for deleting selected tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "a11ySelectTrack": "トラックを選択",
+  "@a11ySelectTrack": {
+    "description": "Accessibility label for selecting a track"
+  },
+  "a11yDeselectTrack": "トラックの選択を解除",
+  "@a11yDeselectTrack": {
+    "description": "Accessibility label for deselecting a track"
+  },
+  "a11yPlayTrackByArtist": "{artistName} の {trackName} を再生",
+  "@a11yPlayTrackByArtist": {
+    "description": "Accessibility label for playing a local library track",
+    "placeholders": {
+      "trackName": {
+        "type": "String"
+      },
+      "artistName": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yPlayTrack": "{title} を再生",
+  "a11yPauseTrack": "{title} を一時停止",
+  "a11yMoreOptionsFor": "{title} のその他のオプション",
+  "a11yDismissMiniPlayer": "ミニプレイヤーを閉じる",
+  "a11ySelectPlaylist": "プレイリストを選択",
+  "a11yDeselectPlaylist": "プレイリストの選択を解除",
+  "a11yShowMore": "さらに表示",
+  "a11yPlaybackPosition": "再生位置",
+  "a11ySavingTrackDetails": "曲の詳細を保存しています",
+  "cacheClearFor": "{target} を消去",
+  "logIssueSummary": "問題の概要",
+  "@logIssueSummary": {
+    "description": "Header for log issue analysis summary"
+  },
+  "logTotalErrors": "エラーの合計: {count}",
+  "@logTotalErrors": {
+    "description": "Total error count in log issue analysis",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryScanCancelled": "スキャンをキャンセルしました",
+  "@libraryScanCancelled": {
+    "description": "Library scan status when a scan was cancelled"
+  },
+  "libraryScanCancelledSubtitle": "準備ができたら、スキャンをやり直せます。",
+  "@libraryScanCancelledSubtitle": {
+    "description": "Library scan status subtitle after cancellation"
+  },
+  "audioAnalysisStereo": "ステレオ",
+  "@audioAnalysisStereo": {
+    "description": "Audio channel layout label - stereo"
+  },
+  "audioAnalysisMono": "モノラル",
+  "@audioAnalysisMono": {
+    "description": "Audio channel layout label - mono"
+  },
+  "unknownArtist": "不明なアーティスト",
+  "@unknownArtist": {
+    "description": "Fallback artist name when metadata is missing"
+  },
+  "permissionStorage": "ストレージ",
+  "@permissionStorage": {
+    "description": "Storage permission type label"
+  },
+  "permissionNotification": "通知",
+  "@permissionNotification": {
+    "description": "Notification permission type label"
+  },
+  "libraryPlayback": "再生",
+  "@libraryPlayback": {
+    "description": "Section header for playback settings in library settings"
+  },
+  "nowPlayingNothingPlaying": "再生中の曲はありません",
+  "@nowPlayingNothingPlaying": {
+    "description": "Empty state when no track is currently playing"
+  },
+  "nowPlayingMinimize": "最小化",
+  "@nowPlayingMinimize": {
+    "description": "Tooltip for minimizing the now playing screen"
+  },
+  "nowPlayingUpNext": "次に再生",
+  "@nowPlayingUpNext": {
+    "description": "Title for the playback queue sheet"
+  },
+  "nowPlayingAudioOutput": "オーディオ出力",
+  "nowPlayingWrittenBy": "作詞・作曲：{writers}",
+  "@nowPlayingWrittenBy": {
+    "placeholders": {
+      "writers": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingLyricsSource": "歌詞：{provider}",
+  "@nowPlayingLyricsSource": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingAudioOutputUnavailable": "オーディオ出力の設定を開けません。",
+  "nowPlayingPreviousTrack": "前のトラック",
+  "@nowPlayingPreviousTrack": {
+    "description": "Tooltip for the previous-track playback control"
+  },
+  "nowPlayingNextTrack": "次のトラック",
+  "@nowPlayingNextTrack": {
+    "description": "Tooltip for the next-track playback control"
+  },
+  "nowPlayingDetails": "詳細",
+  "@nowPlayingDetails": {
+    "description": "Menu item and section title for track metadata details"
+  },
+  "nowPlayingSleepTimer": "スリープタイマー",
+  "@nowPlayingSleepTimer": {
+    "description": "Menu item and sheet title for the playback sleep timer"
+  },
+  "nowPlayingSleepTimerActive": "{time} に終了",
+  "@nowPlayingSleepTimerActive": {
+    "description": "Active sleep timer deadline shown in the player menu",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerMinutes": "{minutes} 分",
+  "@nowPlayingSleepTimerMinutes": {
+    "description": "Duration choice for the playback sleep timer",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "nowPlayingSleepTimerOff": "スリープタイマーをオフ",
+  "@nowPlayingSleepTimerOff": {
+    "description": "Action to cancel the active playback sleep timer"
+  },
+  "nowPlayingSleepTimerSet": "スリープタイマーを {duration} に設定しました",
+  "@nowPlayingSleepTimerSet": {
+    "description": "Confirmation after setting the playback sleep timer",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSleepTimerCancelled": "スリープタイマーをオフにしました",
+  "@nowPlayingSleepTimerCancelled": {
+    "description": "Confirmation after cancelling the playback sleep timer"
+  },
+  "nowPlayingTabPlayer": "プレーヤー",
+  "@nowPlayingTabPlayer": {
+    "description": "Tab label for the player view"
+  },
+  "nowPlayingTabLyrics": "歌詞",
+  "@nowPlayingTabLyrics": {
+    "description": "Tab label for the lyrics view"
+  },
+  "nowPlayingNoLyrics": "このファイルには歌詞がありません",
+  "@nowPlayingNoLyrics": {
+    "description": "Empty state when the playing file has no embedded lyrics"
+  },
+  "nowPlayingInstrumental": "インストゥルメンタル",
+  "@nowPlayingInstrumental": {
+    "description": "Accessibility label for the three-dot countdown during an instrumental break before lyrics resume"
+  },
+  "nowPlayingLyricsLanguageOptions": "歌詞の言語オプション",
+  "@nowPlayingLyricsLanguageOptions": {
+    "description": "Tooltip for the player menu that shows or hides existing lyric pronunciation and translation"
+  },
+  "nowPlayingHidePronunciation": "読み仮名を非表示",
+  "nowPlayingShowPronunciation": "読み仮名を表示",
+  "nowPlayingHideTranslation": "翻訳を非表示",
+  "nowPlayingShowTranslation": "翻訳を表示",
+  "nowPlayingShuffleOn": "シャッフル オン",
+  "@nowPlayingShuffleOn": {
+    "description": "Tooltip when shuffle mode is enabled"
+  },
+  "nowPlayingPlayInOrder": "順番に再生",
+  "@nowPlayingPlayInOrder": {
+    "description": "Tooltip when shuffle mode is disabled"
+  },
+  "nowPlayingQueueEmpty": "キューは空です",
+  "@nowPlayingQueueEmpty": {
+    "description": "Empty state when the playback queue has no items"
+  },
+  "nowPlayingNoMetadata": "利用できるメタデータはありません",
+  "@nowPlayingNoMetadata": {
+    "description": "Empty state when track metadata cannot be loaded"
+  },
+  "selectionDeletePlaylistsCount": "{count} 件のプレイリストを削除",
+  "@selectionDeletePlaylistsCount": {
+    "description": "Button label for deleting multiple selected playlists",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionShuffle": "シャッフル",
+  "@actionShuffle": {
+    "description": "Tooltip for shuffle playback action"
+  },
+  "unknownTitle": "タイトル不明",
+  "@unknownTitle": {
+    "description": "Fallback track title when metadata is missing"
+  },
+  "trackPlayNext": "次に再生",
+  "@trackPlayNext": {
+    "description": "Menu action to play a track as the next queue item"
+  },
+  "trackAddToQueue": "キューに追加",
+  "@trackAddToQueue": {
+    "description": "Menu action to add a track to the playback queue"
+  },
+  "settingsSearchHint": "設定を検索",
+  "@settingsSearchHint": {
+    "description": "Placeholder of the search field on the Settings tab"
+  },
+  "settingsSearchNoResults": "「{query}」に一致する設定はありません",
+  "@settingsSearchNoResults": {
+    "description": "Shown when a Settings search returns nothing",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "appSearch": "検索",
+  "appContinuePlaying": "続けて再生",
+  "appFavorite": "お気に入り",
+  "@appFavorite": {
+    "description": "Compact context menu action that adds a track to Loved"
+  },
+  "appGoToArtist": "アーティストへ移動",
+  "appFavorited": "お気に入り済み",
+  "@appFavorited": {
+    "description": "Selected state of the compact favorite action"
+  },
+  "autoMixDescription": "ビートマッチとピッチを保つテンポ調整で曲をつなぎます。ビートが合わせられない場合はクロスフェードを使用します。",
+  "autoMixOn": "AutoMix オン",
+  "autoMixOff": "AutoMix オフ",
+  "autoplayOn": "自動再生 オン",
+  "autoplayOff": "自動再生 オフ",
+  "autoplayFromLibrary": "ライブラリから自動再生",
+  "autoplayDescription": "キューが終わると、ライブラリの関連する曲を続けて再生します。",
+  "autoplayPersonalization": "パーソナライズされた自動再生",
+  "autoplayPersonalizationDescription": "聴いた曲やスキップした曲から、この端末内だけで学習します。オフにすると学習は止まり、通常の自動再生に戻ります。",
+  "autoplayResetLearning": "おすすめの学習をリセット",
+  "autoplayResetLearningConfirm": "リセット",
+  "profileTitle": "プロフィール",
+  "profileSetUp": "プロフィールを設定",
+  "profileEdit": "名前と写真を編集",
+  "backupIncludesProfile": "プロフィールの名前と写真を含みます",
+  "profileName": "名前",
+  "profileNameHint": "あなたの名前",
+  "profileChangePhoto": "写真を選択",
+  "profileRemovePhoto": "写真を削除",
+  "profilePhotoError": "20 MB 未満の有効な画像を選んでください。",
+  "profileSaveError": "プロフィールを保存できませんでした。もう一度お試しください。",
+  "motionArtwork": "動くアートワーク",
+  "listeningStats": "インサイト",
+  "listeningStatsDescription": "今から、この端末にのみ保存されます。内蔵プレイヤーでの再生のみを記録し、一時停止、バッファリング、シークでは再生時間に加算されません。30 秒経過すると再生として数えられます。",
+  "listeningStatsEmpty": "内蔵プレイヤーで音楽を再生すると、再生の振り返りが始まります。それ以前の再生は復元できません。",
+  "listeningStatsDays": "{days} 日",
+  "listeningStatsMinutes": "{minutes} 分",
+  "listeningStatsTotals": "{plays, plural, =1{1 回再生} other{{plays} 回再生}} · {tracks, plural, =1{1 曲} other{{tracks} 曲}} · {days, plural, =1{1 日の活動} other{{days} 日の活動}}",
+  "listeningStatsPreviousYear": "前の年",
+  "listeningStatsNextYear": "次の年",
+  "listeningStatsActivity": "最近の再生日数 · 分",
+  "listeningStatsTopArtists": "よく聴くアーティスト",
+  "listeningStatsTopTracks": "よく聴く曲",
+  "listeningStatsLoadError": "再生統計を読み込めませんでした",
+  "listeningStatsClear": "再生統計を消去",
+  "listeningStatsClearError": "再生統計を消去できませんでした。もう一度お試しください。",
+  "listeningStatsClearDescription": "この端末のすべての再生統計を削除しますか？音楽とプレイリストは残ります。",
+  "libraryLoading": "ライブラリを読み込んでいます…",
+  "libraryLoadFailed": "ライブラリを読み込めませんでした。再試行すると、保存済みのフォルダと曲の索引を読み込みます。",
+  "autoMixSettingsTitle": "ミックスの切り替え",
+  "autoMixAutomaticDuration": "自動の長さ",
+  "autoMixDuration": "ミックスの長さ",
+  "autoMixEffect": "切り替え効果",
+  "autoMixEffectAuto": "自動",
+  "autoMixEffectCrossfade": "クロスフェード",
+  "autoMixEffectMuffled": "こもり音",
+  "autoMixEffectEcho": "エコー",
+  "autoMixEffectPitch": "ピッチ",
+  "autoMixEffectCustom": "カスタム",
+  "autoMixEffectsHelp": "効果は、ミックス中の前の曲の終わりに適用されます。短い曲では、重なりも短くなります。",
+  "autoMixSpeed": "速度",
+  "autoMixPitch": "ピッチ (半音)",
+  "autoMixEcho": "エコー",
+  "autoMixLowPass": "こもり音フィルター",
+  "autoMixMixing": "ミックス中",
+  "autoMixCrossfading": "クロスフェード",
+  "playbackAutomation": "自動再生",
+  "playbackPauseOnMute": "ミュート時に一時停止",
+  "snackbarPlaybackMuted": "メディアの音量がゼロです。再生を一時停止しました。続けるには、もう一度再生を押してください。",
+  "playbackPauseOnMuteDescription": "メディアの音量がゼロになると一時停止し、上げると再開します。手動で一時停止した場合は一時停止のままです。標準のオーディオ出力のみ対象です。",
+  "playbackOnHeadphonesConnected": "ヘッドホン接続時に再生",
+  "playbackOnHeadphonesConnectedDescription": "有線または Bluetooth のヘッドホンを接続すると、現在の曲を再開します。切断すると一時停止します。内蔵プレイヤーのみ対象です。",
+  "lyricsTextSize": "歌詞の文字サイズ",
+  "lyricsTextPreview": "お気に入りの曲の一行一行を追いかけよう",
+  "setupLocalPlayback": "ローカルの音楽をオフラインで再生",
+  "tutorialPlaybackTitle": "ローカル再生",
+  "tutorialPlaybackDesc": "スキャンした曲を選んで再生し、再生キューを管理します。",
+  "tutorialStorageTitle": "音楽フォルダ",
+  "tutorialStorageDesc": "Android のストレージアクセスを使って、ローカルの音楽を管理します。",
+  "tutorialStorageTip1": "音楽を含むフォルダを選択します",
+  "tutorialStorageTip2": "必要に応じて、Android のフォルダ選択画面でアクセスを許可します",
+  "tutorialStorageTip3": "ローカルファイルを追加・変更したら再スキャンします",
+  "librarySourceReady": "準備完了",
+  "tutorialPlaybackTip1": "内蔵プレイヤーで音楽を再生・一時停止します",
+  "tutorialPlaybackTip2": "ローカルの曲をキューやプレイリストに追加します",
+  "tutorialPlaybackTip3": "聴きながら、埋め込みの歌詞または付属の歌詞を読みます",
+  "cueSplitButton": "トラックに分割",
+  "@cueSplitButton": {
+    "description": "Button text to start CUE splitting"
+  },
+  "cueSplitConfirmMessage": "Split \"{album}\" into {count} individual FLAC files?\n\nFiles will be saved to the same directory.",
+  "@cueSplitConfirmMessage": {
+    "description": "CUE split confirmation dialog message",
+    "placeholders": {
+      "album": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitConfirmTitle": "CUE アルバムを分割",
+  "@cueSplitConfirmTitle": {
+    "description": "CUE split confirmation dialog title"
+  },
+  "cueSplitFailed": "CUE の分割に失敗しました",
+  "@cueSplitFailed": {
+    "description": "Snackbar when CUE split fails"
+  },
+  "cueSplitSplitting": "CUE シートを分割しています...（{current}/{total}）",
+  "@cueSplitSplitting": {
+    "description": "Snackbar while splitting CUE",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitSuccess": "{count} トラックに分割しました",
+  "@cueSplitSuccess": {
+    "description": "Snackbar after successful CUE split",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitPartialSuccess": "{count} 曲に分割しました。{failed} 曲は作成できませんでした",
+  "cueSplitSavedOutsideLibrary": "曲はライブラリの外に保存されました。表示するには、そのフォルダをローカルライブラリに追加してください。",
+  "cueSplitTitle": "分割 CUE シート",
+  "@cueSplitTitle": {
+    "description": "Title for CUE split bottom sheet"
+  },
+  "snackbarAddedToQueueGeneric": "キューに追加しました",
+  "@snackbarAddedToQueueGeneric": {
+    "description": "Snackbar when a track is added to the playback queue without naming it"
+  },
+  "snackbarPlayingNext": "次に再生します",
+  "@snackbarPlayingNext": {
+    "description": "Snackbar when a track is inserted as the next queue item"
+  },
+  "trackCopyFilePath": "ファイルパスをコピー",
+  "@trackCopyFilePath": {
+    "description": "Action - copy file path"
+  },
+  "trackDeleteConfirmMessage": "ローカルのオーディオファイルを完全に削除し、ライブラリからも削除します。",
+  "trackDeleteConfirmTitle": "デバイスから削除しますか？",
+  "@trackDeleteConfirmTitle": {
+    "description": "Delete confirmation title"
+  },
+  "trackRemoveFromDevice": "デバイスから削除",
+  "@trackRemoveFromDevice": {
+    "description": "Action - delete downloaded file"
+  },
+  "trackReplayGain": "ReplayGain を再スキャン",
+  "@trackReplayGain": {
+    "description": "Three-dot menu option to scan loudness and write ReplayGain tags"
+  },
+  "playbackNormalizationMode": "ゲインモード",
+  "playbackNormalizationModeTrack": "曲",
+  "playbackNormalizationModeAlbum": "アルバム",
+  "playbackNormalizationPreamp": "プリアンプ",
+  "playbackNormalizationPreampValue": "{gain} dB (目標 {target} LUFS)",
+  "playbackNormalizationPreampHint": "値を下げると、再生音は小さくなります。ノーマライズは音量を下げるだけなので、音が歪むことはありません。",
+  "audioInfoTitle": "オーディオ情報",
+  "audioInfoSource": "元のファイル",
+  "audioInfoSignal": "信号",
+  "audioInfoLoudness": "ラウドネス",
+  "audioInfoProcessing": "処理",
+  "audioInfoOutput": "出力",
+  "audioInfoAnalysis": "スペクトルとレベルの解析",
+  "audioInfoQuality": "品質",
+  "audioInfoHiResLossless": "ハイレゾロスレス",
+  "audioInfoLossless": "ロスレス",
+  "audioInfoLossy": "非可逆",
+  "audioInfoFormat": "形式",
+  "audioInfoCodec": "コーデック",
+  "audioInfoSampleRate": "サンプルレート",
+  "audioInfoBitDepth": "ビット深度",
+  "audioInfoChannels": "チャンネル",
+  "audioInfoChannelCount": "{count, plural, =1{モノラル} =2{ステレオ} other{{count} チャンネル}}",
+  "audioInfoBitrate": "ビットレート",
+  "audioInfoDuration": "長さ",
+  "audioInfoFileSize": "ファイルサイズ",
+  "audioInfoCompression": "圧縮",
+  "audioInfoCompressionValue": "非圧縮サイズの {percent}%",
+  "audioInfoLocation": "場所",
+  "audioInfoLocationLocal": "端末のストレージ",
+  "audioInfoLocationShared": "共有フォルダ",
+  "audioInfoPcmRate": "非圧縮データレート",
+  "audioInfoFrequencyRange": "周波数帯域",
+  "audioInfoFrequencyRangeValue": "{frequency} まで (ナイキスト)",
+  "audioInfoDynamicRange": "理論上のダイナミックレンジ",
+  "audioInfoTrackGain": "トラックゲイン",
+  "audioInfoTrackPeak": "トラックのピーク",
+  "audioInfoAlbumGain": "アルバムゲイン",
+  "audioInfoAlbumPeak": "アルバムのピーク",
+  "audioInfoNoGainTags": "ReplayGain タグはありません",
+  "audioInfoApplied": "{gain} を適用",
+  "audioInfoOn": "オン",
+  "audioInfoOff": "オフ",
+  "audioInfoBypassed": "ダイレクト出力によりバイパス",
+  "audioInfoPlayer": "プレイヤー",
+  "audioInfoPlayerValue": "Sistrum 内蔵プレイヤー",
+  "audioInfoSignalPath": "信号経路",
+  "audioInfoPathSystem": "システムミキサー",
+  "audioInfoPathDirect": "USB 直接出力、システムミキサーをバイパス",
+  "audioInfoPathExclusive": "排他出力、システムミキサーをバイパス",
+  "audioInfoDecoder": "デコーダー",
+  "audioInfoHardware": "ハードウェア",
+  "audioInfoSoftware": "ソフトウェア",
+  "audioInfoBands": "{count} バンド",
+  "audioInfoTempo": "テンポ",
+  "audioInfoResampling": "リサンプリング",
+  "audioInfoResamplingNone": "なし、レートが一致",
+  "audioInfoBitPerfect": "ビットパーフェクト",
+  "audioInfoBitPerfectActive": "はい、無加工のサンプル",
+  "audioInfoBitPerfectNo": "いいえ、システムでミックスされます",
+  "audioInfoDevice": "デバイス",
+  "audioInfoDeviceType": "{type, select, speaker{スマートフォンのスピーカー} earpiece{受話口} wired_headphones{有線ヘッドホン} wired_headset{有線ヘッドセット} line{ライン出力} bluetooth{Bluetooth} bluetooth_le{Bluetooth LE Audio} usb{USB オーディオ} usb_headset{USB ヘッドセット} hdmi{HDMI} dock{ドック} cast{キャスト} hearing_aid{補聴器} airplay{AirPlay} car{カーオーディオ} other{その他}}",
+  "audioInfoOutputRate": "出力サンプルレート",
+  "audioInfoOutputFormat": "出力形式",
+  "audioInfoDeviceRates": "デバイスのサンプルレート",
+  "audioInfoDeviceFormats": "デバイスの形式",
+  "audioInfoAnyRate": "すべて",
+  "audioInfoBuffer": "ミキサーのバッファー",
+  "audioInfoLatency": "出力の遅延",
+  "audioInfoLowLatency": "低遅延オーディオ",
+  "audioInfoProAudio": "プロオーディオ",
+  "audioInfoSupported": "対応",
+  "audioInfoNotSupported": "非対応",
+  "audioInfoSpatial": "空間オーディオ",
+  "audioInfoHeadTracking": "ヘッドトラッキング",
+  "audioInfoUnavailable": "利用不可",
+  "audioInfoFixedVolume": "端末によって制御されます",
+  "audioInfoCopy": "レポートをコピー",
+  "audioInfoCopied": "オーディオ情報をコピーしました",
+  "lyricsShareTitle": "歌詞を共有",
+  "lyricsShareSelectHint": "最大 {count} 行を選択",
+  "lyricsShareLimit": "共有できるのは最大 {count} 行までです",
+  "lyricsShareAction": "共有",
+  "lyricsShareError": "歌詞の画像を作成できませんでした",
+  "lyricsShareBackgroundArtwork": "アートワーク",
+  "lyricsShareBackgroundColor": "カバーの色",
+  "lyricsShareBackgroundDark": "ダーク",
+  "lyricsShareBackgroundLight": "ライト",
+  "musicHaptics": "音楽のハプティクス",
+  "musicHapticsDescription": "ダウンロードした曲とローカルの曲のビートに合わせて振動します",
+  "musicHapticsSensitivity": "感度",
+  "musicHapticsStrength": "強さ",
+  "listeningRewind": "振り返り",
+  "listeningRewindDescription": "直近の数週間や数か月に聴いた曲のハイライトを振り返ります",
+  "listeningRewindChoosePeriod": "期間を選択",
+  "listeningRewindLastWeeks": "過去 {weeks} 週間",
+  "listeningRewindLastMonths": "過去 {months} か月",
+  "listeningRewindThisYear": "{year} 年の現時点まで",
+  "listeningRewindIntroTitle": "あなたの振り返り",
+  "listeningRewindIntroBody": "{start} から {end} までに再生した曲を振り返ります。",
+  "listeningRewindMinutesTitle": "聴いた時間",
+  "listeningRewindMinutesUnit": "{minutes, plural, =1{分} other{分}}",
+  "listeningRewindHours": "{hours, plural, =1{およそ 1 時間分の音楽です} other{およそ {hours} 時間分の音楽です}}",
+  "listeningRewindMore": "前の期間より {percent}% 多い",
+  "listeningRewindLess": "前の期間より {percent}% 少ない",
+  "listeningRewindSame": "前の期間とほぼ同じ",
+  "listeningRewindTopArtistTitle": "一番よく聴いたアーティスト",
+  "listeningRewindArtistShare": "聴いた時間の {percent}%",
+  "listeningRewindArtistsTitle": "よく聴いたアーティスト",
+  "listeningRewindTopTrackTitle": "一番よく聴いた曲",
+  "listeningRewindPlays": "{plays, plural, =1{1 回再生} other{{plays} 回再生}}",
+  "listeningRewindTracksTitle": "リピートした曲",
+  "listeningRewindTopAlbumTitle": "何度も聴き返したアルバム",
+  "listeningRewindNewArtistsTitle": "新しい発見",
+  "listeningRewindNewArtistsBody": "{count, plural, =1{新しいアーティストを 1 組見つけました} other{新しいアーティストを {count} 組見つけました}}",
+  "listeningRewindRhythmTitle": "あなたの聴くリズム",
+  "listeningRewindPeakDay": "最も聴いた日",
+  "listeningRewindFavoriteDay": "お気に入りの日",
+  "listeningRewindStreak": "最長連続記録",
+  "listeningRewindStreakDays": "{days, plural, =1{1 日} other{{days} 日連続}}",
+  "listeningRewindReplayTitle": "止められなかった曲",
+  "listeningRewindReplayBody": "{date} に {plays} 回再生しました",
+  "listeningRewindOutroTitle": "以上があなたの振り返りです",
+  "listeningRewindOutroBody": "聴き続けてください。次の振り返りはもう形になり始めています。",
+  "listeningRewindEmpty": "この期間の再生はまだ十分ではありません。内蔵プレイヤーで音楽を再生して、後でまた確認してください。",
+  "listeningRewindLoadError": "振り返りを読み込めませんでした",
+  "listeningRewindSlide": "スライド {index} / {count}",
+  "listeningRewindShare": "共有",
+  "listeningRewindShareError": "振り返りを共有できませんでした",
+  "listeningRewindNext": "次へ",
+  "listeningRewindPrevious": "前へ",
+  "listeningRewindMonthlyReady": "直近 4 週間の振り返りを再生できます",
+  "listeningRewindYearTitle": "{year} 年の音楽",
+  "listeningRewindYearEyebrow": "年末の振り返り",
+  "listeningRewindYearBanner": "今年よく聴いたアーティスト、曲、印象的な瞬間",
+  "listeningRewindYearIntroBody": "今年再生したすべてを、最初の曲から一番多く聴いた月まで振り返ります。",
+  "listeningRewindNumbersTitle": "今年の数字",
+  "listeningRewindSongsLabel": "曲",
+  "listeningRewindArtistsLabel": "アーティスト",
+  "listeningRewindAlbumsLabel": "アルバム",
+  "listeningRewindDaysLabel": "音楽を聴いた日",
+  "listeningRewindDaysShare": "{percent}% の日に音楽を聴きました",
+  "listeningRewindMonthsTitle": "月ごとの振り返り",
+  "listeningRewindBiggestMonthLabel": "最も聴いた月",
+  "listeningRewindBiggestMonth": "最も聴いた月は {month} でした",
+  "listeningRewindMonthlyArtistsTitle": "今月のアーティスト",
+  "listeningRewindLoyalTitle": "いつもそばに",
+  "listeningRewindLoyalBody": "{days, plural, =1{1 日、一緒に過ごしました} other{{days} 日、一緒に過ごしました}}",
+  "listeningRewindFirstSongTitle": "今年の始まり",
+  "listeningRewindFirstSongBody": "最初に音楽を聴いた日 {date} に最も再生した曲",
+  "listeningRewindYearOutroTitle": "これが {year} 年のあなたです",
+  "listeningRewindYearOutroBody": "また素晴らしい音楽の一年を過ごしましょう。",
+  "equalizerTitle": "イコライザー",
+  "equalizerDescription": "5～31 バンド、トーンコントロール、プリアンプ、ダイナミクス",
+  "equalizerEnable": "イコライザーを有効にする",
+  "equalizerBands": "バンド",
+  "equalizerTone": "トーンとステレオ",
+  "equalizerPreamp": "プリアンプ",
+  "equalizerBass": "低音",
+  "equalizerTreble": "高音",
+  "equalizerBalance": "バランス",
+  "equalizerDynamics": "ダイナミクス",
+  "equalizerHeadroom": "自動ヘッドルーム",
+  "equalizerHeadroomDescription": "ブーストする周波数のために入力ゲインを下げます。",
+  "equalizerLimiter": "ピークリミッター",
+  "equalizerLimiterDescription": "ピークを −0.5 dBFS 以下に保ち、音割れを抑えます。",
+  "equalizerCompressor": "コンプレッサー",
+  "equalizerCompressorDescription": "小さい部分と大きい部分の差を小さくします。",
+  "equalizerThreshold": "スレッショルド",
+  "equalizerRatio": "レシオ",
+  "equalizerAttack": "アタック",
+  "equalizerRelease": "リリース",
+  "equalizerPresets": "プリセット",
+  "equalizerSavePreset": "プリセットを保存",
+  "equalizerPresetName": "プリセット名",
+  "equalizerImport": "プリセットをインポート",
+  "equalizerExport": "プリセットを共有",
+  "equalizerResetTitle": "イコライザーをリセットしますか？",
+  "equalizerResetDescription": "フラットなカーブと、既定のトーンおよびダイナミクスの設定に戻します。保存済みのプリセットは残ります。",
+  "equalizerBypass": "ビットパーフェクト、USB 直接出力、排他的なハイレゾ出力では EQ がバイパスされます。EQ を使うには、ビットパーフェクト出力を無効にしてください。",
+  "equalizerEffectivePreamp": "ヘッドルーム適用後の入力ゲイン",
+  "equalizerDeletePreset": "プリセットを削除",
+  "equalizerCustom": "カスタム",
+  "releaseTypeSingle": "シングル",
+  "@@last_modified": "2026-04-28",
+  "updateLater": "後で",
+  "@updateLater": {
+    "description": "Update button - dismiss"
+  },
+  "optionsCheckUpdates": "更新を確認",
+  "optionsCheckUpdatesSubtitle": "新しいバージョンがあれば通知します",
+  "optionsUpdateChannelPreview": "プレビューリリースを入手",
+  "optionsUpdateChannelWarning": "プレビュー版にはバグや未完成の機能が含まれる場合があります",
+  "updateAvailable": "更新が利用可能です",
+  "updateStartingDownload": "ダウンロードを開始中...",
+  "updateDownloadFailed": "ダウンロードに失敗しました",
+  "updateFailedMessage": "更新のダウンロードに失敗しました",
+  "updateNewVersionReady": "新しいバージョンの準備ができています",
+  "updateRequiredTitle": "アップデートが必要です",
+  "updateRequiredNotice": "このバージョンは {count} リリース遅れており、サポートされていません。アプリを使い続けるにはアップデートしてください。",
+  "updateCurrent": "現在",
+  "updateNew": "新着",
+  "updateDownloading": "ダウンロード中...",
+  "updateWhatsNew": "新着情報",
+  "updateDownloadInstall": "ダウンロードとインストール",
+  "updateDontRemind": "通知しない",
+  "updateViewRelease": "リリースを表示",
+  "updateSeeReleaseNotes": "詳細はリリースノートをご覧ください。",
+  "notifDownloadingUpdate": "Sistrum v{version} をダウンロードしています",
+  "notifUpdateProgress": "{received} / {total} MB • {percentage}%",
+  "notifUpdateReady": "アップデートの準備完了",
+  "notifUpdateReadyBody": "Sistrum v{version} をダウンロードしました。タップしてインストールします。",
+  "notifUpdateFailed": "アップデートに失敗しました",
+  "notifUpdateFailedBody": "アップデートをダウンロードできませんでした。後でもう一度お試しください。",
+  "metadataSeparatorsDescription": "ライブラリ内のアーティスト名とジャンル名を区切る区切り文字を選びます。まとめて扱う名前は分割されません。",
+  "tagSeparatorsArtists": "アーティスト",
+  "tagSeparatorsArtistsFields": "アーティスト、アルバムアーティスト、作曲者",
+  "tagSeparatorsGenre": "ジャンル",
+  "tagSeparatorsAll": "すべて",
+  "tagSeparatorsAdd": "区切り文字を追加",
+  "tagSeparatorsAddHint": "区切り文字",
+  "tagSeparatorsDuplicate": "この区切り文字はすでにリストにあります。",
+  "tagSeparatorsRemoveTitle": "区切り文字を削除しますか？",
+  "tagSeparatorsRemoveMessage": "このセクションから削除されます。保存済みのタグは変更されません。",
+  "tagKeepTogether": "まとめて扱う",
+  "tagKeepTogetherDescription": "ここに並べた名前は、区切り文字を含んでいても分割されません。",
+  "tagKeepTogetherHint": "名前（例: Tyler, The Creator）",
+  "tagKeepTogetherAdd": "名前を追加",
+  "tagKeepTogetherRemoveTooltip": "名前を削除",
+  "artistAppearsOn": "収録作品",
+  "tagKeepTogetherDuplicate": "この名前はすでにリストにあります。",
+  "setupChooseMusicFolder": "音楽フォルダを選択",
+  "setupLibraryFolderDescription": "音楽が入っているフォルダを選択してください。Sistrum は限定されたフォルダへのアクセスで読み取るため、すべてのファイルへの許可は不要です。",
+  "searchAlbumArtists": "アルバムアーティスト",
+  "tutorialGuideTitle": "はじめに",
+  "tutorialGuideDesc": "ローカルの音楽を探す、再生する、整理するためのヒント。",
+  "backupUnsupportedVersion": "このバックアップは別バージョンの Sistrum で作成されました",
+  "backupReadFailed": "バックアップファイルを読み取れませんでした。ファイルがまだ利用可能か確認してください",
+  "snackbarMetadataSavedIndexStale": "メタデータを保存しましたが、ライブラリを更新できませんでした",
+  "actionGoToComposer": "作曲者へ移動",
+  "autoplayResetLearningConfirmTitle": "おすすめの学習をリセットしますか？",
+  "autoplayResetLearningConfirmMessage": "自動再生は、再生やスキップから学習した内容を忘れます。この操作は元に戻せません。",
+  "motionArtworkSubtitle": "アルバムアートとプレーヤーのアートワークをゆっくり動かします",
+  "lyricsAboveSeekBar": "シークバーの上に歌詞を表示",
+  "lyricsAboveSeekBarSubtitle": "プレーヤーのシークバーの上に、歌われている行を表示します",
+  "updateDownloadIntegrityFailed": "ダウンロードしたアップデートの検証に失敗しました。後でもう一度お試しください。",
+  "updateDownloadNetworkFailed": "アップデートをダウンロードできませんでした。接続を確認して再試行してください。",
+  "updateInstallFailed": "アップデートのインストーラーを開けませんでした。",
+  "settingsUpdates": "アップデート",
+  "settingsUpdatesSubtitle": "新しいバージョンを確認",
+  "updateCheckNow": "今すぐ確認",
+  "updateChecking": "確認中…",
+  "updateUpToDate": "最新バージョンを使用しています",
+  "updateCheckFailed": "アップデートを確認できませんでした",
+  "retry": "再試行"
+}
